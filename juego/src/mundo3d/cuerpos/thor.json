@@ -141,16 +141,26 @@
    "clip": "quieto",
    "mezcla": 0.22
   },
-  "espera": {
-   "clip": "quieto_2",
-   "mezcla": 0.2,
-   "cada": [9, 22],
-   "nota": "se sacude el agua: mejor si llueve, y que ahí suelte gotas (0,3 a 1,7 s)"
-  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.2,
+    "cada": [14, 30],
+    "nota": "se sacude el agua (evento sacude: gotas de 0,4 a 1,7 s)"
+   },
+   {
+    "clip": "contento",
+    "mezcla": 0.18,
+    "cada": [18, 40],
+    "veces": [2, 4],
+    "nota": "mueve todo el cuerpo con la cola"
+   }
+  ],
   "sentarse": {
    "clip": "sentarse",
    "mezcla": 0.18,
    "despues": "sentado",
+   "sale": "levantarse",
    "nota": "tras 6 a 10 s quieto junto al héroe"
   },
   "sentado": {

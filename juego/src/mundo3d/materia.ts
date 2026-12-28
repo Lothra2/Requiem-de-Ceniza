@@ -7,7 +7,7 @@ export const TIPO = { pieza: 0, suelo: 40, hierba: 80, agua: 120, cuerpo: 160, h
 /** Lo que comparten todos los programas: el reloj, el viento, el estado del mundo (quemado, hielo, sangre, agua) y el tamaño del mapa. */
 export const comunes = {
   uT: { value: 0 }, uViento: { value: new T.Vector4(0.7, 0.3, 0.5, 0) }, uEstado: { value: null as T.Texture | null }, uMapa: { value: new T.Vector4(1, 1, 0, 0) }, uAlto: { value: null as T.Texture | null }, uAtlas: { value: null as T.Texture | null }, uAtlasT: { value: new T.Vector2(1, 1) },
-  uRuido: { value: null as T.Texture | null }, uSC: { value: null as T.Texture | null }, uSN: { value: null as T.Texture | null }, /** la ventana: el héroe (punto del mundo dibujado x, y; hondura) y qué tan abierta */ uVentana: { value: new T.Vector4(0, 0, 0, 0) }, uPisa: { value: Array.from({ length: 12 }, () => new T.Vector4(0, -99, 0, 0)) },
+  uRuido: { value: null as T.Texture | null }, uSC: { value: null as T.Texture | null }, uSN: { value: null as T.Texture | null }, /** la ventana: el héroe (punto del mundo dibujado x, y; hondura) y qué tan abierta */ uVentana: { value: new T.Vector4(0, 0, 0, 0) }, /** la cámara de cine: su lugar, y 1 si está a ras del piso */ uOjo: { value: new T.Vector4(0, 0, 0, 0) }, uPisa: { value: Array.from({ length: 12 }, () => new T.Vector4(0, -99, 0, 0)) },
 };
 
 export const RUIDO_GLSL = /* glsl */ `
@@ -42,7 +42,7 @@ in vec4 skinIndex, skinWeight; uniform mat4 bindMatrix, bindMatrixInverse; unifo
 mat4 hueso(float i) { int s = textureSize(boneTexture, 0).x, j = int(i) * 4, x = j % s, y = j / s; return mat4(texelFetch(boneTexture, ivec2(x, y), 0), texelFetch(boneTexture, ivec2(x + 1, y), 0), texelFetch(boneTexture, ivec2(x + 2, y), 0), texelFetch(boneTexture, ivec2(x + 3, y), 0)); }
 #endif
 #ifdef PARTES
-in vec4 parte; uniform uint uGrupos, uCortes; flat out float vParte;
+in vec4 parte; uniform uint uGrupos, uCortes; flat out float vParte, vPrende;
 #endif
 ${RUIDO_GLSL}
 ${VIENTO_GLSL}
@@ -59,7 +59,7 @@ void main() {
 #endif
   bool fuera = false;
 #ifdef PARTES
-  { int q = int(parte.x + .5), g = int(parte.y + .5); vParte = parte.x; if (g > 0 && (uGrupos & (1u << uint(g))) == 0u) fuera = true; if (q >= 100) { if ((uCortes & (1u << uint(q - 100))) == 0u) fuera = true; } else if ((uCortes & (1u << uint(q))) != 0u) fuera = true; }
+  { int q = int(parte.x + .5), g = int(parte.y + .5); vParte = parte.x; vPrende = step(191., parte.w); if (g > 0 && (uGrupos & (1u << uint(g))) == 0u) fuera = true; if (q >= 100) { if ((uCortes & (1u << uint(q - 100))) == 0u) fuera = true; } else if ((uCortes & (1u << uint(q))) != 0u) fuera = true; }
 #endif
 #ifdef PIEL
   mat4 m = hueso(skinIndex.x) * skinWeight.x + hueso(skinIndex.y) * skinWeight.y + hueso(skinIndex.z) * skinWeight.z + hueso(skinIndex.w) * skinWeight.w; m = bindMatrixInverse * m * bindMatrix; p = (m * vec4(p, 1.)).xyz; n = mat3(m) * n;
@@ -84,7 +84,7 @@ in vec2 vUv; uniform sampler2D uAtlas; uniform vec2 uAtlasT;
 flat in vec4 vObj; flat in float vClase; precision highp sampler2DArray; uniform sampler2DArray uSC, uSN; uniform vec4 uVentana;
 #endif
 #ifdef PARTES
-flat in float vParte;
+flat in float vParte, vPrende; uniform float uPrende; /* el cristal de la vara: apagado hasta que lo enciende */
 #endif
 #ifdef CUERPO
 uniform vec4 uBano; /* color que baña (golpe, veneno) y cuánto */ uniform vec4 uEstados; /* quemado, hielo, mojado, sangre */ uniform float uDeshace; uniform vec3 uTinte;
@@ -93,6 +93,9 @@ layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(locat
 ${RUIDO_GLSL}
 void main() {
   vec4 c = vC, m = vM; vec3 n = normalize(vN); float ao = c.a;
+#ifdef PARTES
+  m.w *= mix(1., uPrende, vPrende);
+#endif
 #ifdef CON_UV
   if (vClase < .5) { vec2 a = vUv / uAtlasT * vec2(1., .5); c.rgb *= texture(uAtlas, a).rgb; ao *= texture(uAtlas, a + vec2(0., .5)).r; } /* (arriba el color, abajo la oclusión: sin transparencia, Safari no la toca) */
 #endif
@@ -128,9 +131,9 @@ export interface OpMateria { uv?: boolean; color?: boolean; pieza?: boolean; pie
 /** El material de las láminas y su gemelo para las sombras (comparten los datos propios). */
 export function materia(o: OpMateria): { m: T.RawShaderMaterial; s: T.RawShaderMaterial } {
   const defs: Record<string, any> = {}; if (o.uv) defs.CON_UV = 1; if (o.color !== false) defs.CON_COLOR = 1; if (o.pieza) defs.PIEZA = 1; if (o.piel) defs.PIEL = 1; if (o.partes) defs.PARTES = 1; if (o.cuerpo) defs.CUERPO = 1;
-  const u: Record<string, { value: any }> = { ...comunes, uMojado: mojado, uTipo: { value: o.tipo ?? TIPO.pieza }, ...(o.pieza ? { uObjetos: { value: null } } : {}), ...(o.partes ? { uGrupos: { value: 0xffffffff }, uCortes: { value: 0 } } : {}), ...(o.cuerpo ? { uBano: { value: new T.Vector4(0, 0, 0, 0) }, uEstados: { value: new T.Vector4(0, 0, 0, 0) }, uDeshace: { value: 0 }, uTinte: { value: new T.Vector3(1, 1, 1) } } : {}), ...(o.piel ? { bindMatrix: { value: new T.Matrix4() }, bindMatrixInverse: { value: new T.Matrix4() }, boneTexture: { value: null } } : {}), ...(o.uniforms ?? {}) };
+  const u: Record<string, { value: any }> = { ...comunes, uMojado: mojado, uTipo: { value: o.tipo ?? TIPO.pieza }, ...(o.pieza ? { uObjetos: { value: null } } : {}), ...(o.partes ? { uGrupos: { value: 0xffffffff }, uCortes: { value: 0 }, uPrende: { value: 1 } } : {}), ...(o.cuerpo ? { uBano: { value: new T.Vector4(0, 0, 0, 0) }, uEstados: { value: new T.Vector4(0, 0, 0, 0) }, uDeshace: { value: 0 }, uTinte: { value: new T.Vector3(1, 1, 1) } } : {}), ...(o.piel ? { bindMatrix: { value: new T.Matrix4() }, bindMatrixInverse: { value: new T.Matrix4() }, boneTexture: { value: null } } : {}), ...(o.uniforms ?? {}) };
   const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: defs, uniforms: u, side: o.dos ? T.DoubleSide : T.FrontSide });
-  const s = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT.replace('out vec3 vN, vW; out vec4 vC, vM;', 'vec3 vN, vW; vec4 vC, vM;').replace('in vec2 uv; out vec2 vUv;', 'in vec2 uv; vec2 vUv;').replace('flat out vec4 vObj; flat out float vClase;', 'vec4 vObj; float vClase;').replace('flat out float vParte;', 'float vParte;'), fragmentShader: FRAG_SOMBRA, defines: defs, uniforms: u, side: T.DoubleSide, colorWrite: false });
+  const s = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT.replace('out vec3 vN, vW; out vec4 vC, vM;', 'vec3 vN, vW; vec4 vC, vM;').replace('in vec2 uv; out vec2 vUv;', 'in vec2 uv; vec2 vUv;').replace('flat out vec4 vObj; flat out float vClase;', 'vec4 vObj; float vClase;').replace('flat out float vParte, vPrende;', 'float vParte, vPrende;'), fragmentShader: FRAG_SOMBRA, defines: defs, uniforms: u, side: T.DoubleSide, colorWrite: false });
   return { m, s };
 }
 export const mojado = { value: 0.8 };

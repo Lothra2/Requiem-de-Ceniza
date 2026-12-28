@@ -1787,7 +1787,7 @@ function mangaAncha(H, P, s, mt) {
       pos.push(x, y, z); col.push(...cod(mt, -0.04 + 0.05 * Math.sin(f * 5) * q - 0.12 * q * q - (v === NQ ? 0.06 : 0), 0)); } }
   for (let v = 0; v < NQ; v++) for (let u = 0; u < NC; u++) { const a = v * (NC + 1) + u, b = a + NC + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
-  const g2 = g.toNonIndexed(); g2.computeVertexNormals(); const m = new THREE.Mesh(g2, MAT_ID); H.raiz.add(m); m.updateMatrixWorld(true); H.hueso['lowerarm_' + sd].attach(m);
+  const g2 = g.toNonIndexed(); g2.computeVertexNormals(); const m = new THREE.Mesh(g2, MAT_ID); m.userData.manga = sd; H.raiz.add(m); m.updateMatrixWorld(true); H.hueso['lowerarm_' + sd].attach(m);
 }
 /** El pelo cobrizo de la hoja (B11, segunda vuelta): raya al medio y dos cortinas de mechones que caen a los lados de la cara hasta el
  *  hombro, mechones sueltos al frente (nunca delante de los ojos), lo de atrás recogido hacia la nuca y la cola baja, larga y suelta por la
@@ -4994,5 +4994,8 @@ window.__soltarGL = () => { try { RT?.dispose(); rend.renderLists?.dispose(); re
 window.__cargarJefes = async () => { const { crearEscultor } = await import('./escultor.js'), { instalar } = await import('./jefes_b.js');
   const T = { THREE, V, cod, MAT_ID, cuerpo: () => H, base: () => BASES[H.mujer ? 'm' : 'h'], conColor, materiales: (o) => { Object.assign(MATS, o); RAMPAS = []; }, fbmV, ruidoV, hashV, rnd, pieza, piezaEje, cintaCurva, FORMAS, esfera, casquete, cil, caja, cono, toro, grupoEn, rellenar, tuboG, hojaG, prismaG, pedazoG, esferaG, trisG, cadenaG, comba, huesoEn, puntoDe, llamasG, camp, suave01, TAU, girarMundo };
   const S = crearEscultor(T); instalar(T, S); window.__taller = T; window.__escultor = S; window.__rampaColor = (n) => { idxMat(n); return rampaColor(rampa(IDX[n]), EMISIVOS.test(n)); }; return true; };
+/** (el acto 1 en 3D, 28 dic 2026) Lo de adentro, para sacar el cuerpo como modelo vivo con sus huesos, su tela y sus movimientos (extraer3d.js). Solo asoma lo que ya hay: nada de acá cambia cómo se pinta. */
+window.__dentro = { THREE, cuerpo: () => H, escala: () => ESC, escalar, posarEn, pararCuerpo, tramar, moverTela, telaQuieta, piernasLargas, piernasAlza, girarMundo, clipDe, DESP, HUESOS_TOPE, TOPES_DE, EMISIVOS, METAL, nombres: NOMBRES, rampa: (i) => rampaColor(rampa(i), EMISIVOS.test(NOMBRES[i])) };
+window.__extraer3d = async (def, op) => (await import('./extraer3d.js')).extraer3d(def, op);
 window.__listo = true;
 </script>

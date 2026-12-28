@@ -5,8 +5,8 @@
  "alto": 1.75,
  "cortes": false,
  "tallaDeHoy": 1.14,
- "bytes": 1248812,
- "triangulos": [16496, 5196],
+ "bytes": 1500776,
+ "triangulos": [16497, 5196],
  "clips": {
   "quieto": {
    "dur": 2.1,
@@ -149,6 +149,40 @@
     "cae": 0.95
    }
   },
+  "quieto_3": {
+   "dur": 3.6,
+   "bucle": false,
+   "ev": {
+    "sacude": 0.66,
+    "sacude_2": 0.92,
+    "sacude_3": 1.18,
+    "mira": 2.4
+   }
+  },
+  "quieto_4": {
+   "dur": 3.9,
+   "bucle": false,
+   "ev": {
+    "apoya": 0.44,
+    "brasa": 1.2,
+    "sopla": 1.92
+   }
+  },
+  "entrada": {
+   "dur": 5,
+   "bucle": false,
+   "ev": {
+    "pie_r": 0.35,
+    "vara": 1,
+    "pie_l": 1,
+    "pie_r_2": 1.65,
+    "vara_2": 2.35,
+    "pie_l_2": 2.35,
+    "levanta": 3,
+    "enciende": 4
+   },
+   "avance": 4.1061
+  },
   "rodar": {
    "dur": 0.72,
    "bucle": false
@@ -189,7 +223,7 @@
   "mano": "hand_r",
   "largo": 0.9817,
   "punta": [0, 0.9817, 0],
-  "pie": [0, -0.695, 0],
+  "pie": [0, -0.8427, 0],
   "luz": "luz_vara"
  },
  "luces": {
@@ -203,7 +237,7 @@
    "n": "tela_falda_a",
    "huesos": ["tela_falda_a_1", "tela_falda_a_2", "tela_falda_a_3"],
    "padre": "pelvis",
-   "rigidez": 20,
+   "rigidez": 42,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
    "punta": 0.1829
@@ -212,7 +246,7 @@
    "n": "tela_falda_b",
    "huesos": ["tela_falda_b_1", "tela_falda_b_2", "tela_falda_b_3"],
    "padre": "pelvis",
-   "rigidez": 20,
+   "rigidez": 42,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
    "punta": 0.1948
@@ -221,7 +255,7 @@
    "n": "tela_falda_c",
    "huesos": ["tela_falda_c_1", "tela_falda_c_2", "tela_falda_c_3"],
    "padre": "pelvis",
-   "rigidez": 20,
+   "rigidez": 42,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
    "punta": 0.1961
@@ -230,7 +264,7 @@
    "n": "tela_falda_d",
    "huesos": ["tela_falda_d_1", "tela_falda_d_2", "tela_falda_d_3"],
    "padre": "pelvis",
-   "rigidez": 20,
+   "rigidez": 42,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
    "punta": 0.1792
@@ -239,7 +273,7 @@
    "n": "tela_falda_e",
    "huesos": ["tela_falda_e_1", "tela_falda_e_2", "tela_falda_e_3"],
    "padre": "pelvis",
-   "rigidez": 20,
+   "rigidez": 42,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
    "punta": 0.1821
@@ -248,7 +282,7 @@
    "n": "tela_falda_f",
    "huesos": ["tela_falda_f_1", "tela_falda_f_2", "tela_falda_f_3"],
    "padre": "pelvis",
-   "rigidez": 20,
+   "rigidez": 42,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
    "punta": 0.1871
@@ -257,7 +291,7 @@
    "n": "tela_falda_g",
    "huesos": ["tela_falda_g_1", "tela_falda_g_2", "tela_falda_g_3"],
    "padre": "pelvis",
-   "rigidez": 20,
+   "rigidez": 42,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
    "punta": 0.1781
@@ -266,7 +300,7 @@
    "n": "tela_falda_h",
    "huesos": ["tela_falda_h_1", "tela_falda_h_2", "tela_falda_h_3"],
    "padre": "pelvis",
-   "rigidez": 20,
+   "rigidez": 42,
    "radio": 0.0261,
    "choca": [0, 1, 2, 3, 4],
    "punta": 0.1883
@@ -275,7 +309,7 @@
    "n": "tela_manto_a",
    "huesos": ["tela_manto_a_1", "tela_manto_a_2"],
    "padre": "spine_03",
-   "rigidez": 40,
+   "rigidez": 72,
    "radio": 0.0104,
    "choca": [0, 1, 2, 3, 4, 5, 7, 8],
    "punta": 0.089
@@ -284,7 +318,7 @@
    "n": "tela_manto_b",
    "huesos": ["tela_manto_b_1", "tela_manto_b_2"],
    "padre": "spine_03",
-   "rigidez": 40,
+   "rigidez": 72,
    "radio": 0.0104,
    "choca": [0, 1, 2, 3, 4, 5, 7, 8],
    "punta": 0.1215
@@ -293,7 +327,7 @@
    "n": "tela_manto_c",
    "huesos": ["tela_manto_c_1", "tela_manto_c_2"],
    "padre": "spine_03",
-   "rigidez": 40,
+   "rigidez": 72,
    "radio": 0.0104,
    "choca": [0, 1, 2, 3, 4, 5, 7, 8],
    "punta": 0.1189
@@ -302,7 +336,7 @@
    "n": "tela_manto_d",
    "huesos": ["tela_manto_d_1", "tela_manto_d_2"],
    "padre": "spine_03",
-   "rigidez": 40,
+   "rigidez": 72,
    "radio": 0.0104,
    "choca": [0, 1, 2, 3, 4, 5, 7, 8],
    "punta": 0.1003
@@ -311,7 +345,7 @@
    "n": "tela_manto_e",
    "huesos": ["tela_manto_e_1", "tela_manto_e_2"],
    "padre": "spine_03",
-   "rigidez": 40,
+   "rigidez": 72,
    "radio": 0.0104,
    "choca": [0, 1, 2, 3, 4, 5, 7, 8],
    "punta": 0.0866
@@ -320,7 +354,7 @@
    "n": "pelo_cola",
    "huesos": ["pelo_cola_1", "pelo_cola_2", "pelo_cola_3", "pelo_cola_4"],
    "padre": "spine_03",
-   "rigidez": 24,
+   "rigidez": 40,
    "radio": 0.0104,
    "choca": [5, 6, 7, 8],
    "punta": 0.1138
@@ -329,7 +363,7 @@
    "n": "pelo_lado_l",
    "huesos": ["pelo_lado_l_1", "pelo_lado_l_2"],
    "padre": "Head",
-   "rigidez": 36,
+   "rigidez": 60,
    "radio": 0.0104,
    "choca": [5, 6, 7, 8],
    "punta": 0.0718
@@ -338,7 +372,7 @@
    "n": "pelo_lado_r",
    "huesos": ["pelo_lado_r_1", "pelo_lado_r_2"],
    "padre": "Head",
-   "rigidez": 36,
+   "rigidez": 60,
    "radio": 0.0104,
    "choca": [5, 6, 7, 8],
    "punta": 0.0536
@@ -347,7 +381,7 @@
    "n": "tela_manga_l",
    "huesos": ["tela_manga_l_1", "tela_manga_l_2"],
    "padre": "lowerarm_l",
-   "rigidez": 26,
+   "rigidez": 46,
    "radio": 0.0104,
    "choca": [2, 3, 4],
    "punta": 0.0705
@@ -356,7 +390,7 @@
    "n": "tela_manga_r",
    "huesos": ["tela_manga_r_1", "tela_manga_r_2"],
    "padre": "lowerarm_r",
-   "rigidez": 26,
+   "rigidez": 46,
    "radio": 0.0104,
    "choca": [2, 3, 4],
    "punta": 0.0711

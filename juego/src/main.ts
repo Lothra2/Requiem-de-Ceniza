@@ -11,6 +11,7 @@ import './nucleo/imagen_cerrada'; // (antes que nada: las imágenes que el telé
 import { PRUEBA, ACTO3D, quitarCruda } from './prueba';
 import { entrar3d, puede3d, salir3d } from './mundo3d/escena3d';
 import { heroeActo1 } from './mundo3d/demo';
+import { prepararLlegada as prepararLlegada3d, llegando as llegando3d, pasoLlegada as pasoLlegada3d, veloHud as veloHud3d } from './mundo3d/llegada';
 import { pasoVoz } from './audio/voz';
 import { hojaEntrar, avisoTitulo } from './ui/heroe_propio';
 import { aspectoCreado, reiniciarAspecto } from './ui/crear_aspecto';
@@ -368,6 +369,7 @@ function sellosHistoria(jj: Juego) {
     for (const o of s.piezas ?? [s.obj]) { const v = hay(o.id, quiere) ? quiere : quiere === 'entera' && hay(o.id, 'abierta') ? 'abierta' : o.v; if (v !== o.v) o.v = v; }
   }
 }
+let llego3d = false; // (acto 1 en 3D: la llegada sin corte sale una vez por visita)
 async function irAZona(id: string, entrada: string) {
   reiniciarAhorro();
   if (!j) return;
@@ -397,7 +399,7 @@ async function irAZona(id: string, entrada: string) {
   if (ZONAS[id].tipo === 'mazmorra' && !ZONAS[id].jefe) setTimeout(() => Sonido.efecto('presagio' as any, { vol: (ZONAS[id] as any).casa ? 0.7 : 0.9 }), 900);
   { const sj = ZONAS[id].jefe ? MONSTRUOS[ZONAS[id].jefe!]?.sprite : undefined; soltarJefes3d(sj); if (sj && tieneCuerpo3d(sj)) await esperarJefe3d(sj, 9000); } // (los jefes son cuerpos 3D en vivo: se bajan y se calientan con la pantalla del viaje puesta)
   if (ZONAS[id].jefe === 'aun_saar') await esperarAun(6000); else aunFuera(); // (el cuerpo en vivo del dios: se baja y se calienta con la pantalla del viaje puesta, y suelta la tarjeta al salir)
-  const en3d = puede3d(id); if (en3d) await entrar3d(j.zona, (k) => { cargaK = k; }); else salir3d(); // (acto 1 en 3D: el mundo lo arma mundo3d/escena3d.ts)
+  const en3d = puede3d(id); if (en3d) { await entrar3d(j.zona, (k) => { cargaK = k; }); if (ACTO3D && !llego3d) { llego3d = true; await prepararLlegada3d(j); } } else salir3d(); // (acto 1 en 3D: el mundo lo arma mundo3d/escena3d.ts)
   sellosHistoria(j); const atl = en3d ? new Set<string>() : atlasZona(id);
   // primero soltar lo viejo que no hace falta (partidas largas: sin esto el navegador se queda sin recursos)
   // En el teléfono y el iPad se suelta TODO lo que la zona nueva no usa, aunque se haya visto recién: Safari del iPhone
@@ -464,7 +466,7 @@ async function empezarPartida(d: DatosHeroe) {
   try { localStorage.setItem('marca.ultimo', String(d.id)); } catch { /* nada */ }
   // (flojo del héroe) el héroe del mundo se empieza a pintar ya, mientras carga la zona: la primera vez con un aspecto propio o
   // un equipo nuevo así sale antes (lo que falte va en silueta, render/heroe_cuadros.ts, nunca el héroe de otro)
-  if (!(window as any).__sinPrecalentarHeroe) pintarHeroe(d.clase, cuerpoDe(d), equipoDibujo(d), firmaVisual(d));
+  if (!(window as any).__sinPrecalentarHeroe && !puede3d(d.zona)) pintarHeroe(d.clase, cuerpoDe(d), equipoDibujo(d), firmaVisual(d));
   // (menús forjados) el tablero de Opciones se hornea ya, detrás de la pantalla de carga: así abrirlo desde la pausa no da tirón
   try { precalentarMenus(); pedirOleos(d.clase); } catch { /* nada */ } // (y la lámina con los íconos pintados de sus poderes)
   olvidarZonas();
@@ -483,7 +485,7 @@ async function empezarPartida(d: DatosHeroe) {
       if (Math.hypot(cx + 0.5 - pos[0], cy + 0.5 - pos[1]) < 6) { jj.heroe.x = cx + 0.5; jj.heroe.y = cy + 0.5; jj.heroe.camino = null; jj.heroe.destino = null; }
       jj.monstruos = jj.monstruos.filter((m) => !!m.dueno || m.def.jefe || m.calidad >= 3 || Math.hypot(m.x - jj.heroe.x, m.y - jj.heroe.y) > 10);
     } }
-  pintarHeroe(d.clase, cuerpoDe(d), equipoDibujo(d), firmaVisual(d));
+  if (!puede3d(d.zona)) pintarHeroe(d.clase, cuerpoDe(d), equipoDibujo(d), firmaVisual(d)); // (en el mundo 3D el héroe es de verdad: no se pinta)
   if (!d.misiones.m1_hambre && d.nivel === 1) msg(j, ['Habla con el Maestre Odrán junto al fuego.', 'Speak with Master Odran by the fire.'], '#ffd080');
   // héroe nuevo: la carta del acto 1 antes de empezar
   // (la llegada hecha película en el motor, ui/cine_intro.ts: termina en lo que ve el juego; `__introVieja` la carta de antes)
@@ -1329,7 +1331,7 @@ function paso(dt: number) {
       if (!j) { estado = 'menu'; break; }
       const jj = j!;
       if (zonaPendiente) { const z = zonaPendiente; zonaPendiente = null; if (z.entrada === '__portal') { const p = jj.portal!; irAZona(z.id, 'centro').then(() => { jj.heroe.x = p.x + 1; jj.heroe.y = p.y + 1; }); } else irAZona(z.id, z.entrada); break; }
-      opcionesRender.idi = IDI;
+      opcionesRender.idi = IDI; if (llegando3d() && pasoLlegada3d(jj, dt)) break; // (acto 1 en 3D: la llegada)
       const pausa = ui.izq === 'menu' || ui.confirmar || libroAbierto() || panoramicaActiva();
       // presentación de un jefe: el mundo va en cámara lenta y la cámara lo mira
       // el jefe de acto que despierta por primera vez en la sesión: su retrato, su nombre y su epíteto, y recién después el dintel
@@ -1440,10 +1442,10 @@ function paso(dt: number) {
       // (tanda 4: mientras se ve el equipo anterior esperando lo nuevo, el avance es el de la puerta, lo que falta para verlo; una vez
       //  visto ya no se dice: lo que falta, el ataque y la carrera fina, sale con su andar nuevo. `__puertaLentaVieja` lo de antes)
       { const ap = avancePuerta(jj), pr = ap ?? (puertaRapida() ? 1 : progresoPintura);
-        if (pr < 1 && performance.now() - pistaRosetonT > 100) texto(`${T('Forjando tu equipo', 'Forging your gear')} ${Math.round(pr * 100)}%`, W / 2, E.tactil ? H - 6 : H - ALTO_HUD - 30, { tam: ap !== null && E.tactil ? 13 : 11, color: ap !== null ? '#d0a060' : '#a08050', alin: 'center' }); }
+        if (pr < 1 && performance.now() - pistaRosetonT > 100 && !puede3d(jj.zona.id)) texto(`${T('Forjando tu equipo', 'Forging your gear')} ${Math.round(pr * 100)}%`, W / 2, E.tactil ? H - 6 : H - ALTO_HUD - 30, { tam: ap !== null && E.tactil ? 13 : 11, color: ap !== null ? '#d0a060' : '#a08050', alin: 'center' }); }
       // pintar al héroe nuevo si cambió el equipo
       const firma = firmaVisual(jj.heroe.d);
-      if (firma !== (jj as any).firma) { (jj as any).firma = firma; accionPreferida(jj.heroe.acc); pintarHeroe(jj.heroe.d.clase, cuerpoDe(jj.heroe.d), equipoDibujo(jj.heroe.d), firma, jj.heroe.dir); }
+      if (firma !== (jj as any).firma && !puede3d(jj.zona.id)) { (jj as any).firma = firma; accionPreferida(jj.heroe.acc); pintarHeroe(jj.heroe.d.clase, cuerpoDe(jj.heroe.d), equipoDibujo(jj.heroe.d), firma, jj.heroe.dir); }
       procesarEventos(jj);
       // capa de combate de la música según cuántos monstruos despiertos hay cerca
       if (Math.floor(tiempo * 2) !== Math.floor((tiempo - dt) * 2)) { let n = 0; for (const m of jj.monstruos) if (!m.muerto && !m.dueno && m.estado === 'perseguir' && dist(m.x, m.y, jj.heroe.x, jj.heroe.y) < 12) n++; Sonido.combate(Math.min(1, n / 6)); }
@@ -1454,7 +1456,7 @@ function paso(dt: number) {
       { const dtg = (performance.now() - Math.max(avisoGuardado, guardadoEn)) / 1000, fuerte = performance.now() - avisoGuardado < 2600;
         if (dtg < (fuerte ? 2.6 : 1.4) && (fuerte || jefeEnPantalla() < 0.02)) { /* (con el dintel del jefe puesto, el aviso chico caía encima de su nombre) */ const a = Math.min(1, dtg * 4, ((fuerte ? 2.6 : 1.4) - dtg) * 3) * (fuerte ? 1 : 0.55);
           ctx.save(); ctx.globalAlpha = a; texto('◆ ' + T('Partida guardada', 'Game saved'), W / 2, fuerte ? H * 0.3 : E.tactil ? 60 : 16, /* (en el teléfono la fila de botones lo tapaba) */ { alin: 'center', tam: fuerte ? 20 : 11, color: fuerte ? '#ffe0a0' : '#b8a070', fuente: fuerte ? undefined : undefined }); ctx.restore(); } }
-      jj.heroe.d.jugado += dt;
+      jj.heroe.d.jugado += dt; veloHud3d(dt);
       dibujarCursor(pickEncima?.tipo === 'monstruo' ? 'atacar' : pickEncima?.tipo === 'npc' ? 'hablar' : pickEncima ? 'agarrar' : 'senalar');
       break;
     }
@@ -1504,7 +1506,7 @@ async function arrancar() {
     await esperarPortada();
   } catch (e) { console.error(e); cargaMsg = 'Error: ' + e; return; }
   prepararHud();
-  if (ACTO3D) { ganchos(); const d = heroes[0] ?? heroeActo1(); if (!heroes.length) { heroes.unshift(d); guardarPartidas(); } await empezarPartida(JSON.parse(JSON.stringify(d))); return; }
+  if (ACTO3D) { ganchos(); const d = heroes[0] ?? heroeActo1(); if (!heroes.length) { heroes.unshift(d); guardarPartidas(); } const c = JSON.parse(JSON.stringify(d)); c.zona = 'a1_paramo'; delete c.pos; await empezarPartida(c); return; } // (siempre se llega por el arco del Refugio)
   let vista = false; try { vista = localStorage.getItem('marca.intro') === '1'; } catch { /* */ }
   estado = vista ? 'menu' : 'intro'; tEstado = 0; introT = 0; if (!vista) { if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(guionIntro(), hi); prepararIntroDe(hi); } else precargarCine('intro', 0); introEspera = Sonido.mudo(); }
   aplicarMusicaEstado(); ganchos();

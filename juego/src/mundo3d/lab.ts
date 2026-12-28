@@ -14,7 +14,8 @@ import { vestirMonte } from './taller';
 import { Llamas, Lluvia, Motas } from './fuego';
 import { MARGEN } from './terreno';
 import { Cuerpo } from './cuerpo';
-import { pedirModelo, fichaDe } from './actores';
+import { pedirModelo } from './actores';
+import { fichaDe } from './fichas';
 void RUIDO_GLSL;
 const q = new URLSearchParams(location.search), G = globalThis as any; G.__guardaLienzo = true;
 if (q.has('movil')) { calidad.movil = true; calidad.luces = 12; calidad.conSombra = 2; calidad.sombraLuna = 1024; calidad.sombraLuz = 256; calidad.aire = 8; }

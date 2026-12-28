@@ -1,0 +1,137 @@
+{
+ "id": "colgado",
+ "talla": 1.0,
+ "alto": 3.25,
+ "peso": 1.0,
+ "adorno": true,
+ "grupos": {
+  "1": "el ladrón entero",
+  "2": "camisón y pelo",
+  "3": "el hábito",
+  "4": "los brazos sueltos",
+  "5": "el pie derecho descalzo",
+  "6": "el pie izquierdo descalzo",
+  "7": "la bota izquierda"
+ },
+ "nota": "Se cuelga por el origen (la punta de la soga) y queda hacia abajo: unos 3,25 m de la rama a la punta de los pies. Un solo clip en bucle de 5 s: empezarlo en otro momento en cada muerto. El balanceo es de 2 grados y la soga devuelve la vuelta; si algo lo golpea, se le puede sumar giro a todo el cuerpo alrededor del origen.",
+ "variantes": [
+  {
+   "n": "ladron",
+   "grupos": [
+    1
+   ],
+   "peso": 3
+  },
+  {
+   "n": "mujer",
+   "grupos": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "peso": 3
+  },
+  {
+   "n": "monje",
+   "grupos": [
+    3,
+    4,
+    5,
+    7
+   ],
+   "peso": 3
+  }
+ ],
+ "acciones": {
+  "quieto": {
+   "clip": "mecer",
+   "mezcla": 0.5
+  }
+ },
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_soga_1",
+    "tela_soga_2",
+    "tela_soga_3",
+    "tela_soga_4",
+    "tela_soga_5"
+   ],
+   "rigidez": 220,
+   "peso": 0,
+   "viento": 0,
+   "freno": 0.8,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_a_1",
+    "tela_a_2"
+   ],
+   "rigidez": 18,
+   "peso": 0.8,
+   "viento": 0.9,
+   "freno": 0.35,
+   "grupo": [
+    2,
+    3
+   ]
+  },
+  {
+   "huesos": [
+    "tela_b_1",
+    "tela_b_2"
+   ],
+   "rigidez": 18,
+   "peso": 0.8,
+   "viento": 0.9,
+   "freno": 0.35,
+   "grupo": [
+    2,
+    3
+   ]
+  },
+  {
+   "huesos": [
+    "tela_c_1",
+    "tela_c_2"
+   ],
+   "rigidez": 18,
+   "peso": 0.8,
+   "viento": 0.9,
+   "freno": 0.35,
+   "grupo": [
+    2,
+    3
+   ]
+  },
+  {
+   "huesos": [
+    "tela_d_1",
+    "tela_d_2"
+   ],
+   "rigidez": 18,
+   "peso": 0.8,
+   "viento": 0.9,
+   "freno": 0.35,
+   "grupo": [
+    2,
+    3
+   ]
+  },
+  {
+   "huesos": [
+    "pelo_a_1",
+    "pelo_a_2"
+   ],
+   "rigidez": 20,
+   "peso": 0.6,
+   "viento": 0.8,
+   "freno": 0.35,
+   "grupo": [
+    2
+   ]
+  }
+ ]
+}

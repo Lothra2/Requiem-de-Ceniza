@@ -108,6 +108,12 @@
    "clip": "aturdido",
    "mezcla": 0.14
   },
+  "comer": {
+   "clip": "comer",
+   "mezcla": 0.35,
+   "sale": "comer_sale",
+   "nota": "de rodillas sobre un muerto que queda a una celda delante de su centro: arranca (salta sangre) y mastica"
+  },
   "morir": [
    {
     "clip": "morir_1",

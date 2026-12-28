@@ -1,0 +1,209 @@
+{
+ "id": "necrofago",
+ "talla": 1.0,
+ "alto": 0.95,
+ "peso": 1.0,
+ "nota": "Un hombre en cuatro patas. Los ojos devuelven la luz como los de un animal (emiten apenas).",
+ "cortes": true,
+ "notaCortes": "cortar 2, 4, 6 u 8 (brazo o muslo) se lleva también 3, 5, 7 o 9",
+ "variantes": [
+  {
+   "n": "necrofago",
+   "grupos": [1],
+   "peso": 5
+  },
+  {
+   "n": "necrofaga",
+   "grupos": [1, 2],
+   "peso": 3,
+   "talla": 0.96,
+   "nota": "el pelo largo y el sudario roto"
+  },
+  {
+   "n": "necrofago_joven",
+   "grupos": [3],
+   "peso": 3,
+   "talla": 0.78,
+   "velocidad": 1.2,
+   "nota": "más chico y más rápido"
+  }
+ ],
+ "eligeVariante": "al azar por peso",
+ "cadenas": [
+  {
+   "huesos": ["cuelga_panza_1"],
+   "rigidez": 150,
+   "peso": 1.2,
+   "viento": 0,
+   "freno": 0.3,
+   "punta": [0, -0.12, 0.035]
+  },
+  {
+   "huesos": ["pelo_l_1", "pelo_l_2", "pelo_l_3"],
+   "rigidez": 26,
+   "peso": 0.8,
+   "viento": 0.6,
+   "freno": 0.4,
+   "grupo": [2]
+  },
+  {
+   "huesos": ["pelo_r_1", "pelo_r_2", "pelo_r_3"],
+   "rigidez": 26,
+   "peso": 0.8,
+   "viento": 0.6,
+   "freno": 0.4,
+   "grupo": [2]
+  },
+  {
+   "huesos": ["pelo_n_1", "pelo_n_2", "pelo_n_3"],
+   "rigidez": 26,
+   "peso": 0.8,
+   "viento": 0.6,
+   "freno": 0.4,
+   "grupo": [2]
+  },
+  {
+   "huesos": ["tela_l_1", "tela_l_2"],
+   "rigidez": 20,
+   "peso": 0.5,
+   "viento": 0.9,
+   "freno": 0.4,
+   "grupo": [2]
+  },
+  {
+   "huesos": ["tela_r_1", "tela_r_2"],
+   "rigidez": 20,
+   "peso": 0.5,
+   "viento": 0.9,
+   "freno": 0.4,
+   "grupo": [2]
+  },
+  {
+   "huesos": ["tela_t_1", "tela_t_2"],
+   "rigidez": 20,
+   "peso": 0.5,
+   "viento": 0.9,
+   "freno": 0.4,
+   "grupo": [2]
+  },
+  {
+   "huesos": ["tela_b_1", "tela_b_2"],
+   "rigidez": 20,
+   "peso": 0.5,
+   "viento": 0.9,
+   "freno": 0.4,
+   "grupo": [2]
+  }
+ ],
+ "luces": [],
+ "mira": {
+  "huesos": {
+   "neck_01": 0.35,
+   "Head": 0.65
+  },
+  "giroMax": 70,
+  "alzaMax": 30
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.2
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.2,
+    "cada": [7, 16],
+    "nota": "escarba tres veces y se huele la mano (eventos escarba y huele)"
+   },
+   {
+    "clip": "alerta",
+    "mezcla": 0.15,
+    "cada": [18, 40],
+    "nota": "se para en los pies y huele"
+   }
+  ],
+  "comer_sale": {
+   "clip": "comer_sale",
+   "mezcla": 0.08,
+   "nota": "de comer a plantado en alerta: la cabeza primero (evento alza)"
+  },
+  "comer": {
+   "clip": "comer",
+   "mezcla": 0.22,
+   "sale": "comer_sale",
+   "nota": "bucle (eventos arranca y mastica), agachado sobre un cuerpo que quede a 0,45 m adelante de su centro"
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.1,
+   "nota": "se para en los pies y huele; de ahí corre"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.07,
+    "nota": "las dos garras de arriba abajo"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.07,
+    "nota": "agarra y muerde"
+   }
+  ],
+  "salto": {
+   "clip": "salto",
+   "mezcla": 0.08,
+   "nota": "despega en 0,28 s y cae en 0,55 s"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.12
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.08,
+    "queda": true
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.08,
+    "queda": true
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.015,
+   "natural": 2.01,
+   "hasta": 2.7
+  },
+  {
+   "clip": "correr",
+   "zancada": 2.146,
+   "natural": 4.02,
+   "desde": 2.7,
+   "hasta": 5.3,
+   "nota": "a brincos, en cuatro"
+  },
+  {
+   "clip": "galopar",
+   "zancada": 3.548,
+   "natural": 7.6,
+   "desde": 5.3
+  }
+ ],
+ "mezclaMarchas": 0.15
+}

@@ -38,42 +38,42 @@
   },
   {
    "huesos": ["pelo_cruz_1", "pelo_cruz_2"],
-   "rigidez": 70,
+   "rigidez": 190,
    "peso": 0.5,
    "viento": 0.5,
    "freno": 0.4
   },
   {
    "huesos": ["pelo_lomo_1", "pelo_lomo_2"],
-   "rigidez": 90,
+   "rigidez": 260,
    "peso": 0.5,
    "viento": 0.35,
    "freno": 0.4
   },
   {
    "huesos": ["pelo_nuca_1", "pelo_nuca_2"],
-   "rigidez": 70,
+   "rigidez": 180,
    "peso": 0.5,
    "viento": 0.5,
    "freno": 0.4
   },
   {
    "huesos": ["pelo_ml_1", "pelo_ml_2"],
-   "rigidez": 60,
+   "rigidez": 110,
    "peso": 0.5,
    "viento": 0.4,
    "freno": 0.4
   },
   {
    "huesos": ["pelo_mr_1", "pelo_mr_2"],
-   "rigidez": 60,
+   "rigidez": 110,
    "peso": 0.5,
    "viento": 0.4,
    "freno": 0.4
   },
   {
    "huesos": ["pelo_pecho_1", "pelo_pecho_2"],
-   "rigidez": 45,
+   "rigidez": 75,
    "peso": 0.5,
    "viento": 0.5,
    "freno": 0.4
@@ -105,10 +105,39 @@
    "clip": "quieto",
    "mezcla": 0.22
   },
-  "espera": {
-   "clip": "quieto_2",
-   "mezcla": 0.2,
-   "cada": [8, 18]
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.2,
+    "cada": [8, 18],
+    "nota": "corta el aire en tres sorbos, pela los dientes y chasquea la quijada (eventos huele y chasquea)"
+   },
+   {
+    "clip": "alerta",
+    "mezcla": 0.12,
+    "cada": [14, 30],
+    "nota": "para las orejas y clava la vista"
+   }
+  ],
+  "desgarrar": {
+   "clip": "desgarrar",
+   "mezcla": 0.25,
+   "sale": "desgarrar_sale",
+   "nota": "bucle de 2,4 s sobre un muerto a 1 celda delante de su centro, con la mano izquierda encima (eventos muerde, arranca, mastica y mira)"
+  },
+  "desgarrar_sale": {
+   "clip": "desgarrar_sale",
+   "mezcla": 0.08
+  },
+  "echado": {
+   "clip": "echado",
+   "mezcla": 0.3,
+   "sale": "levantarse",
+   "nota": "bucle de 4 s, la cabeza sobre las manos"
+  },
+  "levantarse": {
+   "clip": "levantarse",
+   "mezcla": 0.1
   },
   "alerta": {
    "clip": "alerta",

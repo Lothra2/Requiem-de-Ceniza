@@ -20,13 +20,13 @@ function moldes(): G3[] {
   return L;
 }
 const VERT = /* glsl */ `
-precision highp float; precision highp int; precision highp sampler2D; uniform mat4 viewMatrix, projectionMatrix; uniform float uT; uniform sampler2D uEstado; uniform vec4 uMapa, uPisa[12];
+precision highp float; precision highp int; precision highp sampler2D; uniform mat4 viewMatrix, projectionMatrix; uniform float uT; uniform sampler2D uEstado; uniform vec4 uMapa, uPisa[12], uOjo;
 in vec3 position; in vec4 d; in vec4 sitio; /* x, y, z, talla */ in vec4 cual; /* giro, tinte, fase, suelo húmedo */ out vec3 vN, vW; flat out vec4 vQ; out vec2 vD; flat out vec3 vE;
 ${RUIDO_GLSL}
 ${VIENTO_GLSL}
 void main() {
   vec4 E = textureLod(uEstado, (sitio.xz + uMapa.zw) * uMapa.xy, 0.); float quema = smoothstep(.15, .55, E.x), hielo = smoothstep(.25, .6, E.y); float t = floor(uT * 14.) / 14.; /* la hierba va a catorce cuadros por segundo: se lee dibujada, no licuada */
-  float c = cos(cual.x), s = sin(cual.x); vec3 p = position; p.xz = mat2(c, s, -s, c) * p.xz; float alto = sitio.w * mix(1., .16 + .2 * cual.z, quema); p *= vec3(sitio.w, alto, sitio.w); vec3 w = sitio.xyz + p; float k = d.z * d.z;
+  float c = cos(cual.x), s = sin(cual.x); vec3 p = position; p.xz = mat2(c, s, -s, c) * p.xz; float alto = sitio.w * mix(1., .16 + .2 * cual.z, quema); p *= vec3(sitio.w, alto, sitio.w); if (uOjo.w > .5) { float q = length(sitio.xyz - uOjo.xyz); if (q < (d.y > 1.5 && d.y < 3.5 ? 24. : 2.4)) { gl_Position = vec4(2., 2., 2., 1.); return; } } /* (en la vista de cine lo que queda pegado al lente no se pinta) */ vec3 w = sitio.xyz + p; float k = d.z * d.z;
   vec2 v = vientoEn(sitio.xz, t) * (1. - hielo) * (1. - quema * .8); float tem = sin(t * 7. + cual.z * 6.283 + w.x * 2.) * .06 * length(v); vec2 em = v * .62 + tem; em *= p.y * k;
   for (int i = 0; i < 12; i++) { vec4 q = uPisa[i]; vec2 a = sitio.xz - q.xz; float r = length(a), m = max(0., 1. - r / max(q.w, .01)); if (m > 0. && abs(q.y - sitio.y) < 3.) { em += a / max(r, .05) * m * m * 1.5 * p.y * d.z; w.y -= m * m * p.y * .55; } }
   float l = length(em), L = max(p.y, .001); if (l > L * .95) em *= L * .95 / l; w.xz += em; w.y -= dot(em, em) / L * .42;

@@ -5,7 +5,7 @@ import { comunes, mojado, RUIDO_GLSL, TIPO } from './materia';
 import { calidad, type Lanza } from './luz';
 import type { Terreno } from './terreno';
 
-export const DE = { hielo: 1, roca: 2, madera: 3, tierra: 4, hueso: 5, carne: 6, astro: 7, carbon: 8, metal: 9 } as const;
+export const DE = { hielo: 1, roca: 2, madera: 3, tierra: 4, hueso: 5, carne: 6, astro: 7, carbon: 8, metal: 9, barro: 10 } as const;
 const VERT = /* glsl */ `precision highp float; precision highp int; uniform mat4 viewMatrix, projectionMatrix; in vec3 position, normal; in vec4 iP, iQ, iE; out vec3 vN, vW, vL; flat out float vCl, vSem;
 vec3 gira(vec4 q, vec3 v) { vec3 t = 2. * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
 void main() { vec3 p = position * iE.xyz; vL = position; vN = normalize(gira(iQ, normal / max(iE.xyz, vec3(1e-3)))); vW = iP.xyz + gira(iQ, p); vCl = iP.w; vSem = iE.w; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`;
@@ -20,6 +20,7 @@ void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; int c = int(v
   else if (c == 6) { col = mix(vec3(.13, .012, .012), vec3(.42, .055, .045), r); asp = .26; pasa = .3; }
   else if (c == 7) { float g = smoothstep(.46, .56, r); col = mix(vec3(.05, .04, .04), vec3(1., .34, .07), g); br = g * 1.; }
   else if (c == 8) { float g = smoothstep(.6, .72, r + .06 * sin(uT * 5. + vSem * 20.)); col = mix(vec3(.03, .028, .027), vec3(1., .3, .06), g); br = g * .55; asp = .95; }
+  else if (c == 10) { col = mix(vec3(.2, .1, .06), vec3(.5, .28, .17), r * .7 + .2 * step(0., n.y)); asp = .8; }
   else { col = mix(vec3(.2, .19, .18), vec3(.46, .44, .42), r); met = .85; asp = .4; }
   if (c > 1 && c != 7 && c != 8) { float L = uMojado * (.45 + .55 * smoothstep(-.2, .7, n.y)); col *= 1. - .3 * L * asp; asp = mix(asp, asp * .45 + .05, L); }
   g0 = vec4(col, asp); g1 = vec4(n * .5 + .5, ao); g2 = vec4(met, pasa, br, ${TIPO.pieza}. / 255.); }`;

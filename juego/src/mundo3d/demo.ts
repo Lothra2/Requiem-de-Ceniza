@@ -4,6 +4,7 @@ import { crearBase, crearObjeto, crearPocion, crearUnico } from '../juego/objeto
 import { crearLlave } from '../juego/objetos_d2';
 import { BASES } from '../datos/objetos_datos';
 import { HABILIDADES } from '../datos/clases';
+import { MISIONES } from '../mundo/actos';
 import { heroe3d } from './heroes3d';
 interface Salida { /** familia del arma */ arma: string; mas: Partial<Record<'fue' | 'des' | 'vit' | 'ene', number>>; der: string; atajos: string[]; izq?: string }
 const SALIDA: Record<string, Salida> = {
@@ -17,6 +18,15 @@ export function heroeActo1(clase = 'arcanista'): DatosHeroe {
   const de = (b: any) => b.arma === S.arma; const buena = crearUnico(30, true, de) ?? crearUnico(30, false, de), base = BASES.filter((b) => de(b) && b.nivel <= 30).sort((a, b) => b.nivel - a.nivel)[0]; const o = buena ?? (base ? crearObjeto(30, 'raro', (b) => b === base) : null); if (o) { o.identificado = true; d.equipo.arma = o; }
   if (S.izq) { try { const q = crearObjeto(28, 'raro', (b: any) => b.ranura === 'izq' && b.familia === S.izq && b.nivel <= 30 && (!b.clase || b.clase === h3.clase)); if (q) { q.identificado = true; (d.equipo as any).izq = q; } } catch { /* sin eso */ } }
   d.izq = 'ataque'; d.der = S.der; d.atajos = [...S.atajos]; d.cinturon = [pila(crearPocion('vida', 2), 4), pila(crearPocion('vida', 2), 4), pila(crearPocion('mana', 2), 4), pila(crearPocion('mana', 2), 4)]; meterEnBolsa(d, pila(crearPocion('vida', 2), 10)); void crearBase; return d;
+}
+/** El mismo héroe a las puertas de Sahrim: el acto 1 hecho, seis niveles más, y en la bolsa ropa de cada tipo para probarse (la armadura, la malla, el cuero, un yelmo cerrado, una capucha...). Para ir directo al acto 2 sin tocar la partida de nadie. */
+export function heroeActo2(clase = 'arcanista'): DatosHeroe {
+  const d = heroeActo1(clase), q = d as any, ni = 36; d.id = 'acto2-' + d.clase + '-' + Date.now().toString(36); d.nivel = ni; d.acto = 2; d.zona = 'a2_oasis'; d.oro = 9000; d.actosHechos = [1]; q.llego3d = 1; q.llegoSahrim3d = 0; for (const m of MISIONES) if (m.acto === 1) (d.misiones as any)[m.id] = 3; d.viajes = ['a1_refugio', 'a1_paramo', 'a1_bosque', 'a1_cementerio', 'a1_abadia1', 'a1_cata1', 'a2_oasis'];
+  const P: Record<string, [number, number, number, number]> = { arcanista: [0, 4, 10, 16], monje: [4, 12, 14, 0], alquimista: [0, 14, 10, 6] }, [f, e, v, n] = P[d.clase] ?? P.arcanista; q.fue += f; q.des += e; q.vit += v; q.ene += n; d.puntosHab = 6;
+  // la ropa para probarse: de cada tipo una, y sin pedir fuerza (casi), que es para mirarse
+  const ROPA: Record<string, string[]> = { arcanista: ['habito_ceremonial', 'cuero_tachonado_ronda', 'loriga_guardia'], monje: ['placas_templo', 'cuero_tachonado_ronda', 'habito_ceremonial'], alquimista: ['placas_templo', 'loriga_guardia', 'habito_ceremonial'] };
+  for (const id of [...(ROPA[d.clase] ?? ROPA.monje), 'yelmo_cruzado', 'turbante_desierto', 'guanteletes_malla', 'botas_montar', 'cinturon_malla']) try { const o = crearObjeto(36, 'raro', (b) => b.id === id); if (o.base !== id) continue; o.identificado = true; if (!o.stats.some((q) => q[0] === 'reduc_req')) o.stats.push(['reduc_req', 90] as any); meterEnBolsa(d, o); } catch { /* sin esa base */ }
+  return d;
 }
 /** Los caminos al Refugio están cerrados y sin la curandera no hay quien venda llaves: una sola vez se le dan seis, para los cofres que las piden. */
 export function conLlaves(d: DatosHeroe) { const q = d as any; if (q.llaves3d) return; q.llaves3d = 1; meterEnBolsa(d, crearLlave(6)); }

@@ -11,9 +11,9 @@ import './nucleo/imagen_cerrada'; // (antes que nada: las imágenes que el telé
 import { PRUEBA, ACTO3D, quitarCruda } from './prueba';
 import { alista3d, entrar3d, m3, precarga as precarga3d, puede3d, salir3d } from './mundo3d/escena3d';
 import { separaGrupos } from './mundo3d/separa3d';
-import { heroeActo1, conLlaves } from './mundo3d/demo';
+import { heroeActo1, heroeActo2, conLlaves } from './mundo3d/demo';
 import { cerrando as cerrando3d, pasoCierre as pasoCierre3d, empezarCierre as empezarCierre3d, hayCierre as hayCierre3d, cartelActo as cartelActo3d, cartelVivo as cartelVivo3d } from './mundo3d/cierre3d';
-import { armaElige, pasoElige } from './mundo3d/elige3d';
+import { armaElige, resumenDe, pasoElige } from './mundo3d/elige3d';
 import { prepararLlegada as prepararLlegada3d, llegando as llegando3d, pasoLlegada as pasoLlegada3d, veloHud as veloHud3d, partidas3d, enPortada as enPortada3d } from './mundo3d/llegada';
 import { caminoCerrado, avisoDe, empiezaEn } from './mundo3d/muestra';
 import { ponHeroe3d, heroe3d } from './mundo3d/heroes3d';
@@ -1536,13 +1536,12 @@ let directo3d = false;
 /** (28 dic 2026) La pantalla para elegir con quién se juega (mundo3d/elige3d.ts): la primera visita, y desde la portada. Todas las partidas viven en la lista de siempre: empezar de cero pone una nueva adelante y no borra ninguna. */
 async function aElegir3d(vuelve: boolean) {
   j = null; cerrarPaneles(); estado = 'zona'; tEstado = 0; cargaK = 0; cargaActo = 1; cargaMsg = TT(['La última fogata', 'The Last Campfire']); empezarCarga(1); cerrarPaso(); await new Promise((r) => setTimeout(r, 30));
-  await armaElige(heroes, IDI, { juega: (clase, d) => { if (!d) { d = heroeActo1(clase); if (heroes.some((h) => h.id === d!.id)) d.id = 'acto1-' + Date.now().toString(36); } void jugar3d(d, true); }, vuelve: vuelve ? () => aLaPortada3d() : null }, (k) => { cargaK = k; });
+  await armaElige(heroes, IDI, { juega: (clase, d, acto) => { if (!d) { d = acto === 2 ? heroeActo2(clase) : heroeActo1(clase); if (heroes.some((h) => h.id === d!.id)) d.id = 'acto1-' + Date.now().toString(36); } void jugar3d(d, true); }, vuelve: vuelve ? () => aLaPortada3d() : null }, (k) => { cargaK = k; });
   Sonido.musica(MUSICA_ACTO(1, 'pueblo') as any); Sonido.ambiente('lluvia'); while (tEstado < 0.5) await new Promise((r) => setTimeout(r, 30)); estado = 'elige3d'; tEstado = 0; abrirPaso();
 }
 /** Lo que la portada dice de tu partida, y el botón para cambiar de héroe. */
 function ponerPartidas3d(d: DatosHeroe) {
-  const hechas = Object.entries(d.misiones ?? {}).filter(([k, v]) => /^m1/.test(k) && v === 3).length, m = Math.floor((d.jugado ?? 0) / 60), h = m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`, q = heroe3d(d).nombre;
-  partidas3d.resumen = (d as any).llego3d || heroes.length > 1 ? [`${q} · Nivel ${d.nivel} · ${h} · ${hechas} de 9 misiones`, `${q} · Level ${d.nivel} · ${h} · ${hechas} of 9 quests`] : null; partidas3d.elegir = () => { void aElegir3d(true); };
+  const q = heroe3d(d).nombre, r = resumenDe(d); partidas3d.resumen = (d as any).llego3d || heroes.length > 1 ? [`${q} · ${r[0]}`, `${q} · ${r[1]}`] : null; partidas3d.elegir = () => { void aElegir3d(true); };
 }
 /** Los ganchos de las pruebas. */
 function ganchos() {

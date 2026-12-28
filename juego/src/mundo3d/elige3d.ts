@@ -13,6 +13,8 @@ import { Entrada3D, ss, mz, type Toma } from './entrada3d';
 import { Catedral3D } from './catedral3d';
 import { HEROES3D, ponHeroe3d, type Heroe3D } from './heroes3d';
 import { heroeActo1 } from './demo';
+import { enActo2 } from './muestra';
+import { MISIONES } from '../mundo/actos';
 import { zonaDibujada } from './mapas';
 import { FOGATA, SITIOS } from './mapas/fogata';
 import { TIPO } from './materia';
@@ -64,8 +66,8 @@ class Elige3D extends Entrada3D {
   cajas() { const c = this.cam, v = new T.Vector3(), P = (x: number, y: number, z: number): [number, number] => { v.set(x, y, z).project(c); return [(v.x * 0.5 + 0.5) * W, (0.5 - v.y * 0.5) * H]; }; for (const u of this.U) { const al = 1.8 * METRO * u.h.talla, a = P(u.x, u.y, u.z), b = P(u.x, u.y + al, u.z), l = Math.abs(P(u.x + 0.85, u.y + 1, u.z - 0.85)[0] - a[0]); u.caja = [a[0] - l, b[1] - H * 0.02, l * 2, a[1] - b[1] + H * 0.03]; } }
 }
 
-export interface AlElegir { /** a jugar: con esta partida, o con una nueva de esta clase */ juega(clase: string, d: DatosHeroe | null): void; /** de vuelta a la portada */ vuelve: (() => void) | null }
-let L: Elige3D | null = null, J: Juego | null = null, al: AlElegir | null = null, entra = 0, sale = 0, pregunta = false, nueva = false, botones: [number, number, number, number][] = [];
+export interface AlElegir { /** a jugar: con esta partida, o con una nueva de esta clase (`acto`: por cuál empieza la nueva) */ juega(clase: string, d: DatosHeroe | null, acto?: number): void; /** de vuelta a la portada */ vuelve: (() => void) | null }
+let L: Elige3D | null = null, J: Juego | null = null, al: AlElegir | null = null, entra = 0, sale = 0, pregunta: false | 'cero' | 'dos' = false, nueva = false, acto = 1, botones: [number, number, number, number][] = [];
 export const eligiendo = () => !!L;
 const copia = <X,>(q: X): X => JSON.parse(JSON.stringify(q));
 /** Con la pantalla de carga puesta: el sitio, los tres con lo suyo puesto y la catedral. */
@@ -76,18 +78,20 @@ export async function armaElige(partidas: DatosHeroe[], idi: 0 | 1, hace: AlEleg
   await entrar3d(z, (k) => avance(k * 0.9)); const M = m3.M!; for (const u of U) { u.y = M.altura(u.x, u.z); const s = SITIOS[u.h.clase], x = F[0] - 0.7071 * (s.f - 3.4) + 0.7071 * (s.d * 0.86), w = F[1] - 0.7071 * (s.f - 3.4) - 0.7071 * (s.d * 0.86); u.luz = { x, y: u.y + 5.6, z: w, r: 10, c: [0, 0, 0], id: 8100 + U.indexOf(u) }; }
   M.elenco = U.slice(1).map((u) => [u.ent, u.h.clase, { tipo: TIPO.heroe, tinte: [1, 1, 1], talla: u.h.talla, ropa: true, cerca: true, d: (u.ent as any).d }]);
   const X = J.heroe.x, Y = J.heroe.y; J.heroe.x = F[0]; J.heroe.y = F[1]; const y0 = M.altura(F[0], F[1]), S = 40, D = 262; let cat: Catedral3D | null = null; try { cat = await Catedral3D.trae(RAIZ + 'catedral.bin', F[0] - 0.7071 * D + 0.7071 * S, y0 + 13, F[1] - 0.7071 * D - 0.7071 * S); } catch (e) { console.warn('sin catedral', e); }
-  L = new Elige3D(M, cat, J, U); J.heroe.x = X; J.heroe.y = Y; L.foco = Math.max(0, U.findIndex((u) => u.partidas.includes(partidas[0]))); if (!partidas.length) L.foco = 1; entra = 0; sale = 0; pregunta = false; nueva = false; for (const u of U) ensayarVoz((u.ent as any).d, idi, ...DICE[u.h.clase].voz);
+  L = new Elige3D(M, cat, J, U); J.heroe.x = X; J.heroe.y = Y; L.foco = Math.max(0, U.findIndex((u) => u.partidas.includes(partidas[0]))); if (!partidas.length) L.foco = 1; entra = 0; sale = 0; pregunta = false; nueva = false; acto = 1; for (const u of U) ensayarVoz((u.ent as any).d, idi, ...DICE[u.h.clase].voz);
   avance(0.94); await alista3d(); cuadro(0.016, true); cuadro(0.016, true); avance(1);
 }
 export function cierraElige() { if (L) { try { L.tira(); } catch { /* era de otro mundo */ } } L = null; J = null; al = null; }
 function cuadro(dt: number, tapado = false) { const e = L!, M = m3.M!, j = J!; e.paso(dt, j); enMundo(() => { const w = Math.ceil(MW) + 2, h = Math.ceil(MH) + 2, c = e.encuadra(0, 0, w + (w % 2), h + (h % 2)), f = M.dibuja(j, dt, (j.heroe.x - j.heroe.y) * 16, (j.heroe.x + j.heroe.y) * 8 - 30, MW, MH, false, c); if (tapado) return; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'copy'; ctx.drawImage(f.img, MW / 2 - f.w / 2 - f.rx, MH / 2 - f.h / 2 - f.ry, f.w, f.h); ctx.restore(); }); e.cajas(); }
-const horas = (d: DatosHeroe) => { const m = Math.floor(((d as any).jugado ?? 0) / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; }, hechas = (d: DatosHeroe) => Object.entries(d.misiones ?? {}).filter(([k, v]) => /^m1/.test(k) && v === 3).length;
+const horas = (d: DatosHeroe) => { const m = Math.floor(((d as any).jugado ?? 0) / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; }, hechas = (d: DatosHeroe, a: number) => MISIONES.filter((m) => m.acto === a && (d.misiones as any)?.[m.id] === 3).length;
+/** Por dónde va una partida: nivel, tiempo y misiones del acto en que está. */
+export const resumenDe = (d: DatosHeroe): [string, string] => { const a = enActo2(d) ? 2 : 1, n = MISIONES.filter((m) => m.acto === a).length, r = ['I', 'II'][a - 1], h = hechas(d, a); return [`Nivel ${d.nivel} · Acto ${r} · ${horas(d)} · ${h} de ${n} misiones`, `Level ${d.nivel} · Act ${r} · ${horas(d)} · ${h} of ${n} quests`]; };
 /** Un cuadro de la pantalla. */
 export function pasoElige(dt: number) {
   const e = L, j = J, M = m3.M; if (!e || !j || !M) return; const en = j.idi === 1, T2 = (q: [string, string]) => q[en ? 1 : 0]; entra += dt; const clic = E.clicIzq && entra > 0.5 && !sale; E.clicIzq = E.clicDer = false; cuadro(dt); const U = e.U, u = U[e.foco];
   const l = (v: number) => v / ESCALA, ta = E.tactil, bh = Math.max(ta ? l(44) : 32, H * 0.055), ml = Math.max(16, l(Math.max(SEGURO.l, ta ? 24 : 0))), mr = Math.max(16, l(Math.max(SEGURO.r, ta ? 24 : 0))), mb = Math.max(ta ? 10 : 18, l(SEGURO.b + (ta ? 4 : 0))), tb = ta ? Math.max(15, l(12.5)) : Math.max(12, Math.min(19, H * 0.0255));
   botones = []; const en1 = (b: [number, number, number, number]) => E.x >= b[0] && E.x <= b[0] + b[2] && E.y >= b[1] && E.y <= b[1] + b[3], pon = (s: string, x: number, y: number, w: number, tono: string, id: string) => { botones.push([x, y, w, bh]); const antes = E.clicIzq; E.clicIzq = clic; const si = boton(s, x, y, w, bh, { gotico: true, tono: tono as any, tam: tb, id }); E.clicIzq = antes; if (si) ef('click', { vol: 0.8 }); return si; };
-  const elige = (cero: boolean) => { if (sale) return; nueva = cero || !u.partidas.length; e.elegido = e.foco; e.te = 0; sale = 0.0001; pregunta = false; ef('campana', { vol: 0.5, tono: 0.5 }); ef('fuego_lanzar', { vol: 0.5, tono: 0.8 }); setTimeout(() => decirUna((u.ent as any).d, j.idi, ...DICE[u.h.clase].voz), 380); }, va = (n: number) => { if (sale || n === e.foco) return; e.foco = n; ef('click', { vol: 0.35, tono: 0.7 }); };
+  const elige = (cero: boolean, a = 1) => { if (sale) return; nueva = cero || !u.partidas.length; acto = a; e.elegido = e.foco; e.te = 0; sale = 0.0001; pregunta = false; ef('campana', { vol: 0.5, tono: 0.5 }); ef('fuego_lanzar', { vol: 0.5, tono: 0.8 }); setTimeout(() => decirUna((u.ent as any).d, j.idi, ...DICE[u.h.clase].voz), 380); }, va = (n: number) => { if (sale || n === e.foco) return; e.foco = n; ef('click', { vol: 0.35, tono: 0.7 }); };
   const kE = ss(0.1, 0.9, entra) * (sale ? 1 - ss(0, 0.35, sale) : 1); ctx.save();
   if (kE > 0.01) {
     // la sombra de abajo, para leer
@@ -98,21 +102,21 @@ export function pasoElige(dt: number) {
     const d = u.partidas[u.cual] ?? null, tn = Math.max(22, Math.min(54, H * 0.07)), ts = Math.max(ta ? l(11) : 12, Math.min(20, H * 0.0255)), yB = H - mb - bh, y3 = yB - ts * 0.95, y2 = y3 - ts * 1.5, yN = y2 - ts * 1.6, nom = T2(u.h.elige);
     if (!pregunta) {
       textoGotico(nom, W / 2, yN, tn, { alin: 'center', tono: 'brasa' as any, brillo: 0.55, max: W * 0.66 }); textoGotico(T2(DICE[u.h.clase].que), W / 2, y2, ts, { alin: 'center', tono: 'hueso' as any, max: W * 0.86 });
-      ctx.globalAlpha = kE * 0.8; textoGotico(d ? T2([`Nivel ${d.nivel} · ${horas(d)} · ${hechas(d)} de 9 misiones`, `Level ${d.nivel} · ${horas(d)} · ${hechas(d)} of 9 quests`]) : T2(DICE[u.h.clase].quien), W / 2, y3, ts, { alin: 'center', tono: (d ? 'oro' : 'ceniza') as any, max: W * 0.9 }); ctx.globalAlpha = kE;
+      ctx.globalAlpha = kE * 0.8; textoGotico(d ? T2(resumenDe(d)) : T2(DICE[u.h.clase].quien), W / 2, y3, ts, { alin: 'center', tono: (d ? 'oro' : 'ceniza') as any, max: W * 0.9 }); ctx.globalAlpha = kE;
       const bw = Math.max(H * 0.34, l(ta ? 150 : 0)), be = Math.max(H * 0.25, l(ta ? 118 : 0)), g = Math.max(10, H * 0.018); if (pon(d ? T2(['Seguir', 'Continue']) : T2(['Empezar', 'Begin']), W / 2 - bw / 2, yB, bw, 'brasa', 'elige_va')) elige(false);
-      if (d && pon(T2(['De cero', 'Start over']), W / 2 + bw / 2 + g, yB, be, 'ceniza', 'elige_cero')) pregunta = true; if (u.partidas.length > 1 && pon(T2([`Partida ${u.cual + 1} de ${u.partidas.length}`, `Save ${u.cual + 1} of ${u.partidas.length}`]), W / 2 - bw / 2 - g - be, yB, be, 'ceniza', 'elige_otra')) u.cual = (u.cual + 1) % u.partidas.length;
+      if (d && pon(T2(['De cero', 'Start over']), W / 2 + bw / 2 + g, yB, be, 'ceniza', 'elige_cero')) pregunta = 'cero'; if (!(globalThis as any).__sinActo2directo && pon(T2(['Acto II', 'Act II']), W / 2 + bw / 2 + g + (d ? be + g : 0), yB, be * 0.86, 'oro', 'elige_dos')) pregunta = 'dos'; if (u.partidas.length > 1 && pon(T2([`Partida ${u.cual + 1} de ${u.partidas.length}`, `Save ${u.cual + 1} of ${u.partidas.length}`]), W / 2 - bw / 2 - g - be, yB, be, 'ceniza', 'elige_otra')) u.cual = (u.cual + 1) % u.partidas.length;
       if (al?.vuelve && (pon(T2(['Volver', 'Back']), ml, yB, Math.min(be, W / 2 - bw / 2 - 2 * g - be - ml > be ? be : Math.max(l(ta ? 74 : 90), W / 2 - bw / 2 - 2 * g - be - ml)), 'ceniza', 'elige_volver') || pulso('Escape')) && !sale) { sale = 0; al.vuelve(); ctx.restore(); return; }
       void mr;
       if (pulso('ArrowLeft') || pulso('a')) va(Math.max(0, e.foco - 1)); if (pulso('ArrowRight') || pulso('d')) va(Math.min(U.length - 1, e.foco + 1)); if ((pulso('Enter') || pulso(' ')) && entra > 0.5) elige(false);
       // tocarlos: con el ratón encima ya se lo mira y el clic lo elige; con el dedo, el primer toque lo mira y el segundo lo elige
       const so = botones.some(en1) ? -1 : U.map((q, i) => ({ i, d: en1(q.caja) ? Math.abs(E.x - q.caja[0] - q.caja[2] / 2) : 1e9 })).sort((a, b) => a.d - b.d).find((q) => q.d < 1e8)?.i ?? -1; if (so >= 0 && !sale) { if (!ta && entra > 0.9) { va(so); if (clic) elige(false); } else if (clic) { if (so === e.foco) elige(false); else va(so); } }
     } else {
-      textoGotico(T2([`¿${u.h.nombre} empieza de cero?`, `Start over with ${u.h.nombre}?`]), W / 2, yN, tn * 0.8, { alin: 'center', tono: 'brasa' as any, brillo: 0.5, max: W * 0.86 }); textoGotico(T2(['La partida de ahora no se borra.', 'The current save is not erased.']), W / 2, y2, ts, { alin: 'center', tono: 'hueso' as any, max: W * 0.86 }); textoGotico(T2(['Queda aparte y vuelves a ella desde acá.', 'It stays aside and you can return to it from here.']), W / 2, y3, ts, { alin: 'center', tono: 'hueso' as any, max: W * 0.86 });
-      const bw = Math.max(H * 0.34, l(ta ? 150 : 0)), g = Math.max(12, W * 0.02); if (pon(T2(['Sí, de cero', 'Yes, start over']), W / 2 - g / 2 - bw, yB, bw, 'brasa', 'elige_si')) elige(true); else if (pon(T2(['Volver', 'Back']), W / 2 + g / 2, yB, bw, 'ceniza', 'elige_no') || pulso('Escape')) pregunta = false; if (pulso('Enter')) elige(true);
+      const dos = pregunta === 'dos'; textoGotico(dos ? T2([`¿Directo a Sahrim con ${u.h.nombre}?`, `Straight to Sahrim with ${u.h.nombre}?`]) : T2([`¿${u.h.nombre} empieza de cero?`, `Start over with ${u.h.nombre}?`]), W / 2, yN, tn * 0.8, { alin: 'center', tono: 'brasa' as any, brillo: 0.5, max: W * 0.86 }); textoGotico(dos ? T2(['Nivel 36, con el acto I hecho y ropa nueva en la bolsa.', 'Level 36, with Act I done and new clothes in the bag.']) : T2(['La partida de ahora no se borra.', 'The current save is not erased.']), W / 2, y2, ts, { alin: 'center', tono: 'hueso' as any, max: W * 0.86 }); textoGotico(dos ? T2(['Es una partida aparte. Las tuyas no se tocan.', 'It is a separate save. Yours stay as they are.']) : T2(['Queda aparte y vuelves a ella desde acá.', 'It stays aside and you can return to it from here.']), W / 2, y3, ts, { alin: 'center', tono: 'hueso' as any, max: W * 0.86 });
+      const bw = Math.max(H * 0.34, l(ta ? 150 : 0)), g = Math.max(12, W * 0.02); if (pon(dos ? T2(['Al acto II', 'To Act II']) : T2(['Sí, de cero', 'Yes, start over']), W / 2 - g / 2 - bw, yB, bw, 'brasa', 'elige_si')) elige(true, dos ? 2 : 1); else if (pon(T2(['Volver', 'Back']), W / 2 + g / 2, yB, bw, 'ceniza', 'elige_no') || pulso('Escape')) pregunta = false; if (pulso('Enter')) elige(true, dos ? 2 : 1);
     }
   }
   ctx.restore(); const neg = Math.max(1 - ss(0, 0.9, entra), ss(2.1, 2.75, sale)); if (neg > 0.004) { ctx.save(); ctx.globalAlpha = neg; ctx.fillStyle = '#020204'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
-  if (sale) { sale += dt; if (sale > 2.85) { const f = al, d = nueva ? null : u.partidas[u.cual] ?? null, c = u.h.clase; L = null; J = null; al = null; f?.juega(c, d); } }
+  if (sale) { sale += dt; if (sale > 2.85) { const f = al, d = nueva ? null : u.partidas[u.cual] ?? null, c = u.h.clase; L = null; J = null; al = null; f?.juega(c, d, acto); } }
 }
 /** (las pruebas) */
 (globalThis as any).__elige3d = { estado: () => (L ? { W, H, foco: L.foco, elegido: L.elegido, entra, sale, pregunta, cajas: L.U.map((u) => u.caja), botones } : null), foco: (n: number) => { if (L) L.foco = n; }, listo: () => { if (L) { entra = 5; for (let i = 0; i < 60; i++) L.paso(0.1, J!); } }, elige: (n: number) => { if (L) { L.foco = n; sale = 0.0001; L.elegido = n; L.te = 0; } }, de: (n: number, t: number) => { if (L) { L.foco = n; L.elegido = n; L.te = 0; for (let i = 0; i < 40; i++) L.paso(t / 40, J!); } }, L: () => L };

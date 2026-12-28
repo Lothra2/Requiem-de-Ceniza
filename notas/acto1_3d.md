@@ -98,6 +98,14 @@ suelta ahí. Antes de eso, tres tierras quedaban en la memoria y el peso pasaba 
 - `fuga.cjs movil <tierras>` va por la lista y dice cuáles siguen vivas (referencias débiles y basura juntada a la fuerza). Si queda alguna saca la foto del montón, y `fuga_camino.mjs <foto>` escribe el camino desde la raíz hasta ella: el último nombre propio
   antes de `Mundo3D` es el que la agarra. La foto pesa 300 MB: borrarla al terminar.
 
+**Los moldes ya pegados se sueltan** (28 dic 2026, noche). Cada lista de piezas (`Sitio[]`) seguía guardando su molde entero, con los puntos en listas de JS, después de sumarlo en la tarjeta: 109 MB en las Catacumbas, 41 en el Bosque, 25 en la
+catedral. `alivia` (`taller.ts`) deja de cada uno solo su alto y de dónde cuelga algo (`__moldesEnteros` lo de antes): quien necesite los puntos de un molde los usa **antes** de `sumarMoldes`. En el teléfono, Catacumbas de 296 a 191 MB, el Bosque de
+273 a 222, la Nave de 265 a 228, el Páramo de 212 a 186.
+- `piezas_iguales.cjs movil 1|2 sale.json` anota las mallas, piezas, triángulos y puntos de todas las tierras de un acto (y vuelve a cinco). Con `BANDERAS=` una vuelta con el cambio y otra sin él, y `piezas_iguales.cjs compara a.json b.json` dice si
+  a alguna le falta algo. Sirve para todo cambio que no debería notarse. (Las columnas `otras` y `tro` cuentan lo que se mueve, y la huella de la cripta y la abadía baila en centésimas de una corrida a otra: hay piezas talladas con `Math.random`.)
+- `limites.cjs pc|movil 1|2` mira lo que cada programa y cada textura le piden a la tarjeta contra lo que da un iPhone (16 texturas por programa, 16 atributos, nada de filtrar decimales enteros). La tarjeta de mentira de la nube da más y no se queja.
+  El 28 de diciembre lo que más pide son 7 texturas y 8 atributos.
+
 ## Qué es
 
 El mundo es 3D de verdad por debajo (three.js 0.188) y sale en puntos del dibujo: la misma cámara isométrica, la misma lógica (`actualizar`), los mismos mapas, misiones y HUD. Solo cambia el dibujo del mundo.

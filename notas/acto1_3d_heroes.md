@@ -119,8 +119,16 @@ En el banco: `__banco.j` (el juego), `__banco.usar(poder, dx, dy, enemigo)`, `__
 **Lo que se midió** (en la nube, en modo teléfono, diez enemigos y tres poderes encima): Lavit suma 0,34 ms por cuadro de lógica y escena y la arcanista 0,46; al pintar, de media, Lavit 15 a 17 % más y la arcanista 38. Al entrar se arman 33
 programas y ninguno al lanzar. Los 24 activos de Lavit y los 30 de Rick se vieron cuadro a cuadro en dos tierras o más, y 150 poderes de Rick al azar en la página sin un error.
 
-**Lo flojo**: nadie los vio en un iPhone ni en un PC con tarjeta, y nadie los oyó. A unas tres décimas del golpe del Gran Crisol, Lavit se distingue pero sale lavado de luz. En el teléfono las llamas rojas del virote del dragón se ven punteadas. El
-guiño de la moneda y el de la bandolera casi no se ven a la escala del juego. Cada golpe de un área vuelve a sonar entero cada medio segundo (es de la lógica, les pasa a las tres clases).
+**Que nada los tape ni los queme** (28 dic, última vuelta):
+- El fuego de Lavit se abre por **su silueta** con un filo de un par de puntos, y alrededor la llama va apenas más rala (`claro` en `poderes_alquimista3d_b.ts`). Con el óvalo de antes se veía un huevo cortado en el fuego (`__huevo3d`).
+- El humo, el polvo, el vapor, el frío y el veneno van **ralos delante de un cuerpo** (la mitad) y más delante del héroe (un tercio): `volumen.ts`, `__humoEntero3d`. Así también se ve al enemigo cuando Rick levanta polvo hacia la cámara.
+- **Un tope de luz solo para el héroe** (`uTopeH` en `luz.ts`, 1,4): lo que pasa de ahí le llega a un quinto. Junto a su propio fuego la ropa sigue siendo ropa, y junto a fogatas, velas y braseros queda igual que antes (`__sinTopeHeroe`).
+- **El humo no es rosado**: el tope de la luz que recibe una nube va parejo en los tres colores (cortando cada uno por su lado perdía el naranja), el gris es tibio y el lado que mira al fuego se enciende mientras el otro queda oscuro. El Sol Negro
+  va del blanco al rojo de sangre y a lo negro, y lo arcano (Paso de la tormenta, Descarga prismática) es humo casi negro con la vena violeta encendida. `__humoRosado3d` vuelve a los cuatro.
+- Un charco o una nube suena entero la primera vez y después apenas (`actualizar` en `mundo.ts`, `__areaRepite`): antes repetía el golpe a todo volumen cada medio segundo.
+- **Ojo al retratar golpes de cerca con el banco**: `monstruos[0]` suele ser Thor. Hay que pasarle el enemigo (`monstruos.find((m) => m.def.id === 'zombi')`) o el golpe no sale.
+
+**Lo flojo**: nadie los vio en un iPhone ni en un PC con tarjeta, y nadie los oyó. El guiño de la moneda y el de la bandolera casi no se ven a la escala del juego.
 
 **Pruebas**: `banco.cjs` con `QS='heroe=monje&zona=a2_dunas'` (el reloj en la mano), `inventario.cjs` (las prendas con el ratón de verdad), `misiones.cjs` y `misiones2.cjs` con `HEROE=`, `elige_fotos.cjs` (la pantalla de elegir) y
 `sim.mjs` (cuántas pociones y muertes por cada cien bajas, por clase; la tabla `CLASE` de `nivel3d.ts` es lo que le toca a cada una).

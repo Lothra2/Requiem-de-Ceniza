@@ -5,7 +5,7 @@ que flota) y lo que hizo se guarda en sus cadenas de huesos: cada eslabón apunt
 
 Lo común (`comun_cuerpos.py`) se usa, no se toca. Todo en metros, Y arriba, mira a +Z, su izquierda es +X."""
 import os, sys, math, json, struct, time
-os.environ.setdefault('TMP3D', '/tmp/claude-0/-home-user/84e57615-231a-5153-a2c5-888b23959ce6/scratchpad/acto3d/habitos')
+os.environ.setdefault('TMP3D', '/tmp/w/acto3d/habitos')
 import numpy as np
 from numba import njit
 import comun_cuerpos as C

@@ -57,3 +57,20 @@ QS='zona=a1_guarida&entrada=arriba' node juego/herramientas/acto3d/banco.cjs /tm
 
 En el banco: `__banco.j` el juego, `__banco.M` el mundo, `__banco.paso(ms, n, pinta)`, `window.__ciegos = true` nadie te ve, `j.heroe.intocable = 1e9`. Un archivo nuevo en `cuerpos/*.json` o en el catálogo pide reiniciar el servidor.
 Cada mapa se mira en el plano pintado **y** en fotos de cada lugar, la entrada, cada salida, dos pasillos y la arena del jefe, en PC y en teléfono, antes de darlo por bueno.
+
+## Jugarlo: el que recorre y pelea solo
+
+```
+SEMILLA=5 FOTOS=12 SEG=110 URL=http://127.0.0.1:<tu puerto>/ timeout 80 node juego/herramientas/acto3d/bot.cjs a1_guarida arriba /tmp/x 'A R T'
+```
+
+`bot.cjs <zona> <entrada> <prefijo> '<letras de los sitios, en orden>'` lleva a la arcanista de nivel 30 por esos `punto`/`sala`/`camara`, pelea con sus poderes, toma pociones y al final dice cuánto tardó, cuánta vida perdió, cuántas pociones, qué sitios
+no pudo pisar y dónde se trabó. Es la prueba de que el mapa **se puede jugar**: la ruta entera, cada ramal y el jefe. Las puertas que piden algo (fuego, una palanca) las abre a la fuerza y lo avisa.
+
+- **La dureza** de cada tierra vive en `DUREZA` de `nivel3d.ts`: `[vida, daño, vida del jefe, golpe del jefe]`. Toca solo la fila de tu zona. Lo que se busca: un grupo dura de 4 a 10 s, un campeón o un único de 8 a 15, una poción cada dos o tres
+  peleas, el jefe de 35 a 60 s y sin muertes jugándolo sin esquivar (con 5 a 9 pociones).
+- **Al llegar por una salida** hay 1,5 s en que no se puede volver a cruzar (`umbralQuieto`).
+- **Los cuerpos** se bajan aparte: `mapas/reparto3d.ts` los saca del plano (peleas, jefe, oleada) y de la gente. Lo que un mecanismo tuyo haga aparecer y no esté en una pelea hay que sumarlo en `p.extra.cuerpos`.
+- **Lo que suena y salpica con cada gesto** está en `gestos_de.ts` (tabla «cuerpo momento»), y los clips propios de cada cuerpo en su ficha (`cuerpos/<id>.json`).
+- **Una casa o una torre alta tapa lo de atrás**: de alto H esconde hasta 1,2 H celdas hacia el noroeste. Ahí va vacío, o nada que haga falta ver. Lo que tiene techo no se ve por dentro.
+- **Memoria**: el libro de piezas de una zona, menos de 3 MB en total y menos de 90 piezas distintas. El teléfono suelta lo de la zona anterior al cruzar.

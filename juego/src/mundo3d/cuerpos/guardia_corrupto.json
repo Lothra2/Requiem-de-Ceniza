@@ -1,0 +1,229 @@
+{
+ "id": "guardia_corrupto",
+ "talla": 1.0,
+ "alto": 1.95,
+ "peso": 1.7,
+ "grupos": {
+  "1": "el sombrero de ala ancha",
+  "2": "el sombrero mordido",
+  "3": "el sombrero colgado a la espalda",
+  "4": "tabardo verde agua con el sello",
+  "5": "tabardo quemado",
+  "6": "pavés del sello",
+  "7": "pavés quemado y rajado",
+  "8": "la hoja del portón de la abadía",
+  "9": "cera y velas en el ala",
+  "10": "las llamas de las velas",
+  "15": "la lumbre de las rajas y los ojos"
+ },
+ "nota": "El guardia de la puerta de la abadía. El pavés es un hueso (escudo) que cuelga de la mano izquierda y se planta delante: de frente no pasa nada. Mientras la lógica diga guardia rota, va guardia_rota en bucle.",
+ "variantes": [
+  {
+   "n": "portero",
+   "grupos": [
+    1,
+    4,
+    6,
+    15
+   ],
+   "peso": 4
+  },
+  {
+   "n": "quemado",
+   "grupos": [
+    2,
+    5,
+    7,
+    15
+   ],
+   "peso": 3
+  },
+  {
+   "n": "porton",
+   "grupos": [
+    3,
+    4,
+    8,
+    15
+   ],
+   "peso": 2
+  },
+  {
+   "n": "cirios",
+   "grupos": [
+    1,
+    4,
+    6,
+    9,
+    10,
+    15
+   ],
+   "peso": 1,
+   "talla": 1.05
+  }
+ ],
+ "luces": {
+  "luz_ojos": {
+   "color": [
+    1.5,
+    0.48,
+    0.1
+   ],
+   "alcance": 4.0,
+   "tipo": "brasa",
+   "grupo": 15
+  },
+  "luz_velas": {
+   "color": [
+    3.4,
+    1.55,
+    0.45
+   ],
+   "alcance": 8.5,
+   "tipo": "vela",
+   "grupo": 10,
+   "nota": "solo el de los cirios"
+  }
+ },
+ "apagaAlMorir": [
+  10,
+  15
+ ],
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.28
+  },
+  "espera": {
+   "clip": "quieto_2",
+   "mezcla": 0.3,
+   "cada": [
+    7,
+    16
+   ],
+   "nota": "golpea dos veces el pavés con el asta y escucha si alguien contesta"
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.1
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.1,
+    "prob": 3,
+    "nota": "se asoma y estoca por encima del pavés"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.1,
+    "prob": 2,
+    "nota": "empuja con el pavés"
+   }
+  ],
+  "embestir": {
+   "clip": "embestir",
+   "mezcla": 0.1,
+   "nota": "carga detrás del pavés"
+  },
+  "bloquear": {
+   "clip": "bloquear",
+   "mezcla": 0.04,
+   "nota": "el golpe que para el pavés"
+  },
+  "guardia_rota": {
+   "clip": "guardia_rota",
+   "mezcla": 0.08,
+   "nota": "bucle: el pavés tumbado a un costado y el pecho abierto"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.2
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.1
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.1
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.4,
+   "zancada": 2.672,
+   "natural": 2.57
+  },
+  {
+   "clip": "correr",
+   "desde": 3.4,
+   "zancada": 3.767,
+   "natural": 4.96
+  }
+ ],
+ "mezclaMarchas": 0.2,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_f_1",
+    "tela_f_2",
+    "tela_f_3"
+   ],
+   "rigidez": 30,
+   "peso": 1.2,
+   "viento": 0.35,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_g_1",
+    "tela_g_2",
+    "tela_g_3"
+   ],
+   "rigidez": 30,
+   "peso": 1.2,
+   "viento": 0.35,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_h_1",
+    "tela_h_2",
+    "tela_h_3"
+   ],
+   "rigidez": 30,
+   "peso": 1.2,
+   "viento": 0.35,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_i_1",
+    "tela_i_2",
+    "tela_i_3"
+   ],
+   "rigidez": 30,
+   "peso": 1.2,
+   "viento": 0.35,
+   "freno": 0.45,
+   "fija": true
+  }
+ ]
+}

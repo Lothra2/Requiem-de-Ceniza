@@ -14,6 +14,8 @@ export let RAIZ_CUERPOS = import.meta.env.DEV ? '/acto1/cuerpos/' : new URL('../
 /** Trae el cuerpo de un ser (una sola vez). */
 export function pedirModelo(id: string): Promise<Modelo | null> { let e = modelos.get(id); if (!e) { const n: { m: Modelo | null; p: Promise<Modelo | null> } = { m: null, p: null as any }; n.p = abrirCuerpo(RAIZ_CUERPOS + id + '.c3d').then((m) => (n.m = m)).catch((er) => { console.warn('sin cuerpo', id, String(er).slice(0, 80)); return null; }); modelos.set(id, (e = n)); } return e.p; }
 export const modeloDe = (id: string) => modelos.get(id)?.m ?? null;
+/** Al cambiar de tierra: suelta los cuerpos que ya nadie usa y deja a lo sumo `tope` a mano, los últimos (en el teléfono ninguno: cada uno son unos megas de mallas y movimientos). */
+export function soltarModelos(usa: Set<string>, tope: number): void { for (const id of usa) { const e = modelos.get(id); if (e) { modelos.delete(id); modelos.set(id, e); } } const L = [...modelos.keys()].filter((id) => !usa.has(id)); for (const id of L.slice(0, Math.max(0, L.length - tope))) { const m = modelos.get(id)?.m; if (!m) continue; modelos.delete(id); for (const g of m.lods) g.dispose(); const V = (m as any).vest as Map<string, { dispose(): void }> | undefined; if (V) for (const g of V.values()) g.dispose(); } }
 /** Qué cuerpo le toca a cada monstruo del juego. */
 const CUERPO: Record<string, string> = { jefe_verdugo: 'verdugo', jefe_abadesa: 'abadesa' };
 /** Mientras un cuerpo no está esculpido, quién hace su papel. */

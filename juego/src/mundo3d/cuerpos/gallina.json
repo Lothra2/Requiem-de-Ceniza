@@ -1,0 +1,102 @@
+{
+ "id": "gallina",
+ "talla": 1.0,
+ "alto": 0.46,
+ "peso": 0.05,
+ "nota": "Fauna de corral: 44 cm. Un solo nivel. El gallo es la variante de la cresta grande y la cola de hoces.",
+ "cortes": false,
+ "variantes": [
+  {
+   "n": "colorada",
+   "grupos": [1, 5, 6],
+   "peso": 5,
+   "nota": "con la cinta roja en la pata"
+  },
+  {
+   "n": "pelada",
+   "grupos": [2, 6],
+   "peso": 3,
+   "nota": "de cogote pelado"
+  },
+  {
+   "n": "negra",
+   "grupos": [3, 5, 6],
+   "peso": 2
+  },
+  {
+   "n": "gallo",
+   "grupos": [4],
+   "peso": 1,
+   "talla": 1.18,
+   "nota": "uno por corral; es el único que canta"
+  }
+ ],
+ "cadenas": [],
+ "luces": {},
+ "mira": {
+  "huesos": {
+   "cuello_1": 0.2,
+   "cuello_2": 0.2,
+   "cabeza": 0.5
+  },
+  "giroMax": 80,
+  "alzaMax": 30
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.12
+  },
+  "espera": [
+   {
+    "clip": "picotea",
+    "mezcla": 0.12,
+    "cada": [2, 7],
+    "nota": "tres picotazos y traga (pica, pica_2, pica_3)"
+   },
+   {
+    "clip": "canta",
+    "mezcla": 0.12,
+    "cada": [20, 60],
+    "solo": "gallo",
+    "nota": "aletea y canta (aletea, canta): solo el gallo"
+   }
+  ],
+  "comer": {
+   "clip": "picotea",
+   "mezcla": 0.12
+  },
+  "revolotea": {
+   "clip": "revolotea",
+   "mezcla": 0.06,
+   "nota": "salta .42 m aleteando y cae (aletea, toca): cuando alguien se le viene encima, antes de correr"
+  },
+  "echada": {
+   "clip": "echada",
+   "mezcla": 0.3,
+   "nota": "bucle: en el nido"
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.05,
+    "queda": true
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 0.657,
+   "natural": 1.16,
+   "hasta": 2.0
+  },
+  {
+   "clip": "correr",
+   "zancada": 1.139,
+   "natural": 3.8,
+   "desde": 2.0
+  }
+ ],
+ "mezclaMarchas": 0.08
+}

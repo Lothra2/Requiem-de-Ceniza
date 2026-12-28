@@ -1,0 +1,82 @@
+{
+ "id": "rata",
+ "talla": 1.0,
+ "alto": 0.16,
+ "peso": 0.04,
+ "nota": "Fauna: 33 cm sin el rabo. Un solo nivel.",
+ "cortes": false,
+ "variantes": [
+  {
+   "n": "parda",
+   "grupos": [1],
+   "peso": 6
+  },
+  {
+   "n": "parda_chica",
+   "grupos": [1],
+   "peso": 3,
+   "talla": 0.78
+  },
+  {
+   "n": "blanca",
+   "grupos": [2],
+   "peso": 2,
+   "nota": "de cripta"
+  },
+  {
+   "n": "anillo",
+   "grupos": [1, 3],
+   "peso": 1,
+   "nota": "con un anillo de bodas de collar"
+  }
+ ],
+ "cadenas": [],
+ "luces": {},
+ "mira": {
+  "huesos": {
+   "cabeza": 0.6
+  },
+  "giroMax": 60,
+  "alzaMax": 30
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.15
+  },
+  "espera": [
+   {
+    "clip": "olfatea",
+    "mezcla": 0.12,
+    "cada": [3, 9],
+    "nota": "se para y huele (evento huele)"
+   }
+  ],
+  "comer": {
+   "clip": "comer",
+   "mezcla": 0.2
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.05,
+    "queda": true
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 0.416,
+   "natural": 1.25,
+   "hasta": 2.0
+  },
+  {
+   "clip": "correr",
+   "zancada": 0.92,
+   "natural": 4.09,
+   "desde": 2.0
+  }
+ ],
+ "mezclaMarchas": 0.08
+}

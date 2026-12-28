@@ -43,7 +43,7 @@ export class Obrador {
   humo(p: V3) { this.M.pz.humos.push({ x: p[0], y: p[1], z: p[2], n: 16383 }); }
   /** Una vela derretida, prendida o no. */
   vela(x: number, y: number, z: number, h = 0.34, luz = 0) { const k = this.en(x, z); k.cl = 0; k.asp = 160; k.ti = [214, 196, 158]; k.pasa = 90; k.torno(x, y, z, [[0.17, 0], [0.12, 0.05], [0.085, h * 0.5], [0.075, h]], 6); this.prende([x, y + h + 0.16, z], 0.09, luz); }
-  cierra() { return sumarMoldes(this.M.pz, this.L, 20); }
+  cierra() { const q = sumarMoldes(this.M.pz, this.L, 20); if (!(globalThis as any).__moldesEnteros) this.tr.clear(); /* (ya están en la tarjeta) */ return q; }
 }
 
 // ------------------------------------------------------------------ sogas, lazos y cintas

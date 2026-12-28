@@ -11,6 +11,8 @@ import { AGUA, BORDE, MURO, PISO, VACIO, VANO, type Plano } from './mapas/plano'
 
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** El perfil de una pared que se fue cayendo: tramos enteros, y mordidas largas que bajan por hiladas (nada de almenas). */
+/** Lo que cada tierra recuerda del último mundo que armó: se suelta al salir (escena3d.ts, `tira`). Sin esto cada tipo de obra se quedaba abrazado a su mundo entero, unos 60 a 115 MB por tierra visitada. */
+export const SUELTAN: (() => void)[] = [];
 export const ruina = (x: number, z: number, s: number) => { const g = Math.sin(x * 0.131 + z * 0.117 + (s % 97)) * 0.6 + Math.sin(x * 0.293 - z * 0.241 + (s % 31) * 2) * 0.34, q = 0.52 * ss(0.18, 0.86, g); return 1 - Math.round(q * 14) / 14; };
 /** Un tramo de borde: de dónde a dónde, hacia dónde da la cara, y qué hay del otro lado. */
 export interface Tramo { x: number; z: number; nx: number; nz: number; L: number; y: number; /** si del otro lado hay piso más bajo, su altura */ yb: number; que: number; atras: boolean; /** hasta dónde puede subir */ tope: number[]; curvo?: boolean; /** acá va la boca de una salida */ sal?: Plano['salidas'][number] }

@@ -37,7 +37,7 @@ import { caminoCerrado } from './muestra';
 import { temaDe, type Tema3D } from './temas3d';
 import { hacerTerrenoPlano, type TerrenoPlano } from './terreno_plano';
 import { bocasCueva, vestirCueva } from './caverna3d';
-import { Obra, OBRAS } from './obra3d';
+import { Obra, OBRAS, SUELTAN } from './obra3d';
 import { cuerposDelPlano, type LuzFija } from './mapas/reparto3d';
 import { seEsconde } from './acecho3d';
 import { Guion3D } from './guion3d';
@@ -147,7 +147,7 @@ export class Mundo3D {
   cajaDe(p: { k: string; n: number }): [number, number, number, number] { let c = this.cajas.get(p.n); if (c) return c; const q = this.pz.libro.piezas[p.k]?.c ?? [-8, -8, 0, 8, 8, 24]; c = [1e9, 1e9, -1e9, -1e9]; for (const x of [q[0], q[3]]) for (const y of [q[1], q[4]]) for (const z of [q[2], q[5]]) { const X = x - y, Y = (x + y) / 2 - (z * PUNTOS_ALTO) / 16; c[0] = Math.min(c[0], X); c[1] = Math.min(c[1], Y); c[2] = Math.max(c[2], X); c[3] = Math.max(c[3], Y); } this.cajas.set(p.n, c); return c; }
   /** Lo que se dibuja encima del mundo, en el lienzo del juego. */
   encima: ((c: CanvasRenderingContext2D, j: Juego, aPant: (x: number, y: number) => [number, number]) => void) | null = null;
-  tira() { for (const [e, a] of [...this.actores]) this.saca(e, a); this.suelo.suelta(); this.pz.suelta(); this.hierba.suelta(); this.lluvia.suelta(); this.estado.tira(); this.llamas.malla.geometry.dispose(); this.motas.malla.geometry.dispose(); for (const e of this.extra) e.tira?.(); }
+  tira(rehace = false) { if (!rehace) for (const f of SUELTAN) f(); for (const [e, a] of [...this.actores]) this.saca(e, a); this.suelo.suelta(); this.pz.suelta(); this.hierba.suelta(); this.lluvia.suelta(); this.estado.tira(); this.llamas.malla.geometry.dispose(); this.motas.malla.geometry.dispose(); for (const e of this.extra) e.tira?.(); }
 }
 /** ¿En esta tierra manda la Abadesa? (`__conAbadesa3d` la deja probar en cualquiera) */
 const llevaAbadesa = (id: string) => conAbadesa3d() && (ZONAS[id]?.jefe === 'abadesa' || !!G.__conAbadesa3d);
@@ -167,7 +167,7 @@ export const m3: { M: Mundo3D | null; /** la tarjeta se reinició y el mundo se 
 async function vuelveASubir() {
   if (m3.rehace || !m3.M) return; m3.rehace = true; const v = m3.M;
   for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, i ? 700 : 200)); if (document.hidden) { i = 0; continue; } try { P = null; lienzo = null; olvidaCapas(); libros.clear(); const M = await Mundo3D.arma(v.z); M.estado.hereda(v.estado); { const a = v.pz.estado.image.data as Uint8Array, b = M.pz.estado.image.data as Uint8Array; for (const p of M.pz.puestas) { for (let k = 0; k < 3; k++) b[p.n * 4 + k] = a[p.n * 4 + k]; if ((p.o as any).__roto) b[p.n * 4 + 3] = 255; } M.pz.estado.needsUpdate = true; } M.toma(); G.__llegada3d?.corta?.(); if (m3.M === v) m3.M = M; else M.tira(); break; } catch { P = null; lienzo = null; } }
-  m3.rehace = false; try { v.tira(); } catch { /* ya no hay dónde soltarlo */ }
+  m3.rehace = false; try { v.tira(true); } catch { /* ya no hay dónde soltarlo */ }
 }
 export async function entrar3d(z: Zona, avance: (k: number) => void = () => {}): Promise<boolean> { if (!puede3d(z.id)) { salir3d(); return false; } if (m3.M?.z === z) { m3.M.toma(); return true; } const viejo = m3.M; m3.M = null; viejo?.tira(); vestir3d(z); const M = await Mundo3D.arma(z, avance); M.toma(); m3.M = M; return true; }
 /** En el PC, mientras se juega, se bajan las piezas y los cuerpos de las tierras vecinas (una cosa por vez, cuando el aparato está libre): al cruzar ya no se espera a la red. En el teléfono no: ahí manda la memoria. `__sinPrecarga` como antes. */

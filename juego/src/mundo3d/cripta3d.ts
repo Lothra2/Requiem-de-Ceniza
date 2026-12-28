@@ -5,7 +5,7 @@ import { METRO } from './medidas';
 import type { Zona } from '../mundo/zona';
 import type { Plano } from './mapas/plano';
 import { criptaDe, type TallaC } from './mapas/criptas';
-import { Obra, OBRAS, PAÑOS, marcoDe, type PañoDe, type Tramo } from './obra3d';
+import { Obra, OBRAS, PAÑOS, SUELTAN, marcoDe, type PañoDe, type Tramo } from './obra3d';
 import { arco, Cantero, marco, nor, suma, type Marco, type V3 } from './moldes3d';
 import { Cuerpo, vestida, type Modelo } from './cuerpo';
 import { fichaDe } from './fichas';
@@ -58,7 +58,7 @@ export function planta(k: Cantero, B: Bulto, o: V3, X: V3, Y: V3, Z: V3, e: numb
 export function placa(k: Cantero, C: [number, number][], z0: number, z1: number, op: { atras?: boolean } = {}) { const n = C.length, cx = C.reduce((s, q) => s + q[0], 0) / n, cy = C.reduce((s, q) => s + q[1], 0) / n; k.corre = [Math.floor(k.R() * 500), Math.floor(k.R() * 500)]; const lado = C.map((q) => suma([cx, cy, 0], [q[0] - cx, q[1] - cy, 0], 1)); for (let j = 0; j < n; j++) { const a = lado[j], b = lado[(j + 1) % n]; k.cara([[cx, cy, z1], [a[0], a[1], z1], [b[0], b[1], z1]], [0, 0, 1]); if (op.atras) k.cara([[cx, cy, z0], [a[0], a[1], z0], [b[0], b[1], z0]], [0, 0, -1]); const N = nor([b[1] - a[1], -(b[0] - a[0]), 0]), s = N[0] * ((a[0] + b[0]) / 2 - cx) + N[1] * ((a[1] + b[1]) / 2 - cy) < 0 ? -1 : 1; k.cara([[a[0], a[1], z1], [b[0], b[1], z1], [b[0], b[1], z0], [a[0], a[1], z0]], [N[0] * s, N[1] * s, 0], 0.85); } }
 /** El contorno de una lápida: recta y con la cabeza redonda (o en punta). */
 export const deLapida = (w: number, h: number, punta = false): [number, number][] => { const L: [number, number][] = [[-w, 0], [w, 0], [w, h - w * 0.9]]; if (punta) L.push([w * 0.55, h - w * 0.2], [0, h], [-w * 0.55, h - w * 0.2]); else for (let i = 1; i < 6; i++) { const a = (i / 6) * Math.PI; L.push([Math.cos(a) * w, h - w * 0.9 + Math.sin(a) * w * 0.9]); } L.push([-w, h - w * 0.9]); return L; };
-let OB: ObraCripta;
+let OB: ObraCripta; SUELTAN.push(() => { OB = undefined as never; });
 /** Una vela gastada con su charco de cera; la llama la prende la obra. */
 export function velon(k: Cantero, u: number, y: number, z: number, h: number, r = 0.075, prende = true) { const g = [k.cl, k.ti, k.asp, k.pasa, k.sombra] as const, t = 172 + k.R() * 44; k.cl = 0; k.asp = 120; k.pasa = 110; k.sombra = false; k.ti = [t, t * 0.87, t * 0.64]; k.torno(u, y, z, [[r * 1.8, 0], [r * 1.15, 0.05], [r, h * 0.6], [r * 0.9, h]], 5, { liso: true }); if (h > 0.3) k.bola([u + r * 0.9, y + h * (0.4 + k.R() * 0.3), z], [r * 0.4, h * 0.18, r * 0.4], 4); [k.cl, k.ti, k.asp, k.pasa, k.sombra] = g; if (prende) { const w = k.lleva([u, y + h + 0.05, z]); OB?.velas.push({ x: w[0], y: w[1], z: w[2], r: 0.085 + k.R() * 0.03 }); } }
 /** Un rollo de pergamino: `de` a `hasta`, con su punta clara y el hueco oscuro. */

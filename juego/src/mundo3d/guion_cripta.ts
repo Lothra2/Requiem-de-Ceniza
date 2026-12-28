@@ -10,6 +10,7 @@ import { comunes, TIPO } from './materia';
 import { HACE, type Cosa, type Guion3D, type Movil } from './guion3d';
 import { sumarMoldes, type Sitio } from './taller';
 import { Cantero, altoArco, arco, marco, nor, type V3 } from './moldes3d';
+import { SUELTAN } from './obra3d';
 import { acuesta, ataud, arcon, candelabro, dePiedra, deLapida, estante, figura, graba, NOMBRES, placa, planta, rollo, sillares, trazos, velon, yacente, type Raya } from './cripta3d';
 import { modeloDe } from './actores';
 import { criptaDe } from './mapas/criptas';
@@ -17,6 +18,7 @@ import { DE } from './solidos';
 import { NUBE } from './volumen';
 import { llama } from './acecho3d';
 import type { Mec, Plano } from './mapas/plano';
+SUELTAN.push(() => { (globalThis as any).__ivola3 = undefined; }); // (el gancho de las pruebas no se queda con el mundo)
 
 const R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), mz = (a: number, b: number, k: number) => a + (b - a) * k, TAU = Math.PI * 2, ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, G = globalThis as any;
 const PIEDRA = 6, TABLA = 4, SILLAR = 5, N = (es: string, en: string): [string, string] => [es, en];

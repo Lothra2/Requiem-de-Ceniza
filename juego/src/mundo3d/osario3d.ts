@@ -4,7 +4,7 @@ import { calidad } from './luz';
 import type { Zona } from '../mundo/zona';
 import type { Plano } from './mapas/plano';
 import { AGUA, PISO, VANO } from './mapas/plano';
-import { Obra, OBRAS, PAÑOS, marcoDe, type PañoDe, type Tramo } from './obra3d';
+import { Obra, OBRAS, PAÑOS, SUELTAN, marcoDe, type PañoDe, type Tramo } from './obra3d';
 import { Cantero, marco, nor, type V3 } from './moldes3d';
 import type { EstiloMuro } from './temas3d';
 
@@ -29,7 +29,7 @@ export const BARRIOS: Record<string, Barrio> = {
 /** Las calaveras que miran (guion_hondo.ts las dibuja todas de una y las gira hacia el héroe): dónde, de qué tamaño y hacia dónde dan cuando no hay nadie. */
 export interface Mira { x: number; y: number; z: number; e: number; nx: number; nz: number }
 
-let OB: Osario;
+let OB: Osario; SUELTAN.push(() => { OB = undefined as never; });
 // ------------------------------------------------------------------ los huesos, baratos: van de a miles
 /** Una calavera de treinta triángulos que mira hacia d (girada `giro`). */
 export function craneo(k: Cantero, c: V3, e = 0.5, giro = 0, luz = 1) {

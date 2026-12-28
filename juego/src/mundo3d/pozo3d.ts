@@ -4,7 +4,7 @@ import { calidad } from './luz';
 import { BORDE, PISO, VACIO, type Plano } from './mapas/plano';
 import { altoChorro, enTiro, polar, TIRO } from './mapas/hondo';
 import * as T3 from 'three';
-import { Obra, OBRAS, PAÑOS, type PañoDe, type Tramo } from './obra3d';
+import { Obra, OBRAS, PAÑOS, SUELTAN, type PañoDe, type Tramo } from './obra3d';
 import { Cantero, marco, nor, res, cruz, type Marco, type V3 } from './moldes3d';
 import { canilla, craneo, huesosSueltos, sinCola, velon } from './osario3d';
 
@@ -13,7 +13,7 @@ const SILLAR = 5, PIEDRA = 6, HILADAS = 7, VIDRIO = 3, HIERRO: V3 = [58, 50, 47]
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, por = (c: V3, q: number): V3 => [c[0] * q, c[1] * q, c[2] * q];
 /** Un punto del tiro en el mundo. */
 const A = (r: number, t: number, y: number): V3 => { const [x, z] = enTiro(r, t); return [x, y, z]; };
-let OB: Tiro;
+let OB: Tiro; SUELTAN.push(() => { OB = undefined as never; });
 /** Da vuelta un molde ya tallado alrededor de su origen y lo lleva a su sitio (para lo que quedó volcado o clavado de costado). */
 export function acuesta(k: Cantero, yaw: number, cab: number, lad: number, x: number, y: number, z: number) { const Mx = new T3.Matrix4().makeRotationFromEuler(new T3.Euler(cab, yaw, lad, 'YXZ')), v = new T3.Vector3(), m = k.m; for (let i = 0; i < m.p.length; i += 3) { v.set(m.p[i], m.p[i + 1], m.p[i + 2]).applyMatrix4(Mx); m.p[i] = v.x + x; m.p[i + 1] = v.y + y; m.p[i + 2] = v.z + z; v.set(m.n[i], m.n[i + 1], m.n[i + 2]).transformDirection(Mx); m.n[i] = v.x; m.n[i + 1] = v.y; m.n[i + 2] = v.z; } }
 const vela = (k: Cantero, u: number, y: number, z: number, h: number, r = 0.08) => { velon(k, u, y, z, h, r, false); const w = k.lleva([u, y + h + 0.05, z]); OB.velas.push({ x: w[0], y: w[1], z: w[2], r: 0.09 + k.R() * 0.03 }); };
@@ -40,6 +40,7 @@ PAÑOS.pz_portal = (k, d) => { d.hueco(Math.min(3.55, (d.u1 - d.u0) / 2 - 0.5), 
 PAÑOS.pz_caida = (k, d) => { d.hueco(5.8, 2.6, 0.12, 0, 1.5, -1, HOLLIN); // el caño por donde sale lo que trae el río: una boca de piedra con la mandíbula vencida
   const ti = d.ti, c = d.c, y = 9.4; k.usa(PIEDRA, por(ti, 1.05)); k.caja(c - 3.6, y - 0.5, 0, c + 3.6, y + 0.1, 2.3, { b: 0.16, ab: true }); for (const s of [-1, 1]) k.caja(c + s * 3.3 - 0.5, y, 0, c + s * 3.3 + 0.5, y + 2.6, 2, { b: 0.16 }); k.caja(c - 3.9, y + 2.5, 0, c + 3.9, y + 3.3, 1.6, { b: 0.16, ab: true }); const S = k.sombra; k.sombra = false; k.usa(0, [12, 9, 9]); k.cara([[c - 2.9, y + 0.1, 0.05], [c + 2.9, y + 0.1, 0.05], [c + 2.9, y + 2.5, 0.05], [c - 2.9, y + 2.5, 0.05]], [0, 0, 1]); for (let i = 0; i < 9; i++) craneo(k, [c - 3.5 + i * 0.87, y + 3.3, 1], 0.8, (k.R() - 0.5) * 0.7, 0.9); for (let i = 0; i < 6; i++) { const u = c - 2.3 + i * 0.9; canilla(k, [u, y + 0.2, 1.2 + k.R() * 0.6], [u + 0.5, y + 0.25, 2.4 + k.R() * 0.5], 0.1); } k.sombra = S; };
 /** El fondo de una capilla: el arco ciego con lo que tenga pintado, y su banco. */
+PAÑOS.pz_tunel = (k, d) => { d.hueco(Math.min(2.85, (d.u1 - d.u0) / 2 - 0.3), 1.5, 0, 0, 2.4, 0, [9, 7, 7]); }; // (acá afuera: adentro de la obra se quedaba abrazado a su mundo)
 PAÑOS.pz_fondo = (k, d) => { const m = Math.min(2.6, (d.u1 - d.u0) / 2 - 0.8); d.hueco(m, 3.4, 0.5, 0.9, 0.5, SILLAR, HOLLIN); };
 // ------------------------------------------------------------------ lo que va en las paredes de sostén
 /** Una raya por noche. */
@@ -85,7 +86,7 @@ export class Tiro extends Obra {
   // ------------------------------------------------------------------ las paredes que sostienen un anillo sobre el otro
   private sostenes() {
     const { r2, r3, y2, y3, y1, cae } = TIRO, fila = (r: number, y: number, h: number, a: number, b: number, paso: number, Q: string[], tinte: V3) => { const n = Math.max(1, Math.round((b - a) / paso)); for (let i = 0; i < n; i++) { const a0 = a + ((b - a) * i) / n, a1 = a + ((b - a) * (i + 1)) / n, g = this.gajo(r, a0, a1, y), s = Math.round(a0 * 7.3) + this.z.semilla; this.va(this.pared(g.F, g.L, h, Q[(i * 7 + Math.floor(a)) % Q.length], s, { pilares: i || a > 280 ? [0] : [] /* (en las puntas la pared queda de canto: un pilar ahí se leía como una chimenea) */, zoc: 0.5, tinte }), r, (a0 + a1) / 2); } };
-    const tU = this.E.tinte, tQ: V3 = [tU[0] * 0.86, tU[1] * 0.78, tU[2] * 0.76]; fila(r2, y2, y1 - y2, 137, 280.9, 6.4, ['pz_celda', 'pz_nicho', 'pz_celda', 'pz_raya', 'pz_celda', 'pz_contra'], tU); fila(r2, y2, y1 - y2, 289.1, 313, 6, ['pz_celda', 'pz_nicho', 'pz_celda'], tU); { const g = this.gajo(r2, 280.9, 289.1, y2); PAÑOS.pz_tunel ??= (k, d) => { d.hueco(Math.min(2.85, (d.u1 - d.u0) / 2 - 0.3), 1.5, 0, 0, 2.4, 0, [9, 7, 7]); }; this.va(this.pared(g.F, g.L, y1 - y2, 'pz_tunel', 3, { zoc: 0 }), r2, cae); }
+    const tU = this.E.tinte, tQ: V3 = [tU[0] * 0.86, tU[1] * 0.78, tU[2] * 0.76]; fila(r2, y2, y1 - y2, 137, 280.9, 6.4, ['pz_celda', 'pz_nicho', 'pz_celda', 'pz_raya', 'pz_celda', 'pz_contra'], tU); fila(r2, y2, y1 - y2, 289.1, 313, 6, ['pz_celda', 'pz_nicho', 'pz_celda'], tU); { const g = this.gajo(r2, 280.9, 289.1, y2); this.va(this.pared(g.F, g.L, y1 - y2, 'pz_tunel', 3, { zoc: 0 }), r2, cae); }
     fila(r3, y3, y2 - y3, 137, 279.4, 8.2, ['pz_nicho', 'pz_liso', 'pz_contra', 'pz_celda', 'pz_liso'], tQ); fila(r3, y3, y2 - y3, 290.6, 312, 7.2, ['pz_liso', 'pz_celda', 'pz_nicho'], tQ);
     { /* el costado de atrás del hueco de la cabria */ const k = this.pared(marco(42.9, -3, 113, 0, 1), 4.3, 16, 'pz_liso', 5, { zoc: 0, noche: undefined }); this.pon(k, 45, 113, 'muro'); }
     // la roca del foso, del lado que se ve: escurrida, y al rojo donde toca la brasa

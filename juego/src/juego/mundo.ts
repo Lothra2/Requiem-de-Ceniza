@@ -1,6 +1,6 @@
 // La simulación: héroe, monstruos, invocados, proyectiles, áreas, botín y efectos de una zona.
 import { PASO_CLASE } from '../datos/paso_clase';
-import { nivelMuestra, topeGolpe3d } from '../mundo3d/nivel3d';
+import { nivelMuestra, topeRafaga3d } from '../mundo3d/nivel3d';
 import { susurros3d } from '../mundo3d/susurros3d';
 import { vozMensaje } from '../audio/voz';
 import { avisoVoz } from '../audio/aviso_voz';
@@ -868,7 +868,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   else if ((v as any).reduMerc) total *= 1 - (v as any).reduMerc; // (el Ceniciento: su casco y su pecho, merc.ts)
   // el golpe se siente en el cuerpo: un retroceso corto (solo visual) lejos de quien pega
   if (total > 0 && g.fuente && g.fuente !== v) { const sx = v.x - g.fuente.x, sy = v.y - g.fuente.y, sl = Math.hypot(sx, sy) || 1; v.sacud = { dx: sx / sl, dy: sy / sl, t: j.t, k: Math.max(0.5, Math.min(1.8, sensacionDe(g.fuente).peso / sensacionDe(v).peso)), f: total / Math.max(1, v.vidaMax), crit }; }
-  if (v.tipo === 'heroe') total = Math.min(total, v.vidaMax * topeGolpe3d(g.fuente)); // (en 3D nadie mata de un toque: mundo3d/nivel3d.ts)
+  if (v.tipo === 'heroe') total = topeRafaga3d(j.t, v.vidaMax, g.fuente, golpeArea && !g.fuente, total); // (en 3D nadie mata de un toque ni de una ráfaga: mundo3d/nivel3d.ts)
   (globalThis as any).__danoDado?.(v, g, total); // (pruebas: t3500 reparte el daño que recibe el jefe por quién lo hizo)
   v.vida -= total;
   v.destello = 0.12;

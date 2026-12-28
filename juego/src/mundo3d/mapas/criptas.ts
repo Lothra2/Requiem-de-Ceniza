@@ -1,67 +1,115 @@
-// Bajo el camposanto y bajo la abadía: la Cripta de los Olvidados, las Catacumbas y el Pozo de la Brasa.
+// La Cripta de los Olvidados, dibujada a mano: donde enterraron a los que fundaron la abadía. Lo tallado y las paredes de cada barrio viven en cripta3d.ts; lo que se mueve, se prende y se abre, y la pelea de la
+// Hermana Ívola, en guion_cripta.ts.
 import type { DefZona } from '../../mundo/zona';
-import { Plano, PISO } from './plano';
+import { AGUA, PISO, Plano, VACIO, VANO, type P2 } from './plano';
+
+const N = (es: string, en: string): [string, string] => [es, en];
+/** A qué alto va cada mancha de piso (la última que se anota manda; lo que nadie anotó queda en 0). Las rampas las pone el plano. */
+function alturas(p: Plano) { const L: [number, number, number, number, number, number][] = []; p.extra.altura = (x: number, y: number, rampa: boolean) => { if (rampa) return undefined; for (let k = L.length - 1; k >= 0; k--) { const [a, b, w, h, v, r] = L[k]; if (r ? Math.hypot(x + 0.5 - a, y + 0.5 - b) <= r : x >= a && y >= b && x < a + w && y < b + h) return v; } return 0; }; return { caja: (x: number, y: number, w: number, h: number, v: number) => void L.push([x, y, w, h, v, 0]), disco: (x: number, y: number, r: number, v: number) => void L.push([x, y, 0, 0, v, r]) }; }
+
+/** Algo tallado por código que no se mueve (cripta3d.ts sabe cómo es cada cosa). `giro`: hacia dónde da la cara. */
+export interface TallaC { que: string; x: number; z: number; giro: number; [k: string]: any }
+/** Lo que el plano le cuenta a cripta3d.ts y a guion_cripta.ts. */
+export interface Cripta { tallas: TallaC[]; /** los ocho candelabros de la capilla, y de qué tamaño es la rueda de nombres de cada uno */ ruedas: { x: number; z: number; r: number }[]; capilla: { x: number; z: number; r: number }; /** la hilera de sepulcros: el que espera a que pases (`id`) no es de piedra */ yacen: { x: number; z: number; pies: number; id?: string; v: number }[]; reja: { x: number; z: number } }
+export const criptaDe = (p: Plano): Cripta => (p.extra.cripta ??= { tallas: [], ruedas: [], capilla: { x: 0, z: 0, r: 1 }, yacen: [], reja: { x: 0, z: 0 } });
+/** `h`: las celdas que ocupa (nada: no estorba). */
+const talla = (p: Plano, que: string, x: number, z: number, h: P2 | null, op: { giro?: number; [k: string]: any } = {}) => { if (h) p.pon('m3_tapa', '', [Math.floor(x), Math.floor(z)], { h, bloquea: true, capa: 'talla' }); const q: TallaC = { que, x, z, giro: 0, ...op }; criptaDe(p).tallas.push(q); return q; };
 
 /**
- * La Cripta de los Olvidados. Una rotonda con cuatro brazos: al norte, detrás de una reja con tres velas apagadas, espera la Hermana Ívola. Cada vela está al fondo de un brazo y cada brazo se pelea distinto: los
- * arqueros del otro lado de la zanja (oeste), lo que sale del agua (este) y los caballeros que se levantan cuando la enciendes (sur). Desde el brazo oeste se abre una reja que da a la entrada.
+ * La Cripta de los Olvidados. El corazón es una rotonda con una santa sin cara que llora adentro de un estanque; desde ahí se ve, al norte, la reja de la Hermana Ívola, y encima tres piedras lisas. Los otros tres
+ * brazos son tres maneras de pelear y cada uno termina en una vela: al oeste la zanja, con los que cobraban del otro lado, y el registro de los muertos; al este el ala anegada, que se cruza sobre ataúdes; al sur la
+ * galería de los nombres raspados y el taller del que los hacía. Cada vela, de costado, saca de la pared un pedazo del nombre que ella borró, y ese pedazo se prende en la reja. De cada brazo se vuelve por un atajo
+ * que abre desde adentro. En la capilla lo que no tiene luz no tiene cuerpo.
  */
 export function cripta(def: DefZona, semilla: number): Plano {
-  const p = new Plano(def, 'cripta', `
-                  ,,,,,,,,,,,,,,,,,
-                  ,,,,,,,,,,,,,,,,,
-                  ,,o,,,,,,,,,,,o,,
-                  ,,,,,,,,Z,,,,,,,,
-                  ,,,,,,,,,,,,,,,,,
-                  ,,o,,,,,,,,,,,o,,
-                  ,,,,,,,,,,,,,,,,,          ....
-                  ,,,,,,,,,,,,,,,,,          .C..
-                  ,,o,,,,,,,,,,,o,,          ....
-                  ,,,,,,,,Y,,,,,,,,          ....
-                         ///                  ..
-                         ///                  .Q
-  ::::::::::             .R.                  ..
-  ::::::V:::             ...             """"""""""
-  ::::::::::             ...             """"""""""
-  :a::::a::a             ...             ""o""""o""
-  ::::::::::             ...             """"""""""
-  ::________                             """"""""""
-  ::________                             """"m"""""
-  ..........                             ...."""""W
-  ..........                             ...."""""W
-  ..o....o.........                ../...""""""""""
-  ..........b......                ../...""""o""""o
-  ................                 ../...""""""""""
-  ..........                             """"""""""
-  ..o....o..                             """"""""""
-  ..........                             """"n"""""
-  ..........                             ""o""""o""
-      ...                ...             """"""""""
-      .G.                ...
-      ...                ...
-  ;;;;;;;;;;    .....................
-  ;;;;;;;;;;    .....................
-  ;;;;;;;;;;    ..o.....o.....o...o..
- S;;E;;;;;;;////........K.........U..
-  ;;;;;;;;;;////.....................
-  ;;;;;;;;;;////..o.....o.....o...o..
-  ;;;;;;;;;;    .....................
-  ;;;;;;;;;;    .....................
-`, semilla);
-  const [rx, ry] = [55, 47]; p.rect(38, 44, 10, 6, PISO, 0).rect(62, 44, 12, 6, PISO, 0); p.disco([rx, ry], 11, PISO, 0); p.en.O = [rx, ry];
-  p.nivel('E', 1.6).nivel('O', 0).nivel('Z', 1.6).nivel('m', -0.8).nivel('C', -0.8);
-  p.salida('a1_cementerio', 'S', 'sube', [1, 0], 6);
-  p.lugar('O', 11, ['La Rotonda', 'The Rotunda'], ['Los nombres dan toda la vuelta. Todos raspados, menos uno.', 'The names run all the way around. All scraped off, save one.'], 'hito').lugar('Z', 14, ['La Capilla de Ívola', 'Ivola\'s Chapel']).lugar('K', 9, ['La Sala de los Caballeros', 'The Knights\' Hall']).lugar('b', 8, ['La Zanja', 'The Trench']).lugar('m', 8, ['El Brazo Anegado', 'The Drowned Wing']);
-  p.jefe = { cx: p.en.Z[0], cy: p.en.Z[1], r: 14 };
-  // los que duermen
-  [[-10, -5, 'intacto'], [-2, -5, 'musgo'], [8, -5, 'profanado'], [18, -5, 'con_velas'], [-10, 4, 'marmol_negro'], [-2, 4, 'intacto'], [8, 4, 'musgo'], [18, 4, 'intacto']].forEach(([dx, dy, v]) => p.pon('cri_sarcofago_caballero', v as string, 'K', { dx: dx as number, dy: dy as number }));
-  // la rotonda: el sello en el piso, los candelabros y las que rezan para siempre
-  p.pon('cri_sello_suelo', 'roto', 'O'); for (const [dx, dy, v] of [[-7, -5, 'siete'], [6, -6, 'tres'], [-6, 6, 'goteado'], [7, 5, 'siete']] as const) p.pon('cri_candelabro', v, 'O', { dx, dy }); p.pon('cri_estatua_guardian', 'roto', 'O', { dx: -5, dy: -8 }); p.pon('cri_estatua_guardian', 'ojos', 'O', { dx: 6, dy: -8 });
-  // la capilla: un altar de huesos, la danza y las lápidas de las que ella olvidó
-  p.pon('cri_altar_huesos', 'con_velas', 'Z', { dy: -4 }); p.pon('cri_candelabro', 'siete', 'Z', { dx: -5, dy: -4 }); p.pon('cri_candelabro', 'siete', 'Z', { dx: 5, dy: -4 }); for (const [dx, dy, v] of [[-14, -2, 'rota'], [-10, 6, 'grabada'], [10, 6, 'calavera'], [14, -2, 'hundida']] as const) p.pon('cri_lapida_suelo', v, 'Z', { dx, dy });
-  p.pon('cri_pila_craneos', 'con_vela', 'E', { dx: -3, dy: -6 }); p.pon('cat2_ataudes_estante', 'podridos', 'E', { dx: 4, dy: -7 }); p.pon('cri_cofres_osarios', 'caidos', 'E', { dx: 6, dy: 5 }); p.pon('cri_candelabro', 'tres', 'E', { dx: 1, dy: -4 }); p.pon('cri_brasero_huesos', 'rojo', 'b', { dx: -14, dy: -4 }); p.pon('cri_columna_calaveras', 'con_velas', 'V', { dx: 6, dy: 0 }); p.pon('cri_cuerpo_amortajado', 'momia', 'b', { dx: -10, dy: 6 }); p.pon('cri_brasero_huesos', 'azul', 'm', { dx: -4, dy: -9 }); p.pon('cri_brasero_huesos', 'azul', 'n', { dx: 7, dy: 2 }); p.pon('cri_sarcofago_abierto', 'esqueleto', 'n', { dx: -4, dy: 2 });
-  p.cofre('C', 'cerrado', { id: 'cofre_noble', escondido: true }); p.cofre('V', 'cerrado', { id: 'com_cofre_herrado', dx: -4, dy: 1 });
-  p.pelea('K', [['esqueleto', 5]], { r: 6, surge: 'huesos', vista: 9 }).pelea('b', [['esqueleto', 4], ['necrofago', 1]], { r: 4 }).pelea('a', [['esqueleto_arquero', 3]], { forma: 'puntos', puntos: p.todos.a }).pelea('m', [['cangrejo_cripta', 4]], { r: 5, surge: 'agua', vista: 7 }).pelea('n', [['cangrejo_cripta', 3], ['necrofago', 1]], { r: 4 }).pelea('O', [['esqueleto', 4], ['esqueleto_arquero', 2]], { r: 7 });
-  p.mec('reja', 'R', { celdas: p.celdas(p.en.R[0], p.en.R[1], 6, 1), dato: { deja: true, velas: 3 } }); p.mec('reja', 'G', { celdas: p.celdas(p.en.G[0], p.en.G[1], 6, 1), dato: { deja: true } });
-  return p;
+  const p = new Plano(def, 'cripta', '', semilla, { W: 180, H: 155 }), al = alturas(p), C = criptaDe(p), W = p.W, ENT = 3.2, REG = 1.6, AGU = -1.2, R = p.R;
+  // ------------------------------------------------------------------ la forma
+  // la antesala, arriba, y la escalera a la sala de los diez
+  p.sala('E', 7, 66, 17, 28).grada(24, 75, 9, 10).sala('K', 33, 64, 36, 34, 1); al.caja(7, 66, 17, 28, ENT); p.rect(33, 73, 36, 15, PISO, 4);
+  p.sala('PO', 69, 76, 17, 9, 4);
+  // la rotonda: dos escalones redondos hasta el estanque
+  p.punto('O', 102, 80); p.disco('O', 17, PISO, 1); p.disco('O', 12, PISO, 4); p.disco('O', 10, PISO, 0); al.disco(102, 80, 12, -0.6); al.disco(102, 80, 10, -1.2); p.disco('O', 5.4, AGUA);
+  // el brazo norte y la capilla
+  p.sala('N', 98, 44, 9, 21, 4); p.punto('Z', 102, 28); p.disco('Z', 19, PISO, 1);
+  // el oeste: la zanja, el registro y la vuelta
+  p.sala('D1', 36, 53, 7, 11); p.sala('W', 14, 46, 48, 7, 2); p.rect(14, 38, 48, 8, VANO); p.sala('A', 14, 30, 48, 8, 2); p.rect(55, 38, 5, 8, PISO, 4);
+  p.grada(17, 24, 7, 6); p.sala('B', 14, 5, 44, 19); al.caja(14, 5, 44, 19, REG); p.sala('R1', 58, 13, 10, 7); al.caja(58, 13, 10, 7, REG); p.grada(61, 20, 7, 6); p.sala('R1a', 61, 26, 7, 34).sala('R1b', 61, 54, 17, 6).sala('R1c', 72, 54, 6, 22);
+  // el este: el ala anegada, el canal, lo seco y la vuelta
+  p.sala('Q', 118, 76, 4, 9, 4).grada(122, 76, 4, 9, 4).sala('M', 126, 60, 26, 40, 4); al.caja(126, 60, 26, 40, AGU); p.rect(152, 60, 5, 38, AGUA); p.sala('I', 157, 62, 16, 36); al.caja(157, 62, 2, 36, AGU); al.caja(159, 62, 14, 36, -0.6); p.sala('R2', 163, 98, 7, 13).sala('R2a', 113, 105, 57, 6).sala('R2b', 112, 90, 7, 21); al.caja(163, 98, 7, 13, -0.6); al.caja(113, 105, 57, 6, -0.6); p.grada(112, 99, 7, 6); al.caja(112, 105, 7, 6, -0.6); al.caja(112, 90, 7, 9, 0); al.disco(102, 80, 12, -0.6); al.disco(102, 80, 10, -1.2);
+  for (let y = 60; y < 100; y++) for (let x = 126; x < 152; x++) if (p.cel[y * W + x] === PISO && !(y > 75 && y < 85 && x < 131)) p.som[y * W + x] = 1; for (let x = 124; x < 160; x++) for (let y = 105; y < 111; y++) if (Math.sin(x * 0.4 + y) > -0.2) p.som[y * W + x] = 1;
+  // el sur: la galería, el taller, la viga y lo que hay detrás de la pared
+  p.sala('S', 98, 95, 9, 20, 4).sala('G', 42, 115, 65, 11, 1).sala('D4', 33, 117, 9, 7).sala('T', 8, 108, 25, 32, 3).sala('R3', 34, 98, 7, 16).sala('R3a', 33, 108, 8, 6).sala('D5', 107, 117, 8, 7).sala('V', 115, 118, 30, 28, 3); p.sala('X', 63, 102, 13, 9).rect(67, 111, 5, 4, PISO, 0);
+
+  // ------------------------------------------------------------------ cómo es cada barrio
+  p.extra.barrios = [[5, 62, 27, 36, 'entrada'], [32, 62, 38, 38, 'caballeros'], [34, 52, 11, 11, 'zanja'], [12, 28, 52, 27, 'zanja'], [12, 0, 58, 29, 'registro'], [58, 28, 22, 48, 'zanja'], [84, 60, 38, 42, 'rotonda'], [96, 42, 13, 20, 'nombres'], [82, 6, 42, 42, 'capilla'], [117, 56, 60, 58, 'agua'], [96, 97, 13, 16, 'rotonda'], [40, 112, 70, 16, 'nombres'], [5, 104, 38, 40, 'taller'], [106, 114, 42, 36, 'viga'], [60, 100, 18, 12, 'secreto']];
+  p.extra.oscuro = [[102, 28, 27], [130, 132, 24], [69, 106, 8], [47, 10, 12], [30, 10, 12], [166, 70, 12], [16, 128, 14]]; p.extra.secretos = [[63, 102, 13, 9], [67, 111, 5, 4]]; p.extra.unico = [69.5, 115];
+  p.extra.altos = [[5, 60, 34, 66, 8.5], [84, 60, 121, 98, 8], [82, 6, 123, 49, 9]];
+  // ------------------------------------------------------------------ la antesala: el que venía a visitar
+  p.salida('a1_cementerio', [7, 80], 'sube', [1, 0], 5);
+  p.lugar('E', 9, N('La Antesala', 'The Antechamber'), N('Hay un banco para los que venían a llorar. Está gastado de un solo lado.', 'There is a bench for those who came to weep. Only one side of it is worn.'), 'claro');
+  talla(p, 'atril', 14, 70, [2, 2], { giro: 0 }); p.mec('lee', [14, 71], { id: 'visitas', dato: { que: '', nombre: N('El registro de visitas', 'The visitors\' book'), r: 1.8, caja: [-26, -60, 26, 8], textos: [N('«Domingo. Vine a ver a mi hermano. Le dejé pan.»', '"Sunday. Came to see my brother. Left him bread."'), N('«Domingo. El pan no estaba. Traje más.»', '"Sunday. The bread was gone. I brought more."'), N('«No es domingo. No es mi hermano.»', '"It is not Sunday. It is not my brother."'), N('Debajo no hay firma. Hay un dibujo de una monja, y donde va la cara el papel está raspado.', 'There is no signature below. There is a drawing of a nun, and where the face goes the paper is scraped through.')] } });
+  talla(p, 'banco', 20.5, 68.4, [5, 2], { giro: 0 }); talla(p, 'velones', 10, 69.5, null, { n: 5 }); talla(p, 'velones', 21, 90.5, null, { n: 4, giro: 1 }); talla(p, 'pila', 9.6, 88.5, [2, 2], { giro: Math.PI / 2 }); talla(p, 'raiz', 22.6, 72, null); p.haz([14, 82], { r: 4.4, h: 18, k: 1.15 });
+  // ------------------------------------------------------------------ los diez que pusieron la tierra: cuatro no son de piedra
+  p.lugar('K', 13, N('Los Diez', 'The Ten'), N('Dieron su tierra para la abadía. A cambio les prometieron que nadie los iba a despertar.', 'They gave their land for the abbey. In return they were promised no one would wake them.'), 'hito');
+  { const vivos: Record<string, string> = { '1n': 'yac1', '3n': 'yac2', '0s': 'yac3', '4s': 'yac4' }; for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const x = 46.5 + i * 5, z = 81 + s * 11.2, id = vivos[i + (s < 0 ? 'n' : 's')]; C.yacen.push({ x, z, pies: s < 0 ? 0 : Math.PI, id, v: (i * 2 + (s > 0 ? 1 : 0)) % 4 }); p.pon('m3_tapa', '', [Math.floor(x), Math.floor(z)], { h: [3, 7], bloquea: true, capa: 'talla' }); if (id) p.pelea([Math.floor(x), Math.floor(z - s * 5)], [['caballero_muerto', 1]], { r: 0.4, espera: id, forma: 'puntos', puntos: [[Math.floor(x), Math.floor(z - s * 5)]] }); } }
+  p.mec('yacentes', [56, 81], { id: 'yacentes', dato: { vista: 7.5 } }); talla(p, 'velones', 39, 94.4, null, { n: 7 }); talla(p, 'velones', 67, 65.8, null, { n: 3 }); talla(p, 'velones', 34.8, 66.4, null, { n: 4 }); for (const x of [49, 54, 59, 64]) for (const s of [-1, 1]) if ((x + s) % 3) talla(p, 'cirio', x, 81 + s * 9, [1, 1], { h: 2.2 + R() * 0.5, prende: (x + s * 2) % 4 === 0 });
+  p.pelea([56, 80], [['esqueleto', 4]], { r: 4, surge: 'huesos', vista: 8 });
+  // ------------------------------------------------------------------ la rotonda
+  p.lugar('O', 15, N('La Santa que Llora', 'The Weeping Saint'), N('Le sacaron la cara a cincel. El agua le sigue saliendo de donde estaban los ojos.', 'Someone chiselled away her face. The water still comes from where the eyes were.'), 'hito');
+  p.haz([101, 79], { r: 4.6, h: 24, k: 1.35, luz: 1 }); p.mec('santa', [102, 80], { id: 'santa' });
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.2832 + 0.262, x = 102 + Math.cos(a) * 14.4, z = 80 + Math.sin(a) * 14.4, atras = Math.cos(a) + Math.sin(a) < 0.2; if (Math.abs(Math.sin(a * 2)) < 0.3) continue; p.columnas.push({ cx: Math.round(x) - 1, cy: Math.round(z) - 1, r: 1, v: atras ? 'fuste' : 'cortada' }); }
+  p.pon('com_pozo_vida', 'lleno', [112, 69], { tag: 'pozo' }); p.viaje([93, 91]); talla(p, 'velones', 91.4, 67.8, null, { n: 6, giro: 0.8 }); talla(p, 'velones', 114.6, 88.6, null, { n: 4, giro: 2.4 });
+  p.pelea([95, 73], [['esqueleto', 3], ['esqueleto_arquero', 1]], { r: 3, surge: 'huesos', vista: 9 }).pelea([110, 86], [['murcielago_gigante', 5]], { r: 3, surge: 'techo', vista: 9 });
+  // ------------------------------------------------------------------ la zanja: ellos de aquel lado, tú de este
+  p.lugar([38, 49], 7, N('La Zanja', 'The Trench'), N('Al fondo van los que no podían pagar un nicho. Los que cobraban cuidan desde el otro lado.', 'Those who could not pay for a niche lie at the bottom. Those who collected still watch from the far side.'), 'claro');
+  for (const [x, v] of [[30, 1], [47, 0], [52, 2]] as const) talla(p, 'tapia', x, 48.4, [4, 1], { v }); for (const [x, v] of [[22, 2], [34, 0], [44, 1]] as const) talla(p, 'tapia', x, 35.4, [3, 1], { v });
+  p.pelea([36, 34], [['esqueleto_arquero', 5]], { forma: 'puntos', puntos: [[27, 36], [32, 36], [38, 36], [42, 36], [48, 36]], mira: [0, 1], hace: 'quieto' }).pelea([24, 33], [['esqueleto_arquero', 1], ['esqueleto', 3]], { calidad: 1, r: 3, mira: [1, 0] }).pelea([48, 49], [['esqueleto', 4]], { r: 3, surge: 'tumba', vista: 7 }).pelea([21, 49], [['esqueleto', 3]], { r: 2.6, surge: 'huesos', vista: 7 }).pelea([54, 33], [['caballero_muerto', 1], ['esqueleto', 1]], { r: 2.4 });
+  p.cofre([16, 48], 'cerrado', { id: 'com_cofre' }); talla(p, 'velones', 38.6, 47.6, null, { n: 3 }); p.extra.vano = { hondo: 7, negro: [3.4, 7] };
+  // ------------------------------------------------------------------ el registro: los estantes se caen uno contra otro
+  p.lugar('B', 13, N('El Registro', 'The Registry'), N('Un rollo por cada muerto. Alguien pasó aquí muchas noches, con un raspador y una vela.', 'One scroll for each of the dead. Someone spent many nights here, with a scraper and a candle.'), 'hito');
+  p.mec('estantes', [37, 8], { id: 'estantes', dato: { x0: 23.4, n: 6, paso: 4.6, z: 8.2, l: 6, cierra: 'celosia' } }); for (let i = 0; i < 6; i++) p.pon('m3_tapa', '', [Math.floor(22.8 + i * 4.6), 8], { h: [1, 6], bloquea: true, capa: 'talla' });
+  p.mec('silaba', [55, 8], { id: 'vela1', dato: { n: 0, texto: 'Í', pared: [57.4, 5, 0, 1], vela: [55, 8] } }); p.mec('celosia', [52, 8], { id: 'celosia', celdas: p.celdas(52, 8.5, 1, 7).concat(p.celdas(55.5, 12.5, 6, 1)) }); p.pon('m3_tapa', '', [55, 8], { h: [1, 1], bloquea: true, capa: 'talla' });
+  for (const [x, z, g] of [[22, 16, 0.2], [32, 18.5, -0.3], [42, 16.5, 0.1], [51, 18, 0.4]] as const) talla(p, 'mesa', x, z, [4, 3], { giro: g }); talla(p, 'atril', 46.6, 20.6, [2, 2], { giro: -0.5 }); p.mec('lee', [46, 21], { id: 'hoja', dato: { que: '', nombre: N('Un tomo abierto', 'An open volume'), r: 1.8, caja: [-26, -60, 26, 8], textos: [N('Hermanas de Santa Oria, por orden. Hildegund. Hortensia. Inés. Isolda.', 'Sisters of Santa Oria, in order. Hildegund. Hortensia. Ines. Isolda.'), N('Entre Isolda y Jacinta falta un renglón. La hoja está fina de tanto rasparla.', 'Between Isolda and Jacinta a line is missing. The page is worn thin from scraping.')] } });
+  for (const [x, z] of [[16, 8], [16, 20.6], [56, 21.6]] as const) talla(p, 'velones', x, z, null, { n: 4 }); talla(p, 'rollos', 38, 21, null, { n: 14, r: 5 }); talla(p, 'rollos', 27, 14, null, { n: 12, r: 4 }); talla(p, 'rollos', 49, 13.6, null, { n: 10, r: 3 });
+  p.pelea([39, 8], [['sin_rostro', 3]], { forma: 'puntos', puntos: [[30, 8], [35, 8], [39, 8]], mira: [0, 1], hace: 'quieto', vista: 6, id: 'lectores' }).pelea([34, 15], [['aparecida', 2]], { r: 3 }).pelea([46, 14], [['sin_rostro', 1], ['aparecida', 2]], { calidad: 2, r: 3, nombre: N('El Que Copiaba', 'He Who Copied') }).pelea([22, 20], [['esqueleto', 3]], { r: 2.4, surge: 'huesos', vista: 7 });
+  p.cofre([16, 12], 'cerrado', { id: 'com_cofre_herrado' }); p.pon('com_santuario_calaveras', 'activo', [28, 20], { tag: 'santuario' });
+  p.mec('palanca', [75, 66], { id: 'pa1', dato: { dice: N('La reja de la rotonda queda abierta.', 'The gate to the rotunda stands open.') } }); p.mec('reja', [75, 71], { id: 'atajo1', celdas: p.celdas(75, 71, 6, 2), con: ['pa1'], dato: { cerrada: N('Se abre del otro lado.', 'It opens from the other side.') } }); p.pelea([64, 44], [['esqueleto', 3], ['esqueleto_arquero', 1]], { r: 3 }).pelea([70, 57], [['murcielago_gigante', 4]], { r: 3, surge: 'techo', vista: 8 });
+  // ------------------------------------------------------------------ el ala anegada: los ataúdes flotan y pesan
+  p.lugar('M', 13, N('El Ala Anegada', 'The Drowned Wing'), N('El agua subió un dedo por año. Las marcas están en la pared, y la última no la hizo un vivo.', 'The water rose a finger a year. The marks are on the wall, and no living hand made the last one.'), 'hito');
+  p.lugar('I', 9, N('Lo Seco', 'The Dry Ground'), N('Los curas pagaron por quedar en alto. Fueron los últimos en mojarse.', 'The priests paid to lie on high ground. They were the last to get wet.'), 'claro');
+  p.mec('flota', [154, 70], { id: 'fl1', celdas: [], dato: { z: 70, x0: 151.4, x1: 157.6, de: 63, v: 0 } }).e = 0; p.mec('flota', [154, 79], { id: 'fl2', celdas: [], dato: { z: 79.5, x0: 151.4, x1: 157.6, de: 87, v: 1, sale: 'dormido' } }); p.mec('flota', [154, 91], { id: 'fl3', celdas: [], dato: { z: 91, x0: 151.4, x1: 157.6, de: 96, v: 2 } }); p.pelea([149, 82], [['ahogado', 1]], { r: 0.8, calidad: 1, espera: 'dormido', surge: 'agua' });
+  for (const [x, z, g, v] of [[132, 64, 0.3, 0], [139, 63.4, -0.2, 1], [147, 66, 1.3, 2], [131, 93, 0.9, 1], [141, 95.6, 0.1, 0], [146.6, 88, -0.7, 2], [137, 78, 0.5, 0]] as const) talla(p, 'ataud', x, z, [Math.abs(Math.sin(g)) > 0.7 ? 2 : 4, Math.abs(Math.sin(g)) > 0.7 ? 4 : 2], { giro: g, v, nada: true });
+  for (const [x, z] of [[133, 71], [143, 71], [133, 89], [143, 82]] as const) p.columnas.push({ cx: x, cy: z, r: 1, v: x + z > 215 ? 'cortada' : 'fuste' });
+  p.pelea([134, 80], [['ahogado', 3]], { r: 3, surge: 'agua', vista: 7 }).pelea([140, 68], [['cangrejo_cripta', 3]], { r: 3 }).pelea([142, 91], [['ahogado', 3], ['cangrejo_cripta', 1]], { r: 3.4, surge: 'agua', vista: 8 }).pelea([147, 76], [['cangrejo_cripta', 2]], { r: 2.4 });
+  p.pelea([165, 80], [['cangrejo_cripta', 4]], { calidad: 1, r: 4 }).pelea([163, 69], [['aparecida', 2], ['ahogado', 2]], { r: 3 }).pelea([140, 107], [['ahogado', 3]], { r: 3, surge: 'agua', vista: 8 });
+  p.mec('silaba', [168, 66], { id: 'vela2', dato: { n: 1, texto: 'VO', pared: [165.4, 62, 0, 1], vela: [168, 65] } }); p.pon('m3_tapa', '', [168, 65], { h: [1, 1], bloquea: true, capa: 'talla' }); p.haz([166, 78], { r: 3.6, h: 18, k: 1 });
+  p.cofre([171, 92], 'cerrado', { id: 'com_cofre_herrado' }); p.pon('com_urna', 'alta', [160, 64], { tag: 'romper' }); p.pon('com_urna', 'entera', [161, 96], { tag: 'romper' }); talla(p, 'sepulcro', 169.4, 75, [3, 6], { giro: 0, v: 1 }); talla(p, 'sepulcro', 169.4, 84, [3, 6], { giro: 0, v: 2 }); talla(p, 'velones', 160, 93.6, null, { n: 4 }); talla(p, 'velones', 128, 85.6, null, { n: 5 });
+  p.mec('palanca', [115, 105], { id: 'pa2', dato: { dice: N('La reja de la rotonda queda abierta.', 'The gate to the rotunda stands open.') } }); p.mec('reja', [115, 97], { id: 'atajo2', celdas: p.celdas(115.5, 97, 7, 2), con: ['pa2'], dato: { cerrada: N('Se abre del otro lado.', 'It opens from the other side.') } });
+  // ------------------------------------------------------------------ la galería de los nombres, y lo que hay detrás del único que quedó
+  p.lugar([76, 120], 14, N('La Galería de los Nombres', 'The Gallery of Names'), N('Trescientos seis nombres raspados, todos por la misma mano. Se dejó uno.', 'Three hundred and six names scraped away, all by the same hand. It left one.'), 'hito');
+  p.mec('maestra', [92, 120], { id: 'maestra', dato: { velas: [[88, 118], [99, 122]] } }); for (const [x, z] of [[88, 118], [99, 122]] as const) p.pon('m3_tapa', '', [x, z], { h: [1, 1], bloquea: true, capa: 'talla' }); p.pelea([82, 119], [['aparecida', 1]], { r: 0.6, id: 'maestra', calidad: 1, mods: ['fuerte'] });
+  p.mec('falsa', [69, 113], { id: 'falsa', celdas: p.celdas(69.5, 113, 5, 4), dato: { nombre: N('VESPERIO', 'VESPERIO'), ve: N('Este nombre no lo raspó nadie.', 'No one scraped this name.'), suena: N('Suena a hueco.', 'It sounds hollow.'), tapa: [63, 102, 13, 9], letras: 'VESPERIO' } });
+  talla(p, 'cirio', 73.4, 116.2, [1, 1], { h: 1.5, prende: true, sopla: [-0.3, 1] }); talla(p, 'sepulcro', 69, 104.6, [6, 3], { giro: Math.PI / 2, v: 3 }); talla(p, 'velones', 73.6, 104.4, null, { n: 7 }); p.cofre([65, 105], 'cerrado', { id: 'cofre_noble', escondido: true }); p.pon('cofre_noble', 'cerrado', [73, 108], { tag: 'cofre', capa: 'escondido' }); p.mec('lee', [69, 106], { id: 'vacio', dato: { que: '', nombre: N('Un sepulcro abierto', 'An open tomb'), r: 2.4, caja: [-40, -52, 40, 10], textos: [N('Tiene su nombre y nadie adentro. Las velas son de esta semana.', 'It bears his name and holds no one. The candles are from this week.')] } });
+  p.pelea([56, 120], [['esqueleto', 4], ['esqueleto_arquero', 2]], { r: 3.4 }).pelea([48, 121], [['caballero_muerto', 1], ['aparecida', 1]], { r: 2.6 }).pelea([102, 104], [['gargola', 1]], { r: 0.6 });
+  for (const x of [46, 60, 80, 104]) talla(p, 'velones', x, 116.4, null, { n: 3 + (x % 3) });
+  // ------------------------------------------------------------------ el taller
+  p.lugar('T', 12, N('El Taller del Lapidario', 'The Stonecutter\'s Workshop'), N('El mazo todavía está tibio.', 'The mallet is still warm.'), 'claro');
+  p.mec('hoy', [20, 124], { id: 'hoy', dato: { x: 20.5, z: 122.5 } }); p.pon('m3_tapa', '', [20, 122], { h: [4, 3], bloquea: true, capa: 'talla' }); for (const [x, z, g, v] of [[10.6, 113, Math.PI / 2, 0], [10.4, 118, Math.PI / 2, 1], [10.6, 132, Math.PI / 2, 2], [14, 110, 0, 3], [19, 109.8, 0, 1], [28, 110, 0, 2]] as const) talla(p, 'lapidas', x, z, g ? [2, 4] : [4, 2], { giro: g, v }); talla(p, 'bloques', 28, 134, [5, 4], { v: 0 }); talla(p, 'bloques', 12, 137, [4, 3], { v: 1 }); talla(p, 'caballete', 27, 119.5, [4, 2], { giro: 0.3 }); talla(p, 'polvo', 20.5, 125, null, { r: 5 });
+  p.mec('silaba', [12, 126], { id: 'vela3', dato: { n: 2, texto: 'LA', pared: [8, 127.6, 1, 0], vela: [11, 124] } }); p.pon('m3_tapa', '', [11, 124], { h: [1, 1], bloquea: true, capa: 'talla' }); p.haz([23, 128], { r: 3.4, h: 17, k: 0.8 }); talla(p, 'velones', 30, 113, null, { n: 5 });
+  p.pelea([19, 116], [['caballero_muerto', 1], ['esqueleto', 3]], { calidad: 2, r: 3.4, nombre: N('Maese Orduño, que las Firmaba', 'Master Orduno, Who Signed Them') }).pelea([24, 133], [['esqueleto', 3], ['esqueleto_arquero', 2]], { r: 3, surge: 'huesos', vista: 9 }); p.cofre([29, 137], 'cerrado', { id: 'com_cofre' });
+  p.mec('palanca', [36, 111], { id: 'pa3', dato: { dice: N('La reja de los Diez queda abierta.', 'The gate to the Ten stands open.') } }); p.mec('reja', [37, 101], { id: 'atajo3', celdas: p.celdas(37.5, 101, 7, 2), con: ['pa3'], dato: { cerrada: N('Se abre del otro lado.', 'It opens from the other side.') } });
+  // ------------------------------------------------------------------ la viga (y Ciro, cuando toque)
+  p.lugar('V', 12, N('La Viga', 'The Beam'), N('Una soga nueva entre seis viejas. El banquillo sigue parado.', 'One new rope among six old ones. The stool is still standing.'), 'desvio');
+  p.mec('viga', [130, 127], { id: 'viga', dato: { x0: 118, x1: 142, z: 126.5 } }); p.pelea([134, 131], [['penitente', 2]], { r: 3, hace: 'reza' }).pelea([122, 138], [['necrofago', 4]], { r: 3, hace: 'come' }).pelea([139, 122], [['gargola', 1]], { r: 0.6 }); p.cofre([141, 143], 'cerrado', { id: 'com_cofre_ornado' }); talla(p, 'velones', 120, 120, null, { n: 4 }); talla(p, 'velones', 131, 121, null, { n: 7 });
+  // ------------------------------------------------------------------ la reja de Ívola y su capilla: ocho candelabros, cada uno en el medio de su rueda de nombres
+  C.reja = { x: 102.5, z: 55 }; p.mec('nombre', [102, 55], { id: 'nombre', celdas: p.celdas(102.5, 55, 9, 2), con: ['vela1', 'vela2', 'vela3'], dato: { silabas: ['vela1', 'vela2', 'vela3'], cerrada: N('Tres piedras lisas encima de la reja. Alguien las raspó.', 'Three smooth stones above the gate. Someone scraped them.'), jefe: false } });
+  C.capilla = { x: 102, z: 28, r: 19 }; for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.2832, x = Math.round(102 + Math.cos(a) * 12.4), z = Math.round(28 + Math.sin(a) * 12.4); C.ruedas.push({ x: x + 0.5, z: z + 0.5, r: 4.9 }); p.pon('m3_tapa', '', [x, z], { h: [1, 1], bloquea: true, capa: 'talla' }); }
+  p.mec('ivola', [102, 28], { id: 'ivola', dato: { hondo: [102, 11.5] } }); p.jefe = { cx: 101, cy: 12, r: 19 }; Object.assign(p.extra, { despierta: 0, jefeSolo: true, visteJefe: 'ivola', modsJefe: [], miraJefe: [0, -1] });
+  p.lugar('Z', 15, N('La Capilla de la Campanera', 'The Bell Ringer\'s Chapel'), N('Se los aprendió todos, para que nadie más los tuviera.', 'She learned them all, so that no one else would have them.'), 'hito');
+  for (const [k, x, z] of [['coro1', 90, 22], ['coro1', 114, 24], ['coro2', 92, 38], ['coro2', 113, 37]] as const) p.pelea([x, z], [['esqueleto', k === 'coro1' ? 2 : 3]], { r: 1.6, espera: k, surge: 'tumba' });
+  // ------------------------------------------------------------------ quién más, dónde sale lo de las misiones y lo que cae solo
+  p.extra.spawns = [[126, 133], [80, 120], [130, 70], [40, 14], [20, 126], [56, 81]].map(([cx, cy]) => ({ cx, cy, tipo: 'comun', fuerza: 1 }));
+  const lejos = (x: number, y: number) => Math.hypot(x - 102, y - 28) > 21 && !(x > 125 && x < 158 && y > 58 && y < 100) && !(x > 62 && x < 77 && y > 100 && y < 112);
+  p.riega([['cat2_huesos_suelo', ['pocos', 'muchos', 'con_craneos']]], 46, (x, y, d) => d > 1.2 && lejos(x, y) && y > 26 && !(x > 32 && x < 70 && y > 62 && y < 98), { cada: 6 }).riega([['cem_velas', ['tres', 'con_calavera', 'muchas']]], 26, (x, y, d) => d < 2.2 && lejos(x, y), { cada: 11 });
+  void VACIO; return p;
 }

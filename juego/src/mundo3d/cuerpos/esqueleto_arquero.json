@@ -62,11 +62,7 @@
  ],
  "luces": {
   "luz_pecho": {
-   "color": [
-    0.95,
-    2.1,
-    1.6
-   ],
+   "color": [0.26, 0.6, 0.54],
    "alcance": 5.5,
    "tipo": "brasa fría",
    "nota": "la brasa que lo mantiene armado: en las muertes y en huesos queda bajo el piso"

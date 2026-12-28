@@ -1,0 +1,62 @@
+{
+ "id": "al1_herido",
+ "talla": 1.0,
+ "alto": 0.8,
+ "peso": 1.0,
+ "nota": "El herido. Va siempre acostado boca arriba (la cabeza hacia atrás del giro, los pies hacia adelante) en su camilla, a 0,575 m del piso: justo para ponerlo encima de un catre vacío, con el mismo sitio y el mismo giro. Si no hay catre, la variante 1 trae sus caballetes. No camina ni voltea la cabeza a mirar.",
+ "mira": {
+  "huesos": {}
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     10,
+     24
+    ]
+   }
+  ],
+  "hablar": {
+   "clip": "hablar",
+   "mezcla": 0.35
+  },
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.09
+  },
+  "oficio": {
+   "clip": "delirar",
+   "mezcla": 0.45,
+   "nota": "quejido y quejido_2"
+  }
+ },
+ "marchas": [],
+ "variantes": [
+  {
+   "nombre": "sobre un catre",
+   "grupos": []
+  },
+  {
+   "nombre": "en caballetes",
+   "grupos": [
+    1
+   ]
+  }
+ ],
+ "tendido": true,
+ "cadenas": []
+}

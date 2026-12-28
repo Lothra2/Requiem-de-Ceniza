@@ -1,0 +1,212 @@
+{
+ "id": "merc_lanza",
+ "talla": 1.0,
+ "alto": 1.87,
+ "peso": 1.35,
+ "nota": "El lancero de los Cenicientos. `atacar_1` es la estocada (llega a unas 2,3 celdas), `atacar_2` el barrido en redondo. En `morir_1` se agarra de la lanza clavada antes de caer. Al morir la brasa sigue encendida.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.56
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.26
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.3,
+    "cada": [
+     9,
+     20
+    ]
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.08
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.04
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.04
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.14
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.07
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.07
+   }
+  ],
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.08,
+    "prob": 3,
+    "nota": "estocada con paso"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.08,
+    "prob": 2,
+    "nota": "barrido"
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.6,
+   "zancada": 2.984,
+   "natural": 2.93
+  },
+  {
+   "clip": "correr",
+   "desde": 3.6,
+   "zancada": 4.196,
+   "natural": 5.67
+  }
+ ],
+ "luces": {
+  "luz_brasa": {
+   "color": [
+    1.9,
+    0.52,
+    0.1
+   ],
+   "alcance": 3.4,
+   "tipo": "brasa",
+   "nota": "la brasa de los Cenicientos; sin llama"
+  }
+ },
+ "pelea": true,
+ "cortes": false,
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_a_1"
+   ],
+   "rigidez": 70,
+   "peso": 2.4,
+   "viento": 0.03,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "cuelga_b_1",
+    "cuelga_b_2"
+   ],
+   "rigidez": 22,
+   "peso": 1.0,
+   "viento": 0.25,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "cuelga_d_1",
+    "cuelga_d_2"
+   ],
+   "rigidez": 22,
+   "peso": 1.0,
+   "viento": 0.25,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "cuelga_l_1",
+    "cuelga_l_2"
+   ],
+   "rigidez": 22,
+   "peso": 1.0,
+   "viento": 0.25,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "tela_faldon_a_1",
+    "tela_faldon_a_2",
+    "tela_faldon_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_b_1",
+    "tela_faldon_b_2",
+    "tela_faldon_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_c_1",
+    "tela_faldon_c_2",
+    "tela_faldon_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_d_1",
+    "tela_faldon_d_2",
+    "tela_faldon_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_e_1",
+    "tela_faldon_e_2",
+    "tela_faldon_e_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_f_1",
+    "tela_faldon_f_2",
+    "tela_faldon_f_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

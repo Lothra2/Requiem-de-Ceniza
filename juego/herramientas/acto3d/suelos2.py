@@ -125,6 +125,7 @@ def hojarasca():
     s = rampa(b * .6 + fb(5, 763, 3) * .4 - .04, ['#0c0a09', '#15110d', '#1f1913', '#2a231a', '#373024']); al = np.clip((H - base) * 3.0, 0, 1); f = fb(.5, 765, 4); t = np.clip(((id_ * 7.3) % 1) * .3 + al * .3 + (f - .5) * .55 + .16, 0, 1)
     pa = rampa(t, ['#17120e', '#251c15', '#36291e', '#493829', '#5e4a35', '#756045', '#8c7759']); gr = rampa(t, ['#141311', '#201e1b', '#2e2b26', '#3f3b34', '#534e44', '#696456']); ro = rampa(t, ['#160e0b', '#261713', '#38221a', '#4c2f22', '#5f3d2c', '#73503a']); q = (id_ * 31.7) % 1
     c = np.where((q < .3)[..., None], gr, np.where((q > .88)[..., None], ro, pa)); c = c * (1 - ve * .34)[..., None]; pu = ss(.52, .34, fb(.5, 767, 5)); c = c * (1 - pu * .45)[..., None]; c = np.where((id_ >= 0)[..., None], c, s); ra = rampa(r2 * .5 + al * .4, ['#15110e', '#28211a', '#3e3529', '#564b3b', '#6b5f4d']); c = np.where((t2 > 0)[..., None], ra, c)
+    c = c * np.array([.88, 1.0, .98]); # (sin tirar a rojo: la vara de la arcanista ya lo pone)
     return H, c, np.where(id_ >= 0, .6 - pu * .14, .72)
 def musgo_sombra():
     # el musgo de lo que nunca ve el sol: cojines apretados, verde negro, con hojas caídas encima

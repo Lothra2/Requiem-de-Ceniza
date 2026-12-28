@@ -1,7 +1,7 @@
 """El carcelero (carcelero), jefe del Pozo Profundo: encadenó a los mineros para que no siguieran cavando hacia el calor. Dos metros y medio de hombre con la cabeza metida en una jaula de mina y un farol adentro que no se apaga,
 el cuerpo envuelto en sus propias cadenas, el delantal de cuero hasta el piso, las llaves al cinto y, en la mano, la cadena larga con los grilletes todavía cerrados sobre manos que ya no son de nadie.
 
-    $PY carcelero.py carne [cuerpo,cabeza,piernas,manos] | tela [ver] | cosas | armar | exportar [clip,clip] | retrato [clip:segundo] [rumbo] [salida]
+    $PY carcelero.py carne [cuerpo,cabeza,piernas,manos] | tela [ver] | armar | exportar [clip,clip] | retrato [clip:segundo] [rumbo] [salida]
 
 No se corta: al morir corre morir_1 entero y el farol queda prendido en el piso. La cadena de la mano (tela_cad_1 a 10) y las tres manos vienen simuladas en cada clip."""
 import sys, math, numpy as np

@@ -1,0 +1,262 @@
+{
+ "id": "merc_vela",
+ "talla": 1.0,
+ "alto": 1.77,
+ "peso": 0.9,
+ "nota": "La Vela. En `lanzar` y `atacar_1` agarra la llama de la jaula (`junta`), la tira con la izquierda (`suelta`) y la llama vuelve a nacer en la jaula (`renace`): `luz_vela` viaja con ella. `atacar_2` clava el bastón (`golpe`): sirve para un anillo de fuego. Al morir se le apaga la vela (grupo 1) y la brasa del pecho sigue.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.24,
+   "Head": 0.4
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.26
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.3,
+    "cada": [
+     9,
+     20
+    ]
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.08
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.04
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.04
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.14
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.07
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.07
+   }
+  ],
+  "lanzar": {
+   "clip": "lanzar",
+   "mezcla": 0.09,
+   "nota": "junta, suelta, renace"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.08,
+    "prob": 3,
+    "nota": "el mismo tiro, más corto"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.08,
+    "prob": 1,
+    "nota": "clava el bastón"
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.6,
+   "zancada": 2.339,
+   "natural": 2.17
+  },
+  {
+   "clip": "correr",
+   "desde": 3.6,
+   "zancada": 3.53,
+   "natural": 4.9
+  }
+ ],
+ "luces": {
+  "luz_brasa": {
+   "color": [
+    1.9,
+    0.52,
+    0.1
+   ],
+   "alcance": 3.4,
+   "tipo": "brasa",
+   "nota": "la brasa de los Cenicientos; sin llama"
+  },
+  "luz_vela": {
+   "color": [
+    2.9,
+    1.24,
+    0.34
+   ],
+   "alcance": 7.0,
+   "tipo": "vela",
+   "llama": 0.06,
+   "grupo": 1,
+   "nota": "la llama del Refugio"
+  }
+ },
+ "pelea": true,
+ "cortes": false,
+ "variantes": [
+  {
+   "nombre": "encendida",
+   "grupos": [
+    1
+   ]
+  }
+ ],
+ "apagaAlMorir": [
+  1
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_a_1"
+   ],
+   "rigidez": 70,
+   "peso": 2.4,
+   "viento": 0.03,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "tela_falda_a_1",
+    "tela_falda_a_2",
+    "tela_falda_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_b_1",
+    "tela_falda_b_2",
+    "tela_falda_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_c_1",
+    "tela_falda_c_2",
+    "tela_falda_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_d_1",
+    "tela_falda_d_2",
+    "tela_falda_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_e_1",
+    "tela_falda_e_2",
+    "tela_falda_e_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_f_1",
+    "tela_falda_f_2",
+    "tela_falda_f_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_g_1",
+    "tela_falda_g_2",
+    "tela_falda_g_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_esclavina_a_1"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_esclavina_b_1"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_esclavina_c_1"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_esclavina_d_1"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

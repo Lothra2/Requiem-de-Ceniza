@@ -1,7 +1,7 @@
 """El caballero sin descanso (caballero_muerto): los que pagaron por dormir cerca del altar y no los dejan dormir. Placas con verdín, el gran yelmo con la ranura encendida de frío, el tabardo en jirones con la brasa en un aro
 (el sello de la abadía), cera de altar derramada en los hombros. Pesa el doble que cualquiera y arrastra el arma por el piso hasta que tiene que alzarla con todo el cuerpo.
 
-    $PY caballero_muerto.py carne [pieza,pieza] | tela [ver] | cosas | armar | exportar [clip,clip] | retrato [variante] [clip:segundo] [rumbo] [salida]
+    $PY caballero_muerto.py carne [pieza,pieza] | tela [ver] | armar | exportar [clip,clip] | retrato [variante] [clip:segundo] [rumbo] [salida]
 
 Las variantes comparten los clips. Las de dos manos llevan el brazo izquierdo de siempre (grupo 2); la del escudo lleva otro brazo izquierdo (grupo 3, huesos upperarm_e, lowerarm_e, hand_e y escudo) que en cada clip hace lo suyo.
 Grupos: 1 espadón, 2 brazo izquierdo, 3 brazo del escudo con su escudo, 4 maza, 5 el yelmo puesto, 6 el descabezado (el cuello abierto y el yelmo al cinto), 8 cera vieja, 9 velas encendidas, 11 tabardo vino, 12 mantel de altar,

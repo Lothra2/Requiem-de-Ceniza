@@ -351,7 +351,9 @@ let vocesFin: number[] = [];
 const ultimoEfecto = new Map<string, number>();
 
 const REVERB_EXTRA: Record<string, number> = {
-  campana: 0.55, trueno: 0.4, muerte_heroe: 0.5, santuario: 0.5, mision: 0.4, rugido_jefe: 0.35,
+  campanilla: 0.35, campana_muda: 0.5, tumba_abre: 0.3, sello_oria: 0.5, puerta_oria: 0.75,
+  bo_esquila: 0.4, bo_tronco: 0.3, bo_derrumba: 0.45, bo_corta: 0.15, bo_soga: 0.2,
+  ab_campana: 0.6, ab_organo: 0.65, ab_visperas: 0.6, ab_silbo: 0.25, ab_alambre: 0.35, campana: 0.55, trueno: 0.4, muerte_heroe: 0.5, santuario: 0.5, mision: 0.4, rugido_jefe: 0.35,
   portal: 0.35, nivel: 0.35, objeto_unico: 0.35, invocar: 0.3, sombra: 0.3, luz: 0.3, nova: 0.2,
   explosion: 0.2, susurro: 0.6, teletransporte: 0.3, chillido: 0.25, forma_lobo: 0.15, forma_oso: 0.25, forma_hombre: 0.2, festin: 0.15,
   agarre: 0.15, huesos_arman: 0.3, llamada: 0.4, aparecida_pasa: 0.4, arana_cae: 0.2, maldicion_cae: 0.45, maldicion_esquiva: 0.2, inmune_quiebra: 0.25, cadaver_recupera: 0.35, marca_apagada: 0.7, merc_contrata: 0.15, gargola_despierta: 0.3, sin_rostro_grito: 0.35, vengativo_ruge: 0.25, tp_aviso: 0.2, tp_llega: 0.2, jefe_canto: 0.45, jefe_fase: 0.5, jefe_nova: 0.4, jefe_incensario: 0.3, jefe_rosario_aviso: 0.3, jefe_hora: 0.45, jefe_fase_rey: 0.5, jefe_hora_cae: 0.4, jefe_nana: 0.4, jefe_fase_madre: 0.45, jefe_tambor: 0.3, jefe_fase_hjaldur: 0.5, jefe_quiebre: 0.4, jefe_fase_ozmaren: 0.5, jefe_fase_campana: 0.5, jefe_tanido: 0.5, jefe_ola: 0.3, jefe_fase_aun: 0.55, jefe_trago: 0.4, jefe_escalera_aviso: 0.3, jefe_sed: 0.45, jefe_sed_aviso: 0.35, jefe_martillo: 0.3, jefe_quiebre_aviso: 0.35, jefe_hachazo: 0.3,
@@ -922,6 +924,30 @@ const EFECTOS: Record<string, Fx> = {
   },
   /** El tañido: la campana mayor, rajada y honda, y el agua que revienta debajo. */
   jefe_tanido(o, t, p) { campanaFM(o, t, 73 * p, 5, 0.32); campanaFM(o, t + 0.005, 73 * p * 2.01, 2.5, 0.09); golpeSordo(o, t, 120 * p, 40 * p, 0.9, 0.5); { const g = gan(0, o); env(g.gain, t, 0.02, 0.5, 1.2); ruido(t, t + 1.4, filt('lowpass', 1600 * p, 0.5, g), ROSA); } return 5; },
+  // ---------------- la Abadía de Santa Oria en 3D (mundo3d/guion_abadia.ts)
+  /** La campana rajada: el bronce hondo, la misma nota apenas corrida que le pelea, y la rajadura que zumba. */
+  ab_campana(o, t, p) { campanaFM(o, t, 61 * p, 6, 0.34); campanaFM(o, t + 0.004, 65.6 * p, 4.4, 0.2); campanaFM(o, t + 0.01, 147 * p, 2.2, 0.08); golpeSordo(o, t, 130 * p, 38 * p, 0.8, 0.4); golpeMetalico(o, t, 380 * p, 0.28, 0.9); const g = gan(0, o); env(g.gain, t, 0.01, 0.24, 1.5); const f = filt('bandpass', 620 * p, 3, g); osc('sawtooth', 61 * p, t, t + 1.7, f); osc('sawtooth', 65.6 * p, t, t + 1.7, f); return 6; },
+  /** El órgano que toca solo: cuatro acordes que bajan, tubos desafinados y el aire que se escapa. */
+  ab_organo(o, t, p) { ([[73.4, 146.8, 220, 293.7, 349.2], [69.3, 138.6, 207.7, 277.2, 329.6], [65.4, 130.8, 196, 261.6, 311.1], [58.3, 116.5, 174.6, 207.7, 293.7]] as const).forEach((L, i) => { const t0 = t + i * 1.35, d = i === 3 ? 3 : 1.5, g = gan(0, o); envSost(g.gain, t0, 0.12, 0.13, d, 0.5); const f = filt('lowpass', 1500 * p, 0.6, g); L.forEach((h, k) => { osc('triangle', h * p, t0, t0 + d + 0.6, f, k % 2 ? 7 : -6); osc('square', h * 2 * p, t0, t0 + d + 0.6, gan(0.16, f), k * 3 - 6); }); const a = gan(0, o); envSost(a.gain, t0, 0.05, 0.035, d, 0.4); ruido(t0, t0 + d + 0.5, filt('bandpass', 2600, 0.8, a), ROSA); }); return 7.6; },
+  /** El incensario que pasa: el aire que se abre y el brasero que ruge por dentro. */
+  ab_silbo(o, t, p) { silbido(o, t, 150 * p, 480 * p, 130 * p, 1.2, 1.3, 0.26, ROSA); silbido(o, t + 0.1, 700 * p, 1500 * p, 600 * p, 0.8, 2, 0.05); return 1.3; },
+  /** Un alambre de campana que se corta. */
+  ab_alambre(o, t, p) { const g = gan(0, o); env(g.gain, t, 0.001, 0.18, 0.55); const s = osc('triangle', 1900 * p, t, t + 0.65, g); s.frequency.exponentialRampToValueAtTime(820 * p, t + 0.55); golpeMetalico(o, t, 1500 * p, 0.16, 0.45); return 0.8; },
+  /** La campana chica de vísperas, dos veces, muy arriba. */
+  ab_visperas(o, t, p) { campanaFM(o, t, 523 * p, 2.6, 0.12); campanaFM(o, t + 0.95, 523 * p, 2.8, 0.09); return 3.8; },
+  // ---------------- el Bosque de los Ahorcados en 3D (mundo3d/vivo_bosque.ts)
+  /** Una soga con peso que roza su rama: se agarra y se suelta, de a tirones. */
+  bo_soga(o, t, p) { const n = 7 + Math.floor(Math.random() * 6), g = gan(0.5, o), f = filt('bandpass', 620 * p, 6, g), f2 = filt('bandpass', 1480 * p, 9, gan(0.4, g)); let q = t; for (let i = 0; i < n; i++) { const e = gan(0, f); e.connect(f2); env(e.gain, q, 0.004, (0.25 + Math.random() * 0.5) * Math.sin(((i + 0.5) / n) * Math.PI), 0.03 + Math.random() * 0.05); osc('sawtooth', (62 + i * 5 + Math.random() * 10) * p, q, q + 0.12, e); q += 0.045 + Math.random() * 0.06; } return q - t + 0.2; },
+  /** Una soga que se corta: las hebras saltan de a una y la última, de golpe. */
+  bo_corta(o, t, p) { for (let i = 0; i < 5; i++) chasquido(o, t + i * 0.03 + Math.random() * 0.02, (1800 + Math.random() * 1600) * p, 3, 0.16 + i * 0.05, 0.02); chasquido(o, t + 0.18, 900 * p, 1.4, 0.7, 0.06); golpeSordo(o, t + 0.18, 210 * p, 70, 0.4, 0.14); silbido(o, t + 0.19, 900 * p, 1700 * p, 500 * p, 0.3, 2, 0.14); return 0.6; },
+  /** Una esquila de oveja, chica y rajada. */
+  bo_esquila(o, t, p) { const f = 1350 * p; golpeMetalico(o, t, f, 0.16, 0.42); golpeMetalico(o, t + 0.006, f * 1.07, 0.08, 0.3); if (Math.random() < 0.5) golpeMetalico(o, t + 0.11 + Math.random() * 0.1, f * 1.002, 0.07, 0.3); return 0.7; },
+  /** Un pino enorme que cede: primero las fibras, después el tronco entero que se queja. */
+  bo_tronco(o, t, p) { const d = 2.3, g = gan(0, o), f = filt('bandpass', 300 * p, 4, g); for (let i = 0; i < 26; i++) chasquido(o, t + d * (1 - (1 - i / 26) ** 1.7), (500 + Math.random() * 1700) * p, 2 + Math.random() * 3, 0.12 + (i / 26) * 0.4, 0.03 + Math.random() * 0.04); g.gain.setValueAtTime(EPS, t); g.gain.linearRampToValueAtTime(0.5, t + d * 0.8); g.gain.exponentialRampToValueAtTime(EPS, t + d + 0.4); f.frequency.linearRampToValueAtTime(760 * p, t + d); osc('sawtooth', 46 * p, t, t + d + 0.45, f).frequency.linearRampToValueAtTime(96 * p, t + d); ruido(t, t + d + 0.4, filt('lowpass', 500, 0.7, gan(0.25, g)), ROSA); return d + 0.5; },
+  /** Y cae: el golpe en la tierra, lo que devuelve el barranco y las ramas que se siguen quebrando. */
+  bo_derrumba(o, t, p) { golpeSordo(o, t, 96 * p, 24, 1.2, 0.9); golpeSordo(o, t + 0.42, 70 * p, 26, 0.4, 0.8); const g = gan(0, o); env(g.gain, t, 0.004, 0.8, 1.1); ruido(t, t + 1.3, filt('lowpass', 760 * p, 0.6, g), ROSA); for (let i = 0; i < 16; i++) chasquido(o, t + 0.05 + Math.random() ** 2 * 1.6, (420 + Math.random() * 1500) * p, 2.4, 0.4 * (1 - i / 18), 0.05); return 2.2; },
+  /** El agua que cae sin parar (un trozo de tres segundos: se encima con el que sigue). */
+  bo_cascada(o, t, p) { const d = 3, g = gan(0, o); g.gain.setValueAtTime(EPS, t); g.gain.linearRampToValueAtTime(0.3, t + 0.8); g.gain.setValueAtTime(0.3, t + d - 0.8); g.gain.linearRampToValueAtTime(EPS, t + d); ruido(t, t + d, filt('lowpass', 900 * p, 0.5, g), ROSA); ruido(t, t + d, filt('bandpass', 2600 * p, 0.7, gan(0.32, g))); return d; },
   /** Cambio de fase de la Campana: tres campanadas hondas, el mar que entra y su voz bajo el agua. */
   jefe_fase_campana(o, t, p) {
     for (let i = 0; i < 3; i++) campanaFM(o, t + i * 0.7, 82 * p, 2.2, 0.16);
@@ -1348,6 +1374,37 @@ const EFECTOS: Record<string, Fx> = {
     golpeSordo(o, t, 170 * p, 70, 0.5, 0.1);
     chasquido(o, t, 1300 * p, 1.5, 0.3, 0.05);
     return 0.15;
+  },
+  // ---------------- el Camposanto en 3D (mundo3d/guion_camposanto.ts)
+  /** La campanilla de una tumba: alguien, abajo, tira de la cuerda a los apurones. */
+  campanilla(o, t, p) { const n = 4 + Math.floor(Math.random() * 4), f = 2150 * p; let q = t; for (let i = 0; i < n; i++) { const v = 0.12 * (0.7 + Math.random() * 0.5) * (1 - (i / n) * 0.35); golpeMetalico(o, q, f * (1 + (Math.random() - 0.5) * 0.012), v, 0.55); golpeMetalico(o, q + 0.004, f * 1.505, v * 0.42, 0.3); chasquido(o, q, 5200 * p, 4, 0.05, 0.008); q += 0.075 + Math.random() * 0.075; } return q - t + 0.7; },
+  /** La campana muda: lo que se siente cuando debería sonar. El aire que se aprieta, el pecho que se hunde y el oído que pita. */
+  campana_muda(o, t, p) { golpeSordo(o, t, 74 * p, 19, 1.5, 1.5); golpeSordo(o, t + 0.05, 41 * p, 17, 1.1, 2.1); const g = gan(0, o); g.gain.setValueAtTime(EPS, t); g.gain.linearRampToValueAtTime(0.34, t + 0.16); g.gain.exponentialRampToValueAtTime(EPS, t + 1.5); ruido(t, t + 1.6, filt('lowpass', 150 * p, 0.8, g), MARRON); const h = gan(0, o); h.gain.setValueAtTime(EPS, t + 0.25); h.gain.linearRampToValueAtTime(0.014, t + 0.9); h.gain.linearRampToValueAtTime(EPS, t + 3.4); osc('sine', 3180 * p, t + 0.25, t + 3.5, h); osc('sine', 3187 * p, t + 0.25, t + 3.5, h); silbido(o, t, 900 * p, 260 * p, 70 * p, 0.7, 0.8, 0.12, ROSA); return 3.6; },
+  /** La tierra que se abre desde abajo: rasca, empuja, cruje la tapa y cae todo para los lados. */
+  tumba_abre(o, t, p) { for (let i = 0; i < 16; i++) { const q = t + 0.08 + (i / 16) * 1.35 + Math.random() * 0.05; chasquido(o, q, (240 + Math.random() * 620) * p, 1.2, 0.12 + (i / 16) * 0.3, 0.05); if (i % 4 === 1) golpeSordo(o, q, (120 + Math.random() * 40) * p, 52, 0.24 + i * 0.02, 0.12); } const g = gan(0, o); env(g.gain, t + 1.46, 0.004, 0.62, 0.7); ruido(t + 1.46, t + 2.4, filt('lowpass', 620 * p, 0.7, g), ROSA); golpeSordo(o, t + 1.46, 128 * p, 34, 0.95, 0.4); chasquido(o, t + 1.47, 760 * p, 1.1, 0.7, 0.09); chasquido(o, t + 1.52, 1250 * p, 2, 0.4, 0.06); return 2.7; },
+  /** El sello de la Abadesa: se calienta, revienta, y detrás se van las cadenas y las tablas. */
+  sello_oria(o, t, p) { const g = gan(0, o); g.gain.setValueAtTime(EPS, t); g.gain.linearRampToValueAtTime(0.24, t + 1.05); g.gain.exponentialRampToValueAtTime(EPS, t + 1.2); const f = filt('bandpass', 500 * p, 2.4, g); f.frequency.setValueAtTime(420 * p, t); f.frequency.exponentialRampToValueAtTime(3200 * p, t + 1.1); ruido(t, t + 1.2, f); osc('sine', 58 * p, t, t + 1.2, gan(0.5, g)); golpeSordo(o, t + 1.1, 190 * p, 40, 1, 0.5); golpeMetalico(o, t + 1.1, 620 * p, 0.2, 0.9); for (const [q, n] of [[1.35, 9], [1.6, 9]] as const) for (let i = 0; i < n; i++) golpeMetalico(o, t + q + i * 0.045 + Math.random() * 0.03, (900 + Math.random() * 1500) * p, 0.11 * (1 - i / 14), 0.16); golpeSordo(o, t + 1.42, 140 * p, 60, 0.5, 0.16); golpeSordo(o, t + 1.67, 130 * p, 60, 0.5, 0.16); for (let i = 0; i < 6; i++) chasquido(o, t + 1.85 + i * 0.05 + Math.random() * 0.03, (420 + Math.random() * 700) * p, 1.6, 0.4 - i * 0.04, 0.06); golpeSordo(o, t + 1.9, 104 * p, 42, 0.7, 0.3); return 2.6; },
+  /** Las hojas grandes de Santa Oria: los goznes que se quejan de a tirones y el golpe hondo contra la piedra, con toda la nave detrás. */
+  puerta_oria(o, t, p) { const d = 2.6, g = gan(0, o), f1 = filt('bandpass', 310 * p, 7, g), f2 = filt('bandpass', 760 * p, 9, gan(0.5, g)); let q = t + 0.05; while (q < t + d - 0.25) { const l = 0.1 + Math.random() * 0.26, e = gan(0, f1); e.connect(f2); env(e.gain, q, l * 0.35, 0.16 + Math.random() * 0.2, l * 0.65); const s = osc('sawtooth', (52 + Math.random() * 26) * p, q, q + l + 0.04, e); s.frequency.linearRampToValueAtTime((64 + Math.random() * 40) * p, q + l); q += l * (0.75 + Math.random() * 0.5); } g.gain.setValueAtTime(0.9, t); g.gain.setValueAtTime(0.9, t + d - 0.2); g.gain.linearRampToValueAtTime(EPS, t + d + 0.1); const r = gan(0, o); envSost(r.gain, t, 0.4, 0.12, d - 0.9, 0.5); ruido(t, t + d + 0.1, filt('lowpass', 220 * p, 0.8, r), MARRON); for (const k of [d - 0.06, d + 0.05]) { golpeSordo(o, t + k, 86 * p, 26, 1.1, 0.95); golpeSordo(o, t + k, 160 * p, 55, 0.5, 0.3); } const c = gan(0, o); c.gain.setValueAtTime(EPS, t + d); c.gain.linearRampToValueAtTime(0.1, t + d + 0.05); c.gain.exponentialRampToValueAtTime(EPS, t + d + 2.6); ruido(t + d, t + d + 2.7, filt('lowpass', 420 * p, 0.6, c), MARRON); return d + 2.8; },
+  /** (los Osarios) El hacha contra la muela: el hierro muerde la piedra, sube con ella y se despega cantando. */
+  afilar(o, t, p) {
+    const d = 0.66, g = gan(0, o), tr = gan(0.72, g), f = filt('bandpass', 1500 * p, 2.2, tr), a = filt('highpass', 850, 0.7, f);
+    g.gain.setValueAtTime(EPS, t); g.gain.linearRampToValueAtTime(0.4, t + 0.06); g.gain.setValueAtTime(0.36, t + d * 0.7); g.gain.exponentialRampToValueAtTime(EPS, t + d);
+    f.frequency.setValueAtTime(1450 * p, t); f.frequency.linearRampToValueAtTime(3400 * p, t + d); osc('square', 27, t, t + d, gan(0.24, tr.gain as any)); ruido(t, t + d + 0.03, a);
+    silbido(o, t, 5200 * p, 6800 * p, 7600 * p, d, 5, 0.05); golpeMetalico(o, t + d * 0.84, 1180 * p, 0.17, 1.1); golpeSordo(o, t, 120 * p, 70, 0.16, 0.12);
+    return 1.7;
+  },
+  /** (los Osarios) El río de huesos: miles que se rozan, alguno que choca más fuerte, y el peso de todos abajo. */
+  rio_huesos(o, t, p) {
+    const g = gan(0, o), d = 1.9; g.gain.setValueAtTime(EPS, t); g.gain.linearRampToValueAtTime(0.13, t + d * 0.4); g.gain.linearRampToValueAtTime(EPS, t + d); ruido(t, t + d, filt('bandpass', 420 * p, 0.8, g), ROSA); ruido(t, t + d, filt('bandpass', 2300 * p, 1.4, gan(0.22, g)));
+    for (let i = 0; i < 24; i++) chasquido(o, t + Math.random() * (d - 0.2), (900 + Math.random() * 2300) * p, 5 + Math.random() * 5, 0.03 + Math.random() * Math.random() * 0.17, 0.018 + Math.random() * 0.03);
+    for (let i = 0; i < 3; i++) golpeSordo(o, t + Math.random() * 1.5, (90 + Math.random() * 60) * p, 48, 0.1, 0.16);
+    return d;
+  },
+  /** (los Osarios) Alguien llama desde adentro de una caja de madera. */
+  toc_ataud(o, t, p) {
+    const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) { const q = t + i * (0.15 + Math.random() * 0.05), v = 0.75 + Math.random() * 0.25; golpeSordo(o, q, 168 * p, 84 * p, 0.55 * v, 0.1); chasquido(o, q, 620 * p, 3.4, 0.42 * v, 0.035); chasquido(o, q + 0.004, 1500 * p, 2.2, 0.12 * v, 0.02); }
+    return 0.9;
   },
   objeto_raro(o, t, p) {
     campanaFM(o, t, 660 * p, 1, 0.18);
@@ -3606,6 +3663,8 @@ export const Sonido = {
   },
   _agachadas(): { n: number; carga: { combate: number; nivel: number } | null } { return { n: agachadas, carga: ultimaCarga }; },
   /** La muerte del héroe: el mundo baja a casi nada `seg` segundos con un zumbido bajo, y vuelve solo. */
+  /** El mundo se calla un momento (la campana muda del Camposanto): sin zumbido, solo lo que ya sonaba apagándose y volviendo. */
+  silencioCorto(seg = 2): void { try { if (!listo || ac.state !== 'running') return; const t = ac.currentTime; if (t < silencioHasta) return; silencioHasta = t + seg; for (const [b, v] of [[busMusica, vols.musica * 0.75], [busAmbiente, vols.efectos * 0.65]] as [GainNode, number][]) { b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(v * 0.05, t + 0.18); b.gain.setValueAtTime(v * 0.05, t + seg * 0.7); b.gain.linearRampToValueAtTime(v, t + seg + 0.8); } } catch { /* nada */ } },
   silencioMuerte(seg = 4.5): void { try { if (!listo || ac.state !== 'running') return; if (ac.currentTime < silencioHasta) return; silencioDeMuerte(seg); } catch { /* nada */ } },
   /** Un corte seco: el mundo calla `seg` segundos y vuelve entero de golpe, así lo que suena al volver se oye («Levántate», juego/piedra_final.ts). Los susurros no se callan. */
   corte(seg = 0.6): void {

@@ -114,6 +114,7 @@ export function esCobarde(m: Monstruo) {
 /** Huir una vez al quedar bajo un 22 % de vida: corre 1 a 1,7 s lejos del héroe y vuelve. Devuelve true mientras huye. */
 export function cobardeHuye(j: Juego, m: Monstruo, dh: number, dt: number, lento: number): boolean {
   if (!D || !movVivo('__cobardeViejo')) return false;
+  if ((m as any).heraldo) return false; // (Vesperio usa `huye` como seña, no como reloj: acá se le borraba y dejaba de escaparse)
   const q = m as any, h = j.heroe;
   if (!(q.huye > 0)) {
     if (q.huyo || m.estado !== 'perseguir' || m.objetivo !== h || dh > 6 || m.vida <= 0 || m.vida > m.vidaMax * 0.22 || !esCobarde(m)) return false;

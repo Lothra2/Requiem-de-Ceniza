@@ -369,7 +369,7 @@ function sellosHistoria(jj: Juego) {
   const O = (manifiesto() as any)?.o ?? {}, hay = (id: string, v: string) => !!O[id + '|' + v];
   for (const s of jj.zona.salidas) if (s.sello && s.obj) {
     const d = jj.heroe.d, quiere = catedralForzada ?? (estadoMision(d, s.sello) === 0 ? 'sellada' : s.herida && estadoMision(d, s.herida) === 3 ? 'herida' : 'entera');
-    for (const o of s.piezas ?? [s.obj]) { const v = hay(o.id, quiere) ? quiere : quiere === 'entera' && hay(o.id, 'abierta') ? 'abierta' : o.v; if (v !== o.v) o.v = v; }
+    if (s.obj.id === 'm3_boca') { /* (los mapas dibujados: la primera vez que se llega con el encargo, el sello se rompe delante de uno) */ (s.obj as any).dato.puerta = quiere === 'entera' && !Object.keys((d as any).mapas ?? {}).some((k) => k.startsWith(s.destino)) ? 'estreno' : quiere; continue; } for (const o of s.piezas ?? [s.obj]) { const v = hay(o.id, quiere) ? quiere : quiere === 'entera' && hay(o.id, 'abierta') ? 'abierta' : o.v; if (v !== o.v) o.v = v; }
   }
 }
 let llego3d = false; // (acto 1 en 3D: la llegada sin corte sale una vez por visita)
@@ -785,7 +785,7 @@ function controlar(jj: Juego, dt: number) {
     // camina o mira) y al último que eligió; antes era solo el más cercano a 10 y más lejos el poder salía recto
     let best: Monstruo | null = null, bd = Infinity;
     const [fx, fy] = DIR_VEC[h.dir] ?? [0.7, 0.7], fa = Math.atan2(fy, fx), previo = (h as any).blancoTactil as Monstruo | undefined;
-    for (const m of jj.monstruos) if (!m.muerto && !m.dueno && m.estado !== 'surgir') {
+    for (const m of jj.monstruos) if (!m.muerto && !m.dueno && m.estado !== 'surgir' && !(m as any).sinCuerpo) {
       const d = dist(m.x, m.y, h.x, h.y); if (d > 14) continue;
       let da = Math.abs(Math.atan2(m.y - h.y, m.x - h.x) - fa); if (da > Math.PI) da = Math.PI * 2 - da;
       const punt = d * (1 + 0.9 * (da / Math.PI)) * (m === previo ? 0.75 : 1);

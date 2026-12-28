@@ -15,7 +15,7 @@ import { planoDe } from './mapas/index';
 import type { Mec, Plano } from './mapas/plano';
 
 const R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), G = globalThis as any;
-export interface Cosa { m: Mec; /** ya está hecho lo suyo (la zona se volvió a armar) */ paso?(dt: number, j: Juego): void; toca?(j: Juego, o: ObjZ): void; quema?(x: number, z: number, r: number, f: number): void; golpe?(x: number, z: number, r: number, f: number): void; /** el jefe cayó y esto era suyo (`dato.jefe`) */ suelta?(j: Juego): void; luces?(L: Luz[], hx: number, hz: number): void; activa?(j: Juego): void }
+export interface Cosa { m: Mec; /** ya está hecho lo suyo (la zona se volvió a armar) */ paso?(dt: number, j: Juego): void; toca?(j: Juego, o: ObjZ): void; quema?(x: number, z: number, r: number, f: number): void; golpe?(x: number, z: number, r: number, f: number): void; /** el jefe cayó y esto era suyo (`dato.jefe`) */ suelta?(j: Juego): void; /** cerrado, un tiro no lo cruza (lo que arde frena siempre) */ frena?: boolean; luces?(L: Luz[], hx: number, hz: number): void; activa?(j: Juego): void }
 
 /** Una malla suelta (lo que se mueve), con el mismo material de las piezas: se quema, se hiela, tira sombra. */
 export class Movil {
@@ -58,7 +58,9 @@ export class Guion3D {
   tira() { for (const m of this.moviles) m.tira(); }
   movil(m: Molde): Movil { const q = new Movil(this.M, m); this.moviles.push(q); return q; }
   private cayo = 0;
-  paso(dt: number, j: Juego) { this.j = j; if (this.cayo < 90 && this.cosas.length) { if (!this.cayo && j.monstruos.some((m) => (m as any).jefe3d && m.muerto)) this.cayo = 1e-3; if (this.cayo) { this.cayo += dt; if (this.cayo > 2.4) { this.cayo = 99; for (const c of this.cosas) if (c.m.dato?.jefe && !c.m.e) { if (c.suelta) c.suelta(j); else c.activa?.(j); } } } } for (const c of this.cosas) c.paso?.(dt, j); }
+  paso(dt: number, j: Juego) { this.j = j; if (this.cayo < 90 && this.cosas.length) { if (!this.cayo && j.monstruos.some((m) => (m as any).jefe3d && m.muerto)) this.cayo = 1e-3; if (this.cayo) { this.cayo += dt; if (this.cayo > 2.4) { this.cayo = 99; for (const c of this.cosas) if (c.m.dato?.jefe && !c.m.e) { if (c.suelta) c.suelta(j); else c.activa?.(j); } } } } for (const c of this.cosas) c.paso?.(dt, j); this.frena(j); }
+  /** Lo que arde y cierra un paso frena el tiro: el fuego revienta ahí y lo prende, en vez de pasar de largo y estallar al fondo. */
+  private frena(j: Juego) { const W = this.M.z.W; for (const p of j.proyectiles as any[]) { if (p.arco || p.vida <= 0) continue; const i = Math.floor(p.y) * W + Math.floor(p.x); for (const c of this.cosas) if (!c.m.e && (c.quema || c.frena) && c.m.celdas?.includes(i)) { p.vida = 0; break; } } }
   luces(L: Luz[], hx: number, hz: number) { for (const c of this.cosas) c.luces?.(L, hx, hz); }
   // ------------------------------------------------------------------ lo que comparten
   /** Desde dónde y hasta dónde va lo que cierra un paso: centro, ancho y hacia dónde da. */

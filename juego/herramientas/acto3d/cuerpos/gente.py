@@ -190,7 +190,8 @@ def revisa(id_):
     """Lo que promete FORMATO.md, sin lo que la gente no lleva (cortes, tapas, golpes)."""
     import leer_c3d as lc
     c = lc.Cuerpo(id_); mal = [m for m in lc.revisa(c, False) if not m.startswith(('no hay parte', 'falta la tapa'))]
-    for n in ('quieto', 'quieto_2', 'hablar', 'escuchar', 'saludar', 'asustarse', 'caminar'): mal += [] if n in c.clips else [f'falta el clip {n}']
+    import json; F = json.load(open(f'{C.RAIZ}/src/mundo3d/cuerpos/{id_}.json')); te = F.get('tendido')          # (el que está tendido no camina; el que pelea trae otros)
+    for n in ('quieto', 'quieto_2', 'alerta', 'caminar', 'correr', 'atacar_1', 'atacar_2', 'herido_f', 'herido_b', 'aturdido', 'morir_1', 'morir_2') if F.get('pelea') else ('quieto', 'quieto_2', 'hablar', 'escuchar', 'saludar', 'asustarse') + (() if te else ('caminar',)): mal += [] if n in c.clips else [f'falta el clip {n}']
     a, b = len(c.lods[0]), len(c.lods[1]); mal += ([f'{a} triángulos'] if a > 9600 else []) + ([f'{b} en la liviana'] if b > 3100 else []) + ([f'pesa {c.peso // 1024} KB'] if c.peso > 720 * 1024 else []); print(f'{id_}: {c.peso // 1024} KB, {c.j["vertices"]} puntos, {a} y {b} triángulos, {len(c.j["huesos"])} huesos, {sum(k["dur"] for k, _, _ in c.clips.values()):.1f} s de clips. ' + ('MAL: ' + ' | '.join(mal) if mal else 'todo en regla')); return c, mal
 
 # ---------------------------------------------------------------- mirar sin el motor

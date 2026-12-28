@@ -1,7 +1,7 @@
 """El ballestero (ballestero_oscuro): el mercenario al que la abadía le pagó por adelantado y se quedó. Vivo, callado y paciente. Capucha honda, la cara detrás de una máscara de cuero cosida con dos vidrios, el abrigo encerado hasta los tobillos,
 abierto atrás, el brazalete con la brasa en un aro que nunca se quitó y una ballesta de guerra con estribo, que se arma pisándola y tirando con la espalda.
 
-    $PY ballestero_oscuro.py carne [pieza,pieza] | tela [ver] | cosas | armar | exportar [clip,clip] | retrato [variante] [clip:segundo] [rumbo] [salida]
+    $PY ballestero_oscuro.py carne [pieza,pieza] | tela [ver] | cabeza | armar | exportar [clip,clip] | retrato [variante] [clip:segundo] [rumbo] [salida]
 
 La ballesta es arma_r (en la derecha; Y hacia donde tira, Z hacia arriba) con huesos propios: cuerda (se corre), pala_a y pala_b (ceden) y virote. En el reposo está armada y cargada.
 Grupos: 1 abrigo negro, 2 abrigo oliva, 3 abrigo vino, 4 máscara de dos vidrios, 5 máscara del tuerto (un ojo cosido y el otro de latón, encendido), 6 el brazalete de la abadía, 7 las bolsas de lo que cobró, 15 el ojo que alumbra."""

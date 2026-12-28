@@ -665,7 +665,7 @@ function aplicarMods(m: Monstruo) {
 
 // ------------------------------------------------------------------ utilidades
 export const vivos = (j: Juego) => j.monstruos.filter((m) => !m.muerto);
-const enemigosDe = (j: Juego, deHeroe: boolean): Ent[] => (deHeroe ? j.monstruos.filter((m) => !m.muerto && !m.dueno && m.estado !== 'surgir') : [j.heroe, ...j.monstruos.filter((m) => m.dueno && !m.muerto)]);
+const enemigosDe = (j: Juego, deHeroe: boolean): Ent[] => (deHeroe ? j.monstruos.filter((m) => !m.muerto && !m.dueno && m.estado !== 'surgir' && !(m as any).sinCuerpo /* (mundo3d/guion_cripta.ts: a la que no tiene luz no hay qué pegarle) */) : [j.heroe, ...j.monstruos.filter((m) => m.dueno && !m.muerto)]);
 /** El registro entero de lo dicho en la sesión (no se guarda): los mensajes se van de la pantalla pero no se pierden (ui/registro.ts). */
 export interface LineaRegistro { txt: [string, string]; color: string; t: number }
 export const registroDe = (j: Juego): LineaRegistro[] => ((j as any).registro ??= []);
@@ -783,7 +783,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   (globalThis as any).__peleaT = typeof performance !== 'undefined' ? performance.now() : 0; // (rendimiento: el pintor del héroe cede más el turno mientras hay golpes, motor/pintor.ts)
   // (pruebas: t940_rayo_muro guarda quién le pegó al blanco marcado en __z)
   if ((window as any).__traza && v === (window as any).__z) ((window as any).__trazas ??= []).push(new Error().stack?.split('\n').slice(1, 9).join(' | '));
-  if (v.muerto || (v.tipo === 'heroe' && (v as any).intocable > j.t)) return 0; // (intocable: recién levantado, piedra_final.ts)
+  if (v.muerto || (v as any).sinCuerpo || (v.tipo === 'heroe' && (v as any).intocable > j.t)) return 0; // (intocable: recién levantado, piedra_final.ts)
   if (v.tipo === 'monstruo' && (v as any).fm?.estatua && firmaInvulnerable(j, v as Monstruo)) return 0; // (firmas: la gárgola dormida)
   // nada del héroe ni de sus aliados le pega a un aliado (Thor, invocados, escoltas)
   if (g.deHeroe && (v as Monstruo).dueno) return 0;
@@ -2572,6 +2572,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
   if (m.aturdido > 0) { m.aturdido -= dt; m.acc = 'herido'; return; }
   if (m.frio > 0) m.frio -= dt;
   const lento = (m.frio > 0 ? 0.5 : 1) * (m.maldicion?.lento ? 1 - m.maldicion.lento / 100 : 1);
+  if ((m as any).guia3d?.(j, m, dt)) return; // (su pelea la lleva el guion de su mapa, mundo3d/guion_cripta.ts)
   if (pasoVida(j, m, dt)) return; // (vida_monstruos.ts: se levanta de lo que estaba haciendo)
   if (familiaAntes(j, m, dt)) return; // (familias: la araña del techo y la aparecida que atraviesa)
   if (firmaAntes(j, m, dt)) return; // (firmas: la gárgola estatua, el que come, huye, grita o parpadea)

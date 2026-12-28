@@ -45,6 +45,11 @@
    "clip": "cabecear",
    "mezcla": 0.45,
    "nota": "ronca, ronca_2 y despierta (el sobresalto: suena la lanza)"
+  },
+  "vigilar": {
+   "clip": "vigilar",
+   "mezcla": 0.45,
+   "nota": "mira a los dos lados y cuenta a los que salieron"
   }
  },
  "marchas": [

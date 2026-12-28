@@ -17,6 +17,7 @@ export interface Pelea {
   /** 1 campeones, 2 un único con su séquito */ calidad?: 0 | 1 | 2; nombre?: [string, string]; mods?: string[];
   /** salen cuando el héroe se acerca a `vista` celdas: del piso, del techo por un hilo, de su tumba, del agua */ surge?: 'piso' | 'techo' | 'tumba' | 'agua' | 'huesos'; vista?: number;
   /** qué hacen mientras no te ven (vida_monstruos.ts) */ hace?: 'come' | 'reza' | 'fuego' | 'charla' | 'duerme' | 'huesos' | 'quieto'; /** van y vienen por estos puntos */ ronda?: P2[];
+  /** cómo se llama este grupo (para el guion: `cae`) */ id?: string; /** qué variante lleva el que manda (la ficha del cuerpo) */ viste?: string;
   /** no están hasta que el guion los llama */ espera?: string; /** cuántos niveles más que la zona */ mas?: number;
 }
 /** Algo del mapa que hace algo (guion3d.ts): telas que se queman, rejas, palancas, derrumbes, carros, atajos. */
@@ -141,4 +142,4 @@ export class Plano {
     let t = 0, a = 0; for (let i = 0; i < W * H; i++) if (this.cel[i] === PISO && pasa(i)) { t++; if (v[i]) a++; } if (a < t * 0.97) F.push(`se alcanza el ${Math.round((a / t) * 100)} % del piso`); return F; }
 }
 /** El nombre del piso para la lógica (los pasos que suenan, pisos_familia.ts). */
-const PISOS_TEMA: Record<string, string[]> = { cueva: ['tierra_cueva', 'grava', 'hueso_osario', 'tierra_cueva', 'lajas'], mina: ['tierra_mina', 'grava', 'tablas_mina', 'grava', 'lajas'], cripta: ['lajas', 'lajas', 'hueso_osario', 'tierra', 'baldosa'], abadia: ['baldosa_catedral', 'lajas', 'tablas', 'tierra', 'ceniza'], claustro: ['lajas', 'pasto', 'baldosa_catedral', 'tierra', 'tablas'], catacumba: ['lajas', 'tierra', 'hueso_osario', 'lajas', 'grava'], pozo: ['lajas', 'ceniza', 'hueso_osario', 'lajas', 'metal'], monte: ['tierra', 'tierra', 'pasto', 'empedrado', 'lajas'], bosque: ['tierra', 'tierra', 'tierra', 'grava', 'lajas', 'pasto', 'ceniza'] };
+const PISOS_TEMA: Record<string, string[]> = { cueva: ['tierra_cueva', 'grava', 'hueso_osario', 'tierra_cueva', 'lajas'], mina: ['tierra_mina', 'grava', 'tablas_mina', 'grava', 'lajas'], cripta: ['lajas', 'lajas', 'hueso_osario', 'tierra', 'baldosa'], abadia: ['baldosa_catedral', 'lajas', 'tablas', 'tierra', 'ceniza'], claustro: ['lajas', 'pasto', 'baldosa_catedral', 'tierra', 'tablas'], catacumba: ['lajas', 'tierra', 'hueso_osario', 'lajas', 'grava'], pozo: ['lajas', 'ceniza', 'hueso_osario', 'lajas', 'metal'], monte: ['tierra', 'tierra', 'pasto', 'empedrado', 'lajas'], bosque: ['tierra', 'tierra', 'tierra', 'grava', 'lajas', 'pasto', 'ceniza', 'tierra'], camposanto: ['pasto', 'tierra', 'tierra', 'lajas', 'baldosa'] };

@@ -32,7 +32,7 @@ export const precioContrato = (nivel: number) => Math.round(120 + nivel * 45 + n
 export const precioRevivir = (nivel: number) => Math.round(60 + nivel * 25 + nivel * nivel * 0.6);
 
 export function nuevoMerc(tipo: TipoMerc): MercGuardado {
-  const [n, g] = NOMBRES[Math.floor(R() * NOMBRES.length)], of = OFICIOS[tipo];
+  /* (en 3D cada oficio tiene un solo cuerpo: la ballestera es ella y el lancero es él) */ const suyo = (globalThis as any).__acto3d ? NOMBRES.filter((q) => (tipo === 'tirador' ? q[1] === 0 : tipo === 'lancero' ? q[1] === 1 : true)) : NOMBRES, [n, g] = suyo[Math.floor(R() * suyo.length)], of = OFICIOS[tipo];
   return { tipo, nombre: [`${n}, ${of.nombre[g][0]} de los Cenicientos`, `${n}, ${of.nombre[g][1]} of the Ashen`], equipo: {} };
 }
 /** ¿Esta pieza le sirve? Arma de su oficio, casco o pecho, y el nivel que pide (no mira fuerza ni destreza). */

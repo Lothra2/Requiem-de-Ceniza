@@ -2266,7 +2266,7 @@ export function actualizar(j: Juego, dt: number) {
   j.mensajes = j.mensajes.filter((m) => m.t < 7);
   j.sacudida = Math.max(0, j.sacudida - dt * 2);
   // cadáveres viejos de invocados se van
-  j.monstruos = j.monstruos.filter((m) => !(m.muerto && (m.dueno ? m.tMuerto > 2 : m.tMuerto > 600)));
+  j.monstruos = j.monstruos.filter((m) => !(m.muerto && (m.dueno ? m.tMuerto > (m.invocaId === 'merc' && (globalThis as any).__acto3d ? 40 : 2) : m.tMuerto > 600)));
   // portal
   if (j.portal) j.portal.t += dt;
   // visiones de terror: a veces algo asoma al borde de la luz
@@ -2701,7 +2701,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
     m.invocaCd = m.def.jefe ? 12 : 7;
     const cuantos = m.def.jefe ? acompanantes(j, m) : j.monstruos.filter((o) => !o.muerto && !o.dueno && dist(o.x, o.y, m.x, m.y) < 8).length;
     if (cuantos < (m.def.jefe ? 4 : 9)) {
-      m.acc = 'lanzar'; m.t = 0; m.dur = 0.7; m.golpeEn = 0.4; m.golpeo = true;
+      m.acc = 'lanzar'; m.t = 0; m.dur = 0.7; m.golpeEn = 0.4; m.golpeo = true; if ((globalThis as any).__acto3d) { (m as any).invoca3d = j.t; if (!m.def.jefe) { m.dur = 1.15; m.golpeEn = 0.7; } } // (en 3D tiene su gesto de levantar muertos)
       for (let k = 0; k < Math.min(m.def.id === 'abadesa' ? 1 : 2, m.def.jefe ? 4 - cuantos : 9); k++) { const q = m.def.jefe ? lejosDelJefe(j, m) : libreCerca(j.zona, m.x + entre(-2, 2), m.y + entre(-2, 2)); const nm = crearMonstruo(MONSTRUOS[m.def.invoca], m.nivel, q[0] + 0.5, q[1] + 0.5, 0, h.d.dificultad); if (m.def.jefe) nm.dano = [Math.min(nm.dano[0], Math.round(m.dano[0] * 0.5)), Math.min(nm.dano[1], Math.round(m.dano[1] * 0.5))]; nm.estado = 'perseguir'; nm.objetivo = h; nm.acc = 'morir'; nm.t = 0; (nm as any).surgiendo = 1; j.monstruos.push(nm); efecto(j, 'circulo_invocacion', q[0] + 0.5, q[1] + 0.5, 0, 0.7); }
       sonar(j, 'invocar', m.x, m.y);
       return;

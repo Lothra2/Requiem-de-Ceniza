@@ -50,10 +50,10 @@ void main() { if (abs(vLado) < .97 || falta(vM, vR, vU, vX) < 0.) discard; vec3 
   for (int i = 0; i < 8; i++) { float k = uGolpes[i].w; if (k <= 0.) continue; float r = length(vR - uGolpes[i].xyz), n = ru(vR * 5. + float(i) * .37).r, f = sm(.15, .02, r + (n - .5) * .11); s.e += brasa(f * k * 1.5) ; s.c *= 1. - .8 * f * min(1., k * 1.5 + .35); }
   /* el manto de brasa que se echa encima, y el filo de oro cuando queda abierta */
   if (uManto > 0.) { float n = ru(vec3(vR.xy * 1.6, vR.z * .8 - uT * .55)).r, f = sm(.5, .72, n + bo * .16) * uManto; s.e += brasa(f * 1.05) + vec3(1., .3, .05) * bo * bo * uManto * .8; }
-  if (uAbierta > 0.) s.e += vec3(1., .66, .24) * pow(bo, 2.2) * uAbierta * (1.1 + .5 * sin(uT * 9.));
-  s.e = s.e * uLuzK + brasa(de * 1.4); s.c *= 1. - de; s.c = mix(s.c, uBano.rgb, uBano.a); s.e += uBano.rgb * uBano.a * .35;
-  /* una sola lámina de color: lo que brilla solo pone el suyo */
-  float E = max(s.e.r, max(s.e.g, s.e.b)), k = E / (E + .16); vec3 c = mix(s.c, s.e / max(E, 1e-4), k); float mx = max(c.r, max(c.g, c.b)); g0 = vec4(pow(clamp(c, 0., 1.), vec3(.4545)), clamp(s.a, .06, 1.)); g1 = vec4(M * .5 + .5, mix(1., vX.y, .92)); g2 = vec4(s.m, min(1., s.s * .5), clamp(E / (7. * mx / (1. + mx * .75) + .01), 0., 1.), ${TIPO.cuerpo}. / 255.); }`;
+  if (uAbierta > 0.) { float f = sm(.64, .97, 1. - max(dot(N, V), 0.)); s.e += vec3(1., .66, .24) * f * uAbierta * (.7 + .3 * sin(uT * 9.)); }
+  s.e = s.e * uLuzK + brasa(de * 1.4); s.c *= 1. - de; s.c = mix(s.c, uBano.rgb, uBano.a); s.e += uBano.rgb * uBano.a * 1.7;
+  /* una sola lámina de color: lo que brilla solo pone el suyo, tan oscuro como se pueda (si no, las luces de la sala lo alumbrarían como si fuera claro) */
+  float E = max(s.e.r, max(s.e.g, s.e.b)), k = E / (E + .16); vec3 c = mix(s.c, s.e / max(E, 1e-4) * clamp(E * .22, .035, 1.), k); float mx = max(c.r, max(c.g, c.b)); g0 = vec4(pow(clamp(c, 0., 1.), vec3(.4545)), clamp(s.a, .06, 1.)); g1 = vec4(M * .5 + .5, mix(1., vX.y, .92)); g2 = vec4(s.m, min(1., s.s * .5), clamp(E / (7. * mx / (1. + mx * .75) + .01), 0., 1.), ${TIPO.cuerpo}. / 255.); }`;
 const FRAG_SOMBRA = (q: Materia) => /* glsl */ `${CABEZA(q)}out vec4 o; void main() { if (abs(vLado) < .97 || falta(vM, vR, vU, vX) < 0.) discard; if (uDes > 0. && vM != 1 && vM != 4 && vM != 6 && comida(vM, vR) > 0.) discard; o = vec4(1.); }`;
 
 /** Un cuerpo de la fragua puesto en el mundo: `sube(H)` le lleva los huesos (metros del plano del juego, Z para arriba) y `piso` es la altura de donde está parado. */

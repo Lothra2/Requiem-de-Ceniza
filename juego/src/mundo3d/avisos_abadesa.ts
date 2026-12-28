@@ -3,7 +3,6 @@
 import * as T from 'three';
 import type { Mundo3D } from './escena3d';
 import { comunes } from './materia';
-import { calidad } from './luz';
 
 /** La losa partida, una sola vez y que se repite cada doce celdas: cuánto falta para la raja grande y para la chica, el número de cada pedazo y una mancha. La pinta la tarjeta. */
 const F_LOSAS = /* glsl */ `precision highp float; precision highp int; precision highp sampler3D; uniform sampler3D tRu; layout(location = 0) out vec4 o;
@@ -29,7 +28,7 @@ float dif(float a, float b) { return mod(a - b + PI, 2. * PI) - PI; }
 vec4 losa(vec2 q) { return texture(uLosas, q / 12.); }
 /* el fuego por debajo: las losas se chamuscan, las rajas se abren (más con más calor) y dejan ver la brasa */
 void brasero(vec2 q, float s, float calor, float a) { vec4 g = losa(q + s * 7.3); float an = mix(.012, .13, calor), r1 = sm(an + .035, an * .35, g.r), r2 = sm(an * .8 + .03, an * .2, g.g) * sm(.25, .8, calor + g.a * .3), ra = max(r1, r2 * .8), ha = exp(-g.r * mix(16., 5.5, calor)) * calor; pon(NEGRO, 0., a * (.4 + .3 * calor)); pon(ROJO, .1 + .5 * calor, a * clamp(ha * .85 + calor * calor * g.a * .3, 0., .9)); pon(mix(ROJO, FUEGO, calor), .3 + .6 * calor, a * ra * sm(.02, .2, calor)); pon(ORO, 1.2, a * sm(.55, 1., ra) * sm(.35, .9, calor)); }
-void canto(float b, vec3 c, float e, float a, float fin, float an) { pon(mix(c, BLANCO, fin), mix(e, .95, fin), a * clamp(an + .5 - abs(b - an * .5), 0., 1.)); }
+void canto(float b, vec3 c, float e, float a, float fin, float an) { pon(mix(c, BLANCO, fin * .7), mix(e, .7, fin), a * clamp(an + .5 - abs(b - an * .5), 0., 1.)); }
 void disco(vec2 q, vec4 d, vec4 k) {
   vec2 v = q - d.xy; float r = length(v), R = d.z, u = r / R, p = k.x, fin = k.y, al = k.z, s = k.w; int est = int(d.w + .5); if (r > (est == 1 ? R * 1.75 : R + .4)) return; vec2 n = v / max(r, 1e-3); float pc = puntos(n), b = (R - r) * pc, an = atan(v.y, v.x);
   if (est == 1) { /* algo cae: la sombra se junta y el anillo se cierra sobre lo que va a pegar */ float q1 = r / (R * mix(.5, 1.02, p)); pon(vec3(.004, .003, .004), 0., al * (.3 + .55 * p) * sm(1.15, .35, q1)); float ra = R * mix(1.7, 1., p), x = (ra - r) * pc; pon(FUEGO, .3 + .35 * p, al * (.35 + .5 * p) * clamp(1.6 - abs(x), 0., 1.)); }
@@ -40,7 +39,7 @@ void disco(vec2 q, vec4 d, vec4 k) {
   if (est == 3) { /* por acá sube una hermana: la losa se levanta y sale frío */ vec4 l = losa(q + s); vec2 g = vec2(max(sm(.12, .02, l.r), sm(.09, .02, l.g)), l.a); pon(NEGRO, 0., al * .55); pon(LILA, .1 + .35 * g.x, al * d1 * (.12 + .8 * g.x)); pon(LILA, .5, al * fr * .7); canto(b, LILA, .4, al, fin, 1.4); return; }
   if (est == 1) { brasero(q, s, sm(.45, 1., p) * .8, al * sm(1., .4, u) * p); canto(b, mix(FUEGO, ORO, p), .35 + .4 * p, al, fin, 1.7); return; }
   /* la cuenta del rosario: arde del medio hacia afuera y a la vuelta se prenden diez cuentas, una por una */
-  brasero(q, s, d1 * (.5 + .5 * p) + fr * .5, al); pon(ORO, .6, al * fr * .85);
+  brasero(q, s, d1 * (.34 + .36 * p) + fr * .4, al); pon(ORO, .5, al * fr * .75);
   { float se = 2. * PI / 10., a0 = (floor(an / se) + .5) * se, i = mod(floor(an / se) + 5., 10.); vec2 c = vec2(cos(a0), sin(a0)) * R * .78, w = v - c; float x = length(vec2((w.x - w.y) * 16., (w.x + w.y) * 8.)) * uFino, on = step((i + .5) / 10., p); pon(NEGRO, 0., al * .9 * clamp(3.4 * uFino - x, 0., 1.)); pon(mix(vec3(.32, .12, .06), ORO, on), .05 + .6 * on, al * clamp(2.3 * uFino - x, 0., 1.)); }
   { vec2 w = abs(vec2(v.x - v.y, v.x + v.y)) * .7071; float x = min(w.x, w.y), y = max(w.x, w.y); pon(ORO, .2 + .4 * p, al * (.3 + .5 * p) * step(y, R * .42) * sm(.075 + y * .09, .03 + y * .07, x)); }
   canto(b, mix(FUEGO, ORO, p), .32 + .45 * p, al, fin, 1.7);
@@ -48,7 +47,7 @@ void disco(vec2 q, vec4 d, vec4 k) {
 /* el arco que barre con la brasa: por dónde va y qué ya quemó */
 void barrido(vec2 q) { vec2 v = q - uSe.xy; float r = length(v); if (r > uSe.z + .5 || r < uSb.z - .4) return; float an = atan(v.y, v.x), w = (uSa.y - uSa.x) * .5, da = dif(an, uSa.x + w); vec2 n = v / max(r, 1e-3); float pn = puntos(n), pt = puntos(vec2(-n.y, n.x)), b = min(min((uSe.z - r) * pn, (r - uSb.z) * pn), (w - abs(da)) * r * pt), al = uSb.y, p = uSa.z; if (b < 0.) { pon(NEGRO, 0., al * .8 * clamp(b + 3.2, 0., 1.)); return; }
   float s = uSb.w, d1 = sm(p + .02, p - .12, r / uSe.z), fr = exp(-abs(r / uSe.z - p) * uSe.z * 3.5) * step(p, .995);
-  if (uSe.w < 1.5) { brasero(q, .23, d1 * (.32 + .5 * p) + fr * .5, al); pon(ORO, .5, al * fr * .7); float f = fract((da / w * .5 + .5) * 5. * s - uT * 1.5 + abs(fract(r * .42) - .5) * .9); pon(mix(FUEGO, ORO, p), .3 + .4 * p, al * (.25 + .6 * p) * sm(.24, .13, abs(f - .5)) * sm(.6, 1.6, r)); }
+  if (uSe.w < 1.5) { brasero(q, .23, d1 * (.26 + .34 * p) + fr * .4, al); pon(ORO, .45, al * fr * .7); /* flechas talladas hacia donde va a correr */ float R0 = uSe.z * .74, y = (r - R0) / .62, f = fract((da * R0 / 1.15) * s - uT * 1.6 + abs(y) * .5), fl = sm(1.05, .8, abs(y)) * sm(.05, .16, f) * sm(.52, .4, f); pon(NEGRO, 0., al * .55 * sm(1.3, .95, abs(y))); pon(mix(FUEGO, ORO, p), .24 + .3 * p, al * (.5 + .5 * p) * fl); }
   else { float x = dif(an, uSa.w) * s; vec4 lo = losa(q + 1.7); vec2 g = vec2(max(sm(.16, .03, lo.r), .7 * sm(.12, .02, lo.g)), lo.a); if (x > 0.) brasero(q, .23, .55, al); else { float h = exp(x * 1.7); pon(vec3(.045, .015, .01), .02, al * .85); pon(mix(ROJO, FUEGO, h), .08 + .6 * h * (.35 + .65 * g.x), al * clamp(h * (.55 + g.x) + g.x * .3, 0., 1.)); pon(ORO, .85, al * sm(.6, .95, h) * (.35 + .65 * g.x)); } float y = abs(x) * r * pt; pon(BLANCO, 1., al * clamp(3.4 - y, 0., 1.)); pon(ORO, .85, al * clamp(1. - y / 9., 0., 1.) * .8); }
   canto(b, mix(FUEGO, ORO, p), .34 + .4 * p, al, uSb.x, 1.7); }
 /* el canto: arde la sala entera menos la porción que queda fría */
@@ -56,14 +55,16 @@ void canto_(vec2 q) { vec2 v = q - uNo.xy; float r = length(v), R = uNo.z, al = 
   if (!fria) { float o = sm(.72, 1., sin(r * 1.55 + uT * (4. + 7. * p))), fre = uNb.z; float h = p * (.42 + .5 * o * p); if (fre >= 0.) { float x = fre - r; h = x > 0. ? .35 + .9 * exp(-x * .5) : .6; } brasero(q, .61, h, al * sm(0., 2.6, r) * (.5 + .5 * p)); pon(FUEGO, .3 + .3 * p, al * o * p * .3); }
   else { float k = sm(0., 5., l), f = fract(r * .3 + uT * .8 - abs(da / w) * .42); pon(vec3(.3, .4, .5), .035, al * .5); pon(FRIO, .3, al * .5 * sm(.17, .08, abs(f - .5)) * sm(1.4, 3., r) * k); }
   if (r > .7) { pon(NEGRO, 0., al * .7 * clamp(3.6 - abs(l + 2.6), 0., 1.)); pon(mix(FRIO, BLANCO, .5), .55 + .3 * uNb.x, al * clamp(2. - abs(l - 1.), 0., 1.)); } canto(b, fria ? FRIO : mix(ROJO, FUEGO, p), .35 + .4 * p, al, fria ? 0. : uNb.x, 1.8); }
-/* el pozo: el piso se parte en losas, se separan y abajo se ve lo que arde (con su hondura de verdad: la pared de cada losa se corre al mirarla de costado) */
-float abre(vec2 q, out vec4 g) { g = losa(q); float d = length(q - uPo.xy) / uPo.z + (g.b - .5) * .22, k = uPo.w, a = k * sm(1.25, .25, d) * sm(d * .8 - .12, d * .8 + .2, k); return d < .42 && k > .7 ? 2. : a * .5; }
-void pozo(vec2 q) { float d = length(q - uPo.xy) / uPo.z; if (d > 1.5) return; vec4 a; float k = uPo.w, hu = abre(q, a), ca = uVu.w, tr = fract(dot(floor(gl_FragCoord.xy), vec2(.5, .25))) * .5; pon(NEGRO, 0., .75 * k * sm(1.45, .5, d)); if (hu < .01) return; Na = .75 * step(hu, a.r) * step(.03, hu); N = normalize(vec3((a.b - .5) * .8 * hu, 1., (fract(a.b * 7.) - .5) * .8 * hu));
-  if (a.r < hu) { float hondo = 2.2; for (int i = 1; i < 9; i++) { float h = (float(i) - tr) * .17; vec4 b; if (abre(q - 1.2247 * h, b) < b.r) { hondo = h; break; } } vec2 p2 = q - 1.2247 * min(hondo, 1.35); float n = texture(tRu, vec3(p2 * .08 + vec2(uT * .013, -uT * .021), uT * .017)).r, m = texture(tRu, vec3(p2 * .19 - vec2(uT * .025, 0.), uT * .026)).r;
-    if (hondo < 2.) { float z = sm(.05, 1.25, hondo); pon(mix(vec3(.045, .02, .014), vec3(.62, .13, .03), z * z), .02 + 1.1 * ca * z * z, 1.); } else { float t = clamp((n - .32) * 1.7 + (m - .5) * .9, 0., 1.) * (.55 + .45 * ca); pon(mix(vec3(.16, .02, .008), mix(ROJO, FUEGO, sm(.35, .75, t)), sm(.08, .4, t)), .5 + 1.5 * t * ca, 1.); pon(ORO, 2.3 * ca, sm(.66, .92, t)); } }
-  else pon(mix(ROJO, FUEGO, sm(.1, 0., a.r - hu)), .3 + 1.5 * ca * sm(.12, .0, a.r - hu), sm(.2, .01, a.r - hu) * min(1., hu * 6.)); }
+/* el pozo: el piso se parte en losas negras que se separan y quedan flotando sobre lo que arde (con su grueso de verdad: a cada una se le ve el canto de adelante) */
+float abre(vec2 q, out vec4 g) { g = losa(q); float d = length(q - uPo.xy) / uPo.z + (g.b - .5) * .26, k = uPo.w; return k * .68 * sm(1.14, .1, d) * sm(d * .7 - .1, d * .7 + .22, k); }
+void pozo(vec2 q) { float d = length(q - uPo.xy) / uPo.z; if (d > 1.7) return; vec4 a; float k = uPo.w, hu = abre(q, a), ca = uVu.w, tr = fract(dot(floor(gl_FragCoord.xy), vec2(.5, .25))); brasero(q, 0., .42 * k * ca * sm(1.6, .8, d), k * sm(1.7, 1.05, d)); if (hu < .02) return; float w = a.r - hu;
+  if (w >= 0.) { Na = .8; N = normalize(vec3((a.b - .5) * hu, 1., (fract(a.b * 7.) - .5) * hu)); pon(vec3(.03, .021, .019), 0., .86); pon(mix(ROJO, FUEGO, .3), .12 * ca, .7 * sm(.22, 0., w)); pon(mix(FUEGO, ORO, .2), .4 * ca, sm(.09, .02, w)); return; }
+  Na = 1.; N = vec3(0., 1., 0.); float hondo = 9.; for (int i = 0; i < 6; i++) { float h = (float(i) + tr) * .075; vec4 b; if (abre(q - 1.2247 * h, b) < b.r) { hondo = h; break; } }
+  if (hondo < 1.) { float z = clamp(hondo / .42, 0., 1.); pon(mix(vec3(.03, .012, .01), vec3(.55, .1, .02), z * z), .01 + .5 * ca * z * z * z, 1.); return; }
+  vec2 p2 = q - 1.2247 * .45; vec4 n1 = texture(tRu, vec3(p2 * .09 + vec2(uT * .011, -uT * .019), uT * .017)), n2 = texture(tRu, vec3(p2 * .24 + (n1.rg - .5) * .6, uT * .03 + .4)); float t = clamp(sm(.36, .66, n1.b * .5 + n2.g * .5) + .12 * sin(uT * 2.2 + n1.r * 14.), 0., 1.);
+  pon(mix(vec3(.1, .012, .005), ROJO, sm(.05, .4, t)), (.05 + .22 * t) * ca, 1.); pon(FUEGO, .36 * ca, sm(.36, .7, t)); pon(ORO, .52 * ca, sm(.72, .95, t)); }
 /* AHORA se le pega: un ruedo de oro partido en tres que se gasta con el tiempo que queda */
-uniform vec4 uVa; void abierta(vec2 q) { vec2 v = q - uVa.xy; float r = length(v), R = uVa.z; if (r > R + .4 || r < R - .9 || uVa.w <= 0.) return; vec2 n = v / r; float pn = puntos(n), an = atan(v.y, v.x) + uT * .9, b = (R - r) * pn, x = mod(an, 2. * PI / 3.) / (2. * PI / 3.), on = step(x, uVa.w * .86) * step(.02, x); pon(NEGRO, 0., .75 * on * clamp(4.4 - abs(b - 1.), 0., 1.)); pon(mix(ORO, BLANCO, .35 + .35 * sin(uT * 11.)), .8, on * clamp(2.6 - abs(b - 1.), 0., 1.)); float f = abs(fract(an * 9. / (2. * PI)) - .5), y = (R - .34 - r) * pn; pon(ORO, .7, on * step(abs(y), 3.5) * sm(.34 - abs(y) * .05, .22 - abs(y) * .05, f)); }
+uniform vec4 uVa; void abierta(vec2 q) { vec2 v = q - uVa.xy; float r = length(v), R = uVa.z; if (r > R + .4 || r < R - .9 || uVa.w <= 0.) return; vec2 n = v / r; float pn = puntos(n), an = atan(v.y, v.x) + uT * .9, b = (R - r) * pn, x = mod(an, 2. * PI / 3.) / (2. * PI / 3.), on = step(x, uVa.w * .86) * step(.02, x); pon(NEGRO, 0., .75 * on * clamp(4.4 - abs(b - 1.), 0., 1.)); pon(ORO, .42 + .16 * sin(uT * 11.), on * clamp(2.6 - abs(b - 1.), 0., 1.)); float f = abs(fract(an * 9. / (2. * PI)) - .5), y = (R - .34 - r) * pn; pon(ORO, .4, on * step(abs(y), 3.5) * sm(.34 - abs(y) * .05, .22 - abs(y) * .05, f)); }
 void main() { vec2 q = vW.xz; if (uPo.w > .01) pozo(q); for (int i = 0; i < ${ND}; i++) { if (i >= uDn) break; disco(q, uDi[i], uDk[i]); } if (uNo.z > 0.) canto_(q); if (uSe.w > .5) barrido(q); abierta(q); if (A < .008) discard; g0 = vec4(C / A, A); g1 = vec4(N * .5 + .5, Na); g2 = vec4(0., 0., clamp(E / A * uBrillo, 0., 1.), A); }`;
 
 export class AvisosPiso {
@@ -89,4 +90,3 @@ export class AvisosPiso {
   termina() { this.u.uDn.value = this.n; this.malla.visible = this.usa || this.n > 0; }
   tira() { this.M.escena.remove(this.malla); this.malla.geometry.dispose(); (this.malla.material as T.Material).dispose(); }
 }
-void calidad;

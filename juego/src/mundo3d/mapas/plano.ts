@@ -18,7 +18,7 @@ export interface Pelea {
   /** salen cuando el héroe se acerca a `vista` celdas: del piso, del techo por un hilo, de su tumba, del agua */ surge?: 'piso' | 'techo' | 'tumba' | 'agua' | 'huesos'; vista?: number;
   /** qué hacen mientras no te ven (vida_monstruos.ts) */ hace?: 'come' | 'reza' | 'fuego' | 'charla' | 'duerme' | 'huesos' | 'quieto'; /** van y vienen por estos puntos */ ronda?: P2[];
   /** cómo se llama este grupo (para el guion: `cae`) */ id?: string; /** qué variante lleva el que manda (la ficha del cuerpo) */ viste?: string;
-  /** no están hasta que el guion los llama */ espera?: string; /** cuántos niveles más que la zona */ mas?: number;
+  /** no están hasta que el guion los llama */ espera?: string; /** cuántos niveles más que la zona */ mas?: number; /** cuánto aguanta y cuánto pega esta pelea respecto de lo que pesa su zona ([vida, daño], sin él 1 y 1) */ fuerza?: [number, number];
 }
 /** Algo del mapa que hace algo (guion3d.ts): telas que se queman, rejas, palancas, derrumbes, carros, atajos. */
 export interface Mec { id: string; tipo: string; cx: number; cy: number; /** celdas que cierra */ celdas?: number[]; /** con qué se abre */ con?: string[]; dato?: any; /** 0 cerrado, 1 abierto */ e?: number; t?: number }

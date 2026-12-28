@@ -79,7 +79,8 @@ export class Guion3D {
 }
 
 type Hace = (g: Guion3D, m: Mec) => Cosa;
-export const HACE: Record<string, Hace> = {
+/** (dos con el mismo nombre se pisan sin avisar y uno de los dos mapas queda con el código del otro: se avisa) */
+export const HACE: Record<string, Hace> = new Proxy({
   // ------------------------------------------------------------------ la tela: con fuego se va en un suspiro; con las manos cuesta tres tirones
   tela(g, m) {
     const M = g.M, p = g.paño(m), al = m.dato?.alto ?? 4.6; if (m.e) return { m }; const T1 = telaraña(p.an + 0.8, al, (M.z.semilla | 0) + m.cx * 7 + m.cy, p), ti: [number, number] = [p.nz, -p.nx], L: Sitio[] = T1.map((q) => ({ m: q.m, x: 0, y: 0, z: 0, giro: 0, talla: 1, id: 'm3_tela', en: [p.x, p.z] as [number, number] })); sumarMoldes(M.pz, L); const G1 = T1.map((q, i) => ({ n: L[i].n!, x: p.x + ti[0] * q.u, z: p.z + ti[1] * q.u, t: -1 })); const o = g.tocable(m, p.x, p.z, m.dato?.nombre ?? ['Telaraña (con fuego se abre)', 'Web (fire opens it)'], [-60, -92, 60, 10]); let tirones = 0, arde = 0;
@@ -115,7 +116,7 @@ export const HACE: Record<string, Hace> = {
     sumarMoldes(M.pz, L); const o = g.tocable(m, p.x, p.z, m.dato?.nombre ?? ['Derrumbe', 'Cave-in'], [-56, -60, 56, 12], 3);
     return { m, toca(j) { msg(j, m.dato?.cerrada ?? ['Ni con diez hombres. Haría falta pólvora.', 'Not even with ten men. It would take powder.'], '#c8b088'); }, suelta() { this.golpe!(p.x + p.nx * 2, p.z + p.nz * 2, 6, 9); }, golpe(x, z, r, f) { if (m.e || f < 6 || Math.hypot(p.x - x, p.z - z) > r + 3.2) return; o.tag = undefined; for (const q of L) M.pz.pon(q.n!, 3, 1); const l = Math.hypot(p.x - x, p.z - z) || 1; M.poder.sol.revienta(p.x, p.y + 0.8, p.z, calidad.movil ? 22 : 46, DE.roca, 7, 0.24, { vx: ((p.x - x) / l) * 5, vz: ((p.z - z) / l) * 5, alto: 2, dur: 26 }); g.polvo(p.x, p.y + 0.6, p.z, calidad.movil ? 7 : 14, p.an * 0.5); M.poder.onda(p.x, p.y + 1, p.z, 9, 6, 0.5); g.suena('explosion', p.x, p.z, 1, 0.6); g.abre(m); g.hecho(m); } };
   },
-};
+} as Record<string, Hace>, { set(o, k, v) { if ((k as string) in o && o[k as string] !== v && !(import.meta as any).hot) console.warn('mecanismo repetido: ' + String(k)); o[k as string] = v; return true; } });
 /** main.ts: se tocó algo de estos (`tag: 'mec3d'`). */
 G.__toca3d = (j: Juego, o: ObjZ) => { (G.__m3?.M as Mundo3D | null)?.guion?.toca(j, o); };
 export const _mec = { telaraña, rejaMolde };

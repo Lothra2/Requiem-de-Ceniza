@@ -63,7 +63,7 @@ HACE.vigila = (g, m): Cosa => { let o: ObjZ | undefined; return { m, paso(_dt, j
 const M0 = (g: Parameters<(typeof HACE)[string]>[0], [cx, cy]: [number, number]): ObjZ | undefined => g.M.z.objetos.find((q) => q.tag === 'cofre' && Math.abs(q.cx - cx) < 1.5 && Math.abs(q.cy - cy) < 1.5);
 
 // ------------------------------------------------------------------ la jaula: lo de adentro sacude los hierros hasta que uno trae la llave
-HACE.jaula = (g, m): Cosa => {
+HACE.jaula_tumba = (g, m): Cosa => {
   const M = g.M, D = m.dato ?? {}, x = m.cx + 0.5, z = m.cy + 0.5, y = M.t.altura(x, z), S = m.cx * 5 + m.cy; sumarMoldes(M.pz, [{ m: jaulaBase(S), x, y, z, giro: 0, talla: 1, id: 'm3_jaula' }]); const q = g.movil(jaulaReja(S)), pone = (ab = 0, tm = 0) => q.pon(x - 1.42 + rnd(-tm, tm) * 0.4, y + 0.2 + Math.abs(rnd(-tm, tm)) * 0.6, z + rnd(-tm, tm) * 0.4, 0, rnd(-tm, tm) * 0.2, ab + Math.abs(rnd(-tm, tm)) * 0.4);
   if (m.e) { pone(2.05); return { m }; } pone(); const o = g.tocable(m, x, z, D.nombre ?? ['Tumba enjaulada', 'Caged grave'], [-62, -62, 62, 44], 5); let t = -1, pausa = 2, sacude = 0, prox = 0;
   return { m,

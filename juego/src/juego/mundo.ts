@@ -362,6 +362,7 @@ export function entrarZona(j: Juego, zid: string, entrada: string) {
   durezaCiclo = 1 + 0.15 * cicloExtra(j.heroe.d);
   (j as any).gibs = []; (j as any).reventones = [];
   // guardar la zona actual
+  if (j.zona && (globalThis as any).__acto3d) for (const m of j.monstruos) (m as any).guia3d = undefined; /* (la guía es del guion de esa tierra: si queda puesta, el mundo 3D entero sigue vivo en la memoria, y al volver mandaría el guion viejo. El nuevo pone la suya. herramientas/acto3d/fuga.cjs) */
   if (j.zona) zonasVivas.set(j.zona.id, { z: j.zona, monstruos: j.monstruos, suelo: j.suelo, manchas: j.manchas });
   // el jefe se repone mientras el héroe no está (si no, ir y volver hasta gastarlo ganaba a jugar mejor). `__jefeNoSeCura`
   if (j.zona && !(globalThis as any).__jefeNoSeCura) for (const m of j.monstruos) if (!m.muerto && !m.dueno && (m.def.jefe || m.def.ia === 'jefe')) m.vida = m.vidaMax;

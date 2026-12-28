@@ -95,11 +95,6 @@ def cuentas(P, r, cols, lados=5, M_=(.22, 0, .25, .02), metal=()):
     O = []; r = np.broadcast_to(np.asarray(r, float), (len(P),))
     for i, (q, a) in enumerate(zip(P, r)): j = i % len(cols); v, _, t = C.torno([(0, -a * .95), (a * .92, -a * .30), (a * .92, a * .30), (0, a * .95)], lados); O.append((v + q, t, cols[j], MO if j in metal else M_, 100))
     return O
-def collar(p, campo, y, caida, ancho, n, r, cols, V0, W0, nombre='collar', off=.010, metal=(), pieza=None, hilo=CUERO_O[2], z=-.010, y_n=1.474, x_n=.070, liviana=.4, de=None):
-    """Un collar que cae del cuello sobre lo puesto: `y` el punto más bajo (figura de pie). `pieza`: lo que cuelga en el medio (piezas en su sentido, el origen arriba)."""
-    fr = lambda x, yy, o_: pega(p.w('spine_03', (x, yy, .24))[None], campo, o_, 22)[0]; a = np.linspace(-1.42, 1.42, 13); q = [p.w('spine_03', (-x_n, y_n, z)), *[fr(ancho * math.sin(b), y + (y_n - .02 - y) * (1 - math.cos(b)) ** (1.0 / (1 + caida)), off) for b in a], p.w('spine_03', (x_n, y_n, z))]; Q = curva(np.array(q), n + 2)[1:-1]; O = cuentas(Q, r, cols, metal=metal); v, _, t, _ = C.tubo_malla(curva(np.array(q), 14), .0022, 3); O.append((v, t, hilo, (.9, 0, 0, 0), 60))
-    if pieza is not None: o = fr(0, y - .004, off + .004); O += [(v + o, *z_) for v, *z_ in pieza]
-    V, N, T, K, M = C.junta_piezas(O); return p.mete(nombre, V, N, T, K, M, R.cose_de(p, V0, W0)(V) if de is None else de, 9999, 10, piso=.55, liviana=liviana)
 def monedas(Q, D, r=.0120, dado=1, lados=6):
     """Discos de oro contra la tela en los puntos Q, mirando hacia D."""
     rg = np.random.default_rng(dado); O = []

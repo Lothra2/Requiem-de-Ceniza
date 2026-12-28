@@ -1,0 +1,94 @@
+{
+ "id": "al2_dados_b",
+ "talla": 1.0,
+ "alto": 1.12,
+ "peso": 0.85,
+ "nota": "El que pierde a los dados, tuerto. Sentado siempre. El narguile queda a su derecha (grupo 1) y la manguera sigue a la mano. El tapete lo trae al2_dados_a.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.3,
+   "Head": 0.46
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     8,
+     16
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "dados",
+   "mezcla": 0.45,
+   "nota": "palmada: en la pierna; paga: empuja una moneda; fuma y humo"
+  }
+ },
+ "marchas": [],
+ "luces": {
+  "luz_pipa": {
+   "color": [
+    1.2,
+    0.36,
+    0.09
+   ],
+   "alcance": 1.6,
+   "tipo": "brasa",
+   "grupo": 1,
+   "nota": "el braserito del narguile"
+  }
+ },
+ "variantes": [
+  {
+   "nombre": "con su narguile",
+   "grupos": [
+    1
+   ]
+  },
+  {
+   "nombre": "sin el narguile",
+   "grupos": []
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "pelo_barba_1",
+    "pelo_barba_2"
+   ],
+   "rigidez": 52,
+   "peso": 1.0,
+   "viento": 0.14,
+   "freno": 0.5
+  }
+ ]
+}

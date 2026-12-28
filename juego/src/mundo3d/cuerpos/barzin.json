@@ -3,7 +3,7 @@
  "talla": 1.0,
  "alto": 2.0,
  "peso": 2.0,
- "nota": "Barzin. El martillo en la derecha y la tenaza con la hoja al rojo en la izquierda. `martillar` pega en un yunque que le queda adelante (la cara a 0,84 m del piso y a 0,64 m de sus pies) y templa en un cajón de arena a su izquierda (a 0,61 m de costado y 0,34 adelante): los dos van en el grupo 1, para prenderlos si el mapa no los trae.",
+ "nota": "Barzin. El martillo en la derecha y la tenaza con la hoja al rojo en la izquierda. `martillar` pega en un yunque que le queda adelante (la cara a 0,84 m del piso y a 0,64 m de sus pies) y `templar` entierra la hoja en un cajón de arena a su izquierda (a 0,61 m de costado y 0,34 adelante): los dos van en el grupo 1, para prenderlos si el mapa no los trae.",
  "mira": {
   "huesos": {
    "neck_01": 0.34,
@@ -50,7 +50,12 @@
   "oficio": {
    "clip": "martillar",
    "mezcla": 0.45,
-   "nota": "golpe a golpe_5 suenan y sueltan chispas en el yunque; arena sisea y echa humo en el cajón"
+   "nota": "golpe a golpe_5 suenan y sueltan chispas en el yunque"
+  },
+  "templar": {
+   "clip": "templar",
+   "mezcla": 0.45,
+   "nota": "arena: sisea y echa humo en el cajón; saca: la levanta"
   }
  },
  "marchas": [

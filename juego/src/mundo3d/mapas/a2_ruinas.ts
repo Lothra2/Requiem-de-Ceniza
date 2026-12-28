@@ -65,7 +65,7 @@ export function plano(def: DefZona, semilla: number): Plano {
   // lo alto: el arco de la entrada, el muro de las ventanas, y las torres que quedaron
   obra('arco', 24.5, 112, 4, 17, 13, { ocupa: false }); for (const z of [105.4, 118.6]) tapa(24.5, z, 4, 3, 11); O.techo.push({ x: 24.5, z: 112, w: 3, d: 10, h: 13 });
   obra('muro', 149.4, 51, 2, 21, 9, { v: 2, l: 21, alto: 9.4 }); obra('muro', 102.6, 140, 2, 15, 7, { v: 5, l: 15, alto: 7.6 });
-  for (const [x, z, a, v, w] of [[106, 85, 15, 1, 7], [136, 129, 11, 2, 7], [152.5, 93, 13, 3, 6], [77.5, 175, 10, 4, 6], [192, 66, 8, 5, 6]] as const) obra('torre', x, z, w, w, a * 0.8, { v, alto: a });
+  for (const [x, z, a, v, w] of [[106, 85, 15, 1, 7], [136, 129, 11, 2, 7], [152.5, 93, 13, 3, 6], [77.5, 175, 10, 4, 6], [192, 66, 8, 5, 6], [153.5, 112.5, 11, 6, 6]] as const) obra('torre', x, z, w, w, a * 0.8, { v, alto: a });
   // ---------------------------------------------------------------- la plaza: el obelisco, la rueda y los doce mojones
   obra('obelisco', 112, 112, 13, 13, 2.3); for (const [w, h] of [[7, 4.9], [5, 20], [3.6, 31], [2, 35]] as const) O.techo.push({ x: 112, z: 112, w, d: w, h });
   O.rueda.push({ x: 97, z: 121.5, r: 3.2, y: 4.5 }, { x: 160, z: 55, r: 1.7, y: 2.7, chica: true }, { x: 97.5, z: 186.5, r: 1.7, y: 2.7, chica: true }, { x: 188.5, z: 106.5, r: 1.7, y: 2.7, chica: true }); for (const q of O.rueda) tapa(q.x, q.z, q.chica ? 3 : 5, q.chica ? 3 : 5, 0);

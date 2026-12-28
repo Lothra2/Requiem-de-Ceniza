@@ -10,6 +10,8 @@ tiñe (contrato en notas/acto1_3d_heroes.md, quién prende qué en src/mundo3d/r
 - El molde de la falda (cerrado, hasta el tobillo) y el de la capa son los que se sueltan en cada clip (`gente_ropa.mueve`): mandan las cadenas `tela_falda_<a..h>_<1..3>` y `tela_capa_<a..c>_<1..3>`. Todo lo demás que cuelga se
   ata a ellos con `cuelga(p, nombre, V, N, T, K, M, meta, grupo=, zona=)`: también lo propio de cada héroe.
 - `bajo_casco(q)`: por dónde se corta el pelo que asoma con la capucha o con un casco abierto (grupo 2).
+- Lo que un héroe puede traer distinto (la arcanista, heroe_arcanista.py): `p.cinto_mas` (cuánto más afuera va el cinto, si su traje lleva corsé) y `p.pesa_mano(V, l)` (los pesos de un guante, si sus dedos no son los del taller).
+- Un paño con forro: `r.forro(...)`. Es la misma malla ya cuajada, dada vuelta: con la suya propia asomaba en manchas al moverse.
 
 Las costuras que hacen que cualquier mezcla cierre: en la línea del cinto todos los pechos miden lo mismo (`CINTO`), las mangas llegan a la muñeca, el guante y la bota van por encima de lo ceñido y por adentro de lo ancho, y
 ningún cuello pasa de 12 cm del eje. Lo que se tiñe se pinta en gris (0,50 la base, 0,72 la luz, 0,16 lo hondo); el barro y la sangre van con su color, bien saturados, y así no se tiñen."""
@@ -112,13 +114,18 @@ def _bulto(p, M, g, lista=False):
             S_ = [_corte(p, M, h, t, q) for t in ts]; L += [(f'{h}_{l}', a[0], b[0], a[1] + g, b[1] + g) for a, b in zip(S_, S_[1:])]
         d, t = J(f'foot_{l}'), J(f'ball_{l}'); L.append((f'foot_{l}', d + [0, -.040 * e, 0], t, .054 * e, .044 * e))
     return L if lista else R.Bulto(p, L)
+class BajoCapa(R.Bulto):
+    """Lo que empuja una capa. Uno de los huesos gordos hace de falda, la más ancha que se pueda llevar: con el cuerpo tendido se desinfla. Si no, la capa de un caído queda en el aire como una tabla."""
+    def __init__(s, p, L, falda): super().__init__(p, L); s.falda = falda; s.arriba = qmat(p.Qp[s.h[falda]])[1].copy(); s.flaca = (.105 * p.e, .060 * p.e)
+    def en(s, T, Q):
+        A, B = super().en(T, Q); k = s.falda; de = 1 - sm(.35, .80, (qmat(Q[..., s.h[k], :])[..., 1, :] * s.arriba).sum(-1)); A[..., k, 1] -= de * (s.ra[k] - s.flaca[0]); B[..., k, 1] -= de * (s.rb[k] - s.flaca[1]); return A, B
 def _bulto_capa(p, M, g=.058):
     """Lo que hay debajo de una capa: el tronco vestido, los hombros con sus láminas, los brazos y las piernas."""
     e, w = p.e, p.w; L = []
     for h, y in (('spine_01', 1.06), ('spine_02', 1.18), ('spine_03', 1.30), ('spine_03', 1.40)): a, b, x = M.lado(y, 0), M.lado(y, 180), (M.lado(y, 90) + M.lado(y, -90)) / 2; r_ = (a + b) / 2; x = max(0.0, x - r_); z = (a - b) / 2 - .012; L.append((h, w(h, (-x, y, z)), w(h, (x, y, z)), r_ + g, r_ + g))
     L.append(('spine_03', w('spine_03', (0, 1.44, -.030)), w('neck_01', (0, 1.53, -.018)), .090 * e, .078 * e))
     for l, s in (('l', 1), ('r', -1)): a, b, d = (p.J(f'{x}_{l}') for x in ('upperarm', 'lowerarm', 'hand')); L += [(f'clavicle_{l}', w('clavicle', (.070, 1.450, -.034), s), a, .066 * e + g * .5, M.r('upperarm', .10, s) + g), (f'upperarm_{l}', a, b, M.r('upperarm', .12, s) + g, M.r('upperarm', .95, s) + g * .7), (f'lowerarm_{l}', b, b + (d - b) * .85, M.r('lowerarm', .10, s) + g * .8, M.r('lowerarm', .85, s) + g * .8)]
-    L.append(('pelvis', w('pelvis', (0, .95, -.030)), w('pelvis', (0, .30, -.045)), .180 * e, .275 * e)); return R.Bulto(p, L + _bulto(p, M, .030, True))
+    L.append(('pelvis', w('pelvis', (0, .95, -.030)), w('pelvis', (0, .30, -.045)), .180 * e, .275 * e)); return BajoCapa(p, L + _bulto(p, M, .030, True), len(L) - 1)
 def alza_pierna(p, T, Q, l, sube):
     """Lo que hace el juego cuando un pie pisa más alto que el otro (`asienta` en cuerpo.ts): el pie sube y la rodilla se dobla sola. La tela del clip no se entera, así que hay que tenerlo en cuenta al repartir los pesos."""
     a, b, c = (p.esq.i[f'{h}_{l}'] for h in ('thigh', 'calf', 'foot')); T, Q = T.copy(), Q.copy(); A, B, D = T[a].copy(), T[b].copy(), T[c].copy(); l1, l2 = np.linalg.norm(B - A), np.linalg.norm(D - B); t = D + [0, sube, 0] - A; d = min(np.linalg.norm(t), (l1 + l2) * .9995); u = u_(t); n = (B - A) - u * ((B - A) @ u); n = u_(n) if np.linalg.norm(n) > 1e-3 else n3(0, 0, 1); co = np.clip((l1 ** 2 + d ** 2 - l2 ** 2) / (2 * l1 * d), -1, 1); K = u * l1 * co + n * l1 * math.sqrt(1 - co ** 2); q1 = C.qentre(u_(B - A), u_(K)); q2 = C.qentre(u_(qrot(q1, D - B)), u_(u * d - K)); Q[a] = qmul(q1, Q[a]); Q[b] = qmul(q2, qmul(q1, Q[b])); T[b] = A + K; T[c] = A + u * d; return T, Q
@@ -189,22 +196,20 @@ class Molde(R.Pano):
                 ma.append((d[m] < -.004).mean()); pe_.append(max(0.0, -float(np.quantile(d[m], .01))))
         if dice_: dice(f'{s.nombre}: se aparta de lo simulado {np.sqrt((e0[m] ** 2).mean()) * 100:.1f} cm con los pesos de entrada y {np.sqrt((e(W)[m] ** 2).mean()) * 100:.1f} con los suyos; metido en las piernas: {np.mean(ma):.1%} del paño, el peor cuadro {max(ma):.1%}, hasta {max(pe_) * 100:.1f} cm')
         s.afuera(p, F)
-    fijas = False                                                                                      # sus cadenas ya vienen movidas en los clips (la arcanista): acá solo se calculan los pesos
-    def encadena(s, esq, q, r, Y): return q if s.fijas else super().encadena(esq, q, r, Y)
     gordo = {}                                                                                         # {grupo: lo que miden de más las piernas debajo de esa prenda (los muslos de placa)}
     def afuera(s, p, F): afuera(s, p, F)
 def molde(p, M, ruedo=.105, g=.024):
     """La falda cerrada que se suelta en cada clip. No se ve: le dice a todo lo que cuelga de la cintura cómo moverse. Ocho cadenas, corridas medio lugar: la primera y la última van cada una sobre un muslo."""
     if 'falda' in p.panos: return p.panos['falda']
     b = M.masa('p', g, .05); b.huevo(p.w('pelvis', (0, .940, -.030)), n3(.150, .105, .128) * p.e, p.c.giro_w('pelvis'), k=.05); X, u, v, m = R.molde_falda(p, M.campo('tp', CINTO_G, .03), M.yc, ruedo * p.e, vuelo=.150, frunces=11, hondo_=.020, nu=112, nv=40, off=.004, dado=3); X = R.suelta(X, m, True, np.where(v < .030, 1.0, 0), b.tabla(), .012, cuadros=44, viento=(0, 0, -.2))
-    pa = Molde(p, 'falda', X, m, True, .03, lambda V: p.altura_pesos(V), p.cadenas_falda(X, m) if hasattr(p, 'cadenas_falda') else {'abcdefgh'[i]: (US[i], list(NUDOS)) for i in range(8)}, 'pelvis', _bulto(p, M, g), off=.020, abre=.45, aire=.20, forma=0.0); pa.fijas = hasattr(p, 'cadenas_falda'); pa.g = g; pa.gordo = {GR['cuero']: .030, GR['placas']: .036, GR['tabardo']: .048}; return pa
+    pa = Molde(p, 'falda', X, m, True, .03, lambda V: p.altura_pesos(V), {'abcdefgh'[i]: (US[i], list(NUDOS)) for i in range(8)}, 'pelvis', _bulto(p, M, g), off=.020, abre=.45, aire=.20, forma=0.0); pa.g = g; pa.gordo = {GR['cuero']: .030, GR['placas']: .036, GR['tabardo']: .048}; return pa
 def molde_capa(p, M):
     """La capa que se suelta en cada clip: angosta entre los hombros, por encima de las láminas de atrás, y ancha en la pantorrilla."""
     if 'capa' in p.panos: return p.panos['capa']
     e = p.e; b = M.masa('t', .061, .08); b.L += M.masa('b', .054, .06).L; b.L += M.masa('p', .026, .05).L
     for s in (1, -1): b.huevo(b.m('upperarm', (.012, .00, -.004), s), n3(M.r('upperarm', .10, s) + .066, .126 * e, M.r('upperarm', .10, s) + .068), b.giro_m('upperarm', s), k=.04)
     b.cap(p.w('pelvis', (0, .97, -.030)), p.w('pelvis', (0, .16, -.050)), .182 * e, .334 * e, k=.05); X, u, v, m = R.molde_manto(p, p.w('neck_01', (0, 1.492, 0))[1], .098 * e, ([0, 100, 140, 180], [1.02 * e, 1.02 * e, 1.06 * e, 1.08 * e]), .40, 117, 117, 8, .018, 64, 34, z0=p.w('neck_01', (0, 1.50, -.020))[2], cae_=.030, campo=campo_de(b), off=.010, desde=.22); X = R.suelta(X, m, False, np.where(v < .055, 1.0, 0), b.tabla(), .010, cuadros=48, viento=(0, 0, -.35))
-    pa = Capa(p, 'capa', X, m, False, .06, lambda V: p.torso_pesos(V, M.masa('t')), {'abc'[i]: (q, [.20, .46, .72, .98]) for i, q in enumerate((.14, .5, .86))}, 'spine_03', _bulto_capa(p, M), off=.014, abre=.30, aire=.24, forma=2.6); return pa
+    pa = Capa(p, 'capa', X, m, False, .06, lambda V: p.torso_pesos(V, M.masa('t')), {'abc'[i]: (q, [.20, .46, .72, .98]) for i, q in enumerate((.14, .5, .86))}, 'spine_03', _bulto_capa(p, M), off=.014, abre=.30, aire=.2402, forma=2.6); return pa
 def _uv_falda(p, pa, V):
     """Por dónde del molde va cada punto: por su vuelta y su alto (el pliegue no cuenta)."""
     from scipy.spatial import cKDTree
@@ -935,7 +940,8 @@ def tabardo(r):
     # la cruz, recortada de la misma superficie y levantada un pelo
     q = (V - w('spine_03', (0, 1.325, 0))) @ R3; g = np.where(q[:, 2] > 0, cruz(q[:, 0], q[:, 1], .100 * e), -1.0); v, t, n_, w_ = C.recorta(V, T, g, N, W); n_ = u_(n_); r.mete('tabardo_cruz', v + n_ * .0042, n_, t, gris(.60 * (1 + .20 * rn(v, 30, p.s0 + 312, 2))), mate(len(v), .7, .08, 0), w_, 170, Z + RIBETE, piso=.55, liviana=.4)
     # las dos caídas, hasta debajo de la rodilla
-    q = r.falda('tabardo', w('pelvis', (0, .470, 0))[1], .135, 5, .008, g=.068, off=.018, dado=11, nu=104, nv=34, liso=.4, cadera=.034, sobre=.006); t = R.Tela(q, 3, .0036, p.s0 + 313); K, Mm, cv, n1 = _pano(t.V, t.N, t.T, p.s0 + 314, t.cv, base=.44, pl=pliegue(t.V, t.N, t.T, tope=.0065)); L_ = np.linalg.norm(np.diff(t.V.reshape(*t.n, 3)[:, 3], axis=0), axis=1).sum(); du = np.minimum(np.minimum(t.u, 1 - t.u), np.abs(t.u - .5)); K = K * (1 - .20 * sm(.06, .0, t.baja))[:, None]; K = barro(K, t.V, n1, .42, .7, e); V, N, T, K, Mm, uv = corta_tela(t, np.minimum(.158 - du - .004 * np.sin(t.baja * 30), t.h - .004 - .020 * np.abs(ondas(t.s, 9, 314))), K, Mm); r.cuelga('tabardo_caidas', V, N, T, K, Mm, 420, Z + OTRO, uv=uv); r.ribete('tabardo_ruedo', V, N, T, uv, .028 * e, Z + RIBETE, vale=uv[:, 1] > .05, alza=.0045, paso=.045)
+    q = r.falda('tabardo', w('pelvis', (0, .470, 0))[1], .135, 5, .008, g=.068, off=.018, dado=11, nu=104, nv=34, liso=.4, cadera=.034, sobre=.006); X = q.X.reshape(*q.n0, 3); d = u_((X - X.mean((0, 1))) * n3(1, 0, 1)); q.X = (X + d * (.026 * e * sm(.05, -.65, d[..., 2]) * sm(.02, .28, np.linspace(0, 1, q.n0[1])))[..., None]).reshape(-1, 3)      # (atrás, por fuera de las láminas de la cadera)
+    t = R.Tela(q, 3, .0036, p.s0 + 313); K, Mm, cv, n1 = _pano(t.V, t.N, t.T, p.s0 + 314, t.cv, base=.44, pl=pliegue(t.V, t.N, t.T, tope=.0065)); L_ = np.linalg.norm(np.diff(t.V.reshape(*t.n, 3)[:, 3], axis=0), axis=1).sum(); du = np.minimum(np.minimum(t.u, 1 - t.u), np.abs(t.u - .5)); K = K * (1 - .20 * sm(.06, .0, t.baja))[:, None]; K = barro(K, t.V, n1, .42, .7, e); V, N, T, K, Mm, uv = corta_tela(t, np.minimum(.158 - du - .004 * np.sin(t.baja * 30), t.h - .004 - .020 * np.abs(ondas(t.s, 9, 314))), K, Mm); r.cuelga('tabardo_caidas', V, N, T, K, Mm, 420, Z + OTRO, uv=uv); r.ribete('tabardo_ruedo', V, N, T, uv, .028 * e, Z + RIBETE, vale=uv[:, 1] > .05, alza=.0045, paso=.045)
 @prenda(cascara, sobre, en_talle, campo_pecho, relleno, cinta)
 def hueso(r):
     """La armadura de huesos sobre el cuero: el esternón y cinco costillas por lado, las clavículas, un cráneo chico en cada hombro y las tiras de cuero que lo atan."""

@@ -50,10 +50,26 @@ def malla():
     return E, L
 # ------------------------------------------------------------------ cómo se mueve
 AY, AZ = 58, 40
+class Bichito(fa.Chico):
+    """El de la fauna, con las coyunturas de las patas sueltas mandadas por el cuerpo (panza arriba, a medio camino entre el cuerpo y el piso se daban vuelta en un cuadro)."""
+    def posar(s, p):
+        E, g, r = s.E, lambda k, d=0.0: float(p.get(k, d)), math.radians; n = len(E); R, O = [None] * n, [None] * n; raiz = v3(g('x'), g('y'), g('z')); ex = {i: v3(g(q + '_x'), g(q + '_y'), g(q + '_z')) for i, q in s.pistas}; s.anotaE.append([(g(q + '_e', 1),) * 3 for _, q in s.escalas]); G = dict(x=rx, y=ry, z=rz); gu = ry(r(g('guinada')))
+        for i in range(n):
+            f = E.p[i]
+            if f < 0: R[i], O[i] = gu @ rx(r(g('cabeceo'))) @ rz(r(g('alabeo'))), E.a[i] + raiz; continue
+            if i in s.de and s.de[i][1] > 0: continue
+            O[i] = O[f] + R[f] @ (E.a[i] - E.a[f] + ex.get(i, 0)); Q = R[f]
+            if i in s.de:
+                k, _ = s.de[i]; m = s.P[k]; H = m['c'] + v3(g(k + '_x'), g(k + '_y'), g(k + '_z')); A = O[i]; w = g(k + '_s')
+                if w > 0: H = H + (A + Q @ rx(r(g(k + '_a'))) @ (m['c'] - m['a']) * g(k + '_l', 1) - H) * w
+                H = H if p.get('hondo') else v3(H[0], max(H[1], .004), H[2]); e = uni(H - A); po = (Q @ m['polo']) * max(w, .5) + (gu @ m['polo']) * (1 - max(w, .5)); po = uni(po - e * (po @ e)); B, H2 = ma.codo(A, H, m['l1'], m['l2'], po); nn = uni(np.cross(B - A, H2 - B)); R[i], R[m['i'][1]], O[m['i'][1]] = ma.marco(B - A, nn) @ m['M1'], ma.marco(H2 - B, nn) @ m['M2'], B; continue
+            for q, e in s.su.get(i, ()): Q = Q @ (G[e](r(g(q))) if isinstance(e, str) else al.en_eje(e, r(g(q))))
+            R[i] = Q
+        s.O, s.R = O, R; s.anota.append([ex[i] for i, _ in s.pistas]); return raiz, np.stack([R[i] if E.p[i] < 0 else R[E.p[i]].T @ R[i] for i in range(n)])
 def bicho(E):
     su = [('lomo_2', 'lomo', 'x'), ('lomo_2', 'lomo_y', 'y'), ('cabeza', 'cab', 'x'), ('cabeza', 'cab_y', 'y'), ('cabeza', 'cab_r', 'z')]
     for l, sg in (('l', 1), ('r', -1)): h = v3(sg * math.sin(gr(AY)), 0, -math.cos(gr(AY))); su += [('elitro_' + l, f'e{l}_z', np.cross(h, UP)), ('elitro_' + l, f'e{l}_y', v3(0, -sg, 0)), ('ala_' + l, f'a{l}_z', v3(0, 0, sg)), ('ala_' + l, f'a{l}_y', v3(0, -sg, 0)), ('ala_' + l, f'a{l}_x', 'x')]
-    return fa.Chico(E, {f'{l}{i}': ([f'pata_{l}{i}_1', f'pata_{l}{i}_2'], m(c), m(POLO)) for l, m in (('l', v3), ('r', esp)) for i, (a, c) in PATAS.items()}, su, escalas=[('ala_l', 'wl'), ('ala_r', 'wr')])
+    return Bichito(E, {f'{l}{i}': ([f'pata_{l}{i}_1', f'pata_{l}{i}_2'], m(c), m(POLO)) for l, m in (('l', v3), ('r', esp)) for i, (a, c) in PATAS.items()}, su, escalas=[('ala_l', 'wl'), ('ala_r', 'wr')])
 TODAS = [l + str(i) for l in 'lr' for i in (1, 2, 3)]
 def alas(p, ab=0.0, bate=None, ala=None):
     """ab: los élitros (0 cerrados, 1 abiertos); ala: cuánto de afuera están las de volar; bate: la fase del aletazo."""

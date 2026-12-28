@@ -37,6 +37,13 @@ interface Alma { t: number; som: boolean; x: number; y: number; arrojo: number; 
 const camina = (j: Juego, m: Monstruo, dx: number, dz: number) => { const z = j.zona; if (pasable(z, m.x + dx, m.y)) m.x += dx; if (pasable(z, m.x, m.y + dz)) m.y += dz; m.recorrido = (m.recorrido ?? 0) + Math.hypot(dx, dz); };
 function refugio(S: Sombras, z: Zona, x: number, y: number): [number, number] | null { for (let r = 1.5; r < 17; r += 1.5) for (let a = 0; a < 14; a++) { const w = (a / 14) * TAU + r, X = x + Math.cos(w) * r, Y = y + Math.sin(w) * r; if (pasable(z, X, Y) && S.en(X, Y) && S.en(X + 0.6, Y) && S.en(X, Y + 0.6)) return [X, Y]; } return null; }
 
+/** Los de la sombra esperan en la sombra: cada grupo se arrima entero a la que tenga más cerca (al armarse la tierra, según la hora que sea). Devuelve cuántos no encontraron dónde. */
+export function acomoda(j: Juego, S: Sombras): number {
+  const z = j.zona, G2 = new Map<number, Monstruo[]>(); let sin = 0; for (const e of j.monstruos) if (!e.muerto && !e.dueno && DE_SOMBRA.has(e.def.id) && !(e as any).espera3d && !(e as any).ronda) { const k = (e.camp ?? 0) as number; (G2.get(k) ?? G2.set(k, []).get(k)!).push(e); }
+  for (const L of G2.values()) { if (L.every((e) => S.en(e.x, e.y))) continue; const cx = L.reduce((q, e) => q + e.x, 0) / L.length, cy = L.reduce((q, e) => q + e.y, 0) / L.length, C: [number, number, number][] = []; for (let y = Math.floor(cy) - 20; y <= cy + 20; y++) for (let x = Math.floor(cx) - 20; x <= cx + 20; x++) { const X = x + 0.5, Y = y + 0.5, d = Math.hypot(X - cx, Y - cy); if (d < 20 && pasable(z, X, Y) && S.en(X, Y) && S.en(X + 0.7, Y) && S.en(X - 0.7, Y) && S.en(X, Y + 0.7) && S.en(X, Y - 0.7) && pasable(z, X + 0.6, Y) && pasable(z, X - 0.6, Y)) C.push([d, X, Y]); }
+    if (C.length < 3) { sin += L.length; continue; } C.sort((a, b) => a[0] - b[0]); const [, ax, ay] = C[0]; C.sort((a, b) => Math.hypot(a[1] - ax, a[2] - ay) - Math.hypot(b[1] - ax, b[2] - ay)); const P: [number, number][] = []; for (const e of L) { const q = C.find((c) => P.every((p) => Math.hypot(p[0] - c[1], p[1] - c[2]) > 1.7)) ?? C[Math.floor(R() * Math.min(9, C.length))]; P.push([q[1], q[2]]); e.x = e.ox = q[1]; e.y = e.oy = q[2]; e.camino = null; } }
+  return sin;
+}
 /** Lo anota el plano al armarse (mapas/a2_ruinas.ts): para entonces guion3d.ts ya está entero, entre quien entre primero. */
 export function anotaRuinas(): void { if (HACE.ruinas) return; HACE.ruinas = ruinas; HACE.ruinas_sol = (_g, m) => ({ m }); }
 const ruinas = (g: Guion3D, m: Mec): Cosa => {
@@ -97,6 +104,7 @@ const ruinas = (g: Guion3D, m: Mec): Cosa => {
     toca(j, o) { jj = j; if (t >= 0) return; if (reposo > 0) { msg(j, N('La rueda todavía tiembla.', 'The wheel is still trembling.'), '#c8b088'); return; } gira(j, o.dato?.q ?? 0); },
     luces(LL: Luz[], hx: number, hz: number) { if (Math.hypot(hx - 169, hz - 36) < 40) LL.push({ x: 169.5, y: alt(169, 44) - 1.6, z: 33, r: 11, c: [3.4, 1.7, 0.6], baile: 0.2, id: 7401 }); const f = ts < 0 ? 0 : Math.min(1, ts / 4); if (f > 0 && Math.hypot(hx - SX, hz - SZ) < 44) { const p = 0.86 + 0.14 * Math.sin(M.tiempo * 2.1) * Math.sin(M.tiempo * 0.7 + 1); LL.push({ x: SX, y: SY - 2.4, z: SZ - 3.5, r: 19, c: [13 * f * p, 3 * f * p, 0.9 * f * p], sombra: 6, baile: 0.12, id: 7402 }); LL.push({ x: SX, y: SY + 2.6, z: SZ + 0.6, r: 12, c: [4.4 * f * p, 0.95 * f * p, 0.26 * f * p], id: 7403 }); } },
     paso(dt, j) {
+      if (primero) acomoda(j, S);
       if (primero) { /* quien sube del Templo sale por acá: el sol ya está de pie, aunque la partida se haya vuelto a cargar */ primero = false; if (!O.solAbierto && Math.hypot(j.heroe.x - SX, j.heroe.y - SZ) < 11) { O.solAbierto = true; ts = 99; ponDisco(1); for (const i of celSol.celdas ?? []) if (z.bloq[i] === 1) z.bloq[i] = 0; celSol.e = 1; if (laSalida && !z.salidas.includes(laSalida)) z.salidas.push(laSalida); } }
       jj = j; reposo -= dt; reparte -= dt; if (reparte <= 0) { reparte = 0.5; anota(j); } const h = j.heroe;
       if (t >= 0) { // el barrido

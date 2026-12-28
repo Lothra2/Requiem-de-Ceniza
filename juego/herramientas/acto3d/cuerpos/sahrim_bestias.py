@@ -33,6 +33,9 @@ class Erguido(ma.Bicho):
             i = [E[f'{h}_{l}'] for h in ('clavicle', 'upperarm', 'lowerarm', 'hand', 'dedos_1', 'dedos_2')] if f'dedos_1_{l}' in E.n else [E[f'{h}_{l}'] for h in ('clavicle', 'upperarm', 'lowerarm', 'hand')] + [E[f'dedos_{l}_1'], E[f'dedos_{l}_2']]
             a = [E.a[k] for k in i]; d1, d2 = a[2] - a[1], a[3] - a[2]; n = uni(np.cross(d1, d2)); s.br['a' + l] = dict(i=i, sg=sg, l1=float(np.linalg.norm(d1)), l2=float(np.linalg.norm(d2)), M1=ma.marco(d1, n), M2=ma.marco(d2, n), nud=a[4] - a[3])
         s.tr = [E[n] for n in ('pelvis', 'spine_01', 'spine_02', 'spine_03')]; s.cu = [E['neck_01'], E['neck_02']]; s.ca = E['Head']; s.qu = E['quijada'] if 'quijada' in E.n else None
+    def _pata(s, p, k, L, R, O, P0, P4):
+        """La de siempre, con la rodilla que dobla para adelante de la pierna y no del tronco (al correr, con el pie atrás y arriba, se daba vuelta en un cuadro)."""
+        Rt = R[P0]; f = lambda q: float(p.get(k + '_' + q, 0)); e = Rt.T @ (L.suelo + v3(f('x'), f('y'), f('z')) - O[P0] - Rt @ (L.a - s.E.a[P0])); e0 = L.suelo - L.a; p = dict(p); p[k + '_p'] = f('p') - math.degrees(math.atan2(e[2], -e[1]) - math.atan2(e0[2], -e0[1])); return super()._pata(p, k, L, R, O, P0, P4)
     def posar(s, p):
         E, g, r = s.E, lambda k, d=0.0: float(p.get(k, d)), math.radians; n = len(E); R, O = [None] * n, [None] * n; raiz = v3(g('x'), g('y'), g('z')); G = dict(x=rx, y=ry, z=rz)
         R[s.tr[0]] = ry(r(g('guinada'))) @ rx(r(g('cabeceo'))) @ rz(r(g('alabeo'))); O[s.tr[0]] = E.a[s.tr[0]] + raiz; pon = lambda i: O.__setitem__(i, O[E.p[i]] + R[E.p[i]] @ (E.a[i] - E.a[E.p[i]]))

@@ -44,9 +44,33 @@ En el juego de siempre son dibujos planos encima de la pantalla y acá se veían
 se lo traga la tierra, se deshace), los ojos de lo oscuro son dos luces que parpadean, las manos son esqueletos que sacan medio cuerpo, y la sombra es alguien que cruza corriendo donde no llega la luz. `juego/miedo.ts` y
 `juego/historia.ts` siguen mandando cuándo y dónde.
 
+## El menú de sangre, la pausa y las opciones (`menu3d.ts`, `losa3d.ts`, `__menuSangreViejo`)
+
+La primera pantalla de `/acto1/` es el altar partido de Santa Oria a oscuras, con la pila (que es un ojo) llena de sangre hasta el borde. Las palabras están cavadas en el canto del altar y la sangre baja por la canaleta y llena la que se
+mira. Sale antes de que baje el mundo (lo del juego se trae por detrás a los 2,7 s) y lo que se elige lo espera. En la sangre se ve algo que arriba no está y que cambia con el rato: **no se explica en ninguna parte y a Rick no se le cuenta**.
+La pausa, las opciones y las preguntas de sí o no van en una losa de la misma piedra, con lo que había en pantalla ahogado detrás. `__menuSangreViejo` vuelve a la portada del fuego, a la pausa de siempre y al tablero de Opciones.
+
+| Archivo | Qué hace |
+|---|---|
+| `menu3d.ts` | el menú: cámara, luces, botones, lo que suena. Parado (teléfono en vertical) las palabras van de a dos por renglón |
+| `sangre3d.ts` | la superficie de la sangre: ondas y nata simuladas en la tarjeta (`Lamina`), a pasos de 1/60 |
+| `altar3d.ts` | la piedra, la pila, los cirios, el ábside pintado del fondo y el canto con las palabras |
+| `grabado3d.ts` | las palabras cavadas: el surco, el camino que sigue la sangre (`Grabado`), y los renglones con canaleta (`Canaletas`) |
+| `espejo3d.ts`, `parado3d.ts` | lo que se ve en la sangre |
+| `losa3d.ts` | la losa de la pausa, las opciones y la pregunta: todo en un solo pase a pantalla entera |
+| `pausa3d.ts`, `opciones3d.ts`, `pregunta3d.ts` | cada una graba lo suyo en la losa. Las funciones son las de siempre: `opsPausa` (juego_ui.ts) e `itemsOpciones` (menus.ts) |
+| `coro3d.ts` | un coro grave al revés, muy bajo, hecho por código |
+
+- **La letra**: el hueco va casi negro (sangre vieja) y lleva un labio de hueso de **un punto entero que da toda la vuelta** (`labio` en `LETRA_GLSL`): brilla abajo y a la derecha, a media luz arriba y a la izquierda. Con el labio solo de un
+  lado, o con el hueco del color de la piedra, no se lee. Un punto entra entero en la letra o no entra (`tinta`): con los bordes a medias el labio sale a pedazos.
+- **Los botones** se anotan en `__botonesVistos` (con `__medirBotones`): `acto_seguir`, `acto_elegir`, `acto_opciones`, `acto_idioma`, `pausa_*`, `op_*`, `pregunta_si` y `pregunta_no`.
+- **Prueba**: `portada.cjs pc|movil` hace el camino entero con clics y toques de verdad, en cinco partes que se corren sueltas (`PARTE=2,4`). Las partes 2 a 5 arrancan con una partida guardada de verdad (`portada_partida.json`).
+- **Mirarlo sin el juego**: `menu.cjs <salida> pc|1080|movil|vertical '[{"n":"a","js":"M.entra=9","va":2}]'` abre `menu_lab.html` (no se publica) con el reloj en la mano: `lab.pausa()`, `lab.opciones()`, `lab.pregunta()`.
+- Ojo: dentro de un sombreado (un texto entre comillas invertidas) un comentario con comillas invertidas corta el archivo y le rompe la página a todos.
+
 ## La portada y las partidas (`llegada.ts`, `__portadaSinPartidas` y `__salidaVieja`)
 
-Quien ya jugó despierta en la portada del fuego del Refugio con el resumen de su partida (nivel, tiempo, misiones) y dos botones: **Empezar de cero** (pregunta, pone una arcanista nueva adelante y no borra ninguna) y **Otra partida** (la de
+(Con el menú de sangre esto queda detrás de `__menuSangreViejo`: ahora se entra por el menú.) Quien ya jugó despierta en la portada del fuego del Refugio con el resumen de su partida (nivel, tiempo, misiones) y dos botones: **Empezar de cero** (pregunta, pone una arcanista nueva adelante y no borra ninguna) y **Otra partida** (la de
 ahora pasa al final de la lista y se juega la que sigue). «Guardar y salir» de la pausa guarda y vuelve a esa portada: antes caía en la pantalla de héroes del juego de siempre, con la arcanista vieja y clases que acá no tienen cuerpo. Las
 partidas son la lista de siempre (`acto1.marca.heroes`), se juega la primera. Prueba con clics y toques: `portada.cjs pc|movil|1080`.
 

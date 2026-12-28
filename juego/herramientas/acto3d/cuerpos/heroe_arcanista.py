@@ -5,7 +5,7 @@ cortadas a su medida. Lo suyo no se vuelve a esculpir ni a escribir: cada punto,
 
 - `heroe_arcanista_piezas.json`: qué pieza es cada tramo de puntos, por nivel, en el orden en que las escribe heroina.py. Si se vuelve a correr heroina.py hay que rehacerla: `python heroe_arcanista.py --piezas <base.c3d> <salida.c3d>`.
 - El pelo que asoma con un casco abierto (`pelo_bajo`) es el suyo, recortado con `ropero.bajo_casco`, sin la cola: por atrás se metería en la capucha.
-- La falda de las prendas cuelga de sus ocho cadenas, que ya vienen movidas en los clips: acá solo se calculan los pesos que mejor repiten la caída de cada prenda. La capa trae las suyas (`tela_capa_a..c`)."""
+- Las prendas traen sus cadenas: ocho para lo que cuelga de la cintura (`tela_ropa_a..h`) y tres para la capa (`tela_capa_a..c`). Son 34 huesos más, contando la luz del orbe."""
 import os, sys, json, struct, numpy as np
 AQUI = os.path.dirname(os.path.abspath(__file__)); [sys.path.insert(0, q) for q in (AQUI, os.path.dirname(AQUI)) if q not in sys.path]
 import gente as G, gente_cara as CA, gente_ropa as R, ropero as RO
@@ -24,8 +24,8 @@ class Crudo:
     def __init__(s, ruta):
         b = open(ruta, 'rb').read(); n = struct.unpack('<I', b[4:8])[0]; s.J = json.loads(b[8:8 + n]); s.B = b[8 + n:]; m = s.m = s.J['vertices']; A = s.J['atr']; s.A = {k: np.frombuffer(s.B, {'i16': '<i2', 'i8': 'i1', 'u8': 'u1', 'u16': '<u2', 'f32': '<f4'}[a['tipo']], m * a.get('n', 4), a['off']).reshape(m, -1).copy() for k, a in A.items()}; po = A['position']; s.lods = [np.frombuffer(s.B, {'u16': '<u2', 'u32': '<u4'}[l.get('t', 'u16')], l['n'], l['off']).reshape(-1, 3).astype(np.int64) for l in s.J['lods']]; s.V = s.A['position'][:, :3] * np.array(po.get('esc', (1, 1, 1))) + np.array(po.get('ori', (0, 0, 0))); s.N = u_(s.A['normal'][:, :3] / 127.0)
 class Huesos(cu.Esq):
-    """Su esqueleto. Las cadenas que ya tiene no se crean de nuevo."""
-    def cadena(s, nombre, padre, puntos): return [s.i[f'{nombre}_{k + 1}'] for k in range(len(puntos) - 1)] if f'{nombre}_1' in s.i else super().cadena(nombre, padre, puntos)
+    """Su esqueleto. La falda de las prendas trae sus propias cadenas (`tela_ropa_a..h`): las suyas (`tela_falda_`) ya vienen movidas con su abrigo, que es abierto y pesado, y una túnica atada a ellas se apartaba 13 cm de como cae."""
+    def cadena(s, nombre, padre, puntos): return super().cadena(nombre.replace('tela_falda', 'tela_ropa'), padre, puntos)
 
 # ================================================================ su cuerpo de debajo de la ropa (en el lugar en que está esculpida: parada, los brazos caídos)
 class Cuerpo:
@@ -39,11 +39,6 @@ class Ella(G.Persona):
     fina = 1.0; cinto_mas = .012                                                                        # (el corsé de su traje mide más que una cintura: el cinto que encuentre va por fuera)
     def __init__(s, crudo):
         s.id, s.kc, s.km, s.alto, s.e, s.s0 = ID, KC, KM, ALTO, ALTO / 1.83, 77000; s.D = f'{C.TMP}/{ID}_ropero'; os.makedirs(s.D, exist_ok=True); H = crudo.J['huesos']; s.base = cu.esqueleto_ual(); s.post = Huesos([h['n'] for h in H], [h['p'] for h in H], [h['t'] for h in H], [h['q'] for h in H]); s.esq = Huesos(s.post.n, s.post.p, s.post.t.copy(), s.post.q.copy()); s.c = C.Carne(s.post, s.base, s.e); s.Tp, s.Qp = s.post.mundo(); s.L, s.manos, s.panos, s.cuelgan, s.rasgos = [], {}, {}, {}, {}
-    def cadenas_falda(s, X, n):
-        """Por dónde del molde pasa cada una de sus cadenas: (u, los cuatro nudos)."""
-        P = X.reshape(*n, 3); ce = P.mean((0, 1)); an = lambda q: np.arctan2(q[..., 0] - ce[0], q[..., 2] - ce[2]); O = {}
-        for a in 'abcdefgh': J = np.array([s.Tp[s.post.i[f'tela_falda_{a}_{k}']] for k in (1, 2, 3)]); t = J[2] + (J[2] - J[1]) * .9; u = np.argmin(np.abs(np.angle(np.exp(1j * (an(P[:, 24]) - an(J[1])))))) / n[0]; f_ = P[int(round(u * n[0])) % n[0]]; v = [float(np.clip(np.interp(-y, -f_[:, 1], np.linspace(0, 1, n[1])), .03, .985)) for y in (*J[:, 1], t[1])]; v = [max(x, .03 + .02 * k) for k, x in enumerate(v)]; O[a] = (float(u), [v[0], max(v[1], v[0] + .08), max(v[2], v[1] + .16), max(v[3], v[2] + .12)])
-        return O
     def pesa_mano(s, V, l):
         """Un guante lleva los pesos de la mano que tiene adentro."""
         from scipy.spatial import cKDTree
@@ -116,8 +111,8 @@ def escribe(crudo, tr, p, K, ruta):
         d = c['de']; z = np.zeros(d['cuadros'], dtype=[('r', '<f4', 3), ('q', '<i2', (nh, 4))]); z['r'] = c['crudo']['r']; z['q'][:, :n0] = c['crudo']['q']; z['q'][:, n0:] = np.round(cu.qseguido(qnor(c['q'][:, n0:])) * 32767); k = {q: v for q, v in d.items() if q not in ('off', 'pistas')}; k['off'] = pon(z.tobytes())
         if d.get('pistas'): k['pistas'] = [{**{q: v for q, v in x.items() if q not in 'te'}, **{q: pon(crudo.B[x[q]:x[q] + d['cuadros'] * 12]) for q in 'te' if q in x}} for x in d['pistas']]
         clips.append(k)
-    cad = [dict(n=f'tela_capa_{a}', huesos=[f'tela_capa_{a}_{k}' for k in (1, 2, 3)], padre='spine_03', rigidez=60, radio=.024, choca=[], punta=.26, fija=True) for a in 'abc']
-    J = {**{k: v for k, v in crudo.J.items() if k not in ('vertices', 'atr', 'lods', 'huesos', 'inv', 'clips')}, 'vertices': n, 'atr': at, 'lods': lods, 'huesos': crudo.J['huesos'] + [dict(n=a, p=int(q), t=[round(float(x), 6) for x in t], q=[round(float(x), 7) for x in k]) for a, q, t, k in zip(p.esq.n[n0:], p.esq.p[n0:], p.esq.t[n0:], qnor(p.esq.q[n0:]))], 'inv': oi, 'clips': clips}; J['cadenas'] = [k for k in J['cadenas'] if not k['n'].startswith('tela_capa')] + cad; j = json.dumps(J, separators=(',', ':'), ensure_ascii=False).encode(); j += b' ' * (-len(j) % 4)
+    cad = [dict(n=f'tela_{n}_{a}', huesos=[f'tela_{n}_{a}_{k}' for k in (1, 2, 3)], padre=pa, rigidez=60, radio=.024, choca=[], punta=.24, fija=True) for n, L_, pa in (('ropa', 'abcdefgh', 'pelvis'), ('capa', 'abc', 'spine_03')) for a in L_]
+    J = {**{k: v for k, v in crudo.J.items() if k not in ('vertices', 'atr', 'lods', 'huesos', 'inv', 'clips')}, 'vertices': n, 'atr': at, 'lods': lods, 'huesos': crudo.J['huesos'] + [dict(n=a, p=int(q), t=[round(float(x), 6) for x in t], q=[round(float(x), 7) for x in k]) for a, q, t, k in zip(p.esq.n[n0:], p.esq.p[n0:], p.esq.t[n0:], qnor(p.esq.q[n0:]))], 'inv': oi, 'clips': clips}; J['cadenas'] = J['cadenas'] + cad; j = json.dumps(J, separators=(',', ':'), ensure_ascii=False).encode(); j += b' ' * (-len(j) % 4)
     while len(b) % 4: b.append(0)
     os.makedirs(os.path.dirname(os.path.abspath(ruta)), exist_ok=True); open(ruta, 'wb').write(b'C3D1' + struct.pack('<I', len(j)) + j + bytes(b)); dice(f'{ruta}: {n} puntos ({crudo.m} suyos), triángulos {[l["n"] // 3 for l in lods]}, {nh} huesos, {(len(j) + len(b) + 8) / 1024:.0f} KB'); return J
 def ficha(ruta, J, p):

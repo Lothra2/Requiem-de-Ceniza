@@ -114,6 +114,16 @@
   },
   {
    "huesos": [
+    "pelo_atras_c_1",
+    "pelo_atras_c_2"
+   ],
+   "rigidez": 34,
+   "peso": 0.9,
+   "viento": 0.22,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
     "tela_cinta_1",
     "tela_cinta_2"
    ],

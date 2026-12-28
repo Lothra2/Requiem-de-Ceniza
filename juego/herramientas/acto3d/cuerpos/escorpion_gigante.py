@@ -207,12 +207,32 @@ def malla():
     anatomia(J_, M); pon_aguijon(J_, M); junturas(J_, M); patas(J_, M, pinta_pata(M), C['canto'] * .9); boca_ojos(J_, M); crias(J_, M); toldo(J_, M); sb.aire(J_, VARIANTES.values(), .012, .30); return E, J_.L
 
 # ------------------------------------------------------------------ cómo se mueve
+class Firme(al.Zancudo):
+    """El de siempre, con memoria: la pata suelta que toca el piso se arrastra para donde venía y cambia de lado de a poco (si no, al pasar por la vertical la punta se daba vuelta entera en un cuadro)."""
+    GIRO = gr(24)      # lo más que cambia de rumbo la punta arrastrada en un cuadro
+    def _pata(s, q, p, A, Rt):
+        if not s.anota: s.va = {}      # (el primer cuadro de un clip)
+        su = min(1.0, max(0.0, float(p.get(q.k + '_s', 0)))); piso = s.piso
+        if piso is None or p.get('hondo'): return super()._pata(q, p, A, Rt)
+        s.piso = None; R = super()._pata(q, p, A, Rt); s.piso = piso; X = A
+        for j in range(4):
+            d = R[j] @ q.d[j]; Y = X + d * q.L[j]; h2 = d * [1, 0, 1]; m = float(np.linalg.norm(h2)); ru = math.atan2(h2[0], h2[2]) if m > .12 else s.va.get((q.k, j), math.atan2(q.e[0], q.e[2])); toca = su > 0 and Y[1] < piso
+            if toca and (q.k, j) in s.va: v = s.va[q.k, j]; g = (ru - v + math.pi) % (2 * math.pi) - math.pi; ru = v + max(-s.GIRO, min(s.GIRO, g))
+            s.va[q.k, j] = ru
+            if toca: h = float(np.clip((piso - X[1]) / q.L[j], -1, 1)); d2 = v3(math.sin(ru), 0, math.cos(ru)) * math.sqrt(max(0, 1 - h * h)) + UP * h; R[j] = al.gira_a(d, d2) @ R[j]; Y = X + d2 * q.L[j]
+            X = Y
+        return R
+def vuelve(claves, guardia, base=None):
+    """Si el gesto termina en la guardia, todo lo que movió vuelve también a su sitio (lo que la guardia no nombra vale 0)."""
+    t, d = claves[-1]
+    if any(d.get(k, None) != v for k, v in guardia.items()): return claves
+    return claves[:-1] + [(t, {**{k: float((base or {}).get(k, 0.0)) for _, c in claves for k in c}, **d})]
 def bicho(E, M, sueltos=(), plomada=(), **k):
     su = []
     for j in range(6): su += [(f'cola_{j + 1}', f'k{j + 1}', 'x'), (f'cola_{j + 1}', f'w{j + 1}', M.FC[j][1])]
     su.insert(0, ('cola_1', 'cola_y', 'y'))
     for l, sg in (('l', 1), ('r', -1)): su += [(f'pinza_{l}_1', f'p{l}_y', v3(0, sg, 0)), (f'pinza_{l}_1', f'p{l}_p', v3(-1, 0, 0)), (f'pinza_{l}_2', f'p{l}_c', v3(0, -sg, 0)), (f'pinza_{l}_2', f'p{l}_e', v3(-1, 0, 0)), (f'pinza_{l}_3', f'p{l}_m', v3(0, -sg, 0)), (f'pinza_{l}_3', f'p{l}_n', v3(-1, 0, 0)), (f'pinza_{l}_3', f'p{l}_g', M.DIR * [sg, 1, 1] * sg), (f'pinza_{l}_4', f'p{l}_a', v3(0, -sg, 0)), (f'boca_{l}', f'b{l}', v3(0, sg, 0)), (f'boca_{l}', 'muerde', 'x')]
-    P = [al.Zanca(E, f'{l}{i}', [f'pata_{l}{i}_{j}' for j in (1, 2, 3, 4)], (v3 if l == 'l' else esp)(M.J[i][4])) for l in 'lr' for i in (1, 2, 3, 4)]; return al.Zancudo(E, P, cabeza=None, sueltos=su + list(sueltos), plomada=list(plomada), **k)
+    P = [al.Zanca(E, f'{l}{i}', [f'pata_{l}{i}_{j}' for j in (1, 2, 3, 4)], (v3 if l == 'l' else esp)(M.J[i][4])) for l in 'lr' for i in (1, 2, 3, 4)]; return Firme(E, P, cabeza=None, sueltos=su + list(sueltos), plomada=list(plomada), **k)
 REP = [142, 114, 84, 50, 15, -34]
 def cola(*abs_):
     """La cola por el rumbo de cada vértebra en grados (180 hacia atrás, 90 parada, 0 hacia adelante): devuelve lo que hay que doblar cada coyuntura."""
@@ -250,7 +270,7 @@ def clips(E, M, ritmo=1.0, mas=None, sueltos=(), antes=None, menos=(), fps=None,
             p = dict(f(t if bucle else t / ritmo)); p['k1'] = p.get('k1', 0) - (p.get('panza', 0) * 1.6 + p.get('cabeceo', 0)) * p.pop('nivel', 1.0); p = antes(p, t if bucle else t / ritmo, bucle) if antes else p      # (la cola se escribe respecto del mundo: no sube ni baja con la panza)
             return esc(camina_crias(mece(p, (t if bucle else t / du), vivo, 1 if bucle else max(1, round(du * .9))), t if bucle else t / du))
         L.append(al.hornear(B, nombre, dur, g, bucle, **k)); return L[-1]
-    b0 = dict(y=-.004, **GUARDIA, **pin(y=0, p=0, c=0, e=0, m=0, n=0, g=0, a=16), **bo(4)); ge = lambda dur, claves, pasos=(), extra=None, base=b0: G(dur, claves, pasos, base, extra=extra)
+    b0 = dict(y=-.004, **GUARDIA, **pin(y=0, p=0, c=0, e=0, m=0, n=0, g=0, a=16), **bo(4)); ge = lambda dur, claves, pasos=(), extra=None, base=b0: G(dur, vuelve(claves, b0, base), pasos, base, extra=extra)
     # quieto: respira por los costados, abre y cierra una pinza, y la cola se mece como si oliera
     def quieto(f):
         q = PI2 * f; p = dict(b0, y=-.004 + .005 * math.sin(q), panza=1.5 + 1.6 * math.sin(q - .6), guinada=1.4 * math.sin(q + 1)); ab = tic(f, (.14, .22, 16), (.30, .36, 12)); a2 = tic(f, (.60, .70, 18)); p.update(lad('l', a=16 + ab, p=2.5 * math.sin(q), y=2 * math.sin(q + .7), g=0, c=0, e=0, m=0, n=1.5 * math.sin(q + 2))); p.update(lad('r', a=14 + a2, p=2.5 * math.sin(q + 1.3), y=2 * math.sin(q + 2), g=0, c=0, e=0, m=0, n=1.5 * math.sin(q + 3))); p.update(bo(4 + 6 * max(0, math.sin(3 * q)), 0))
@@ -299,7 +319,7 @@ def clips(E, M, ritmo=1.0, mas=None, sueltos=(), antes=None, menos=(), fps=None,
     def saca(p, t):
         p['hondo'] = 1
         for k_, a, b in (('l1', .50, .66), ('r1', .55, .71), ('l2', .58, .74), ('r2', .62, .78), ('l3', .68, .82), ('r3', .72, .86), ('l4', .78, .92), ('r4', .82, .96)):
-            w = S(a, b, t); sg = 1 if k_[0] == 'l' else -1; z0 = M.pie[int(k_[1])] / e; al_ = math.sin(math.pi * w) ** .8; p[k_ + '_x'] = p.get(k_ + '_x', 0) - sg * z0[0] * .72 * (1 - w); p[k_ + '_z'] = p.get(k_ + '_z', 0) - z0[2] * .70 * (1 - w); p[k_ + '_y'] = p.get(k_ + '_y', 0) - 1.00 * (1 - w) ** 1.5 + .30 * al_
+            w = S(a, b, t); sg = 1 if k_[0] == 'l' else -1; z0 = M.pie[int(k_[1])] / e; al_ = math.sin(math.pi * w) ** .8; p[k_ + '_x'] = p.get(k_ + '_x', 0) - sg * z0[0] * .50 * (1 - w); p[k_ + '_z'] = p.get(k_ + '_z', 0) - z0[2] * .45 * (1 - w); p[k_ + '_y'] = p.get(k_ + '_y', 0) - 1.00 * (1 - w) ** 1.5 + .30 * al_
     PARADA = cola(96, 92, 88, 80, 62, 20); h('surgir', 1.333, ge(1.333, [(0, dict(b0, y=-M.fondo, cabeceo=-14, panza=0, **PARADA, **pin(y=-30, p=40, c=40, m=10, a=4))), (.22, dict(y=-M.fondo * .65, cabeceo=-14)), (.40, dict(y=-M.fondo * .59, cabeceo=-14, **cola(100, 96, 88, 72, 44, -4))), (.56, dict(y=-.70, cabeceo=-24, pecho=8, guinada=-8, **pin(y=-8, p=52, c=20, m=6, a=46), **bo(24, -8))), (.74, dict(y=-.30, cabeceo=-18, guinada=7, panza=-10, **cola(128, 104, 78, 46, 12, -34), **pin(y=26, p=30, c=-6, a=40))), (.92, dict(y=.060, cabeceo=2, guinada=0, pecho=0, panza=10, **ARMADA, **pin(y=24, p=6, c=-10, a=30))), (1.05, dict(y=-.060, panza=2)), (1.333, b0)], extra=saca), .3, peso=dict(panza=(3.6, .3)), ev=dict(asoma=.10, sale=.86))
     muertes(h, b0, ge)
     menos = ()      # (lo que se salta de acá es lo que trae `mas`)

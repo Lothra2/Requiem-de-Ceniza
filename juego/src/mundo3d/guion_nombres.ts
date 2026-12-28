@@ -82,12 +82,14 @@ function sol(g: Guion3D, m: Mec): Cosa {
   }, luces(L1: Luz[], hx: number, hz: number) { if (!enPozo(hx, hz)) return; const v0 = (hx + hz) * RA; [-11, 1, 12].forEach((d, i) => { const q = enTajo(v0 + d, hx, hz); if (!q) return; const lej = Math.abs((q[0] - q[2] - hx + hz) * RA); if (lej > 26) return; L1.push({ x: q[0] + 0.6, y: q[1] + 2.4, z: q[2] + 0.6, r: 12, c: [1.9, 1.15, 0.5], sombra: 0, baile: 0, id: 2300 + i }); }); } } as any as Cosa;
 }
 
+/** Una marca en el mapa: un rombo de color con su canto negro. */
+export function rombo(M: Mundo3D, x: number, z: number, c: V3) { const p = M.mapa as any, w = p.w as number, h = p.h as number, d = p.todo as Uint8ClampedArray, u0 = Math.round((x - z + M.z.H) * 2), v0 = Math.round(x + z); for (let b = -3; b <= 3; b++) for (let a = -6; a <= 6; a++) { const r = Math.abs(a) / 2 + Math.abs(b); if (r > 3 || u0 + a < 0 || u0 + a >= w || v0 + b < 0 || v0 + b >= h) continue; const o = ((v0 + b) * w + u0 + a) * 4, q = r > 2 ? [18, 14, 14] : c; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = q[2]; d[o + 3] = 255; } }
 /** En el mapa cada terraza lleva su color (de la arena de arriba al azul del fondo), los tramos van en peine claro y los cantos, a tinta: se ve de un vistazo en qué piso estás y por dónde se baja. `y`: hasta dónde llega el agua. */
 const PISOS_MAPA: V3[] = [[204, 184, 144], [184, 156, 112], [166, 132, 90], [146, 110, 78], [122, 92, 80], [96, 82, 96], [72, 74, 104], [50, 62, 92]];
 function pintaMapa(M: Mundo3D, y: number) {
   (M as any)._mapa = null; const p = M.mapa as any, w = p.w as number, h = p.h as number, d = p.todo as Uint8ClampedArray, H = M.z.H; for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) { const o = (v * w + u) * 4, a = (u + 0.5) / 2 - H, b = v + 0.5, x = (a + b) / 2, z = (b - a) / 2, q = enPozo(x, z); if (!q) continue; const c = celdaPozo(x, z)!, al = pisoPozo(x, z), esc = c.rampa || (c.pisa && q.k > 0 && al > altoT(q.k) + 0.3); let f: V3 = esc ? ((c.rampa && (u >> 1) % 2) ? [142, 118, 84] : [236, 218, 176]) : c.pisa ? PISOS_MAPA[q.k] : [40, 32, 32]; if (al < y - 0.3) f = [f[0] * 0.2 + 14, f[1] * 0.24 + 26, f[2] * 0.3 + 40]; d[o] = f[0]; d[o + 1] = f[1]; d[o + 2] = f[2]; d[o + 3] = 255; }
   // los pedestales que ya se leyeron: un rombo de brasa donde se llama, uno apagado donde no
-  for (const q of ((M.z as any).plano as Plano).mecs) { if (q.tipo !== 'pz_altar' || !q.dato.visto) continue; const x = q.cx + 0.5, z = q.cy + 0.5, u0 = Math.round((x - z + H) * 2), v0 = Math.round(x + z), si = q.dato.si; for (let b = -3; b <= 3; b++) for (let a = -6; a <= 6; a++) { const r = Math.abs(a) / 2 + Math.abs(b); if (r > 3 || u0 + a < 0 || u0 + a >= w || v0 + b < 0 || v0 + b >= h) continue; const o = ((v0 + b) * w + u0 + a) * 4, c: V3 = r > 2 ? [18, 14, 14] : si ? (q.e ? [255, 226, 150] : [255, 150, 60]) : [96, 88, 84]; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; } }
+  for (const q of ((M.z as any).plano as Plano).mecs) if (q.tipo === 'pz_altar' && q.dato.visto) rombo(M, q.cx + 0.5, q.cy + 0.5, q.dato.si ? (q.e ? [255, 226, 150] : [255, 150, 60]) : [96, 88, 84]);
 }
 
 // ------------------------------------------------------------------ el agua del fondo y la rueda que la baja
@@ -119,7 +121,7 @@ function agua(g: Guion3D, m: Mec): Cosa {
   const kt = new Cantero(406); kt.usa(PIEDRA, por(T_LAB, 0.92)); kt.torno(0, 0, 0, [[2.3, 0], [2.5, 0.12], [2.5, 0.5], [2.2, 0.66], [0.7, 0.66], [0.6, 0.8]], 22, { tapa: true }); kt.usa(0, [104, 84, 58]); kt.metal = 160; kt.tubo(Array.from({ length: 11 }, (_, i) => [Math.cos((i / 10) * 6.283) * 0.42, 0.98 + Math.sin((i / 10) * 6.283) * 0.42, 0] as V3), 0.09, 5); kt.metal = 0; const TA = g.movil(kt.m), taPon = (f: number) => TA.pon(mz(82.5, 85.6, f), mz(-0.3, 1.1, f), mz(84.5, 80.6, f), 0.7, 0, 1.15 * f); taPon(m.e ? 1 : 0);
   if (m.e) abre();
   return { m, remapa() { mapeado = false; }, toca() { if (t >= 0 || m.e) return; t = 0; to.tag = undefined; g.suena('golpe_metal', X, Z, 0.9, 0.7); g.suena('s_madera', X, Z, 1, 0.7); },
-    paso(dt, j) {
+    paso(dt: number, j: Juego) {
       if (!mapeado) { mapeado = true; pintaMapa(M, y); } if (m.e && puestas < HO.length) pone(j); if (t < 0) return; const t0 = t, h = j.heroe; t += dt; uCae.value = t > 3 && !m.e ? Math.min(1, uCae.value + dt * 0.5) : Math.max(0, uCae.value - dt * 0.4);
       if (t < 0.7) { baPon(Math.min(1, t / 0.6)); if (t0 < 0.55 && t >= 0.55) { g.suena('objeto_cae', X, Z, 1, 0.6); g.suena('chapoteo', X, Z, 0.8, 0.7); } } else if (t0 < 0.7) baPon(1);
       if (t > 0.6 && t < 5.4) { const v = 7.5 * ss(0.6, 2, t) * (1 - ss(3.6, 5.4, t)); a += v * dt; ruPon(); if ((son -= v * dt) <= 0) { son = 0.78; g.suena('s_cadena', X, Z, 0.9, 0.7 + R() * 0.15); if (R() < 0.5) g.suena('s_madera', X, Z, 0.7, 0.6); } }

@@ -21,6 +21,8 @@ const COL = new Map<string, Molde>();
 class SolObra extends Obra {
   protected pilar(k: Cantero, u: number, h: number, sem: number, _noche: boolean) { const F = k.F, cap = Math.min(h - 1, 6.6); k.usa(CS.signo, CLARA); bloque(k, u - 0.95, 0, 0, u + 0.95, 0.62, 1.05, { b: 0.08, pie: 0.6 }); k.en({ ...F, o: k.lleva([u, 0, 0.12]) }); if (cap > 2) { fuste(k, 0.6, cap, 0.78, 0.7, sem % 8, 14); for (const y of [1.5, 1.72, cap - 0.9, cap - 0.68]) atado(k, 0, y, 0, 0.8, 0.07, { n: 10 }); } k.usa(CS.signo, CLARA); bloque(k, -1.02, cap, -0.2, 1.02, cap + 0.75, 1.0, { b: 0.07 }); k.en(F); }
   columna(x: number, y: number, z: number, r: number, v: string, i: number) { const [a, b] = v.split(':'); if (a !== 'sol') return super.columna(x, y, z, r, v, i); const h = +(b ?? 7), q = `${h}|${i % 4}`; let m = COL.get(q); if (!m) COL.set(q, (m = columnaMolde(i % 4, h, h > 6))); this.L.push({ m, x, y, z, giro: 0, talla: 1, id: 'columna', en: [x, z] }); }
+  /** Los pasos: jambas y dintel escritos, en vez del arco de las criptas. */
+  portada(x: number, y: number, z: number, nx: number, nz: number, an: number) { const q = `v${an}`; let m = COL.get(q); if (!m) COL.set(q, (m = vanoSol(an, 5.9))); this.L.push({ m, x: x - nx * 0.3, y, z: z - nz * 0.3, giro: Math.atan2(nx, nz), talla: 1, id: 'arco', en: [x, z] }); }
 }
 OBRAS.a2_sol = SolObra;
 

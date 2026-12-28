@@ -1,7 +1,7 @@
 // La interfaz dentro del juego: barra de abajo con orbes, cinturón y habilidades; inventario, ficha, habilidades,
 // cofre, tiendas, diálogos, piedras de viaje, misiones, mapa y menú.
 import { pasoCerrado } from '../mundo3d/muestra';
-import { mundo3dDe } from '../mundo3d/escena3d';
+import { mundo3dDe, puede3d } from '../mundo3d/escena3d';
 import { hudPintado, marcoMinimapa, misionPintada, penumbra, aroMinimapa, placaEnemigo } from './hud_piezas';
 import { vozAbajo } from './historia_ui';
 import { panelHoja, botonHoja, tituloFicha, opcionesHeroePropio, usarOlvido, marcasCaida } from './heroe_propio';
@@ -1807,7 +1807,7 @@ function entregar(j: Juego, m: Mision, opcion?: number) {
   (ui as any).eleccion = null;
   Sonido.efecto('mision');
   recalc(j);
-  if (m.cierraActo && m.acto < 7) { const sig = PUEBLO_DE[m.acto + 1]; if (sig && !d.viajes.includes(sig)) d.viajes.push(sig); }
+  if (m.cierraActo && m.acto < 7) { const sig = PUEBLO_DE[m.acto + 1], hay = !(window as any).__acto3d || puede3d(sig ?? ''); if (sig && hay && !d.viajes.includes(sig)) d.viajes.push(sig); if (!hay) msg(j, ['El camino que sigue todavía no se abre. Lo que ya ganaste es tuyo: aquí queda mucho que buscar.', 'The road ahead is not open yet. What you won is yours: there is still much to find here.'], '#e8c070'); } // (en 3D solo se viaja a lo que ya existe)
   j.eventos.push({ tipo: 'mision_hecha', dato: m.id });
 }
 function panelDialogo(j: Juego, x: number, y: number) {

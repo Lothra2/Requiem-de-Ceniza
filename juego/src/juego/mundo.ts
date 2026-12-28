@@ -1,6 +1,7 @@
 // La simulación: héroe, monstruos, invocados, proyectiles, áreas, botín y efectos de una zona.
 import { PASO_CLASE } from '../datos/paso_clase';
-import { nivelMuestra } from '../mundo3d/nivel3d';
+import { nivelMuestra, topeGolpe3d } from '../mundo3d/nivel3d';
+import { susurros3d } from '../mundo3d/susurros3d';
 import { vozMensaje } from '../audio/voz';
 import { avisoVoz } from '../audio/aviso_voz';
 import { contarBaja, anotarCaida } from './hoja';
@@ -867,6 +868,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   else if ((v as any).reduMerc) total *= 1 - (v as any).reduMerc; // (el Ceniciento: su casco y su pecho, merc.ts)
   // el golpe se siente en el cuerpo: un retroceso corto (solo visual) lejos de quien pega
   if (total > 0 && g.fuente && g.fuente !== v) { const sx = v.x - g.fuente.x, sy = v.y - g.fuente.y, sl = Math.hypot(sx, sy) || 1; v.sacud = { dx: sx / sl, dy: sy / sl, t: j.t, k: Math.max(0.5, Math.min(1.8, sensacionDe(g.fuente).peso / sensacionDe(v).peso)), f: total / Math.max(1, v.vidaMax), crit }; }
+  if (v.tipo === 'heroe') total = Math.min(total, v.vidaMax * topeGolpe3d(g.fuente)); // (en 3D nadie mata de un toque: mundo3d/nivel3d.ts)
   (globalThis as any).__danoDado?.(v, g, total); // (pruebas: t3500 reparte el daño que recibe el jefe por quién lo hizo)
   v.vida -= total;
   v.destello = 0.12;
@@ -2286,14 +2288,14 @@ export function actualizar(j: Juego, dt: number) {
   // terror: cada tanto la luz se encoge y algo se escucha
   (j as any).oscurece = Math.max(0, ((j as any).oscurece ?? 0) - dt);
   if (j.zona.tipo !== 'pueblo' && j.zona.oscuridad > 0.4 && R() < (dt / 70) * (1 - h.c.valor / 120)) {
-    (j as any).oscurece = 3.5 * (1 - h.c.valor / 150);
+    const S3 = susurros3d(j.zona.id, j.zona.tipo === 'mazmorra'); if (!S3?.dia) (j as any).oscurece = 3.5 * (1 - h.c.valor / 150); // (en Sahrim, afuera, es de día: mundo3d/susurros3d.ts)
     const frases: [string, string][] = [
       [`Alguien susurró «${h.d.nombre}».`, `Someone whispered "${h.d.nombre}".`], ['Las llamas se encogen. Algo respira detrás de ti.', 'The flames shrink. Something breathes behind you.'],
       ['Se escucha una campana. Muy lejos. Debajo.', 'A bell rings. Far away. Below.'], ['La Marca en tu pecho arde un instante.', 'The Mark on your chest burns for a moment.'],
       ['Pasos. Se detienen cuando te detienes.', 'Footsteps. They stop when you stop.'], ['Un niño ríe en la oscuridad.', 'A child laughs in the dark.'],
       ['Huele a cera derretida y a pelo quemado.', 'It smells of melted wax and burnt hair.'], ['Algo cae del techo. Es tibio.', 'Something drips from above. It is warm.'],
     ];
-    msg(j, elegir(j.zona.tipo === 'mazmorra' ? frases : frases.slice(0, -1)), '#b08080'); // la del techo, solo donde hay techo
+    msg(j, S3 ? elegir(S3.L) : elegir(j.zona.tipo === 'mazmorra' ? frases : frases.slice(0, -1)), '#b08080'); // la del techo, solo donde hay techo
     Sonido.susurro();
   }
   // latido con poca vida
@@ -3247,6 +3249,7 @@ function iniciarAtaque(j: Juego, m: Monstruo, obj: Ent, distancia: boolean) {
   // Los livianos son secos (0,6 s, pegan pronto) y los pesados cargan largo y se les ve venir (hasta 1,05 s, impacto al 62 %).
   { const ps = sensacionDe(m).peso, kp = Math.max(0, Math.min(1, (ps - 0.7) / 1.1));
     m.dur = (m.def.jefe ? 0.9 : 0.6 + 0.45 * kp) / (m.mods.includes('rapido') ? 1.4 : 1); m.golpeEn = m.dur * (m.def.jefe ? 0.55 : 0.46 + 0.16 * kp); m.golpeo = false; }
+  { const L3 = (globalThis as any).__acto3d && !(globalThis as any).__pesoViejo3d ? ((m as any).variante3d === 'hassur' ? [1.1, 0.46] : m.def.id === 'golem_de_piedra' ? [1.5, 0.76] : null) : null; if (L3) { m.dur = L3[0]; m.golpeEn = L3[1]; } } // (en 3D el gólem y Hassur pegan con su peso: avisan más y pegan menos seguido)
   m.cd = (m.def.jefe && !(globalThis as any).__avisoBlando ? entre(1.4, 2) : m.def.jefe || m.def.ia === 'jefe' ? entre(0.5, 1.1) : entre(0.9, 1.7)) + (distancia ? 0.6 : 0);
   (m as any).aDist = distancia; m.objetivo = obj;
 }

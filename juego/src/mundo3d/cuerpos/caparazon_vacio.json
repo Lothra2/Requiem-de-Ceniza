@@ -1,0 +1,18 @@
+{
+ "id": "caparazon_vacio",
+ "talla": 1.0,
+ "alto": 1.6,
+ "peso": 3.0,
+ "nota": "Lo que queda de la Reina: las dos mitades donde cayeron en morir_1, para cuando se vuelve a la cueva. Se pone en el mismo punto y con el mismo rumbo que ella.",
+ "cortes": false,
+ "variantes": [],
+ "cadenas": [],
+ "luces": {},
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0
+  }
+ },
+ "marchas": []
+}

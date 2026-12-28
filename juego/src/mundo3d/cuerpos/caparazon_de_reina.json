@@ -3,6 +3,7 @@
  "talla": 1.0,
  "alto": 3.95,
  "peso": 3.0,
+ "giraMax": 1.1,
  "nota": "La jefa de la cueva: 3,95 m con la cola en guardia y seis de la pinza a la cola. El caparazón son dos medias campanas (huesos valva_l y valva_r). Adentro, nueve ojos que siguen al que se mueve.",
  "cortes": false,
  "notaCortes": "morir_1 entero, y después queda `caparazon_vacio`",

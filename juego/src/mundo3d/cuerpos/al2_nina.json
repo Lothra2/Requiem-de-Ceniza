@@ -1,0 +1,189 @@
+{
+ "id": "al2_nina",
+ "talla": 1.0,
+ "alto": 1.36,
+ "peso": 0.45,
+ "nota": "La niña de la cometa. La cometa vuela a 2,6 m, un poco atrás y a su derecha (grupo 1: la variante 1 es sin ella). `cometa` es su oficio, sin moverse del sitio; `correr` la lleva detrás.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.56
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     6,
+     13
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "cometa",
+   "mezcla": 0.45,
+   "nota": "tira: el hilo zumba; rie: se ríe y salta"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.84,
+   "natural": 2.36
+  },
+  {
+   "clip": "correr",
+   "zancada": 2.208,
+   "natural": 3.81
+  }
+ ],
+ "variantes": [
+  {
+   "nombre": "con su cometa",
+   "grupos": [
+    1
+   ]
+  },
+  {
+   "nombre": "sin cometa",
+   "grupos": []
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_faja_a_1",
+    "tela_faja_a_2"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_faja_b_1",
+    "tela_faja_b_2"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "pelo_monol_1",
+    "pelo_monol_2"
+   ],
+   "rigidez": 60,
+   "peso": 0.8,
+   "viento": 0.16,
+   "freno": 0.3
+  },
+  {
+   "huesos": [
+    "pelo_monor_1",
+    "pelo_monor_2"
+   ],
+   "rigidez": 60,
+   "peso": 0.8,
+   "viento": 0.16,
+   "freno": 0.3
+  },
+  {
+   "huesos": [
+    "tela_cola_1",
+    "tela_cola_2",
+    "tela_cola_3",
+    "tela_cola_4"
+   ],
+   "rigidez": 8,
+   "peso": 0.25,
+   "viento": 0.9,
+   "freno": 0.3
+  },
+  {
+   "huesos": [
+    "tela_faldon_a_1",
+    "tela_faldon_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_b_1",
+    "tela_faldon_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_c_1",
+    "tela_faldon_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_d_1",
+    "tela_faldon_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_e_1",
+    "tela_faldon_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

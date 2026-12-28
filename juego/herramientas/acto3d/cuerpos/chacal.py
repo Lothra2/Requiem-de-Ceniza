@@ -272,7 +272,7 @@ def cuatro(f):
     return brasa_(cola_(orejas_(p, -46 + 6 * o(f, .3)), f, 62 + 14 * o(f, .4), 0, .8), f)
 LARGO = dict(caminar=1.24, correr=1.62, huir=1.62, retroceder=-.86)
 MARCHAS = dict(caminar=ma.Marcha(1.0667, LARGO['caminar'], dict(tl=0, tr=.5), dict(t=.61), dict(t=.135), dict(t=.030), dict(t=.045), dict(t=(26, 40)), anda, dict(t=(24, 16))), correr=ma.Marcha(.6, LARGO['correr'], dict(tl=0, tr=.5), dict(t=.40), dict(t=.250), dict(t=.040), dict(t=.050), dict(t=(40, 52)), corre, dict(t=(30, 22))),
-    huir=ma.Marcha(.4333, LARGO['huir'], dict(tl=.50, tr=.60), dict(t=.30), dict(t=.220), dict(t=.060), dict(t=.010), dict(t=(44, 52)), cuatro, dict(t=(34, 26))),
+    huir=ma.Marcha(.4333, LARGO['huir'], dict(tl=.50, tr=.60), dict(t=.30), dict(t=.150), dict(t=.060), dict(t=.010), dict(t=(26, 30)), cuatro, dict(t=(28, 16))),
     retroceder=ma.Marcha(1.0, LARGO['retroceder'], dict(tl=0, tr=.5), dict(t=.62), dict(t=.110), dict(t=-.010), dict(t=.030), dict(t=(20, 30)), lambda f: dict(anda(f), cabeceo=9, cuello=26, boca=-2, al_a=26 + 6 * o(f, .1), al_d=30, al_b=52, ar_a=34, ar_b=70, guinada=6 * o(f, .02), tuerce=-8 * o(f, .04)), dict(t=(10, 10))))
 def de_lado(sg):
     """Rodea a la presa sin quitarle el ojo: cruza las patas, bajo, con los brazos abiertos."""

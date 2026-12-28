@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { ctx, E, W, H, MW, MH, SEGURO, enMundo } from '../nucleo/lienzo';
 import { anotarToque } from '../ui/comun';
+import { medirGotico } from '../ui/texto_gotico';
 import { Sonido } from '../audio/sonido';
 import { pintor } from './escena3d';
 import { calidad } from './luz';
@@ -13,6 +14,8 @@ import { Grabado, type Vena } from './grabado3d';
 
 export const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const suena = (id: string, o: any = {}) => { try { Sonido.efecto(id as any, o); } catch { /* sin sonido */ } };
+/** Un texto en renglones que entran en `an`, medidos con la letra con que se escriben. */
+export function renglones(s: string, an: number, tam: number): string[] { const L: string[] = []; let q = ''; for (const p of s.split(' ')) { const n = q ? q + ' ' + p : p; if (q && medirGotico(n, tam).w > an) { L.push(q); q = p; } else q = n; } if (q) L.push(q); return L; }
 const NV = 4;
 const F_LOSA = /* glsl */ `${CAB} layout(location = 0) out vec4 o; uniform sampler2D uJ, uJb, uS, uQ; uniform vec2 uTam, uCaja; uniform vec4 uLosa; /* izquierda, abajo, derecha, arriba */ uniform float uSube, uT, uPt; uniform int uBaja; uniform vec4 uVela[${NV}], uVk[${NV}]; /* dónde se para, qué tan gorda y alta; prendida, doblada, su número */ uniform vec4 uOjo; /* dónde, medio ancho, hacia dónde mira */ uniform vec4 uBan; /* el bocel de arriba y el de abajo (fila y medio alto) */
 ${RUIDO_GLSL}
@@ -77,9 +80,9 @@ export abstract class Losa {
     const vi = Math.sin(this.t * 0.7) * 0.05; this.velas.forEach((q, i) => { q.vd += ((vi + Math.sin(this.t * 2.3 + i * 4.1) * 0.05 - q.d) * 60 - q.vd * 7) * Math.min(dt, 0.05); q.d += q.vd * Math.min(dt, 0.05); q.k += ((this.abre > 0.5 && !this.cierra ? 1 : 0) - q.k) * Math.min(1, dt * (5 + i)); });
     enMundo(() => {
       const p = pintor(), e = innerHeight > innerWidth ? Math.max(1, MW / innerWidth) : 1; let w = Math.ceil(MW / e) + 2, h = Math.ceil(MH / e) + 2; w += w % 2; h += h % 2; const cv = p.r.domElement; if (cv.width < w || cv.height < h) p.tamano(w, h);
-      const cl = `${w}|${h}|${SEGURO.b}|${SEGURO.l}`; if (cl !== this.medida || this.sucia) { this.medida = cl; this.sucia = false; this.w = w; this.h = h; this.f = UW / w; this.pt = h / Math.max(1, innerHeight); this.arma(); }
+      const cl = `${w}|${h}|${SEGURO.b}|${SEGURO.l}`; if (cl !== this.medida || this.sucia) { this.medida = cl; this.sucia = false; this.w = w; this.h = h; this.f = UW / w; this.pt = h / Math.max(1, innerHeight); this.arma(); /* (la vela que no entra entera no va) */ for (const q of this.velas) if (q.x < q.r * 1.3 || q.x > w - q.r * 1.3) q.r = 0; }
       L.paso(p.r, dt); const u = this.m.uniforms, s = 1 - Math.pow(1 - this.abre, 3), [x0, y0, lw, lh] = this.rect; baja = Math.round((1 - ss(0.15, 1, this.abre)) * (h - y0 + 12)); u.uJ.value = this.tj; u.uJb.value = this.tb; u.uTam.value.set(w, h); u.uSube.value = (this.viene && !this.cierra) || (this.va && this.cierra) ? 1 : s; u.uT.value = this.t % 4000; u.uPt.value = this.pt; u.uBaja.value = baja; u.uLosa.value.set(x0, h - y0 - lh, x0 + lw, h - y0); const bo = Math.max(2, 2.2 * this.pt); u.uBan.value.set(this.boceles[0] < 0 ? -1 : h - this.boceles[0], this.boceles[1] < 0 ? -1 : h - this.boceles[1], bo, 0); u.uOjo.value.set(this.ojo[0], h - this.ojo[1], this.ojo[2], this.mirada);
-      for (let i = 0; i < NV; i++) { const q = this.velas[i], a = u.uVela.value[i] as T.Vector4, b = u.uVk.value[i] as T.Vector4; if (q) { a.set(q.x, h - q.y, q.r, q.h); b.set(q.k, q.d, q.s, 0); } else { a.set(0, 0, 0, 0); b.set(0, 0, 0, 0); } }
+      for (let i = 0; i < NV; i++) { const q = this.velas[i], a = u.uVela.value[i] as T.Vector4, b = u.uVk.value[i] as T.Vector4; if (q?.r) { a.set(q.x, h - q.y, q.r, q.h); b.set(q.k, q.d, q.s, 0); } else { a.set(0, 0, 0, 0); b.set(0, 0, 0, 0); } }
       const r = p.r, W0 = cv.width, H0 = cv.height; r.setRenderTarget(null); r.setViewport(0, 0, w, h); this.P.lleno(r, this.m, null); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'copy'; ctx.drawImage(cv, 0, H0 - h, w, h, MW / 2 - (w * e) / 2, MH / 2 - (h * e) / 2, w * e, h * e); ctx.restore(); r.setViewport(0, 0, W0, H0);
     });
     const k = this.cierra ? this.abre * this.abre : ss(0.62, 1, this.abre); if (k > 0.01) { ctx.save(); ctx.globalAlpha = k; this.textos(k, baja * this.f); ctx.restore(); }

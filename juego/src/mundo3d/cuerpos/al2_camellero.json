@@ -1,0 +1,174 @@
+{
+ "id": "al2_camellero",
+ "talla": 1.0,
+ "alto": 1.92,
+ "peso": 0.9,
+ "nota": "El camellero. El cayado con el cencerro va en su mano derecha. `arrear` golpea el piso, chasquea la lengua y barre con el brazo izquierdo.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.56
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     8,
+     18
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "arrear",
+   "mezcla": 0.45,
+   "nota": "golpe: el cayado contra el piso y el cencerro; chasquea: la lengua"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.707,
+   "natural": 2.46
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_faja_1",
+    "tela_faja_2",
+    "tela_faja_3"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "cuelga_calabaza_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "tela_turbante_1",
+    "tela_turbante_2",
+    "tela_turbante_3"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "pelo_barba_1"
+   ],
+   "rigidez": 52,
+   "peso": 1.0,
+   "viento": 0.14,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "cuelga_cencerro_1"
+   ],
+   "rigidez": 26,
+   "peso": 2.0,
+   "viento": 0.1,
+   "freno": 0.3
+  },
+  {
+   "huesos": [
+    "tela_faldon_a_1",
+    "tela_faldon_a_2",
+    "tela_faldon_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_b_1",
+    "tela_faldon_b_2",
+    "tela_faldon_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_c_1",
+    "tela_faldon_c_2",
+    "tela_faldon_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_d_1",
+    "tela_faldon_d_2",
+    "tela_faldon_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_e_1",
+    "tela_faldon_e_2",
+    "tela_faldon_e_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

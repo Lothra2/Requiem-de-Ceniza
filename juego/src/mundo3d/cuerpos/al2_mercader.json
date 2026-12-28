@@ -1,0 +1,123 @@
+{
+ "id": "al2_mercader",
+ "talla": 1.0,
+ "alto": 1.86,
+ "peso": 1.2,
+ "nota": "El mercader. La balanza cuelga de su mano derecha (hueso `balanza`, con los dos platos sueltos). `pregonar` canta para un lado y para el otro.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.56
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     7,
+     16
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "pregonar",
+   "mezcla": 0.45,
+   "nota": "pregona y pregona_2: el grito largo"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.302,
+   "natural": 2.13
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_faja_1",
+    "tela_faja_2",
+    "tela_faja_3"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "cuelga_bolsa_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "pelo_barba_1",
+    "pelo_barba_2"
+   ],
+   "rigidez": 52,
+   "peso": 1.0,
+   "viento": 0.14,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "tela_pluma_1",
+    "tela_pluma_2"
+   ],
+   "rigidez": 70,
+   "peso": 0.3,
+   "viento": 0.35,
+   "freno": 0.3
+  },
+  {
+   "huesos": [
+    "cuelga_platol_1"
+   ],
+   "rigidez": 22,
+   "peso": 2.2,
+   "viento": 0.05,
+   "freno": 0.26
+  },
+  {
+   "huesos": [
+    "cuelga_plator_1"
+   ],
+   "rigidez": 22,
+   "peso": 2.2,
+   "viento": 0.05,
+   "freno": 0.26
+  }
+ ]
+}

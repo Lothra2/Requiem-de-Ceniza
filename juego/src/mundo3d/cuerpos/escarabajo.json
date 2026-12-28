@@ -1,0 +1,104 @@
+{
+ "id": "escarabajo",
+ "talla": 1.0,
+ "alto": 0.16,
+ "peso": 0.05,
+ "nota": "Fauna: 27 cm (0,6 celdas). Un solo nivel. En volar y caer el cuerpo va centrado a 5,5 cm del origen.",
+ "cortes": false,
+ "variantes": [
+  {
+   "n": "verde",
+   "grupos": [1],
+   "peso": 6
+  },
+  {
+   "n": "cobre",
+   "grupos": [2],
+   "peso": 3
+  },
+  {
+   "n": "cornudo",
+   "grupos": [1, 3],
+   "peso": 2,
+   "talla": 1.18,
+   "nota": "el macho, con el cuerno largo"
+  }
+ ],
+ "eligeVariante": "al azar por peso",
+ "cadenas": [],
+ "luces": {},
+ "mira": {
+  "huesos": {
+   "cabeza": 0.5
+  },
+  "giroMax": 40,
+  "alzaMax": 20
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.12
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.05
+   }
+  ],
+  "despega": {
+   "clip": "despega",
+   "mezcla": 0.05,
+   "nota": "abre, saca las alas y salta (evento suelta, 0,20 s): sigue volar"
+  },
+  "volar": {
+   "clip": "volar",
+   "mezcla": 0.05
+  },
+  "aterriza": {
+   "clip": "aterriza",
+   "mezcla": 0.08,
+   "nota": "evento toca (0,24 s)"
+  },
+  "caer": {
+   "clip": "caer",
+   "mezcla": 0,
+   "nota": "bucle: el que lo tira lo baja; al tocar, golpea"
+  },
+  "golpea": {
+   "clip": "golpea",
+   "mezcla": 0.02,
+   "nota": "pega de espaldas y rebota: sigue volteado"
+  },
+  "volteado": {
+   "clip": "volteado",
+   "mezcla": 0.06
+  },
+  "endereza": {
+   "clip": "endereza",
+   "mezcla": 0.05,
+   "nota": "abre los élitros y se da vuelta (salta 0,16, toca 0,42)"
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.04,
+    "queda": true
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 0.197,
+   "natural": 0.54,
+   "hasta": 1.0
+  },
+  {
+   "clip": "correr",
+   "zancada": 0.296,
+   "natural": 1.48,
+   "desde": 1.0
+  }
+ ],
+ "mezclaMarchas": 0.06
+}

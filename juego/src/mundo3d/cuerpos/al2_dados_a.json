@@ -1,0 +1,88 @@
+{
+ "id": "al2_dados_a",
+ "talla": 1.0,
+ "alto": 1.1,
+ "peso": 0.7,
+ "nota": "El que gana a los dados. Sentado siempre. La esterilla, el tapete con las monedas y los dados van en el grupo 1: el medio del tapete a 0,50 m delante. `dados` agita, tira, gana y barre.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.3,
+   "Head": 0.46
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     9,
+     18
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "dados",
+   "mezcla": 0.45,
+   "nota": "agita: los dados en el cubilete; tira: ruedan; gana: se ríe"
+  }
+ },
+ "marchas": [],
+ "variantes": [
+  {
+   "nombre": "con el tapete",
+   "grupos": [
+    1
+   ]
+  },
+  {
+   "nombre": "sin el tapete",
+   "grupos": []
+  }
+ ],
+ "taller": {
+  "que": "tapete",
+  "z": 0.5,
+  "alto": 0.02,
+  "sentada": true
+ },
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_turbante_1",
+    "tela_turbante_2",
+    "tela_turbante_3"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  }
+ ]
+}

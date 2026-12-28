@@ -608,6 +608,26 @@ def asienta(p, K, cuales={'levantarse': (.80, 1.42), 'rodar': (.40, .70), 'elegi
         if q0 is None or k['n'] not in cuales: continue
         c_, t = cuales[k['n']], np.arange(len(k['q'])) / k['fps']; w = sm(*c_[:2], t) * (sm(c_[3], c_[2], t) if len(c_) > 2 else 1); k['q'] = np.array(k['q']); A = k['q'][:, te]; B = np.broadcast_to(q0[te], A.shape); B = np.where(((A * B).sum(-1) < 0)[..., None], -B, B); k['q'][:, te] = cu.qslerp(A, B, np.repeat(w[:, None], len(te), 1))
     return K
+def abre_casaca(p):
+    """La casaca va abierta: el borde de adelante de sus faldones cuelga de la cadena del costado y no de la de adelante, que es la del delantal. Así el muslo sale por la abertura y los faldones se quedan atrás."""
+    for m in p.L:
+        if m.nombre != 'faldones': continue
+        n, uv = m.tela; u = uv[:, 0]; a = np.where(u > .5, u - 1, u); d = np.abs(a); m.tela = (n, np.stack([(np.sign(a) * (d + .075 * np.exp(-((d - .085) / .08) ** 2))) % 1.0, uv[:, 1]], 1))
+def al_viento(p, K, cuales={'correr': ((15, 24, 33), .22, 5, 15), 'caminar': ((4, 8, 13), .30, 7, 7)}):
+    """La red de los faldones es un aro cerrado: al correr la rodilla empuja lo de adelante y el aro entero se va con ella, como una campana. Acá la cola se queda atrás con el viento (grados de cada eslabón, cuánto late con el paso), lo de adelante no pasa del muslo que lo empuja (más los grados de margen) y el costado se abre para dejarlo salir (los últimos grados)."""
+    i = p.esq.i; ca = p.panos['falda'].ca; gira = lambda e, g, q: qmul(cu.qeje(e, np.radians(g)), q); lisa = lambda x: np.convolve(np.r_[x[-3:-1], x, x[1:3]], (.06, .24, .40, .24, .06), 'valid')
+    for k in K:
+        if k['n'] not in cuales: continue
+        A, late, mar, sale = cuales[k['n']]; k['q'] = q = np.array(k['q'], float); T, Q = p.esq.mundo(q, k['r']); n = len(q); fa = np.arange(n) / (n - 1) * 2 * math.pi; ade = lambda d: np.degrees(np.arctan2(d[..., 2], -d[..., 1]))
+        for a, (u, _) in ca.items():
+            th = 2 * math.pi * u; g = math.degrees(min(th, 2 * math.pi - th)); atras = float(sm(30, 112, g)); lado = float(sm(35, 60, g) * sm(125, 85, g)); l = 'l' if th < math.pi else 'r'; hs = [i[f'tela_falda_{a}_{j}'] for j in (1, 2, 3)]; Qa = Q[:, i['pelvis']]; mu = ade(T[:, i[f'calf_{l}']] - T[:, i[f'thigh_{l}']]); fase = fa if l == 'l' else fa + math.pi; N = []
+            for j, h in enumerate(hs):
+                on = 1 + late * np.sin(2 * fa - .9 * j + (.6 if l == 'l' else 0)) + .5 * late * np.sin(fase - .9 * j); fi = ade(qrot(Q[:, h], n3(0, 1, 0)))
+                tope = np.maximum(mu * (1, .92, .62)[j] + mar * (.6, .3, 0)[j], mar * (1.2, .8, .3)[j]) * (1 - lado) + 2 * lado; sobra = np.maximum(fi - tope, 0) * .94 * (g < 95)
+                N.append(gira(n3(0, 0, 1), lisa(sale * lado * sm(5, 45, mu)) * (1 if l == 'l' else -1), gira(n3(1, 0, 0), A[j] * atras * on + lisa(sobra), Q[:, h])))
+            for h, Qn in zip(hs, N): q[:, h] = qnor(qmul(qinv(Qa), Qn)); Qa = Qn
+        k['q'] = cu.qseguido(q); k['q'][-1] = k['q'][0] * np.where((k['q'][-1] * k['q'][0]).sum(-1, keepdims=True) < 0, -1, 1)
+    return K
 def principal(a):
     prueba = os.environ.get('PRUEBA') == '1'
     if 'armar' in a:
@@ -618,9 +638,6 @@ def principal(a):
         if solo and os.path.exists(ru): V = pickle.load(open(ru, 'rb')); K = [next((k for k in K if k['n'] == v['n']), v) for v in V] + [k for k in K if k['n'] not in [v['n'] for v in V]]
         pickle.dump(K, open(ru, 'wb'))
     if 'escribe' in a:
-        p = Heroe.__new__(Heroe); p.D = f'{C.TMP}/{ID}'; p.vuelve(); K = pickle.load(open(f'{p.D}/clips.pkl', 'rb')); K = asienta(p, R.mueve(p, K)); dice('la ropa, movida'); escribe(p, K, prueba)
+        p = Heroe.__new__(Heroe); p.D = f'{C.TMP}/{ID}'; p.vuelve(); K = pickle.load(open(f'{p.D}/clips.pkl', 'rb')); abre_casaca(p); K = al_viento(p, asienta(p, R.mueve(p, K))); dice('la ropa, movida'); escribe(p, K, prueba)
         if not prueba: G.revisa(ID)
-if __name__ == '__main__':
-    _h = '/tmp/w/acto3d/lavit/haz.txt'  # PROVISORIO
-    if os.path.exists(_h): sys.argv[1:] = open(_h).read().split(); os.environ['ROPA'] = 'todas'; os.remove(_h)  # PROVISORIO
-    principal(sys.argv[1:] or ['armar', 'clips', 'escribe'])
+if __name__ == '__main__': principal(sys.argv[1:] or ['armar', 'clips', 'escribe'])

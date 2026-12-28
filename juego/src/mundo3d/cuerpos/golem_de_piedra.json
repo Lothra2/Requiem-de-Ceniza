@@ -35,7 +35,7 @@
    "talla": 1.12
   }
  ],
- "nota": "El gólem del sello. No se parte en pedazos: al morir corre `morir_1` y queda el montón (cortes: false). `huesos` (bucle, el montón quieto: un mapa lo pide con surge: huesos) es ese montón, y la pose 0 de `surgir` es la misma: sirve para esconderlo entre las ruinas.",
+ "nota": "El gólem del sello. No se parte en pedazos: al morir corre `morir_1` y queda el montón (cortes: false). `huesos` (bucle) es ese montón (se llama así para que un mapa lo pida con `surge: huesos`, que lo deja a la vista), y la pose 0 de `surgir` es la misma: sirve para esconderlo entre las ruinas.",
  "luces": {
   "luz_pecho": {
    "color": [
@@ -106,7 +106,7 @@
    "mezcla": 0.2
   },
   "dormir": {
-   "clip": "escombro",
+   "clip": "huesos",
    "mezcla": 0.2,
    "sale": "surgir"
   },

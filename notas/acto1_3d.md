@@ -39,6 +39,12 @@ En el juego de siempre son dibujos planos encima de la pantalla y acá se veían
 se lo traga la tierra, se deshace), los ojos de lo oscuro son dos luces que parpadean, las manos son esqueletos que sacan medio cuerpo, y la sombra es alguien que cruza corriendo donde no llega la luz. `juego/miedo.ts` y
 `juego/historia.ts` siguen mandando cuándo y dónde.
 
+## La portada y las partidas (`llegada.ts`, `__portadaSinPartidas` y `__salidaVieja`)
+
+Quien ya jugó despierta en la portada del fuego del Refugio con el resumen de su partida (nivel, tiempo, misiones) y dos botones: **Empezar de cero** (pregunta, pone una arcanista nueva adelante y no borra ninguna) y **Otra partida** (la de
+ahora pasa al final de la lista y se juega la que sigue). «Guardar y salir» de la pausa guarda y vuelve a esa portada: antes caía en la pantalla de héroes del juego de siempre, con la arcanista vieja y clases que acá no tienen cuerpo. Las
+partidas son la lista de siempre (`acto1.marca.heroes`), se juega la primera. Prueba con clics y toques: `portada.cjs pc|movil|1080`.
+
 ## El inventario (`muneco3d.ts`, `__muneco3dViejo` y `__thor3dViejo`)
 
 La arcanista del nicho y Thor en su panel son los del mundo, horneados de cerca: `muneco.cjs` (llama a `B.muneco` del banco) y `empacar_muneco.py`, en cuatro tamaños para que entren a puntos enteros. Si cambia el cuerpo de la heroína o de

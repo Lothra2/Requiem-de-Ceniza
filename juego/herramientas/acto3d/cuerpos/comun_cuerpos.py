@@ -4,7 +4,7 @@ Acá todo va en el sentido del archivo: metros, Y arriba, mira a +Z, su izquierd
 """
 import os, sys, math, json, struct, time, heapq
 AQUI = os.path.dirname(os.path.abspath(__file__)); RAIZ = os.path.abspath(f'{AQUI}/../../..')          # .../juego
-TMP = os.environ.get('TMP3D', '/tmp/claude-0/-home-user/84e57615-231a-5153-a2c5-888b23959ce6/scratchpad/acto3d/enemigos')
+TMP = os.environ.get('TMP3D', '/tmp/w/acto3d/enemigos')
 os.makedirs(TMP, exist_ok=True); os.environ.setdefault('NUMBA_NUM_THREADS', '2'); os.environ.setdefault('NUMBA_CACHE_DIR', f'{TMP}/numba')
 sys.path.insert(0, f'{RAIZ}/herramientas/forja3d'); sys.path.insert(0, AQUI)
 import numpy as np

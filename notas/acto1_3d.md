@@ -4,6 +4,57 @@ Rick (28 dic): "Quiero el acto uno completo con este enfoque, hazlo en three.js 
 arcanista, **El Páramo primero** (se sigue con las demás zonas cuando le guste) y un link aparte en su misma página. Los tres momentos que le propuse: **la entrada** (a la altura de los ojos, sin corte), **tu
 luz** (las sombras giran contigo y el rayo las tira por todo el campo) y **tus poderes** (queman, hielan y rompen el mundo).
 
+Vio El Páramo y dijo: "Está arrechisimoooooo. Quiero todo el acto 1 completo, mapas mejor pensados para mejorar jugabilidad" y "Mundo más grande, que deje explorar más". **El acto 1 entero está hecho** (28 dic): las 14 tierras,
+unos 1.550 enemigos, los cinco jefes, las nueve misiones y la película del final. Las dos opciones de Detalle (Pixel y Fino) se quedan: así lo quiere.
+
+## Las 14 tierras
+
+| Tierra | Archivo del mapa | Lo suyo |
+|---|---|---|
+| El Refugio | `mapas/refugio.ts`, `gente3d.ts`, `fogata3d.ts`, `fauna3d.ts` | la gente del juego, diez vecinos que se turnan los sitios, gallinas y ratas |
+| El Páramo | `mapas/paramo.ts`, `paramo_obras.ts`, `guion_paramo.ts` | 251 enemigos, el triple de grande, la Feria, Maese Crispín |
+| Túneles Roídos y Nido | `mapas/cuevas.ts`, `caverna3d.ts` | la sima, el pozo de luz, la Madre |
+| Cueva del Pastor | `mapas/cuevas.ts` | la mesa de Edrin |
+| Bosque de los Ahorcados | `mapas/bosque.ts`, `arboleda3d.ts`, `guion_bosque.ts`, `vivo_bosque.ts` | los que cuelgan se sueltan, el roble, las tres pistas de Tomás |
+| Minas 1 y 2 | `mapas/minas.ts`, `guion_mina.ts` | el carro que se monta, la jaula que baja, Gorm tras la pared que se pica, el Carcelero |
+| Camposanto | `mapas/camposanto.ts`, `camposanto3d.ts`, `santa_oria.ts`, `catedral3d.ts`, `guion_camposanto.ts` | la catedral, la campana muda, la puerta que se abre sola al volver con el encargo |
+| Cripta | `mapas/criptas.ts`, `cripta3d.ts`, `guion_cripta.ts` | tres ramales con las velas del nombre de Ívola: solo se la toca a la luz de una vela |
+| Nave y Claustro | `mapas/abadias.ts`, `guion_abadia.ts`, `guion_claustro.ts` | la bóveda de sombra, el órgano, la tinta que arde, la celda de Vesperio |
+| Catacumbas | `mapas/hondo.ts`, `osario3d.ts`, `guion_hondo.ts` | el río de huesos, el coro, el Verdugo |
+| Pozo de la Brasa | `mapas/hondo.ts`, `pozo3d.ts`, `guion_pozo.ts` | tres anillos que bajan al cráter, las que cantan, la Abadesa |
+
+Cómo se dibuja un mapa y las reglas de la cámara, en `notas/acto1_3d_mapas.md`. Cómo se esculpe un cuerpo, en `notas/acto1_3d_cuerpos.md`.
+
+## La Abadesa y el cierre del acto
+
+- **Ella** es un cuerpo aparte (`cuerpo_fj.ts` lee `abadesa.fj`, el de `forja3d`): `abadesa3d.ts` la mueve, `suelta_abadesa.ts` lo que suelta (el chorro, el pozo que se abre, la brasa en las manos), `avisos_abadesa.ts` lo que avisa en el
+  piso y `final_abadesa.ts` su muerte de 4,5 s y sus restos (la corona clavada, la máscara partida, el incensario). Deja la brasa latiendo en `restos3d.brasa`. `__abadesa3dVieja` el cuerpo de antes.
+- **La película del final** (`cierre3d.ts`, `__cierre3dViejo` la de antes) se filma en las tierras de verdad: los restos y la brasa que sube por el tiro, Santa Oria que revienta por el rosetón, Vesperio que da las gracias, la brasa
+  que cruza el cielo y, de vuelta en el Pozo, la Marca que late. La última toma sube hasta la vista de siempre y ya se juega. El Camposanto de la película es otra zona: la partida no se toca. Entre tierra y tierra, negro con la Marca
+  latiendo. Un toque la salta. Al entregar la misión el camino a Sahrim avisa que se está levantando (`avisoDe` en `muestra.ts`).
+
+## Los espantos y los fantasmas (`espantos3d.ts`, `__espantos3dViejos`)
+
+En el juego de siempre son dibujos planos encima de la pantalla y acá se veían como manchas grises pegadas. Ahora tienen cuerpo: los tres fantasmas del acto (bosque, camposanto y celda de Vesperio) repiten cómo se fueron (lo sube la soga,
+se lo traga la tierra, se deshace), los ojos de lo oscuro son dos luces que parpadean, las manos son esqueletos que sacan medio cuerpo, y la sombra es alguien que cruza corriendo donde no llega la luz. `juego/miedo.ts` y
+`juego/historia.ts` siguen mandando cuándo y dónde.
+
+## El inventario (`muneco3d.ts`, `__muneco3dViejo` y `__thor3dViejo`)
+
+La arcanista del nicho y Thor en su panel son los del mundo, horneados de cerca: `muneco.cjs` (llama a `B.muneco` del banco) y `empacar_muneco.py`, en cuatro tamaños para que entren a puntos enteros. Si cambia el cuerpo de la heroína o de
+Thor hay que hornearlos otra vez:
+
+```
+node juego/herramientas/acto3d/muneco.cjs /tmp/a.png '{"K":2,"dirs":8,"n":12,"fw":70,"fh":106,"pie":11}'      # a 1.32, b 2, c 2.65 y d 3.4 (con n 8)
+node juego/herramientas/acto3d/muneco.cjs /tmp/t.png '{"quien":"thor","K":2,"dirs":6,"n":12,"fw":60,"fh":52,"pie":8,"luz":[[-2.4,3.6,3.6,11,5.6,4.2,3],[2.8,3,-2.4,10,1.6,2.6,5]]}'   # a 1.3, b 2, c 2.7, d 3.6 (n 8)
+python3 juego/herramientas/acto3d/empacar_muneco.py /tmp/a.png juego/acto1/muneco/arcanista_b.webp             # Thor lleva un 6 al final (las filas)
+```
+
+## La memoria
+
+Al salir de una tierra `Mundo3D.tira()` la suelta entera. **Lo que un módulo guarda afuera de su clase** (el último mundo que armó, una referencia para las pruebas) la deja viva: se anota en `SUELTAN` (`obra3d.ts`) y se
+suelta ahí. Antes de eso, tres tierras quedaban en la memoria y el peso pasaba de 348 a 769 MB. Se mide con `acto.cjs movil` (la columna `mem`: tiene que quedar pareja).
+
 ## Qué es
 
 El mundo es 3D de verdad por debajo (three.js 0.188) y sale en puntos del dibujo: la misma cámara isométrica, la misma lógica (`actualizar`), los mismos mapas, misiones y HUD. Solo cambia el dibujo del mundo.
@@ -37,6 +88,14 @@ node juego/herramientas/acto3d/peli.cjs sal.png 1.2,2.7 640 360 3 1   # la llega
 npm run build:acto1                                          # arma la página aparte en juego/dist-acto1 (unos 36 MB)
 ```
 
+**El acto entero de punta a punta** (28 dic, contra lo armado: `sitio.cjs` lo sirve como queda publicado, o `URL=`):
+
+- `misiones.cjs pc|movil [carpeta]`: juega las nueve misiones con clics de verdad (hablar, aceptar, ir, encontrar, matar, volver, elegir, cobrar), recarga la página y mira que todo siga. Unos 10 minutos. `SOLO=id,id` esas.
+- `acto.cjs pc|movil`: entra a las 14 tierras con todas las misiones puestas y dice qué objetivo o salida no se alcanza, errores y memoria.
+- `final.cjs pc|movil`: la Abadesa cae, su muerte, la película toma por toma y la vuelta al juego. `SALTA=1` la salta. `cierre.cjs sal.png <0..3|marca> <segundos>` filma una toma sola con el banco, `encuadres.cjs` busca cámaras.
+- `cuellos.mjs [zonas]`: pasos de una celda en la ruta (donde uno se traba). `pedazo.mjs <zona> x0,y0,x1,y1`: un pedazo de mapa en letras. `bot.cjs`: recorre y pelea solo.
+- **No tocar código mientras corre una prueba larga contra el servidor de desarrollo**: Vite recarga la página. Para eso, lo armado en una copia aparte.
+
 Pruebas en el juego de verdad (fotos en `/tmp/requiem-pruebas/acto3d`; las tres primeras contra lo armado, servido en el puerto 4190 junto con el sitio): `juega.cjs pc|movil` (llegar, pelear con seis poderes, el camino cerrado,
 volver), `camina.cjs pc|movil` (caminar con clics), `pierde.cjs pc` (la tarjeta se reinicia, `PELI=1` en plena llegada), `toca.cjs pc|movil [filtro]` (toca con clics de verdad cada cofre, altar, urna, barril, piedra y resto y dice
 cuál no responde, contra el servidor de desarrollo), `muere.cjs pc|movil` (caer y levantarse) `hito.cjs pc|movil "x,y;x,y"` (el juego con el héroe parado ahí) y `paseo.cjs 20 <semilla>` (veinte puntos repartidos por el mapa en una sola lámina: así salió que el techo de la posada no se abría). En la nube el juego va en cámara lenta: el clic para levantarse se repite.
@@ -54,5 +113,8 @@ empuja `acto1-3d`, se pone su commit ahí y se empujan `main` y `movimiento`**. 
 
 ## Lo que falta
 
-- Verlo en un iPhone y en un PC con tarjeta de verdad, y que alguien oiga los sonidos de la llegada.
-- Las otras 13 zonas del acto 1. Mientras tanto los caminos del Páramo avisan que están cerrados (`muestra.ts`) y al caer se despierta en el arco.
+- Verlo en un iPhone y en un PC con tarjeta de verdad, y que alguien oiga los sonidos: nadie lo hizo todavía.
+- Los textos nuevos (lugares, objetos que se miran, vecinos, enemigos con nombre) esperan que Rick los lea.
+- Flojo conocido: al volver al Pozo con ella muerta el foso tarda 2 o 3 s en calmarse. Hacia la cámara, el borde de la Terraza del Pozo es negro. El equipo que se pone no cambia el cuerpo de la heroína (ni en el mundo ni en el nicho).
+- **Un error del juego publicado que apareció acá**: en `juego/mov_vivo.ts`, `cobardeHuye` toma como reloj el `huye: true` de Vesperio y él no huye bien. Acá se arregló con `if ((m as any).heraldo) return false;`. En el de siempre falta.
+- El acto 2 en adelante: el camino a Sahrim avisa que se está levantando.

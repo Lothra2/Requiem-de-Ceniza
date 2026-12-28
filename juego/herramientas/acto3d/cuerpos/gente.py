@@ -8,7 +8,7 @@ triángulos (el nivel liviano lleva su propia cara), escribir el `.c3d` con su f
 
 Metros, Y arriba, mira a +Z, su izquierda es +X (../../../src/mundo3d/FORMATO.md)."""
 import os, sys, math, json, struct, time, pickle
-os.environ.setdefault('TMP3D', '/tmp/claude-0/-home-user/84e57615-231a-5153-a2c5-888b23959ce6/scratchpad/acto3d/gente'); os.environ.setdefault('NUMBA_NUM_THREADS', '2')
+os.environ.setdefault('TMP3D', '/tmp/w/acto3d/gente'); os.environ.setdefault('NUMBA_NUM_THREADS', '2')
 import numpy as np
 AQUI = os.path.dirname(os.path.abspath(__file__))
 for q in (os.path.dirname(AQUI), AQUI):

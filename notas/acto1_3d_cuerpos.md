@@ -13,7 +13,7 @@ espantapájaros y la arcanista. Nada de lo nuevo puede verse más pobre que ello
 4. El diseño de cada enemigo en el juego de siempre: `notas/enemigos.md` («primera tanda» y «segunda tanda» del acto 1, «Familias con firma» y «Monstruos con firma»), con sus láminas en `/tmp/requiem-pruebas/b3d/monstruos1/` y
    `monstruos2/`. Se conserva la idea y se lleva a otro nivel.
 
-`PY=/tmp/claude-0/-home-user/84e57615-231a-5153-a2c5-888b23959ce6/scratchpad/bl/v/bin/python` (bpy 5.3, numba, scikit-image, fast-simplification, scipy). Movimientos: `/home/user/b3d_base/UAL1_Standard_RM.glb` y `UAL2_Standard_RM.glb`.
+`PY=<un python 3.11 con bpy>` (bpy 5.3, numba, scikit-image, fast-simplification, scipy). Movimientos: `/home/user/b3d_base/UAL1_Standard_RM.glb` y `UAL2_Standard_RM.glb`.
 
 ## Qué se entrega por cuerpo
 - `juego/acto1/cuerpos/<id>.c3d`, `juego/src/mundo3d/cuerpos/<id>.json` (la ficha) y `juego/herramientas/acto3d/cuerpos/<id>.py`.
@@ -51,7 +51,7 @@ cuerpo nuevo apenas existe su ficha (`CUERPO` en `actores.ts`): no hay que tocar
 
 ## Reglas de la casa
 - 4 núcleos y 16 GB para cinco: `NUMBA_NUM_THREADS=2`, un solo Blender y un solo navegador a la vez por persona, lo que pase de 90 s va en segundo plano con su log. Quedan unos 3 GB de disco para todos: temporales en
-  `scratchpad/acto3d/<tu nombre>/`, menos de 500 MB, y se borra lo que no se usa (solo lo propio, con rutas literales).
+  `/tmp/w/acto3d/<tu nombre>/`, menos de 500 MB, y se borra lo que no se usa (solo lo propio, con rutas literales).
 - **Gastar bien**: láminas armadas (muchas vistas en una imagen) en vez de fotos sueltas, no más de unas 25 imágenes por cuerpo, leer del código solo lo que hace falta, y reusar lo ya hecho de la familia.
 - Solo los archivos propios. Nada de commits, ramas ni `git stash`: de eso se encarga el coordinador. No tocar `/home/user/requiem-mov` (es el juego publicado). Nada pagado, nada de servicios de afuera, nada privado en el código (el
   repositorio es público). Es gráfico de videojuego: no se exporta nada para imprimir ni fabricar.

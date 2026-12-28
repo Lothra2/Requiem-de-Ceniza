@@ -9,7 +9,7 @@ humana con cuadritos de ruido. La vara es **el retrato pintado de cada uno** (`/
 
 1. **El taller** (`juego/herramientas/forja3d/`, Python con numba y Blender): esculpe por código (campos de distancia), suelta la tela de verdad y escribe un solo archivo
    `juego/public_prueba/mov/forja/<id>.fj` (malla densa, malla liviana para la pelea, esqueleto, pesos, oclusión, curvatura, nodos de tela).
-   `PY=/tmp/claude-0/-home-user/84e57615-231a-5153-a2c5-888b23959ce6/scratchpad/bl/v/bin/python` (bpy 5.3, numba, scikit-image, fast-simplification, scipy). Correr desde la carpeta `forja3d`.
+   `PY=<un python 3.11 con bpy>` (bpy 5.3, numba, scikit-image, fast-simplification, scipy). Correr desde la carpeta `forja3d`.
 2. **El motor** (`juego/src/motor/forja/`): WebGL2 propio. `materia.ts` (los materiales se calculan en la tarjeta punto por punto con un ruido 3D: ninguna imagen), `tarjeta.ts` (luz física
    GGX con sombra de verdad, luces de punto, llamas, partículas que nacen donde estaba el hueso cuando nacieron, resplandor, desenfoque por punto, tonos de cine), `modelo.ts` (baja el .fj),
    `cuerpo.ts` (huesos, brazos y piernas que llegan a donde se les pide, tela con peso), `andar.ts` (los pies clavados: nadie patina).

@@ -111,7 +111,7 @@ function filt(tipo: BiquadFilterType, f: number, q: number, dest?: AudioNode | n
 function osc(tipo: OscillatorType, f: number, t: number, fin: number, dest: AudioNode | null, det = 0): OscillatorNode {
   const o = ac.createOscillator();
   o.type = tipo;
-  o.frequency.setValueAtTime(f, t);
+  o.frequency.setValueAtTime(Math.min(f, 20000), t); /* (por encima no se oye, y pasada la mitad del muestreo el navegador se queja) */
   if (det) o.detune.value = det;
   if (dest) o.connect(dest);
   o.start(t);

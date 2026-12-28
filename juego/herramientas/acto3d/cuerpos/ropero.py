@@ -157,6 +157,8 @@ class Capa(R.Pano):
     def reparte(s, p, F, dice_=True): F = list(F); super().reparte(p, F, dice_); afuera(s, p, F, .008, .070, (.10, .24))
 class Molde(R.Pano):
     """El paño de siempre, con los muslos y las canillas entre los huesos que lo pueden llevar: lo que la rodilla empuja se va con ella y no asoma, tampoco cuando el piso está inclinado."""
+    forma = property(lambda s: 50.0, lambda s, v: None)                                                # el cuerpo de la tela: cuánto tira a su lugar (1/s²). Sin nada, al agacharse o saltar una falda corta se daba vuelta y quedaba encima de la espalda. (Es de la clase: vale también para lo que ya está armado y guardado)
+    def corre(s, F, bucle, fps, piso=.012, viento=0.0, vel=0.0, **k): return super().corre(F, bucle, fps, piso, viento, vel, **{'previa': 1.0, 'quieta': .8, **k})   # (llega a la primera postura sin apuro y se asienta)
     def empuja(s, Y, F0, F1, veces=9):
         """El paño ya caído cuando las piernas pasan de una postura a otra: se corre lo justo."""
         A0, B0 = s.b.en(*F0); A1, B1 = s.b.en(*F1); X = Y.copy(); w = s.w; fijo = X[w == 0].copy()

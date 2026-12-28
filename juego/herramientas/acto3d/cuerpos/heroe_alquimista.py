@@ -592,13 +592,16 @@ def ficha(p, K):
     hay = {k['n'] for k in K}; por = lambda c: c if c in hay else ('tira_alto' if 'tira_alto' in hay and c.startswith(('tira', 'al_', 'planta', 'mezcla', 'sopla', 'bebe')) else 'atacar_1'); q = {h: ([por(x) for x in c] if isinstance(c, list) else por(c)) for h, c in PODERES.items()}
     import heroe_alquimista_clips as LC
     return dict(nota='Lavit el alquimista. Lo escribe herramientas/acto3d/cuerpos/heroe_alquimista.py: no tocar a mano.', heroe=True, talla=1.0, alto=1.78, cortes=False, tallaDeHoy=1.09, ropa=RO.ropa_de(p, PROPIOS), poderes=q, acciones=dict(espera=[dict(clip=c, cada=[6, 13], veces=[1, 1], mezcla=.25) for c in ('quieto_2', 'quieto_3', 'quieto_4', 'quieto_5', 'quieto_6') if c in hay]), luces={'luz_farol': dict(color=[2.3, 1.24, .54], alcance=7), 'luz_frasco': dict(color=[1.5, .66, .18], alcance=2.4, grupo=GR['frasco']), 'luz_frasco_r': dict(color=[0, 0, 0], alcance=.01, grupo=63), **({'luz_orbe': dict(color=[1.3, .8, 3.2], alcance=4.5, grupo=47)} if 'luz_orbe' in p.esq.i else {})}, vara=dict(hueso='arma', mano='hand_r', largo=.41, punta=[0, .405, .028], pie=[0, -.20, 0], luz='luz_farol'), bandolera=p.bandolera, mano_frasco=LC.MANO_FRASCO, enMano={k: v for k, v in LC.EN_MANO.items() if k in hay}, marchas=[dict(clip=c) for c in ('caminar', 'correr') if c in hay])
-GRADO = {3: (.90, .84, .27, .60), 19: (.92, .90, .27, .56), 25: (.88, .86, .27, .52), 28: (.92, .90, .27, .60)}
+GRADO = {3: (.92, .86, .27, .60, .64), 19: (.94, .90, .27, .56, .64), 25: (.90, .88, .27, .52, .64), 28: (.94, .90, .27, .60, .70)}
 def gradua(ruta, G=None):
-    """El último toque de luz, sobre los colores ya escritos: por grupo, cuánto se aclara, cuánto contraste le queda alrededor de su medio y hasta dónde puede llegar. No toca metales ni lo que brilla."""
+    """El último toque de luz, sobre los colores ya escritos. Por grupo: cuánto se aclara, cuánto contraste le queda alrededor de su medio, hasta dónde puede llegar y cuánto color le queda al cuero (con las velas de la abadía uno muy vivo se
+    ponía naranja). No toca metales, ni lo que brilla, ni las manchas de ácido y de sangre."""
     G = GRADO if G is None else G
     if not G: return
     d = bytearray(open(ruta, 'rb').read()); n = struct.unpack('<I', d[4:8])[0]; j = json.loads(bytes(d[8:8 + n])); A, N = j['atr'], j['vertices']; de = lambda k: np.frombuffer(d, 'u1', N * 4, 8 + n + A[k]['off']).reshape(N, 4); K, M, P = de('color') / 255.0, de('mat') / 255.0, de('parte'); q = K.copy()
-    for g, (gana, contraste, medio, techo) in G.items(): m = (P[:, 1] == g) & (M[:, 1] < .5) & (M[:, 3] < .05); y = np.maximum(K[m, :3] @ [.2126, .7152, .0722], 1e-3); z = gana * medio * (y / medio) ** contraste; z = np.where(z > techo * .8, techo * .8 + techo * .2 * np.tanh((z - techo * .8) / (techo * .2)), z); q[m, :3] = np.clip(K[m, :3] * (z / y)[:, None], 0, 1)
+    for g, (gana, contraste, medio, techo, vivo) in G.items():
+        m = (P[:, 1] == g) & (M[:, 1] < .5) & (M[:, 3] < .05); k = K[m, :3]; y = np.maximum(k @ [.2126, .7152, .0722], 1e-3); t = (k[:, 0] - k[:, 1]) / (k[:, 0] - k[:, 2] + 1e-3); pardo = sm(.05, .20, t) * sm(.86, .70, t) * (k[:, 0] > k[:, 1]) * (k[:, 1] > k[:, 2]); k = y[:, None] + (k - y[:, None]) * (1 - (1 - vivo) * pardo)[:, None]
+        z = gana * medio * (y / medio) ** contraste; z = np.where(z > techo * .8, techo * .8 + techo * .2 * np.tanh((z - techo * .8) / (techo * .2)), z); q[m, :3] = np.clip(k * (z / y)[:, None], 0, 1)
     o = 8 + n + A['color']['off']; d[o:o + N * 4] = np.round(q * 255).astype('u1').tobytes(); open(ruta, 'wb').write(d)
 def escribe(p, K, prueba=False):
     """El archivo y su ficha, en su sitio o (de prueba) en la carpeta temporal, donde solo los ve quien los pida."""

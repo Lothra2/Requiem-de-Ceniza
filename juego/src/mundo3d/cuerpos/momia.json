@@ -199,6 +199,13 @@
    "desde": 2.6,
    "zancada": 3.11,
    "natural": 3.59
+  },
+  {
+   "clip": "galopar",
+   "desde": 6.0,
+   "nota": "la embestida, con los brazos estirados",
+   "zancada": 4.533,
+   "natural": 8.5
   }
  ],
  "mezclaMarchas": 0.24,

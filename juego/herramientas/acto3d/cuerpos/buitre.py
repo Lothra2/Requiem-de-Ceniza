@@ -12,7 +12,7 @@ P0 = v3(0, .186, 0); S, D_, W, H = v3(.032, .024, .054), v3(.118, .030, .024), v
 for n_, v_ in dict(P0=P0, S=S, D_=D_, W=W, H=H, CAD=CAD, TOB=TOB, PIE=PIE, L1n=float(np.linalg.norm(TOB - CAD)), L2n=float(np.linalg.norm(PIE - TOB))).items(): setattr(cu, n_, v_)
 cu.AB = {**cu.AB, 'ala_1': (D_ - S, (0, 1, 0)), 'ala_2': (W - D_, (0, 1, 0)), 'ala_3': (H - W, (0, 1, 0))}; cu.GI = {}
 for k_ in cu.AB: R_ = cu.marco(*cu.CE[k_]) @ cu.marco(*cu.AB[k_]).T; q_ = cb.q_de(R_); q_ = q_ if q_[3] >= 0 else -q_; cu.GI[k_] = (uni(q_[:3]), 2 * math.acos(min(1, q_[3])))
-C = {k: hexa(v) for k, v in dict(oscuro='#17110e', oscuro2='#2c2019', pardo='#4f3a27', pardo2='#2f2118', claro='#866c4c', crema='#cfbe9a', cuello='#8a5f52', cuello2='#b68e7e', rojo='#86301f', gris='#7d6a62', pico='#8d8878', pico2='#24211f', pata='#6d6259', pata2='#3c342e', ojo='#120b07', boca='#7a2a26').items()}
+C = {k: hexa(v) for k, v in dict(oscuro='#17110e', oscuro2='#2c2019', pardo='#644a32', pardo2='#3d2b1d', claro='#a98c66', crema='#d8c7a4', cuello='#94685a', cuello2='#c39a88', rojo='#86301f', gris='#7d6a62', pico='#8d8878', pico2='#24211f', pata='#6d6259', pata2='#3c342e', ojo='#120b07', boca='#7a2a26').items()}
 PUNTA_PICO = v3(0, .0225, .2660)
 def esqueleto():
     E = cb.Esqueleto(); p = E.pon; q = lambda v: P0 + v3(v); p('root', None, (0, 0, 0)); p('pelvis', 'root', P0); p('cuello_1', 'pelvis', q((0, .014, .082))); p('cuello_2', 'cuello_1', q((0, .022, .136))); p('cabeza', 'cuello_2', q((0, .029, .188))); p('quijada', 'cabeza', q((0, .0270, .2140))); p('gola', 'pelvis', q((0, .010, .078)))

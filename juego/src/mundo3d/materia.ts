@@ -110,6 +110,8 @@ void main() {
 #endif
   float mece = 0.;
 #ifdef PIEZA
+  { /* nada sale de un pote de pintura: el azul y el rojo puros de las piezas de antes se apagan hasta parecer algo que estuvo años bajo la lluvia */
+    float mx = max(c.r, max(c.g, c.b)), sa = (mx - min(c.r, min(c.g, c.b))) / max(mx, .004), u = c.b >= mx ? clamp((sa - .62) * 3.4, 0., .93) : clamp((sa - .9) * 8., 0., .78); c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(.3, .59, .11))) * vec3(1.06, 1., .92), u * (1. - m.w)); }
   /* lo que le pasó a este objeto: x quemado, y escarcha, z sangre */
   { float q = vObj.x * (.75 + .5 * rn3(vW * 3.)), e = vObj.y, L = dot(c.rgb, vec3(.3, .59, .11)); c.rgb = mix(c.rgb, vec3(.055, .045, .042) + L * .1, clamp(q, 0., 1.) * .93); m.w = max(m.w, smoothstep(.55, .95, vObj.x) * step(.72, rn3(vW * vec3(2.6, 1.6, 2.6) + vec3(0., -uT * .15, 0.))) * .5 * (1. - smoothstep(.96, 1., vObj.x)));
     float hi = e * smoothstep(-.1, .75, n.y + (rn3(vW * 4.) - .25) * .75); c.rgb = mix(c.rgb, vec3(.4, .53, .64) + L * .15, hi * .82); m.x = mix(m.x, .25, hi); }

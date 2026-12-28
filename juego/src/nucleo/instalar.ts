@@ -29,7 +29,7 @@ export const esIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navi
 export const instalada = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || (navigator as any).standalone === true;
 
 export function registrar() {
-  if (import.meta.env.DEV || !('serviceWorker' in navigator) || !('caches' in window)) return;
+  if (import.meta.env.DEV || (globalThis as any).__acto3d || !('serviceWorker' in navigator) || !('caches' in window)) return; // (la página aparte del acto 1 en 3D no se instala)
   inst.soportado = true;
   (window as any).__inst = inst; (window as any).__descargar = descargar; (window as any).__abrirInstalar = abrirInstalar;
   navigator.serviceWorker.register(PUERTA() ? '../sw.js' : './sw.js').then((r) => { void r.update().catch(() => { /* sin red */ }); }, () => { inst.soportado = false; }); // (update: que entre el nuevo ya; solo, el navegador lo cambia cuando el de antes descansa)

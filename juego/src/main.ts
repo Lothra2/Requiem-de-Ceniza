@@ -12,6 +12,7 @@ import { PRUEBA, ACTO3D, quitarCruda } from './prueba';
 import { entrar3d, puede3d, salir3d } from './mundo3d/escena3d';
 import { heroeActo1 } from './mundo3d/demo';
 import { prepararLlegada as prepararLlegada3d, llegando as llegando3d, pasoLlegada as pasoLlegada3d, veloHud as veloHud3d } from './mundo3d/llegada';
+import { caminoCerrado, AVISO, despertarEn } from './mundo3d/muestra';
 import { pasoVoz } from './audio/voz';
 import { hojaEntrar, avisoTitulo } from './ui/heroe_propio';
 import { aspectoCreado, reiniciarAspecto } from './ui/crear_aspecto';
@@ -489,6 +490,7 @@ async function empezarPartida(d: DatosHeroe) {
   if (!d.misiones.m1_hambre && d.nivel === 1) msg(j, ['Habla con el Maestre Odrán junto al fuego.', 'Speak with Master Odran by the fire.'], '#ffd080');
   // héroe nuevo: la carta del acto 1 antes de empezar
   // (la llegada hecha película en el motor, ui/cine_intro.ts: termina en lo que ve el juego; `__introVieja` la carta de antes)
+  if (ACTO3D) return; // (la página del acto 1 en 3D tiene su propia llegada: ni la carta ni los sueños se le ponen delante)
   if (d.acto === 1 && !Object.keys(d.misiones).length && !(d as any).vioCarta1) { (d as any).vioCarta1 = true; if (introPeli() && j) empezarLlegada(j); else empezarEntreacto(0); }
   else empezarSueno(suenoAlVolver(d)); // («La piedra boca abajo»: al volver a la partida, un sueño por carga)
 }
@@ -875,7 +877,7 @@ function revivir(jj: Juego) {
   if (jz?.jefe && !vj.has(jz.id) && h.d.nivel < nivelEnDificultad(jz.nivel, h.d.dificultad) + 2 && jj.monstruos.some((m) => !m.muerto && m.def.id === jz.jefe && Math.hypot(m.x - h.x, m.y - h.y) < 16)) {
     vj.add(jz.id); setTimeout(() => msg(jj, jz.acto === 1 ? ['Odrán: «Eso de allá abajo te queda grande todavía. Junta fuerza en el Bosque y el Camposanto, y vuelve.»', 'Odran: "That thing down there is still too much for you. Gather strength in the Wood and the Churchyard, then come back."'] : ['La Marca arde bajo la piel: todavía no. Junta fuerza en otras tierras y vuelve.', 'The Mark burns under your skin: not yet. Gather strength in other lands and come back.'], '#d8c8a0'), 2500);
   }
-  zonaPendiente = { id: PUEBLO_DE[h.d.acto], entrada: 'centro' };
+  zonaPendiente = despertarEn() ?? { id: PUEBLO_DE[h.d.acto], entrada: 'centro' };
   if (enCuerpo) setTimeout(() => msg(jj, ['Tu cuerpo quedó donde caíste, con todo lo que llevabas puesto. Ve a buscarlo: la calavera del mapa lo marca.', 'Your body lies where you fell, with everything you wore. Go and get it: the skull on the map marks it.'], '#e8dcc0'), 1200);
   msg(jj, xpMenos > 0 ? [`Despiertas junto al fuego. Perdiste ${perdido} de oro y ${xpMenos} de experiencia.`, `You wake by the fire. You lost ${perdido} gold and ${xpMenos} experience.`] : [`Despiertas junto al fuego. Perdiste ${perdido} de oro.`, `You wake by the fire. You lost ${perdido} gold.`], '#c08080');
 }
@@ -1141,7 +1143,7 @@ let versionNueva = '', versionDesde = 0;
 function buscarVersion() {
   if (import.meta.env.DEV || buscando || versionNueva || performance.now() - ultimaBusqueda < 20000) return;
   buscando = true; ultimaBusqueda = performance.now();
-  fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+  fetch((ACTO3D ? '../acto1/' : './') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
     if (d && d.v && d.v !== __VERSION__) { try { sessionStorage.setItem('marca.recargo', d.v); } catch { /* nada */ }
       // (una sola vez por versión: si el sitio todavía sirve la página vieja, no se queda recargando en círculo)
       let ya = ''; try { ya = sessionStorage.getItem('marca.recargo_hecho') ?? ''; } catch { /* nada */ }
@@ -1330,6 +1332,7 @@ function paso(dt: number) {
     case 'juego': {
       if (!j) { estado = 'menu'; break; }
       const jj = j!;
+      if (zonaPendiente && caminoCerrado(jj.zona.id, zonaPendiente.id)) { zonaPendiente = null; const h = jj.heroe as any; h.camino = h.destino = null; if (jj.t - (h.avisoCamino ?? -9) > 2.5) { h.avisoCamino = jj.t; msg(jj, AVISO, '#ffb060'); Sonido.efecto('cerrado' as any, { vol: 0.7 }); } { const s = jj.zona.salidas.map((q) => [h.x - q.cx - 0.5, h.y - q.cy - 0.5]).sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]))[0], l = s ? Math.hypot(s[0], s[1]) : 9; if (s && l < 1.6) { const x = h.x + (s[0] / (l || 1)) * 1.1, y = h.y + (s[1] / (l || 1)) * 1.1; if (pasable(jj.zona, x, y)) { h.x = x; h.y = y; } } } }
       if (zonaPendiente) { const z = zonaPendiente; zonaPendiente = null; if (z.entrada === '__portal') { const p = jj.portal!; irAZona(z.id, 'centro').then(() => { jj.heroe.x = p.x + 1; jj.heroe.y = p.y + 1; }); } else irAZona(z.id, z.entrada); break; }
       opcionesRender.idi = IDI; if (llegando3d() && pasoLlegada3d(jj, dt)) break; // (acto 1 en 3D: la llegada)
       const pausa = ui.izq === 'menu' || ui.confirmar || libroAbierto() || panoramicaActiva();

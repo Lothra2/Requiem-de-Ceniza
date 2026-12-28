@@ -17,8 +17,8 @@ export async function abrirLibro(base: string): Promise<Libro> {
 }
 /** Lo que se pega al suelo punto por punto (cercas, muros largos); lo demás va derecho sobre su altura. */
 const SIGUE = /reja|cerca|muro|empalizada|barricada|hilera/, CUELGA = /ahorcado|soga|colgad|horca|jaula|bandera|estandarte|tienda|sauce|arbusto|flores/;
-/** Lo que en 3D se cambia por otra cara: en el campo la boca de una cueva es un hueco negro, no un sol. */
-const OTRA: Record<string, string> = { 'com_cueva|salida': 'com_cueva|entrada' };
+/** Lo que en 3D se cambia por otra cara: en el campo la boca de una cueva es un hueco negro, no un sol; y el empalado seco, que de cerca era un maniquí, es el espantapájaros con su cuervo. */
+const OTRA: Record<string, string> = { 'com_cueva|salida': 'com_cueva|entrada', 'hor_empalado|viejo': 'campo_espantapajaros|con_cuervo', 'hor_empalado|uno': 'campo_espantapajaros|roto', 'for2_barricada|escombros': 'campo_muro_ruina|bajo' };
 export const claveDe = (o: { id: string; v: string }) => { const k = o.id + '|' + o.v; return OTRA[k] ?? k; };
 export interface Puesta { o: ObjZ; k: string; x: number; y: number; z: number; n: number }
 export interface Piezas { libro: Libro; grupo: T.Group; mallas: T.Mesh[]; m: T.RawShaderMaterial; s: T.RawShaderMaterial; puestas: Puesta[]; estado: T.DataTexture; /** x quemado, y escarcha, z sangre, w ya no está */ pon(n: number, c: 0 | 1 | 2 | 3, v: number): void; fuegos: { x: number; y: number; z: number; r: number; mat: string; n: number }[]; luces: { x: number; y: number; z: number; r: number; color: string; n: number }[]; /** los fuegos de una misma pieza, juntos en una o dos luces */ focos: { x: number; y: number; z: number; f: number; mat: string; n: number }[]; suelta(): void; tris: number; /** la malla de una pieza sola, centrada en su sitio (lo que flota o se mueve) */ suelta1(k: string): T.BufferGeometry | null; /** pone una pieza después de armado el mapa (un cofre que se abre, lo que trae una misión) */ agrega(o: ObjZ): Puesta | null; saca(p: Puesta): void }

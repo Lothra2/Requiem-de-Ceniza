@@ -14,3 +14,5 @@ dist-cf
 # caché de python
 __pycache__/
 juego/herramientas/rend/_*
+juego/dist-acto1
+dist-acto1

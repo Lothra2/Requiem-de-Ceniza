@@ -1,0 +1,88 @@
+{
+ "id": "cadaver",
+ "talla": 1.0,
+ "alto": 1.7,
+ "peso": 1.0,
+ "adorno": true,
+ "grupos": {
+  "1": "el leñador",
+  "2": "la pastora",
+  "3": "el soldado",
+  "4": "el bebido",
+  "5": "las flechas: dos en la espalda, una en el pecho y una en el muslo",
+  "6": "la soga al cuello",
+  "7": "el casco caído"
+ },
+ "flechas": 5,
+ "soga": 6,
+ "casco": 7,
+ "nota": "Los muertos del escenario. Cada clip es una postura quieta, ya apoyada en y = 0 y centrada en el origen: no hace falta soltarlos con el muñeco, alcanza con ladearlos con la pendiente. `sentado` se apoya contra algo que queda a 25 cm detrás de su centro. Las mechas y la falda ya van caídas en cada postura (no son cadenas del juego).",
+ "variantes": [
+  {
+   "n": "campesino",
+   "grupos": [
+    1
+   ],
+   "peso": 3
+  },
+  {
+   "n": "campesina",
+   "grupos": [
+    2
+   ],
+   "peso": 3
+  },
+  {
+   "n": "soldado",
+   "grupos": [
+    3,
+    7
+   ],
+   "peso": 3
+  },
+  {
+   "n": "seco",
+   "grupos": [
+    4
+   ],
+   "peso": 0
+  },
+  {
+   "n": "flechado",
+   "grupos": [
+    3,
+    5,
+    6,
+    7
+   ],
+   "peso": 0
+  }
+ ],
+ "sinSangre": [
+  "seco"
+ ],
+ "acciones": {
+  "quieto": {
+   "clip": "tendido",
+   "mezcla": 0
+  },
+  "tendido": {
+   "clip": "tendido",
+   "mezcla": 0
+  },
+  "boca_abajo": {
+   "clip": "boca_abajo",
+   "mezcla": 0,
+   "nota": "la mejor para el flechado: las dos flechas de la espalda quedan para arriba"
+  },
+  "de_lado": {
+   "clip": "de_lado",
+   "mezcla": 0
+  },
+  "sentado": {
+   "clip": "sentado",
+   "mezcla": 0
+  }
+ },
+ "cadenas": []
+}

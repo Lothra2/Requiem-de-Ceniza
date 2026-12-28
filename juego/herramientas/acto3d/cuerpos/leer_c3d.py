@@ -47,8 +47,10 @@ def revisa(c, fijos=True):
         for e, t in k['ev'].items(): ok(0 <= t <= k['dur'], f'{n}: el evento {e} cae fuera')
         if n.startswith('atacar'): ok('golpe' in k['ev'], f'{n}: sin evento golpe')
         if n in ('caminar', 'correr'): ok('zancada' in k, f'{n}: sin zancada')
-    if adorno: ok(abs(c.V[:, 1].max()) < .12, f'el adorno colgado no nace en el origen ({c.V[:, 1].max():.3f})')
-    tope = 300 if adorno else 900; ok(c.peso < tope * 1024, f'pesa {c.peso / 1024:.0f} KB (tope {tope})'); return mal
+    if adorno and 'mecer' in c.clips: ok(abs(c.V[:, 1].max()) < .12, f'el adorno colgado no nace en el origen ({c.V[:, 1].max():.3f})')
+    elif adorno:                                                                                       # los muertos tendidos: cada postura apoyada en el piso, ni flotando ni enterrada
+        for n in c.clips: V, _ = c.cuadro(n, 0); y = np.percentile(V[:, 1], [1, 5]); ok(y[0] > -.16 and y[1] < .06, f'{n}: no está apoyado en el piso ({y[0]:.3f}, {y[1]:.3f})'); ok(np.abs(V[:, [0, 2]].mean(0)).max() < .25, f'{n}: no está centrado')
+    tope = j.get('tope', 300) if adorno else 900; ok(c.peso < tope * 1024, f'pesa {c.peso / 1024:.0f} KB (tope {tope})'); return mal
 def variantes(c):
     f_ = f"{C.RAIZ}/src/mundo3d/cuerpos/{c.j['id']}.json"
     return {v['n']: v['grupos'] for v in json.load(open(f_))['variantes']} if os.path.exists(f_) else {'todo': None}

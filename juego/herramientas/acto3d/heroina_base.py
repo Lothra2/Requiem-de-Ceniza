@@ -14,7 +14,7 @@ v3 = lambda *x: np.array(x, float)
 class Base:
     """Un `.c3d` leído entero: el JSON, los trozos y el esqueleto."""
     def __init__(s, ruta):
-        b = open(ruta, 'rb').read(); n = struct.unpack('<I', b[4:8])[0]; s.J = json.loads(b[8:8 + n]); s.B = b[8 + n:]; H = s.J['huesos']; s.n = [h['n'] for h in H]; s.p = [h['p'] for h in H]; s.t = np.array([h['t'] for h in H], float); s.q = qnor(np.array([h['q'] for h in H], float)); s.i = {k: i for i, k in enumerate(s.n)}; s.T0, s.Q0 = s.mundo(s.q)
+        s.ruta = ruta; b = open(ruta, 'rb').read(); n = struct.unpack('<I', b[4:8])[0]; s.J = json.loads(b[8:8 + n]); s.B = b[8 + n:]; H = s.J['huesos']; s.n = [h['n'] for h in H]; s.p = [h['p'] for h in H]; s.t = np.array([h['t'] for h in H], float); s.q = qnor(np.array([h['q'] for h in H], float)); s.i = {k: i for i, k in enumerate(s.n)}; s.T0, s.Q0 = s.mundo(s.q)
         A = s.J['atr']; m = s.J['vertices']; g = lambda k, d, t: np.frombuffer(s.B, d, m * 4, A[k]['off']).reshape(m, 4).astype(t); s.V = g('position', '<i2', float)[:, :3] * A['position']['esc'] + A['position']['ori']; s.I = g('skinIndex', 'u1', int); s.W = g('skinWeight', 'u1', float) / 255; s.parte = g('parte', 'u1', int); s.C = g('color', 'u1', float) / 255; s.M = g('mat', 'u1', float) / 255; s.N = g('normal', 'i1', float)[:, :3] / 127; s.T = [np.frombuffer(s.B, '<u2', l['n'], l['off']).reshape(-1, 3).astype(np.int32) for l in s.J['lods']]
     def mundo(s, q, r=None):
         T, Q = np.zeros((len(s.n), 3)), np.zeros((len(s.n), 4))

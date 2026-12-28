@@ -106,4 +106,7 @@ cofre_madera|abriendo_y#4
 cofre_madera|abriendo_y#5
 cofre_madera|abriendo_y#6
 cofre_madera|abriendo_y#7
-cofre_madera|abierto_y,cem_velas|con_calavera
+cofre_madera|abierto_y
+cem_velas|con_calavera
+campo_espantapajaros|con_cuervo
+campo_espantapajaros|roto

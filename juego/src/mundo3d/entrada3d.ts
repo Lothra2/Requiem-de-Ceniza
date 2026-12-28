@@ -19,7 +19,15 @@ const TOMAS: Toma[] = [
 ];
 export class Entrada3D {
   t = 0; cam = new T.PerspectiveCamera(45, 16 / 9, 0.25, 900); private cat: Catedral3D; private x: number; private z: number; private y: number; private hizo = new Set<string>(); /** lo que suena, para quien tenga el sonido */ suena: ((q: 'trueno' | 'rayo' | 'portal' | 'paso' | 'prende' | 'aguja', f: number) => void) | null = null; private portal: any; private giro = Math.PI / 4;
-  private constructor(public M: Mundo3D, cat: Catedral3D, j: Juego) { this.cat = cat; this.x = j.heroe.x; this.z = j.heroe.y; this.y = M.altura(this.x, this.z); M.escena.add(cat.o); cat.prende(M.poder.nubes); for (let i = 0; i < 90; i++) { cat.paso(0.1, M.poder.nubes); M.poder.nubes.mueve(0.1, 1.2, 0.6); } this.portal = M.portales.L.filter((p) => !p.obj).sort((a, b) => Math.hypot(a.x - this.x, a.z - this.z) - Math.hypot(b.x - this.x, b.z - this.z))[0] ?? null; for (const p of M.portales.L) if (!p.obj) p.manda = 0.02; const th = j.monstruos.find((m) => (m as any).invocaId === 'thor'); if (th) { const v = this.en(-0.5, -2.9, 0); th.x = v.x; th.y = v.z; th.dir = 's' as any; th.acc = 'quieto'; } }
+  private constructor(public M: Mundo3D, cat: Catedral3D, j: Juego) { this.cat = cat; this.x = j.heroe.x; this.z = j.heroe.y; this.y = M.altura(this.x, this.z); M.escena.add(cat.o); cat.prende(M.poder.nubes); for (let i = 0; i < 90; i++) { cat.paso(0.1, M.poder.nubes); M.poder.nubes.mueve(0.1, 1.2, 0.6); } this.portal = M.portales.L.filter((p) => !p.obj).sort((a, b) => Math.hypot(a.x - this.x, a.z - this.z) - Math.hypot(b.x - this.x, b.z - this.z))[0] ?? null; for (const p of M.portales.L) if (!p.obj) p.manda = 0.02; const th = j.monstruos.find((m) => (m as any).invocaId === 'thor'); if (th) { const v = this.en(-0.5, -2.9, 0); th.x = v.x; th.y = v.z; th.dir = 's' as any; th.acc = 'quieto'; } this.despeja(); }
+  private quitados: number[] = [];
+  /** Los árboles que se cruzan delante de la catedral se corren mientras dura la toma: a los lados la enmarcan, en medio la tapaban. Solo los lejanos, los que nadie ve al terminar la subida. */
+  private despeja() {
+    const M = this.M, g = this.cat, ang = (p: { x: number; z: number }, c: T.Vector3) => Math.atan2(p.x - c.x, p.z - c.z), dif = (a: number, b: number) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }; const lista: any[] = [];
+    for (const q of TOMAS) { this.t = q.t; const c = this.encuadra(0, 0, 640, 360).position.clone(), m = ang(g.punto(0, 0, 24), c); let a0 = 0, a1 = 0; for (const x of [-17, 17]) for (const z of [0, 58]) { const d = dif(ang(g.punto(x, 0, z), c), m); a0 = Math.min(a0, d); a1 = Math.max(a1, d); }
+      for (const s of M.arboles) { if (s.n === undefined || this.quitados.includes(s.n)) continue; const l = Math.hypot(s.x - c.x, s.z - c.z), d = dif(ang(s, c), m), r = (s.m.alto * s.talla * 0.36) / Math.max(1, l), h = Math.hypot(s.x - this.x, s.z - this.z); if (d + r < a0 || d - r > a1) continue; if (h < 27) { lista.push([q.t, Math.round(h), Math.round(s.x), Math.round(s.z)]); continue; } this.quitados.push(s.n); } }
+    this.t = 0; for (const n of this.quitados) M.pz.pon(n, 3, 1); (globalThis as any).__despeja = { quitados: this.quitados.length, cerca: lista };
+  }
   static async arma(M: Mundo3D, j: Juego, raiz: string): Promise<Entrada3D> { const h = j.heroe, x = h.x, z = h.y, y = M.altura(x, z), T0 = 262, S = 58; const cat = await Catedral3D.trae(raiz + 'catedral.bin', x - 0.7071 * T0 + 0.7071 * S, y + 13, z - 0.7071 * T0 - 0.7071 * S); h.dir = 's' as any; return new Entrada3D(M, cat, j); }
   get acabo() { return this.t >= HITO.fin; }
   private una(q: string, t: number, f: () => void) { if (this.t >= t && !this.hizo.has(q)) { this.hizo.add(q); f(); } }
@@ -52,5 +60,5 @@ export class Entrada3D {
   get letrero() { return ss(1.1, 2, this.t) * (1 - ss(3.6, 4.3, this.t)); }
   /** Hacia dónde está el incendio, para el cielo. */
   fuego(o: T.Vector4) { const p = this.cat.punto(0, 40, 20); o.set(p.x - this.cam.position.x, 0, p.z - this.cam.position.z, 1 * (1 - this.S)); return o; }
-  tira() { const M = this.M; M.escena.remove(this.cat.o); this.cat.tira(M.poder.nubes); for (const p of M.portales.L) p.manda = undefined; M.vistaCine = false; M.varaLuz = 1; const H = M.heroe; if (H) { H.actua = null; H.visible = true; H.c.m.uniforms.uPrende.value = 1; } void METRO; }
+  tira() { const M = this.M; for (const n of this.quitados) M.pz.pon(n, 3, 0); this.quitados.length = 0; M.escena.remove(this.cat.o); this.cat.tira(M.poder.nubes); for (const p of M.portales.L) p.manda = undefined; M.vistaCine = false; M.varaLuz = 1; const H = M.heroe; if (H) { H.actua = null; H.visible = true; H.c.m.uniforms.uPrende.value = 1; } void METRO; }
 }

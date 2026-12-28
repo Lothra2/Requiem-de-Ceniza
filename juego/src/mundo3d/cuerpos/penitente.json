@@ -97,6 +97,12 @@
     "nota": "de arriba abajo, hasta el piso: el gancho llega un poco después que la mano"
    }
   ],
+  "rezar": {
+   "clip": "rezar",
+   "mezcla": 0.35,
+   "sale": "rezar_sale",
+   "nota": "de rodillas frente a la vela: se mece con las manos juntas, el flagelo de rosario"
+  },
   "herido": {
    "frente": {
     "clip": "herido_f",

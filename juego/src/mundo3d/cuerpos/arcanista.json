@@ -1,12 +1,12 @@
 {
  "id": "arcanista",
- "nota": "La escribe herramientas/acto3d/exportar_heroe.cjs: no tocar a mano.",
+ "nota": "La escriben herramientas/acto3d/exportar_heroe.cjs (esqueleto y clips) y heroina.py (la malla): no tocar a mano.",
  "talla": 1,
  "alto": 1.75,
  "cortes": false,
  "tallaDeHoy": 1.14,
- "bytes": 1500776,
- "triangulos": [16497, 5196],
+ "bytes": 2714460,
+ "triangulos": [18558, 6118, 46134],
  "clips": {
   "quieto": {
    "dur": 2.1,

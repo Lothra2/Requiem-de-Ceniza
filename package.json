@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --config juego/vite.config.ts",
     "build": "vite build --config juego/vite.config.ts",
+    "build:acto1": "vite build --config juego/acto1.config.ts",
     "preview": "vite preview --config juego/vite.config.ts",
     "typecheck": "tsc --noEmit -p juego",
     "hornear": "tsx juego/hornear/hornear.mts && python3 juego/hornear/atlas_webp.py",

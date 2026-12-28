@@ -19,14 +19,16 @@ import { Portales3D, arcosDe } from './portal3d';
 import { Objetos3D } from './objetos3d';
 import { Gestos3D } from './gestos3d';
 import { Muertos3D } from './muertos3d';
+import { Fluidez3D } from './fluidez3d';
 
 const G = globalThis as any;
 /** Qué zonas ya están en 3D y con qué piezas. */
 export const ZONAS3D: Record<string, { libro: string; cuerpos: string[] }> = { a1_paramo: { libro: 'paramo', cuerpos: ['arcanista', 'zombi', 'bandido', 'penitente', 'lobo_sombrio', 'necrofago', 'thor'] } };
-export let RAIZ = '/acto1/'; export const fijarRaiz = (r: string) => { RAIZ = r; };
+/** De dónde salen las piezas, los suelos y los cuerpos: en el taller, la carpeta juego/acto1; publicado, al lado de la página (acto1.config.ts). */
+export let RAIZ = import.meta.env.DEV ? '/acto1/' : new URL('../acto1/datos/', document.baseURI).href; export const fijarRaiz = (r: string) => { RAIZ = r; };
 export const puede3d = (id: string) => !!G.__acto3d && !G.__sin3d && !!ZONAS3D[id];
 
-let EXP0 = 1.38; let P: Pintor | null = null, lienzo: HTMLCanvasElement | null = null; const libros = new Map<string, Promise<Libro>>();
+let EXP0 = 1.38, FL: Fluidez3D | null = null, tupida = 1; let P: Pintor | null = null, lienzo: HTMLCanvasElement | null = null; const libros = new Map<string, Promise<Libro>>();
 function pintor(): Pintor { if (!P) { if (G.__m3dMovil ?? (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches)) Object.assign(calidad, { movil: true, luces: 12, conSombra: 2, sombraLuna: 1024, sombraLuz: 256, aire: 7, turnos: 1, cadaLuna: 2 }); lienzo = document.createElement('canvas'); P = new Pintor(lienzo); G.__pintor3d = P; } return P; }
 
 export class Mundo3D {
@@ -36,8 +38,10 @@ export class Mundo3D {
     const def = ZONAS3D[z.id], M = new Mundo3D(z), p = pintor(); let hechos = 0; const total = def.cuerpos.length + 2, cuenta = <X,>(q: Promise<X>) => q.then((v) => { avance(++hechos / (total + 1)); return v; });
     let lp = libros.get(def.libro); if (!lp) libros.set(def.libro, (lp = abrirLibro(RAIZ + 'piezas/' + def.libro))); const [capas, libro] = await Promise.all([cuenta(cargarCapas(RAIZ + 'suelos', p.r)), cuenta(lp), ...def.cuerpos.map((c) => cuenta(pedirModelo(c)))]);
     M.t = hacerTerreno(z, { mas: arcosDe(z) }); await respiro(); M.suelo = hacerSuelo(M.t, capas); M.pz = ponerPiezas(z, libro, M.t, (o) => !VA_SOLO.test(o.id), arcosDe(z)); await respiro(); const mo = vestirMonte(z, M.t, M.pz); M.arboles = mo.arboles; M.colgar = mo.colgar; await respiro(); M.hierba = sembrar(z, M.t); M.estado = new Estado(M.t, M.pz, z.lluvia ? 0.8 : 0.1); M.lluvia = new Lluvia(M.t, MARGEN); M.poder = new Poderes3D(M, p); M.portales = new Portales3D(M, p); M.objetos = new Objetos3D(M, p); M.gestos = new Gestos3D(M); M.muertos = new Muertos3D(M); M.extra.push(M.poder, M.portales, M.objetos, M.muertos);
-    M.escena.add(M.suelo.grupo, M.pz.grupo, M.hierba.grupo); p.amb = ambienteBase(); EXP0 = p.amb.exp; avance(1); return M;
+    M.escena.add(M.suelo.grupo, M.pz.grupo, M.hierba.grupo); p.amb = ambienteBase(); EXP0 = p.amb.exp; FL ??= new Fluidez3D((q) => { tupida = q.hierba; m3.M?.siega(); }); M.siega(); avance(1); return M;
   }
+  /** Cuán tupida va la hierba (las matas están barajadas: quitar las del final la ralea pareja). */
+  siega() { for (const q of this.hierba.mallas) { const g = q.geometry as T.InstancedBufferGeometry, n = (g.userData.n ??= g.instanceCount) as number; g.instanceCount = Math.ceil(n * tupida); } }
   /** Se vuelve el mundo que se ve. */
   toma() { const p = pintor(); p.lanzan = [...this.suelo.mallas.map((m) => ({ o: m, m: this.suelo.m, s: this.suelo.s, lejos: true })), ...this.pz.mallas.map((m) => ({ o: m, m: this.pz.m, s: this.pz.s, gs: m.geometry.userData.sombra })), ...[...this.actores.values()].map((a) => a.L)]; p.humo.clear(); p.humo.add(this.llamas.malla, this.motas.malla, this.lluvia.malla); for (const e of this.extra) (e as any).entra?.(p); comunes.uEstado.value = this.estado.tex; comunes.uMapa.value.set(1 / this.t.W, 1 / this.t.H, 0, 0); mojado.value = this.z.lluvia ? 0.8 : 0.1; }
   altura = (x: number, y: number) => this.t.altura(x, y) + this.enPuente(x, y);
@@ -51,7 +55,7 @@ export class Mundo3D {
   private saca(e: Ent, a: Actor) { this.actores.delete(e); this.escena.remove(a.c.o); const L = pintor().lanzan, i = L.indexOf(a.L); if (i >= 0) L.splice(i, 1); a.tira(); }
   /** Pinta el mundo. `sx`, `sy`: el punto del dibujo (plano del juego) que queda en el centro; `w`, `h`: cuántos puntos se ven. Devuelve el lienzo y cuánto correrlo. */
   dibuja(j: Juego, dt: number, sx: number, sy: number, w: number, h: number, quieto = false, cine: T.PerspectiveCamera | null = null): { img: HTMLCanvasElement; rx: number; ry: number; w: number; h: number } {
-    const p = pintor(), t0 = performance.now(), A = p.amb; w = Math.ceil(w) + 2; h = Math.ceil(h) + 2; if (w % 2) w++; if (h % 2) h++; this.w = w; this.h = h; p.tamano(w, h); this.tiempo += dt; const T0 = this.tiempo; comunes.uT.value = T0; const H = j.heroe, hy = this.altura(H.x, H.y);
+    const p = pintor(), t0 = performance.now(), A = p.amb; if (!G.__banco && !cine) FL?.cuadro(t0); w = Math.ceil(w) + 2; h = Math.ceil(h) + 2; if (w % 2) w++; if (h % 2) h++; this.w = w; this.h = h; p.tamano(w, h); this.tiempo += dt; const T0 = this.tiempo; comunes.uT.value = T0; const H = j.heroe, hy = this.altura(H.x, H.y);
     // el viento: ráfagas que vienen y van
     const vi = comunes.uViento.value; vi.set(0.86, 0.5, 0.42 + 0.22 * Math.sin(T0 * 0.31) + 0.1 * Math.sin(T0 * 0.83 + 1), 0.3 + 0.3 * Math.max(0, Math.sin(T0 * 0.47 + 2))); const vx = vi.x * (vi.z + vi.w), vz = vi.y * (vi.z + vi.w); this.vientoAhora = [vx, vz];
     // la tormenta

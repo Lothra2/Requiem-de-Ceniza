@@ -3,7 +3,7 @@
 import { ctx, E, MW, MH, W, H, enMundo, pulso, ALTO_HUD, ZM } from '../nucleo/lienzo';
 import { textoGotico, medirGotico } from '../ui/texto_gotico';
 import { Sonido } from '../audio/sonido';
-import type { Juego } from '../juego/mundo';
+import { actualizar, type Juego } from '../juego/mundo';
 import { m3, RAIZ } from './escena3d';
 import { Entrada3D, HITO } from './entrada3d';
 
@@ -12,7 +12,7 @@ const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min
 const pide = (n: string) => { if (logo[n]) return logo[n]; const i = new Image(); i.src = new URL(`./mov/extra/portada/nombre/${n}.webp`, document.baseURI).href; return (logo[n] = i); };
 const ef = (id: string, o: any) => { try { Sonido.efecto(id, o); } catch { /* sin sonido */ } };
 /** Trae la catedral y deja la toma lista (con la pantalla del viaje puesta). */
-export async function prepararLlegada(j: Juego) { if (!m3.M || (globalThis as any).__sinLlegada3d) return; try { L = await Entrada3D.arma(m3.M, j, RAIZ); espera = true; t0 = 0; alfa = 0; velo = 0; pide(j.idi === 1 ? 'en' : 'es'); pide((j.idi === 1 ? 'en' : 'es') + '_g'); L.suena = (q, f) => { if (q === 'trueno') ef('trueno', { vol: 0.5 * f, tono: 0.8, dist: 14 }); else if (q === 'rayo') { ef('trueno', { vol: 1.1, tono: 0.72 }); ef('explosion', { vol: 0.55, tono: 0.55, dist: 10 }); setTimeout(() => ef('jefe_brasa_cae', { vol: 0.5, tono: 0.6 }), 420); } else if (q === 'aguja') ef('explosion', { vol: 0.5, tono: 0.5, dist: 12 }); else if (q === 'portal') ef('portal', { vol: 0.9 }); else if (q === 'paso') { ef('paso', { vol: 0.9 }); } else if (q === 'prende') { ef('golpe_metal', { vol: 0.5, tono: 0.7 }); ef('fuego_lanzar', { vol: 0.8, tono: 0.85 }); ef('campana', { vol: 0.35, tono: 0.6 }); } }; } catch (e) { console.warn('sin llegada', e); L = null; } }
+export async function prepararLlegada(j: Juego) { if (!m3.M || (globalThis as any).__sinLlegada3d) return; try { for (let i = 0; i < 3; i++) actualizar(j, 0.03); /* (que Thor ya esté) */ L = await Entrada3D.arma(m3.M, j, RAIZ); espera = true; t0 = 0; alfa = 0; velo = 0; pide(j.idi === 1 ? 'en' : 'es'); pide((j.idi === 1 ? 'en' : 'es') + '_g'); L.suena = (q, f) => { if (q === 'trueno') ef('trueno', { vol: 0.5 * f, tono: 0.8, dist: 14 }); else if (q === 'rayo') { ef('trueno', { vol: 1.1, tono: 0.72 }); ef('explosion', { vol: 0.55, tono: 0.55, dist: 10 }); setTimeout(() => ef('jefe_brasa_cae', { vol: 0.5, tono: 0.6 }), 420); } else if (q === 'aguja') ef('explosion', { vol: 0.5, tono: 0.5, dist: 12 }); else if (q === 'portal') ef('portal', { vol: 0.9 }); else if (q === 'paso') { ef('paso', { vol: 0.9 }); } else if (q === 'prende') { ef('golpe_metal', { vol: 0.5, tono: 0.7 }); ef('fuego_lanzar', { vol: 0.8, tono: 0.85 }); ef('campana', { vol: 0.35, tono: 0.6 }); } }; } catch (e) { console.warn('sin llegada', e); L = null; } }
 export const llegando = () => !!L;
 /** Un cuadro de la llegada. Devuelve falso cuando ya se juega. */
 export function pasoLlegada(j: Juego, dt: number): boolean {

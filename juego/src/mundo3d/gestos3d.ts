@@ -2,6 +2,7 @@
 // palma, el vaho de los vivos en el frío, la antorcha que el de la ronda deja caer y las llamas de lo que llevan en la mano. Nada cambia la lógica: solo se ve y se oye.
 import { sonarEn, type Juego } from '../juego/mundo';
 import { vidaDe } from '../juego/vida_monstruos';
+import { Sonido } from '../audio/sonido';
 import type { Mundo3D } from './escena3d';
 import type { Actor, Suceso } from './actores';
 import { calidad, type Luz } from './luz';
@@ -13,7 +14,10 @@ const R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), TAU = 
 const VIVOS = new Set(['arcanista', 'thor', 'bandido', 'penitente', 'lobo_sombrio']);
 export class Gestos3D {
   private vaho = new Map<Actor, number>(); private brasa: { t: number; sopla: boolean } | null = null; private humo = 0;
-  constructor(public M: Mundo3D) {}
+  constructor(public M: Mundo3D) {
+    // el trueno llega después de la luz: de cerca, encima y seco; de lejos, tarde y rodando (en la entrada los pone ella)
+    M.alRayo = (k) => { if (M.vistaCine || !this.j) return; const d = 0.12 + R() * R() * 1.9; setTimeout(() => { try { Sonido.efecto('trueno', { vol: Math.max(0.16, (0.85 - d * 0.34) * k), tono: rnd(0.68, 1.02) - d * 0.06, dist: Math.min(1, d * 0.5), pan: rnd(-0.6, 0.6) }); } catch { /* sin sonido */ } }, d * 1000); };
+  }
   /** Un sonido en su sitio (con su lado y su distancia, como los del juego). */
   private son(id: string, x: number, z: number, vol: number, tono = 1) { const j = this.j; if (!j || Math.hypot(x - j.heroe.x, z - j.heroe.y) > 20) return; try { sonarEn(j, id, x, z, vol, tono); } catch { /* sin sonido */ } }
   private j: Juego | null = null;
@@ -32,11 +36,12 @@ export class Gestos3D {
   }
   /** Las llamas y luces de lo que está en las manos o en el piso. */
   luces(L: Luz[], dt: number, j: Juego) {
+    this.j = j;
     const M = this.M, ll = M.llamas, H = j.heroe; if (this.brasa) { const b = this.brasa, a = M.heroe; b.t += dt; if (!a || a.c.arriba.c.n !== 'quieto_4' || (b.sopla && b.t > 1.15)) this.brasa = null; else { const p = a.c.hueso('hand_l'), k = Math.min(1, b.t * 3) * (b.sopla ? Math.max(0, 1.15 - b.t) * 2.2 : 1); if (k > 0.05) { ll.pon(p.x, p.y + 0.06, p.z, 0.1 * Math.min(1.2, k), 0.3, 3, 1); L.push({ x: p.x, y: p.y + 0.3, z: p.z, r: 5.5, c: [6.5 * k, 2.5 * k, 0.6 * k], sombra: 0, baile: 1, id: 9 }); } } }
     // la antorcha que se le cae al de la ronda cuando te ve: rueda, arde un rato en el pasto y se apaga
     for (const [i, a] of vidaDe(j.zona).caidas.entries()) { const e = j.t - a.t0; if (e < 0 || e > ARDE || Math.abs(a.x - H.x) + Math.abs(a.y - H.y) > 34) continue; const k = Math.min(1, e * 4) * Math.min(1, (ARDE - e) / 6), y = M.altura(a.x, a.y) + Math.max(0, Math.sin(Math.min(1, e / 0.32) * Math.PI) * 0.5 + (e < 0.32 ? (1 - e / 0.32) * 1.7 : 0)); ll.pon(a.x, y + 0.02, a.y, 0.2 * k + 0.04, (i * 0.37) % 1, 0, 1); L.push({ x: a.x, y: y + 0.55, z: a.y, r: 9, c: [6.4 * k, 2.5 * k, 0.6 * k], sombra: 4 * k, baile: 1.3, id: 700 + i }); if (e > 0.3 && !(a as any).quemo) { (a as any).quemo = 1; M.estado.quema(a.x, a.y, 0.45, 0.6); } if (R() < dt * 5) M.motas.echa({ x: a.x, y: y + 0.3, z: a.y, vx: rnd(-0.4, 0.7), vy: rnd(1, 2.4), vz: rnd(-0.4, 0.5), dur: rnd(0.6, 1.2), r: 5, g: 1.8, b: 0.4, ta: 0.023, gr: -0.6, roce: 0.8 }); }
     // el vaho: cada uno a su ritmo, más seguido el que corre o está cansado
     this.humo += dt; if (this.humo > 0.1) { const q = this.humo; this.humo = 0; for (const [e, a] of M.actores) { if (a.muerto || !a.visible || !VIVOS.has(a.id) || (e as any).congelado > 0) continue; const d = Math.abs(e.x - H.x) + Math.abs(e.y - H.y); if (d > (calidad.movil ? 12 : 20)) continue; let t = (this.vaho.get(a) ?? R() * 3) - q; if (t <= 0) { const corre = a.v > 3.4, can = e.vida < e.vidaMax * 0.3; t = (corre ? 0.62 : can ? 1.1 : a.id === 'thor' ? 1.7 : 2.8) * rnd(0.85, 1.15); this.boca(a, corre ? 0.8 : 1); } this.vaho.set(a, t); } if (this.vaho.size > 60) for (const a of [...this.vaho.keys()]) if (!M.actores.has(a.e)) this.vaho.delete(a); }
   }
-  private boca(a: Actor, k: number) { const c = a.c, n = c.md.ix.has('Head') ? 'Head' : 'cabeza', p = c.hueso(n), g = a.giro + (c.mira ? c.mira.giro * c.mira.w : 0), sx = Math.sin(g), cz = Math.cos(g), f = n === 'Head' ? 0.34 : 0.62; this.M.poder.nubes.echa({ x: p.x + sx * f, y: p.y + (n === 'Head' ? 0.12 : -0.02), z: p.z + cz * f, r: 0.13, dur: 0.95, cl: NUBE.vapor, k: 0.34 * k, crece: 2.1, vx: sx * 0.9, vy: 0.28, vz: cz * 0.9, lento: 2.2 }); }
+  private boca(a: Actor, k: number) { const c = a.c, n = c.md.ix.has('Head') ? 'Head' : 'cabeza', p = c.hueso(n), g = a.giro + (c.mira ? c.mira.giro * c.mira.w : 0), sx = Math.sin(g), cz = Math.cos(g), f = n === 'Head' ? 0.34 : 0.62; this.M.poder.nubes.echa({ x: p.x + sx * f, y: p.y + (n === 'Head' ? 0.12 : -0.02), z: p.z + cz * f, r: 0.1, dur: 0.9, cl: NUBE.vapor, k: 0.2 * k, crece: 1.9, vx: sx * 0.9, vy: 0.28, vz: cz * 0.9, lento: 2.2 }); }
 }

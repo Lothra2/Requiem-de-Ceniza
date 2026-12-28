@@ -10,7 +10,7 @@ import { METRO } from './medidas';
 import { fichaDe, gestosDe, saleDe, type Gesto } from './fichas';
 
 const modelos = new Map<string, { m: Modelo | null; p: Promise<Modelo | null> }>();
-export let RAIZ_CUERPOS = '/acto1/cuerpos/'; export const fijarRaizCuerpos = (r: string) => { RAIZ_CUERPOS = r; };
+export let RAIZ_CUERPOS = import.meta.env.DEV ? '/acto1/cuerpos/' : new URL('../acto1/datos/cuerpos/', document.baseURI).href; export const fijarRaizCuerpos = (r: string) => { RAIZ_CUERPOS = r; };
 /** Trae el cuerpo de un ser (una sola vez). */
 export function pedirModelo(id: string): Promise<Modelo | null> { let e = modelos.get(id); if (!e) { const n: { m: Modelo | null; p: Promise<Modelo | null> } = { m: null, p: null as any }; n.p = abrirCuerpo(RAIZ_CUERPOS + id + '.c3d').then((m) => (n.m = m)).catch((er) => { console.warn('sin cuerpo', id, String(er).slice(0, 80)); return null; }); modelos.set(id, (e = n)); } return e.p; }
 export const modeloDe = (id: string) => modelos.get(id)?.m ?? null;
@@ -71,13 +71,15 @@ export class Actor {
   private momentos(sale: Suceso[]) { const k = this.c.arriba, D = k.c.dur, a = this.evC === k.c ? this.evT : k.t - 1e-3, b = k.t; this.evC = k.c; this.evT = b; if (b <= a) return; for (const q in k.c.ev) { const u = k.c.ev[q]; if (k.c.bucle ? Math.floor((b - u) / D) > Math.floor((a - u) / D) : a < u && b >= u) sale.push({ tipo: 'gesto', x: this.x, y: this.y, z: this.z, f: 1, a: this, ev: q }); } }
   private evC: unknown = null; private evT = 0;
   /** Corre un clip en bucle (o dale que dale si no lo es), arrancando cada uno en su momento. */
-  private sostiene(n: string, mez: number, sale: Suceso[], vel = 1) { const c = this.c; const ap = fichaDe(this.id).apagaEn?.[n] as number[] | undefined; if (ap) for (const q of ap) this.grupo(q, false); if (c.arriba.c.n !== n || c.acabo) { const k = c.md.clips.get(n)!; c.pon(n, this.nacio ? mez : 0, k.bucle ? h2(this.e.id, 51) * k.dur : 0, vel); } c.arriba.vel = vel; this.momentos(sale); }
+  private sostiene(n: string, mez: number, sale: Suceso[], vel = 1) { const c = this.c; const ap = fichaDe(this.id).apagaEn?.[n] as number[] | undefined; if (ap) for (const q of ap) if (this.gr & (1 << q)) { this.grupo(q, false); this.sueltos |= 1 << q; } if (c.arriba.c.n !== n || c.acabo) { const k = c.md.clips.get(n)!; c.pon(n, this.nacio ? mez : 0, k.bucle ? h2(this.e.id, 51) * k.dur : 0, vel); } c.arriba.vel = vel; this.momentos(sale); }
+  /** Vuelve a tomar lo que había dejado a un lado (la hoja del que se calentaba las manos). */
+  private recoge() { for (let q = 1; q < 32; q++) if (this.sueltos & (1 << q)) this.grupo(q, true); this.sueltos = 0; } private sueltos = 0;
   /** Lo suyo, lo que no es caminar ni pegar a secas: comer, rezar, calentarse, dormir, levantarse, azotarse, agarrar. Devuelve true si ya decidió. */
   private loSuyo(dt: number, j: Juego, sale: Suceso[]): boolean {
     const e = this.e as any, c = this.c, md = c.md, q = e.qh, fm = e.fm; void dt;
     if (q && q.q !== 'vela' && q.q !== 'quieto' && e.acc === 'quieto') {
       const L = QUE[q.q] ?? ['quieto_2'], n = this.clipDe(L.concat('quieto'));
-      if (q.alza !== undefined) { const s = saleDe(this.id, n); if (md.clips.has(s)) { if (c.arriba.c.n !== s) c.pon(s, 0.08); c.arriba.vel = 0; c.arriba.t = Math.min(1, q.alza / Math.max(0.1, q.dur)) * c.arriba.c.dur; } else if (c.arriba.c.n !== 'alerta' && md.clips.has('alerta')) c.pon('alerta', Math.min(0.35, q.dur * 0.7)); return true; }
+      if (q.alza !== undefined) { const s = saleDe(this.id, n); if (md.clips.has(s)) { if (c.arriba.c.n !== s) c.pon(s, 0.08); c.arriba.vel = 0; const f = Math.min(1, q.alza / Math.max(0.1, q.dur)); c.arriba.t = f * c.arriba.c.dur; if (f >= (fichaDe(this.id).vuelveEn?.[s] ?? 0)) this.recoge(); } else if (c.arriba.c.n !== 'alerta' && md.clips.has('alerta')) c.pon('alerta', Math.min(0.35, q.dur * 0.7)); return true; }
       if (/^quieto/.test(n)) return false; this.sostiene(n, 0.35, sale, 0.92 + h2(e.id, 52) * 0.16); return true;
     }
     if (fm?.frenesi?.fase === 'azota' && md.clips.has('azotarse')) { this.sostiene('azotarse', 0.1, sale, 2.2); return true; }
@@ -92,7 +94,7 @@ export class Actor {
     { const q = e as any; if (q.surgiendo > 0 && md.clips.has('surgir')) { const k = md.clips.get('surgir')!; if (c.arriba.c !== k) c.pon('surgir', 0); c.arriba.vel = 0; c.arriba.t = Math.min(k.dur, (1 - q.surgiendo / Math.max(0.2, q.surgeT ?? 1)) * k.dur); this.momentos(sale); return; } }
     if (e.congelado > 0) { c.arriba.vel = 0; return; } if (e.aturdido > 0 && md.clips.has('aturdido')) { con('aturdido', 0.12); return; }
     { const q = (e as any).qh; if (q?.antorcha) this.ronda = true; else if (this.ronda) { this.ronda = false; this.grupo(1, false); } }
-    if (this.loSuyo(dt, j, sale)) { this.andaba = ''; this.gesto = ''; this.nacio = true; return; } this.nacio = true;
+    if (this.loSuyo(dt, j, sale)) { this.andaba = ''; this.gesto = ''; this.nacio = true; return; } this.nacio = true; if (this.sueltos) this.recoge();
     { const es = (e as Monstruo).estado as string | undefined; if (es && es !== this.estado) { if (es === 'perseguir' && this.estado && md.clips.has('alerta') && e.acc === 'quieto') { c.pon('alerta', 0.1); this.avisa = md.clips.get('alerta')!.dur; this.gesto = ''; } this.estado = es; } if (this.avisa > 0) { this.avisa -= dt; if (e.acc === 'quieto' && c.arriba.c.n === 'alerta') return; } }
     if (e.acc === 'caminar' || e.acc === ('correr' as any)) {
       this.gesto = ''; const huye = (e as any).fm?.huida?.fase === 'corre' && md.clips.has('huir'), de = this.deLado, atras = Math.abs(de) > 2.35;
@@ -125,7 +127,7 @@ export class Actor {
   /** Hay un fuego cerca (lo dice el mundo). */ calor = false; private nacio = false; private ronda = false; private quietoT = 0; private deLado = 0; private acecha = false; private huele = false;
   private gesto = ''; private gestoAnt = ''; private gestoT = 0; private andaba = ''; private fase = 0; private estado = ''; private avisa = 0;
   private muere(j: Juego, t: Terreno, sale: Suceso[]) {
-    this.muerto = true; this.tMuerto = 0; for (const q of (fichaDe(this.id).apagaAlMorir ?? []) as number[]) this.c.u.uGrupos.value = (this.c.u.uGrupos.value & ~(1 << q)) >>> 0; const e = this.e as Monstruo, s = e.sacud, el = ((e as any).mElem ?? '') as string; this.elem = el; const f = s ? Math.min(2.4, (s.k ?? 1) * (1 + (s.f ?? 0) * 1.6) * (s.crit ? 1.35 : 1)) : 0.5, dx = s?.dx ?? 0, dz = s?.dy ?? 0; const c = this.c; void t; void j;
+    this.muerto = true; this.tMuerto = 0; if (this.sueltos) this.recoge(); for (const q of (fichaDe(this.id).apagaAlMorir ?? []) as number[]) this.grupo(q, false); const e = this.e as Monstruo, s = e.sacud, el = ((e as any).mElem ?? '') as string; this.elem = el; const f = s ? Math.min(2.4, (s.k ?? 1) * (1 + (s.f ?? 0) * 1.6) * (s.crit ? 1.35 : 1)) : 0.5, dx = s?.dx ?? 0, dz = s?.dy ?? 0; const c = this.c; void t; void j;
     if (this.esHeroe || fichaDe(this.id).cortes === false) { c.pon(this.clipDe(['morir_1']), 0.1); c.arriba.vel = 0.9; return; }
     if (el === 'frio') { sale.push({ tipo: 'rompe', x: this.x, y: this.y, z: this.z, f, a: this }); this.visible = false; this.c.o.visible = false; return; }
     const D = METRO; c.suelta(dx * (2.6 + f * 2.6), 1.1 + f * 1.5, dz * (2.6 + f * 2.6), s ? { x: this.x - dx * 1.2, y: this.y + D * 0.75, z: this.z - dz * 1.2, r: 5.5, f: 4 + f * 3.2 } : null); sale.push({ tipo: 'cae', x: this.x, y: this.y, z: this.z, f, a: this });

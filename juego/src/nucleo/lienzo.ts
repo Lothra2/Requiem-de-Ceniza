@@ -196,7 +196,11 @@ export function ajustar(soloCuenta: boolean = false) {
   // ya es entera), y el lienzo gana resolución para que el mundo acercado salga nítido y no a pixeles desparejos
   ZM = 1; RES = 1; let fino = false;
   const zq = ZOOMS[vistaJefeOn ? (vistaJefeGrande ? 0 : vista === 2 ? 1 : vista) : vista] ?? 1, tactilL = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  if (entero && !tactilL) {
+  // (acto 1 en 3D, táctil) el héroe mide el doble de puntos que el de antes: con «Muy cerca» llenaba un tercio del teléfono. Se ven unas 390 filas del mundo (más en Cerca y en Lejos), y cada punto mide 3 del lienzo, que en un
+  // teléfono de triple densidad es casi un punto exacto de la pantalla
+  const filas3 = (globalThis as any).__acto3d && tactilL && ww >= wh ? [540, 460, 390][vista]! * (Math.min(ww, wh) >= 600 ? 1.36 : 1) : 0;
+  if (filas3) { ZM = entero ? Math.max(1, Math.round(dh / filas3)) / ke : Math.max(0.8, H / filas3); let q = entero ? Math.round(ZM * ke) : 3; const tope = (globalThis as any).__m3dLienzo ?? 3.1e6; while (q > 1 && W * H * (q / ZM) ** 2 > tope) q--; RES = q / ZM; fino = true; }
+  else if (entero && !tactilL) {
     // en el computador el lienzo va siempre a la resolución de la pantalla (hasta un tope), en las tres vistas: el HUD
     // y los menús salen igual de nítidos lejos, cerca o muy cerca. Cada punto del mundo ocupa n puntos enteros.
     let m = 1; while (m < ke && (ke % m !== 0 || W * H * (ke / m) * (ke / m) > 3.8e6)) m++;
@@ -220,7 +224,7 @@ export function ajustar(soloCuenta: boolean = false) {
   // (23 dic 2026, el iPad) el lienzo quedaba en un punto por cada tres o cuatro de la pantalla: el HUD pintado y las letras salían a
   // cuadritos. Ahora cada punto del mundo mide uno más del lienzo mientras entre en el tope (el mundo sigue a puntos enteros y el
   // navegador lleva el lienzo a la pantalla suavizado). `__ipadLienzoViejo` lo de antes
-  if (entero && tactilL && Math.min(ww, wh) >= 600 && !(window as unknown as { __ipadLienzoViejo?: boolean }).__ipadLienzoViejo) for (;;) { const T = ZM * RES, n = Math.round(T) + 1; if (Math.abs(T - Math.round(T)) > 0.01 || n / ZM >= ke || W * H * (n / ZM) * (n / ZM) > 2.4e6) break; RES = n / ZM; fino = true; }
+  if (!filas3 && entero && tactilL && Math.min(ww, wh) >= 600 && !(window as unknown as { __ipadLienzoViejo?: boolean }).__ipadLienzoViejo) for (;;) { const T = ZM * RES, n = Math.round(T) + 1; if (Math.abs(T - Math.round(T)) > 0.01 || n / ZM >= ke || W * H * (n / ZM) * (n / ZM) > 2.4e6) break; RES = n / ZM; fino = true; }
   // PC con pantalla grande (1080 o más puntos de alto): el lienzo va a la resolución exacta de la pantalla y el mundo se
   // dibuja a 1, 2 o 3 puntos de pantalla por punto (Lejos, Cerca, Muy cerca). Lejos es como se ve en el Artifact: nítido y
   // con más mundo. Antes era 2 como mínimo: a 1920 × 1080 el mundo salía duplicado y con Windows al 125 %, borroso. La

@@ -9,7 +9,7 @@ import comun_cuerpos as C
 from comun_cuerpos import cu, f, UNE, QUITA, CRUZA, u_, qmat, qmul, qinv, qrot, qeje, sm, mez, rn, cel, Masa, ondas, campo_de, cae, tira, junta, camino, u_rot, tapa, mirar, crudo, manto, junta_piezas, punto_mano, PUNO, PULGAR_P
 D = f'{C.TMP}/penitente'; C.os.makedirs(D, exist_ok=True)
 ESC = 0.960; KC = 1.20; KM = 1.32                                                                      # talla del cuerpo, de la cabeza y de las manos
-SALE = f'{C.RAIZ}/acto1/cuerpos/penitente.c3d'
+SALE = C.os.environ.get('SALE') or f'{C.RAIZ}/acto1/cuerpos/penitente.c3d'
 c3 = lambda *a: np.array(a, float)
 
 # ---------------------------------------------------------------- el esqueleto y la postura en que se esculpe: doblado por la tabla, la zurda en el pecho (mea culpa), las cadenas colgando de la derecha
@@ -255,14 +255,14 @@ CAPS = [('thigh_l', 'calf_l', .057), ('calf_l', 'foot_l', .055), ('thigh_r', 'ca
 PL, PR = (.105, .085, 10), (-.120, -.075, -16)                                                       # dónde tiene los tobillos quieto (x, z y hacia dónde mira la punta)
 TRONCO = ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head']
 def clips(esq, base, solo=None):
-    X, Y, Zz = cu.X_, cu.Y_, cu.Z_; O = {}; quiero = lambda n: solo is None or n in solo; Q = lambda n: cu.quieto_en(esq, n); de = lambda n, **k: cu.de_ual(esq, n, **k); H = np.pi * 2; T0, Q0 = esq.mundo(); I = esq.i; at = lambda *a: np.stack(np.broadcast_arrays(*[np.asarray(x, float) for x in a]), -1); E = cu.empuna
+    X, Y, Zz = cu.X_, cu.Y_, cu.Z_; O = {}; quiero = lambda *n: solo is None or any(x in solo for x in n); Q = lambda n: cu.quieto_en(esq, n); de = lambda n, **k: cu.de_ual(esq, n, **k); H = np.pi * 2; T0, Q0 = esq.mundo(); I = esq.i; at = lambda *a: np.stack(np.broadcast_arrays(*[np.asarray(x, float) for x in a]), -1); E = cu.empuna
     polo = {'l': (.20, 0, 1), 'r': (-.26, 0, 1)}; HR, HL = T0[I['hand_r']], T0[I['hand_l']]; QR, QL = Q0[I['hand_r']], Q0[I['hand_l']]; CR, CL = (-1, -.35, -.45), (.9, -.75, -.1); S3 = 'spine_03'
     def pega_a(m, h, p): T, q = m.mundo(); i = I[h]; return T[:, i] + cu.qrot(cu.qmul(q[:, i], cu.qinv(Q0[i])), np.asarray(p, float) - T0[i])                                                  # un lugar (en el reposo) que viaja con ese hueso
     def pega_q(m, h, g): T, q = m.mundo(); i = I[h]; return cu.qmul(cu.qmul(q[:, i], cu.qinv(Q0[i])), np.broadcast_to(g, (m.n, 4)))
-    def fin(m, n, bucle=False, l=None, r=None, vel=0.0, pisa_=True, cad=None, vueltas=4, **ev):
+    def fin(m, n, bucle=False, l=None, r=None, vel=0.0, pisa_=True, cad=None, vueltas=4, caps=CAPS, **ev):
         if pisa_: cu.pies(m, base, l or [(0, *PL)], r or [(0, *PR)], polo, esc=ESC)
         if bucle: m.cierra(4)
-        g_ = cad or (CADG if n.startswith(('atacar', 'azotar')) else CAD); sam = ('tela_sf', 'tela_sb', 'cuelga_campana'); cu.cuelga(m, {k: x for k, x in g_.items() if k not in sam}, CAPS, bucle, vel=vel, vueltas=vueltas); cu.cuelga(m, {k: x for k, x in g_.items() if k in sam}, CAPS[:6], bucle, vel=vel, vueltas=vueltas)          # (al sambenito no lo levanta el brazo: cuelga por debajo)
+        g_ = cad or (CADG if n.startswith(('atacar', 'azotar')) else CAD); sam = ('tela_sf', 'tela_sb', 'cuelga_campana'); cu.cuelga(m, {k: x for k, x in g_.items() if k not in sam}, caps, bucle, vel=vel, vueltas=vueltas); cu.cuelga(m, {k: x for k, x in g_.items() if k in sam}, caps[:6], bucle, vel=vel, vueltas=vueltas)          # (al sambenito no lo levanta el brazo: cuelga por debajo)
         O[n] = m.dato(n, bucle, **ev); return m
     def diestra(m, s, K, codo=CR, w=1.0, con=S3):
         """La mano del flagelo por un camino que viaja con el pecho."""
@@ -322,14 +322,24 @@ def clips(esq, base, solo=None):
     if quiero('morir_2'):                                                                              # de rodillas, como siempre estuvo; y la tabla lo termina de bajar de cara
         m = Q(33); t = m.t; a = o_(t, (0, 0), (.14, 1, 'a'), (1.066, 1)); k = o_(t, (.12, 0), (.42, 1, 'g'), (.52, .95), (1.066, 1)); c_ = o_(t, (.60, 0), (1.04, 1, 'g')); m.corre(0 * a, -.03 * a - .40 * k - .14 * c_, .02 * a + .05 * k + .26 * c_); m.gira('pelvis', X, 4 * a + 6 * k + 50 * c_); dobla(m, a, ('spine_02', X, 7), (S3, X, 6), ('Head', X, 14)); dobla(m, c_, ('spine_02', X, 4), (S3, Zz, -8), ('Head', X, -20)); m.gira('upperarm_r', X, 16 * k); m.gira('lowerarm_r', X, 26 * k); m.gira('hand_r', X, 44 * k)
         fin(m, 'morir_2', l=[(0, *PL), (.12, *PL), (.44, .12, -.02, 10, 0, 54), (1.066, .12, -.06, 10, 0, 72)], r=[(0, *PR), (.08, *PR), (.42, -.13, -.14, -16, 0, 58), (1.066, -.13, -.18, -16, 0, 74)], rodillas=.42, cae=1.0)
-    orden = ['quieto', 'quieto_2', 'azotarse', 'alerta', 'caminar', 'correr', 'atacar_1', 'atacar_2', 'herido_f', 'herido_b', 'aturdido', 'morir_1', 'morir_2']; return {n: O[n] for n in orden if n in O}
+    # lo suyo antes de verte: de rodillas, el flagelo de rosario
+    KL, KR = (.115, -.330, 8, 0, 60), (-.125, -.350, -10, 0, 62)
+    if quiero('rezar', 'rezar_sale'):                                                                  # se mece hacia adelante con las manos juntas; las cadenas le cuelgan de los puños y la tabla le va cabeceando encima
+        T = 3.6; m = Q(73); m.fps = 20.0; t = m.t; me = (.5 - .5 * np.cos(H * t / 1.8)) * o_(t, (0, .72), (1.55, .72), (2.10, 1), (3.30, 1), (3.60, .72)); re = np.sin(H * t / 1.8 - 1.0); ci = o_(t, (0, 0), (.05, 0), (3.10, 0)); f2 = np.sin(H * t / T + .4)
+        m.gira('pelvis', Y, -8); m.gira('pelvis', Zz, -3 + .8 * f2); m.gira('pelvis', X, -4 + 17 * me); m.corre(.008 * f2, 0, -.060 + .050 * me); dobla(m, me, ('spine_01', X, 5), ('spine_02', X, 7), (S3, X, 6), ('neck_01', X, 4), ('Head', X, 7)); m.gira(S3, Zz, 2.2 * f2); m.gira('spine_02', X, 1.2 * re); m.gira('Head', X, 20 + 2 * re); m.gira('Head', Zz, -5 + 3 * f2)
+        cu.hinca(m, base, [(0, *KL)], [(0, *KR)], polo, esc=ESC); h_ = u_([.06, .84, .54]); qr = E(h_, (.60, -.45, .55)); ql = punto_mano((-.34, -.50, .74), h_); ag = lambda q, s_: cu.qrot(q, np.array([s_ * .0285, .0740, 0])) * KM * ESC; pr = np.array([-.036, HL[1] + .070, HL[2] + .120]); pl = pr + ag(qr, -1) + h_ * .094 - ag(ql, 1)                                                    # los dos puños en el mango, uno sobre el otro
+        m.mano('r', pega_a(m, S3, pr), (-1, -.75, -.10)); m.orienta('hand_r', pega_q(m, S3, qr)); m.mano('l', pega_a(m, S3, pl), (1, -.75, -.10)); m.orienta('hand_l', pega_q(m, S3, ql)); fin(m, 'rezar', True, pisa_=False, vueltas=5, caps=[(a_, b_, .098 if a_.startswith('thigh') else .070 if a_.startswith('calf') else r_, *x_) for a_, b_, r_, *x_ in CAPS])
+    if quiero('rezar_sale') and 'rezar' in O:                                                          # calla, alza la cabeza de un tirón y se para con todo el peso de la tabla
+        n = 16; t = np.arange(n) / 30; w = o_(t, (.07, 0), (.46, 1)); m = cu.entre(esq, cu.postura(O['rezar']), (esq.q, np.zeros(3)), w); ca = o_(t, (0, 0), (.09, 1, 'a'), (.30, .7), (.5, 0)); tu = o_(t, (.14, 0), (.30, 1), (.5, 0)); m.corre(-.030 * tu, 0, .055 * tu); dobla(m, ca, ('spine_02', X, -7), (S3, X, -7)); dobla(m, tu, ('pelvis', X, 8), ('spine_02', X, 6), (S3, Zz, 9), (S3, Y, -8)); m.gira('upperarm_r', Zz, -24 * tu); m.gira('upperarm_l', Zz, 16 * tu)
+        m.mira(at(0 * t, .06 + .04 * ca, 1), np.maximum(ca, w) * .9, ladea=-12 * ca); cu.pies(m, base, [(0, *KL), (.05, *KL), (.28, *PL)], [(0, *KR), (.22, *KR), (.47, *PR)], polo, esc=ESC); fin(m, 'rezar_sale', pisa_=False)
+    orden = ['quieto', 'quieto_2', 'azotarse', 'alerta', 'caminar', 'correr', 'atacar_1', 'atacar_2', 'herido_f', 'herido_b', 'aturdido', 'morir_1', 'morir_2', 'rezar', 'rezar_sale']; return {n: O[n] for n in orden if n in O}
 CUELGAN = {**{f'tela_{a}': dict(rigidez=30, peso=1.4, viento=.3, freno=.5) for a in 'abcdef'}, 'tela_sf': dict(rigidez=26, peso=1.0, viento=.7, freno=.4, grupo=[4]), 'tela_sb': dict(rigidez=26, peso=1.0, viento=.8, freno=.4, grupo=[4]), 'tela_cordon': dict(rigidez=24, peso=1.0, viento=.3, freno=.4), 'cuelga_campana': dict(rigidez=36, peso=1.6, viento=.1, freno=.3, grupo=[5]), **{f'cuelga_{a}': dict(rigidez=r, peso=2.4, viento=.05, freno=.25, fija=True) for a, r in (('a', 120), ('b', 110), ('c', 130))}}
 def paso_(clip, mezcla, **k): return dict(clip=clip, mezcla=mezcla, **k)
 FICHA = dict(
     talla=1.0, alto=1.72, peso=1.15, grupos=GRUPOS, nota='El flagelante. Los tres cuerpos usan los mismos clips. La tabla no es un hueso aparte: va con la espalda.',
     variantes=VARIANTES, luces=dict(luz_velas=dict(color=[3.4, 1.55, .46], alcance=8, tipo='vela', grupo=1, nota='solo con el grupo 1; el hueso está en medio de las cinco llamas')), apagaAlMorir=[2],
     acciones=dict(quieto=paso_('quieto', .3), espera=[paso_('quieto_2', .3, cada=[7, 14], nota='mea culpa: tres golpes de pecho (eventos pecho, pecho_2, pecho_3) y mira para arriba'), paso_('azotarse', .3, veces=[1, 3], cada=[9, 18], nota='bucle de 2,4 s: dos azotes (eventos azote y azote_2, los dos van a la espalda)')], alerta=paso_('alerta', .08),
-        atacar=[paso_('atacar_1', .10, nota='gira entero con las cadenas: pega en redondo'), paso_('atacar_2', .10, nota='de arriba abajo, hasta el piso: el gancho llega un poco después que la mano')], herido=dict(frente=paso_('herido_f', .04), espalda=paso_('herido_b', .04)), aturdido=paso_('aturdido', .14), morir=[paso_('morir_1', .07, nota='de espaldas, se lo lleva la tabla'), paso_('morir_2', .07, nota='de rodillas y de cara')]),
+        atacar=[paso_('atacar_1', .10, nota='gira entero con las cadenas: pega en redondo'), paso_('atacar_2', .10, nota='de arriba abajo, hasta el piso: el gancho llega un poco después que la mano')], rezar=paso_('rezar', .35, sale='rezar_sale', nota='de rodillas frente a la vela: se mece con las manos juntas, el flagelo de rosario'), herido=dict(frente=paso_('herido_f', .04), espalda=paso_('herido_b', .04)), aturdido=paso_('aturdido', .14), morir=[paso_('morir_1', .07, nota='de espaldas, se lo lleva la tabla'), paso_('morir_2', .07, nota='de rodillas y de cara')]),
     marchas=[dict(clip='caminar', hasta=3.2, nota='arrastra la derecha'), dict(clip='correr', desde=3.2)], mezclaMarchas=.2)
 
 if __name__ == '__main__':

@@ -53,12 +53,15 @@ def suelta(X, dims, cer, fijo, tabla, off, capas=(), cuadros=46, pasos=6, veces=
 def abrigo(campo, nu=150, nv=50):
     """La falda del abrigo: de la cintura a media pantorrilla, abierta adelante."""
     u, v = rejilla(nu, nv); th = G(21) + u * G(360 - 21 - 28); y = 1.075 - v * .880; z0 = np.full(len(u), -.034); r0 = radio(campo, np.full(len(u), 1.075), th, z0, .012); at = sm(.3, -1, np.cos(th)); pl = .62 * np.cos(th * 15 + 1.9 * np.sin(th * 3 + .6) + .8) + .38 * np.cos(th * 8 - 1.1); r = r0 + .185 * v ** .95 + .030 * sm(0, .25, v) + pl * (.004 * sm(0, .1, v) + .030 * v ** .8); return np.stack([np.sin(th) * r * (1 + .10 * v), y, z0 + np.cos(th) * r * (1 - .05 * v) - .04 * v * at], 1), u, v, (nu, nv)
+def molde(campo, nu=132, nv=48):
+    """La falda entera, cerrada: no se ve, es la que se simula en cada clip y le dice al abrigo y al vestido cómo moverse juntos."""
+    u, v = rejilla(nu, nv, True); th = u * 2 * np.pi; y = 1.075 - v * .880; z0 = np.full(len(u), -.034); r0 = radio(campo, np.full(len(u), 1.075), th, z0, .010); at = sm(.3, -1, np.cos(th)); r = r0 + .178 * v ** .95 + .026 * sm(0, .25, v) + np.cos(th * 14 + .8) * (.003 * sm(0, .1, v) + .020 * v ** .8); return np.stack([np.sin(th) * r * (1 + .10 * v), y, z0 + np.cos(th) * r * (1 - .05 * v) - .04 * v * at], 1), u, v, (nu, nv)
 def pano(campo, nu=60, nv=40):
     """El paño del vestido, que asoma por la abertura del abrigo."""
     u, v = rejilla(nu, nv); th = G(80) - u * G(160); y = 1.080 - v * .715; z0 = np.full(len(u), -.034); r0 = radio(campo, np.full(len(u), 1.080), th, z0, .006); pl = np.cos(u * 2 * np.pi * 10 + .9 * np.sin(u * 15)); r = r0 + .105 * v ** .9 + .016 * sm(0, .2, v) + pl * (.0025 + .015 * v); return np.stack([np.sin(th) * r, y, z0 + np.cos(th) * r], 1), u, v, (nu, nv)
 def manga(b, l, nu=48, nv=40):
     """Una manga ancha: abraza el hombro, se abre desde el codo y cuelga más larga por atrás."""
-    s = 1 if l == 'l' else -1; S, E, W = (b.TS[b.i[f'{x}_{l}']] for x in ('upperarm', 'lowerarm', 'hand')); u, v = rejilla(nu, nv, True); th = u * 2 * np.pi; eje = np.array([S + v3(-.030 * s, .030, .004), S + v3(.012 * s, -.02, 0), (S + E) / 2, E, E + (W - E) * .5, W]); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(eje, axis=0), axis=1))]); t = v * (L[3] + .250); P = np.stack([np.interp(t, L, eje[:, i]) for i in range(3)], 1); d = u_(np.array([(E - S) if x < L[3] * .8 else (W - E) for x in t])); fu = np.tile(v3(s, 0, 0), (len(u), 1)); fu = u_(fu - d * (fu * d).sum(1, keepdims=True)); fa = np.cross(d, fu) * -s
+    s = 1 if l == 'l' else -1; S, E, W = (b.TS[b.i[f'{x}_{l}']] for x in ('upperarm', 'lowerarm', 'hand')); u, v = rejilla(nu, nv, True); th = u * 2 * np.pi; eje = np.array([S + v3(-.030 * s, .030, .004), S + v3(.012 * s, -.02, 0), (S + E) / 2, E, E + (W - E) * .5, W, W + (W - E) * .5]); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(eje, axis=0), axis=1))]); t = v * (L[3] + .330); P = np.stack([np.interp(t, L, eje[:, i]) for i in range(3)], 1); d = u_(np.array([(E - S) if x < L[3] * .8 else (W - E) for x in t])); fu = np.tile(v3(s, 0, 0), (len(u), 1)); fu = u_(fu - d * (fu * d).sum(1, keepdims=True)); fa = np.cross(d, fu) * -s
     q = t / L[3]; r = np.interp(q, [0, .25, .7, 1.0, 1.75], [.062, .064, .062, .072, .122]) + (.003 + .012 * sm(.6, 1.5, q)) * np.cos(th * 7 + 1.3); return P + fu * (np.cos(th) * r)[:, None] + fa * (np.sin(th) * r)[:, None], u, v, (nu, nv)
 def cono(nu, nv, a0, a1, largo, y0, r0, abre, pliegues, hondo, z0=-.022):
     """Una capa sobre los hombros, cortada como un cono: nace en el cuello (radio r0, alto y0) y se abre `abre` metros por metro. `largo`: por ángulo desde el frente."""
@@ -67,6 +70,7 @@ def soltar(b):
     """Todo, por capas: primero lo de abajo."""
     R = {}; q = lambda n, X, cer=False: C.normales_de(X, C.caras(*n, cerrada=cer)[1]); fija = lambda v, a: np.where(v < a, 1.0, 0.0); fuera = lambda X, N, f_: N if (N * f_(X)[1]).sum(1).mean() > 0 else -N
     falda, cuerpo, gordo = solido(b, brazos=False, falda=True), solido(b), solido(b, gordo=.004); tf, tc, tg = falda.tabla(), cuerpo.tabla(), gordo.tabla(); cf, cc, cg = C.campo_de(falda), C.campo_de(cuerpo), C.campo_de(gordo); torso = C.campo_de(solido(b, brazos=False))
+    X, u, v, n = molde(torso); X = suelta(X, n, True, fija(v, .035), tf, .009, doblez=.20, viento=(0, 0, -.3)); R['molde'] = (X, u, v, n)
     X, u, v, n = pano(torso); X = suelta(X, n, False, fija(v, .04), tf, .005, doblez=.12, viento=(0, 0, -.3)); R['pano'] = (X, u, v, n); Np = fuera(X, q(n, X), cf)
     X, u, v, n = abrigo(torso); X = suelta(X, n, False, fija(v, .035), tf, .010, [(R['pano'][0], Np, .007)], doblez=.22, viento=(.1, 0, -.4)); R['abrigo'] = (X, u, v, n); mg = []
     for l in 'lr': X, u, v, n = manga(b, l); X = suelta(X, n, True, fija(v, .05), tc, .005, doblez=.10, viento=(0, 0, -.5)); R['manga_' + l] = (X, u, v, n); mg.append((X, fuera(X, q(n, X, True), cc), .006))

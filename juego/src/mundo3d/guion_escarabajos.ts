@@ -21,6 +21,7 @@ import { pedirModelo } from './actores';
 import { fichaDe } from './fichas';
 import { Cuerpo, vestida } from './cuerpo';
 import { pelota, pilarRoca } from './escarabajos_obras';
+import { tapadoPor, type Alto } from './sahrim_sol';
 
 const TAU = 6.283185, R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), lim = (a: number, b: number, x: number) => Math.max(a, Math.min(b, x)), ss = (a: number, b: number, x: number) => { const t = lim(0, 1, (x - a) / (b - a)); return t * t * (3 - 2 * t); }, por = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k];
 
@@ -92,7 +93,14 @@ export class Enjambre {
   tira() { this.calla(); this.malla.parent?.remove(this.malla); this.g.dispose(); (this.malla.material as T.Material).dispose(); SUYO.delete(this.M); }
 }
 const aTramo = (x: number, z: number, L: P2[]) => { let m = 1e9; for (let i = 0; i + 1 < L.length; i++) { const [a, b] = L[i], [c, d] = L[i + 1], ex = c - a, ez = d - b, t = lim(0, 1, ((x - a) * ex + (z - b) * ez) / (ex * ex + ez * ez || 1)); m = Math.min(m, Math.hypot(x - a - ex * t, z - b - ez * t)); } return m; };
+/** Lo alto de la cueva que puede quedar entre el héroe y la cámara (los pilares en pie, la cola de las mudas, los hormigueros, las pelotas grandes): detrás de eso la pantalla abre su ventana. */
+function altos(g: Guion3D): Alto[] {
+  const M = g.M, L: Alto[] = [], pon = (x: number, z: number, r: number, h: number, y0 = 0, si?: () => boolean) => { if (h > 2.6) L.push({ x, z, w: r * 2, d: r * 2, h, b: M.t.altura(x, z), y0, si }); }; for (const q of g.P?.mecs ?? []) if (q.tipo === 'pilar_reina') pon(q.cx + 0.5, q.cy + 0.5, 1.4, 9, 0, () => !q.e);
+  for (const o of M.z.objetos) { const e = (o.dato as any)?.enser as { que: string; giro: number; op: any } | undefined; if (!e || e.op?.v === 'pared') continue; const x = o.cx + (o.hw % 2 ? 0.5 : 0), z = o.cy + (o.hh % 2 ? 0.5 : 0), q = e.op ?? {}, t = q.gran ?? 1; if (e.que === 'esc_muda') { pon(x - Math.sin(e.giro) * 3.6 * t, z - Math.cos(e.giro) * 3.6 * t, 0.9 * t, 4.9 * t); pon(x, z, 1.9 * t, 1.9 * t); } else if (e.que === 'esc_hormiguero') pon(x, z, (q.r ?? 2) * 0.55, (q.al ?? 1.5) * 2.1); else if (e.que === 'esc_pelota') pon(x, z, (q.r ?? 1.1) * 0.85, (q.r ?? 1.1) * 1.85); }
+  return L;
+}
 function enjambre(g: Guion3D, m: Cosa['m']): Cosa {
+  { const suyo = tapadoPor(altos(g)), antes = g.M.tapaMas; g.M.tapaMas = (x, y, z) => suyo(x, y, z) || !!antes?.(x, y, z); }
   const M = g.M, D = m.dato as { reina: P2; oscuros: [P2[], number][]; sol: [number, number, number][] }, E = new Enjambre(M, g.P!, D.reina), fijos: Sol[] = D.sol.map(([x, z, r]) => ({ x: x + 0.5, z: z + 0.5, r })); for (const p of M.pz.puestas) if (p.k?.startsWith?.('cue_antorcha')) fijos.push({ x: p.x, z: p.z, r: 2.4 }); for (const f of M.pz.focos) f.c ??= [4.6, 2.25, 0.8]; /* (la arena clara devuelve mucho: con el fuego de siempre se quema) */ const mu: Sol[] = []; for (const p of M.pz.puestas) if (/aventurero|cadaver|costillar|huesos_suelo/.test(p.k ?? '')) mu.push({ x: p.x, z: p.z, r: 1.1 }); E.soles = fijos; E.muertos = mu;
   const GR = new Grandes(M, mu.map((q) => [q.x, q.z] as P2).concat(((g.P as any)?.objetos ?? []).filter((o: any) => o.v === 'esc_muda' || o.v === 'esc_pelota').map((o: any) => [o.cx + 2.4, o.cy + 1.6] as P2)), calidad.movil ? 6 : 13);
   let osc = 0, quieto = 0, muerde = 0, lx = 0, lz = 0, dijo = false, mira = 0; const vara0 = 0.8;
@@ -258,7 +266,7 @@ function reina(g: Guion3D, m: Cosa['m']): Cosa {
   return { m,
     luces(Q) { if (!b || b.muerto || abre < 0.12) return; const y = M.t.altura(b.x, b.y); Q.push({ x: b.x, y: y + 2.4, z: b.y, r: 9, c: [2 * abre, 3.3 * abre, 0.8 * abre], sombra: 2, baile: 0.2, id: 1490 } as any); },
     paso(dt, j) {
-      const E = enjambreDe(M), H = j.heroe; if (!b) { b = (j.monstruos as Monstruo[]).find((q) => (q as any).jefe3d) ?? null; if (!b) return; antes = b.vida; res0 = { ...(b.res as any) }; (b as any).maldice = undefined; (b as any).guia3d = guia; if (b.muerto) { fin = 100; m.e = 1; if (fichaDe('caparazon_vacio').id) { const D = m.dato.cayo ?? [b.x, b.y, 0]; queda(M, 'caparazon_vacio', D[0], D[1], D[2]); esta = true; } } } const q = b;
+      const E = enjambreDe(M), H = j.heroe; if (!b) { b = (j.monstruos as Monstruo[]).find((q) => (q as any).jefe3d) ?? null; if (!b) return; antes = b.vida; res0 = { ...(b.res as any) }; (b as any).maldice = undefined; (b as any).guia3d = guia; (b as any).__alto3d = 228; /* (de las patas a la punta del aguijón en guardia, en puntos: la cámara le deja ese lugar bajo la barra) */ if (b.muerto) { fin = 100; m.e = 1; if (fichaDe('caparazon_vacio').id) { const D = m.dato.cayo ?? [b.x, b.y, 0]; queda(M, 'caparazon_vacio', D[0], D[1], D[2]); esta = true; } } } const q = b;
       if (q.muerto) { if (esta) { const a = act(q); if (a) a.visible = false; } if (!fin) { m.dato.cayo = [q.x, q.y, act(q)?.giro ?? 0]; fin = 0.001; g.hecho(m); if (E) { E.viste = null; E.ataca = 0; E.huyen = [H.x + (H.x > kx ? -30 : 30), H.y + 40]; } son(q.x, q.y, 1, 0.42); g.suena('trueno', q.x, q.y, 0.5, 0.7); g.di(['El caparazón suena una vez más, vacío. Todos se van a la vez.', 'The shell rings once more, empty. They all leave at once.'], '#c8b070'); } const f0 = fin; fin += dt; if (E && (f0 <= 7 && fin > 7 || fin > 99 && !dijo.has('sale'))) { dijo.add('sale'); E.huyen = null; E.campo([22, 80]); if (fin < 99) g.di(['El río cambió de rumbo. Ahora va para la salida.', 'The river has turned. It runs for the way out now.'], '#c8b070'); } return; }
       const dorm = q.estado === 'dormido', at = q.aturdido > 0 && modo === 'choca', lejos = Math.hypot(q.x - H.x, q.y - H.y); const meta = at || modo === 'abierta' ? 1 : modo === 'llama' ? ss(0.2, 0.7, t) * 0.75 : modo === 'abre' ? ss(0.35, 0.65, t) : modo === 'cierra' ? 1 - ss(0.15, 0.45, t) : 0; abre += (meta - abre) * Math.min(1, dt * 9); if (at) { puesta = Math.max(0, puesta - dt * 3); if (!vAt) vAt = q.vida; if (vAt - q.vida > q.vidaMax * 0.16) q.aturdido = 0; } else vAt = 0;
       const arde = ((q as any).quema ?? 0) > 0, pv = dorm ? 1 : (E?.ataca ?? 0) > 0 || abre > 0.3 ? 0 : arde ? 0.25 : 1; puesta += (pv - puesta) * Math.min(1, dt * (pv < puesta ? 4.5 : 0.5));

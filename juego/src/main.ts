@@ -405,7 +405,7 @@ async function irAZona(id: string, entrada: string) {
   historiaEntrar(j);
   hojaEntrar(j); // (héroe propio: zonas pisadas y el título de ahora)
   // (la película del acto 1 cierra con el héroe grande de la vigilia: si no está pintado, se empieza a pintar en segundo plano en la guarida del jefe)
-  if (id === 'a1_pozo' && conPelicula(1)) pedirRostro(j.heroe.d);
+  if (id === 'a1_pozo' && conPelicula(1) && !hayCierre3d(1)) pedirRostro(j.heroe.d);
   // el presagio: al bajar a una mazmorra o meterse en una casa abandonada (no al volver a un lugar ya limpio de sustos)
   if (ZONAS[id].tipo === 'mazmorra' && !ZONAS[id].jefe) setTimeout(() => Sonido.efecto('presagio' as any, { vol: (ZONAS[id] as any).casa ? 0.7 : 0.9 }), 900);
   { const sj = ZONAS[id].jefe ? MONSTRUOS[ZONAS[id].jefe!]?.sprite : undefined; soltarJefes3d(sj); if (sj && tieneCuerpo3d(sj) && !puede3d(id)) await esperarJefe3d(sj, 9000); } // (los jefes son cuerpos 3D en vivo: se bajan y se calientan con la pantalla del viaje puesta)
@@ -1020,7 +1020,7 @@ function procesarEventos(jj: Juego) {
         }
         Sonido.musica(MUSICA_ACTO(jj.zona.acto, jj.zona.tipo) as any); msg(jj, ['El sello se rompe. Algo escapa hacia lo alto.', 'The seal breaks. Something escapes upward.'], '#ffb060');
       };
-      if (PELICULAS[acto] && conPelicula(acto)) { prepararPelicula(PELICULAS[acto], jj.heroe.d); pedirRostro(jj.heroe.d); } else precargarCine(claveCine(acto), acto);
+      if (hayCierre3d(acto)) { /* (filmada en el mundo 3D: de la película de antes no se baja ni se pinta nada. Eran 26 MB de atlas del juego en 2D abiertos en plena caída del jefe) */ } else if (PELICULAS[acto] && conPelicula(acto)) { prepararPelicula(PELICULAS[acto], jj.heroe.d); pedirRostro(jj.heroe.d); } else precargarCine(claveCine(acto), acto);
       caida = { m: jj.monstruos.find((q) => q.def.id === e.dato) ?? null, t: 0, acto, despues };
       presenta = null; Sonido.cadencia(); Sonido.musica(null as any);
     }

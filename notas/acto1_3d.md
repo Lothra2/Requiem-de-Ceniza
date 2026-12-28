@@ -90,6 +90,14 @@ python3 juego/herramientas/acto3d/empacar_muneco.py /tmp/a.png juego/acto1/munec
 Al salir de una tierra `Mundo3D.tira()` la suelta entera. **Lo que un módulo guarda afuera de su clase** (el último mundo que armó, una referencia para las pruebas) la deja viva: se anota en `SUELTAN` (`obra3d.ts`) y se
 suelta ahí. Antes de eso, tres tierras quedaban en la memoria y el peso pasaba de 348 a 769 MB. Se mide con `acto.cjs movil` (la columna `mem`: tiene que quedar pareja).
 
+**Quién deja viva una tierra** (28 dic 2026). En el acto 2 el peso volvió a subir paseando (de 158 a 456 MB por las diez tierras en el teléfono). Tres culpables, y cómo se cazan:
+- **La guía de un monstruo** (`m.guia3d`): es una función del guion y la zona se guarda con sus monstruos, así que el mundo entero quedaba agarrado, y al volver mandaba el guion viejo. `entrarZona` (juego/mundo.ts) la quita al salir. Todo lo que
+  un guion cuelgue de un monstruo, un objeto o la zona tiene el mismo problema.
+- **Los ganchos de las pruebas** (`window.__ruinas3 = { gira, ... }`): se anotan en la lista de `escena3d.ts` que los borra al salir (`SUELTAN`).
+- **La película vieja en 2D**: al caer el jefe, main.ts la preparaba igual aunque hubiera una en 3D (26 MB de atlas comprimidos abiertos en plena pelea). Ahora no (`hayCierre3d`).
+- `fuga.cjs movil <tierras>` va por la lista y dice cuáles siguen vivas (referencias débiles y basura juntada a la fuerza). Si queda alguna saca la foto del montón, y `fuga_camino.mjs <foto>` escribe el camino desde la raíz hasta ella: el último nombre propio
+  antes de `Mundo3D` es el que la agarra. La foto pesa 300 MB: borrarla al terminar.
+
 ## Qué es
 
 El mundo es 3D de verdad por debajo (three.js 0.188) y sale en puntos del dibujo: la misma cámara isométrica, la misma lógica (`actualizar`), los mismos mapas, misiones y HUD. Solo cambia el dibujo del mundo.

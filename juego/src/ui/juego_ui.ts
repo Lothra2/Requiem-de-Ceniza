@@ -550,6 +550,7 @@ function mensajesTactil(j: Juego) {
   if (tel && (window as any).__filaRecogida) { y = P.m.t + Lp(6) + tam; for (const k of ['jefe', 'jefeFrase'] as const) { const r = hud[k]; if (r && mx < r[0] + r[2] && mx + anchoMax > r[0]) y = Math.max(y, r[1] + r[3] + Lp(6) + tam); } }
   if (tel && (window as any).__filaRecogida && hud.contigo) y = Math.max(y, hud.contigo[1] + hud.contigo[3] + Lp(5) + tam);
   const y0 = y - tam; let anchoM = 0;
+  { const dice = (j.jefe as any)?.habla; if (tel && dice) for (const m of j.mensajes) if (!(m as any).jefe && TT(m.txt) === dice) (m as any).jefe = true; } /* (los jefes que llevan su propio guion en 3D no marcan su frase: salía dos veces, en su placa y aquí) */
   const ultimos = (tel ? j.mensajes.filter((m) => !(m as any).jefe) : j.mensajes).slice(-3);
   // la placa oscura detrás (con la caja del cuadro anterior: el texto se mide al dibujarlo)
   if (ultimos.length && hud.mensajes) { const [bx, by, bw, bh] = hud.mensajes, vis = Math.max(0, Math.min(1, 6 - Math.min(...ultimos.map((m) => m.t)))); ctx.save(); if (hudPintado()) { ctx.globalAlpha = vis; penumbra(bx - 6, by - 4, bw + 12, bh + 6); ctx.restore(); } else { ctx.globalAlpha = 0.6 * vis; ctx.fillStyle = '#060504'; ctx.fillRect(bx - 6, by - 4, bw + 12, bh + 6); ctx.globalAlpha = 0.7 * vis; ctx.fillStyle = '#8a6c3a'; ctx.fillRect(bx - 6, by - 4, 2, bh + 6); ctx.restore(); } }

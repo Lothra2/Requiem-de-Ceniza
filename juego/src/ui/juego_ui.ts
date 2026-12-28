@@ -539,8 +539,10 @@ let huboForja = false;
 /** En táctil: los tres últimos, en letra de 11 pt o más, con salto de línea a 300 pt, debajo de la misión. */
 function mensajesTactil(j: Juego) {
   const P = disposicion(), Lp = (pt: number) => pt / Math.max(0.1, ESCALA);
-  const mx = P.m.l, tam = Math.max(9, Math.round(Lp(11))), lh = Math.round(tam * 1.3);
-  const anchoMax = Math.min(Lp(300), P.mini[0] - mx - Lp(12));
+  // (28 dic 2026: hablando con alguien salían cortados por detrás del panel, «Vuelve al…». Van a su lado, arriba. `__mensajesDetras` los de antes)
+  const al = ui.izq && !ui.der && !(globalThis as any).__mensajesDetras ? rectPanel('izq') : null;
+  const mx = al ? Math.max(P.m.l, al[0] + al[2] + Lp(14)) : P.m.l, tam = Math.max(9, Math.round(Lp(11))), lh = Math.round(tam * 1.3);
+  const anchoMax = al ? Math.min(Lp(300), W - mx - Lp(16)) : Math.min(Lp(300), P.mini[0] - mx - Lp(12)); if (al && anchoMax < Lp(130)) { delete hud.mensajes; return; }
   let y = (hud.rastreo ? hud.rastreo[1] + hud.rastreo[3] : P.orbes[1] + P.orbes[3] + Lp(22)) + Lp(8) + tam;
   if (hud.registroBtn) y = Math.max(y, hud.registroBtn[1] + hud.registroBtn[3] + Lp(6) + tam);
   if (hud.contigo) y = Math.max(y, hud.contigo[1] + hud.contigo[3] + Lp(5) + tam);
@@ -549,6 +551,7 @@ function mensajesTactil(j: Juego) {
   const tel = esTelefono() && !movilViejo();
   if (tel && (window as any).__filaRecogida) { y = P.m.t + Lp(6) + tam; for (const k of ['jefe', 'jefeFrase'] as const) { const r = hud[k]; if (r && mx < r[0] + r[2] && mx + anchoMax > r[0]) y = Math.max(y, r[1] + r[3] + Lp(6) + tam); } }
   if (tel && (window as any).__filaRecogida && hud.contigo) y = Math.max(y, hud.contigo[1] + hud.contigo[3] + Lp(5) + tam);
+  if (al) y = P.m.t + Lp(10) + tam;
   const y0 = y - tam; let anchoM = 0;
   { const dice = (j.jefe as any)?.habla; if (tel && dice) for (const m of j.mensajes) if (!(m as any).jefe && TT(m.txt) === dice) (m as any).jefe = true; } /* (los jefes que llevan su propio guion en 3D no marcan su frase: salía dos veces, en su placa y aquí) */
   const ultimos = (tel ? j.mensajes.filter((m) => !(m as any).jefe) : j.mensajes).slice(-3);

@@ -124,7 +124,8 @@ programas y ninguno al lanzar. Los 24 activos de Lavit y los 30 de Rick se viero
 - El humo, el polvo, el vapor, el frío y el veneno van **ralos delante de un cuerpo** (la mitad) y más delante del héroe (un tercio): `volumen.ts`, `__humoEntero3d`. Así también se ve al enemigo cuando Rick levanta polvo hacia la cámara.
 - **Un tope de luz solo para el héroe** (`uTopeH` en `luz.ts`, 1,4): lo que pasa de ahí le llega a un quinto. Junto a su propio fuego la ropa sigue siendo ropa, y junto a fogatas, velas y braseros queda igual que antes (`__sinTopeHeroe`).
 - **El humo no es rosado**: el tope de la luz que recibe una nube va parejo en los tres colores (cortando cada uno por su lado perdía el naranja), el gris es tibio y el lado que mira al fuego se enciende mientras el otro queda oscuro. El Sol Negro
-  va del blanco al rojo de sangre y a lo negro, y lo arcano (Paso de la tormenta, Descarga prismática) es humo casi negro con la vena violeta encendida. `__humoRosado3d` vuelve a los cuatro.
+  va del blanco al rojo de sangre y a lo negro, y lo arcano (Paso de la tormenta, Descarga prismática) es humo casi negro con la vena violeta encendida. `__humoRosado3d` vuelve a los cuatro. `NUBE.sombra` es el humo del Sol Negro que nace
+  frío, sin fogonazo: el que se lleva a Vesperio y el que tapa los espejos del Templo del Sol.
 - Un charco o una nube suena entero la primera vez y después apenas (`actualizar` en `mundo.ts`, `__areaRepite`): antes repetía el golpe a todo volumen cada medio segundo.
 - **Ojo al retratar golpes de cerca con el banco**: `monstruos[0]` suele ser Thor. Hay que pasarle el enemigo (`monstruos.find((m) => m.def.id === 'zombi')`) o el golpe no sale.
 

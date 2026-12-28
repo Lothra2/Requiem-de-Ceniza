@@ -2291,7 +2291,7 @@ export function actualizar(j: Juego, dt: number) {
       ['Pasos. Se detienen cuando te detienes.', 'Footsteps. They stop when you stop.'], ['Un niño ríe en la oscuridad.', 'A child laughs in the dark.'],
       ['Huele a cera derretida y a pelo quemado.', 'It smells of melted wax and burnt hair.'], ['Algo cae del techo. Es tibio.', 'Something drips from above. It is warm.'],
     ];
-    msg(j, elegir(frases), '#b08080');
+    msg(j, elegir(j.zona.tipo === 'mazmorra' ? frases : frases.slice(0, -1)), '#b08080'); // la del techo, solo donde hay techo
     Sonido.susurro();
   }
   // latido con poca vida

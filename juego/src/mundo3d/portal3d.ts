@@ -98,7 +98,9 @@ export class Portales3D {
       for (const s of p.sueltas) { const t = this.t, ag = s.i * 2.1, y = Math.sin(t * (0.9 + s.i * 0.17) + ag) * 0.14, x = Math.sin(t * 0.5 + s.i * 1.3) * 0.07, w = s.x + x; E1.set(Math.sin(t * 0.4 + ag) * 0.12, Math.sin(t * 0.31 + ag) * 0.2, Math.sin(t * 0.53 + ag) * 0.1); s.m.matrix.makeRotationFromEuler(E1); s.m.matrix.setPosition(p.x + 0.7071 * w, p.y + s.y + y, p.z - 0.7071 * w); s.m.matrixWorld.copy(s.m.matrix); s.m.matrixWorldNeedsUpdate = false; }
       if (p.ojos) this.mira(p, dt, d);
       // el aliento: la niebla de la otra tierra se derrama por el umbral
-      p.prox -= dt; if (p.prox <= 0 && !p.casa && d < 18) { p.prox = 0.7 + Math.random() * 0.7; const w = (Math.random() - 0.5) * 1.4; M.poder.nubes.echa({ x: p.x + 0.7071 * w + 0.35, y: p.y + 0.35 + Math.random() * 0.3, z: p.z - 0.7071 * w + 0.35, r: 0.75 + Math.random() * 0.4, dur: 2.6 + Math.random(), cl: NUBE.humo, k: p.obj ? 0.3 : 0.16, crece: 0.8, vx: 0.8, vz: 0.8, vy: 0.05 }); }
+      p.prox -= dt; if (p.prox <= 0 && !p.casa && d < 18) { p.prox = 0.7 + Math.random() * 0.7; const q = p.obj && !(window as any).__alientoViejo, w = (Math.random() - 0.5) * (q ? 3 : 1.4); if (q) { // de una boca de cueva: niebla baja y repartida que casi no toma la claridad (amontonada delante de esa luz era una pelota blanca)
+          const f = 0.5 + Math.random() * 0.7; M.poder.nubes.echa({ x: p.x + 0.7071 * w + 0.2, y: p.y + 0.12 + Math.random() * 0.2, z: p.z - 0.7071 * w + 0.2, r: 0.45 + Math.random() * 0.4, dur: 3 + Math.random() * 1.6, cl: NUBE.humo, k: 0.1, crece: 1.7, toma: 0.32, vx: 1.5 * f, vz: 1.5 * f, vy: 0.02, lento: 0.6 });
+        } else M.poder.nubes.echa({ x: p.x + 0.7071 * w + 0.35, y: p.y + 0.35 + Math.random() * 0.3, z: p.z - 0.7071 * w + 0.35, r: 0.75 + Math.random() * 0.4, dur: 2.6 + Math.random(), cl: NUBE.humo, k: p.obj ? 0.3 : 0.16, crece: 0.8, vx: 0.8, vz: 0.8, vy: 0.05 }); }
     }
   }
   tira() { for (const p of this.L) { this.saca(p); for (const s of p.sueltas) s.m.geometry.dispose(); } if (this.heroe) this.saca(this.heroe); this.vid?.tira(); }

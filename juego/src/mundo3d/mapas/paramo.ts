@@ -31,8 +31,8 @@ export function paramo(def: DefZona, semilla: number): Plano {
   // ---------------------------------------------------------------- el sur: redil, turbera, feria, capilla
   p.camara('R', 44, 188, 18, PASTO).tunel([[40, 140], [42, 156], [42, 172]], 12, PASTO);
   p.camara('T', 104, 188, 26, TURBA, { an: 1.2 }).tunel([[60, 186], [76, 186]], 11, PASTO).tunel([[106, 146], [106, 164]], 14, PASTO).tunel([[66, 140], [78, 158], [86, 172]], 9, PASTO);
-  p.camara('F', 178, 192, 25, PASTO, { an: 1.15 }).tunel([[172, 146], [174, 158], [176, 170]], 12, PASTO).tunel([[132, 190], [152, 192]], 9, PASTO).tunel([[204, 182], [214, 168], [216, 150]], 8, PASTO);
-  p.camara('A', 244, 190, 11.5, PASTO).tunel([[206, 200], [222, 206], [234, 200]], 5.5, PASTO).tunel([[246, 180], [250, 164], [246, 146]], 5, PASTO);
+  p.camara('F', 178, 192, 25, PASTO, { an: 1.15 }).tunel([[172, 146], [174, 158], [176, 170]], 12, PASTO).tunel([[132, 190], [152, 192]], 9, PASTO).tunel([[204, 182], [214, 168], [216, 150], [218, 138]], 9, PASTO);
+  p.camara('A', 244, 190, 11.5, PASTO).tunel([[206, 200], [222, 206], [234, 200], [241, 193]], 7.4, PASTO).tunel([[246, 182], [250, 164], [246, 144]], 6.4, PASTO);
   // ---------------------------------------------------------------- las islas de monte que cortan la vista: el páramo no se ve entero desde ningún lado
   p.roer(1.6);
   for (const [x, y, rx, ry] of [[84, 112, 7, 4], [66, 142, 6, 3.4], [146, 146, 8, 4], [214, 116, 7, 4], [186, 80, 4, 3], [122, 104, 0, 0]] as const) if (rx) p.hueco(x, y, rx, ry, 0);

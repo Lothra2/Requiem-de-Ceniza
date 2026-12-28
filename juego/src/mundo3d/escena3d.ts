@@ -33,6 +33,7 @@ import { fichaDe } from './fichas';
 import { Fluidez3D } from './fluidez3d';
 import { mideAparato } from './potencia3d';
 import { PLANOS, planoDe } from './mapas/index';
+import { caminoCerrado } from './muestra';
 import { temaDe, type Tema3D } from './temas3d';
 import { hacerTerrenoPlano, type TerrenoPlano } from './terreno_plano';
 import { bocasCueva, vestirCueva } from './caverna3d';
@@ -169,6 +170,13 @@ async function vuelveASubir() {
   m3.rehace = false; try { v.tira(); } catch { /* ya no hay dónde soltarlo */ }
 }
 export async function entrar3d(z: Zona, avance: (k: number) => void = () => {}): Promise<boolean> { if (!puede3d(z.id)) { salir3d(); return false; } if (m3.M?.z === z) { m3.M.toma(); return true; } const viejo = m3.M; m3.M = null; viejo?.tira(); vestir3d(z); const M = await Mundo3D.arma(z, avance); M.toma(); m3.M = M; return true; }
+/** En el PC, mientras se juega, se bajan las piezas y los cuerpos de las tierras vecinas (una cosa por vez, cuando el aparato está libre): al cruzar ya no se espera a la red. En el teléfono no: ahí manda la memoria. `__sinPrecarga` como antes. */
+let turnoPre = 0;
+export function precarga(z: Zona) {
+  const turno = ++turnoPre; if (calidad.movil || G.__sinPrecarga || G.__banco) return; const cola = [...new Set(z.salidas.map((s) => s.destino))].filter((id) => puede3d(id) && !!PLANOS[id] && !caminoCerrado(z.id, id)), libre = (f: () => void) => ((window as any).requestIdleCallback ? (window as any).requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 400));
+  const sigue = () => { const id = cola.shift(); if (!id || turno !== turnoPre || m3.M?.z !== z) return; try { const q = PLANOS[id](ZONAS[id], 4242), T1 = temaDe(q.tema), C = cuerposDelPlano({ id } as Zona, q); if (T1 && !libros.has(T1.libro)) libros.set(T1.libro, abrirLibro(RAIZ + 'piezas/' + T1.libro)); const baja = async () => { try { if (T1) await libros.get(T1.libro); } catch { /* se baja al entrar */ } for (const c of C) { if (turno !== turnoPre) return; if (!modeloDe(c)) { await Promise.resolve(pedirModelo(c)).catch(() => null); await new Promise<void>((r) => libre(r)); } } libre(sigue); }; void baja(); } catch { libre(sigue); } };
+  setTimeout(() => libre(sigue), 7000);
+}
 /** Con la pantalla de carga puesta: la tarjeta deja armados todos sus programas (`__frio3d` como antes, sobre la marcha). */
 export async function alista3d(tope = calidad.puede ? 20000 : 8000) { if (m3.M && !G.__frio3d) try { G.__alista3d = await pintor().alista(m3.M.escena, m3.M.cam, tope); } catch { /* se arman solos, sobre la marcha */ } }
 export function salir3d() { if (m3.M) { const v = m3.M; m3.M = null; v.tira(); } }

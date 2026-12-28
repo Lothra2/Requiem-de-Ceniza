@@ -49,7 +49,7 @@ void main() { if (abs(vLado) < .97 || falta(vM, vR, vU, vX) < 0.) discard; vec3 
   /* donde le pegaron: se abre al rojo y se va apagando */
   for (int i = 0; i < 8; i++) { float k = uGolpes[i].w; if (k <= 0.) continue; float r = length(vR - uGolpes[i].xyz), n = ru(vR * 5. + float(i) * .37).r, f = sm(.15, .02, r + (n - .5) * .11); s.e += brasa(f * k * 1.5) ; s.c *= 1. - .8 * f * min(1., k * 1.5 + .35); }
   /* el manto de brasa que se echa encima, y el filo de oro cuando queda abierta */
-  if (uManto > 0.) { float n = ru(vec3(vR.xy * 1.6, vR.z * .8 - uT * .55)).r, f = sm(.5, .72, n + bo * .16) * uManto; s.e += brasa(f * 1.05) + vec3(1., .3, .05) * bo * bo * uManto * .8; }
+  if (uManto > 0.) { float n = ru(vec3(vR.xy * 1.6, vR.z * .8 - uT * .55)).r, f = sm(.5, .72, n + bo * .16) * uManto; s.e += brasa(f * .66) + vec3(1., .3, .05) * bo * bo * uManto * .5; }
   if (uAbierta > 0.) { float f = sm(.64, .97, 1. - max(dot(N, V), 0.)); s.e += vec3(1., .66, .24) * f * uAbierta * (.7 + .3 * sin(uT * 9.)); }
   s.e = s.e * uLuzK + brasa(de * 1.4); s.c *= 1. - de; s.e += uBano.rgb * uBano.a * (.07 + 1.5 * bo * bo * bo); /* (el golpe le enciende el canto: parejo la dejaba como de papel) */
   /* una sola lámina de color: lo que brilla solo pone el suyo, tan oscuro como se pueda (si no, las luces de la sala lo alumbrarían como si fuera claro) */

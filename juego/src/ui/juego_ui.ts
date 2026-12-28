@@ -976,7 +976,7 @@ function panelThor(j: Juego, x: number, y: number, t: number) {
     const piso = ctx.createLinearGradient(0, y + 80, 0, y + 104); piso.addColorStop(0, 'rgba(120,84,50,0)'); piso.addColorStop(0.3, 'rgba(120,84,50,0.32)'); piso.addColorStop(1, 'rgba(30,20,12,0.5)'); ctx.fillStyle = piso; ctx.fillRect(x + 8, y + 80, W2 - 16, 24);
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(cx + 2, py - 5, 32, 8, 0, 0, Math.PI * 2); ctx.fill();
     const p = ctx.getTransform(), k = Math.max(1, Math.round(1.55 * p.a)), X = Math.round(p.a * (cx + 2) + p.e), Y = Math.round(p.d * py + p.f);
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; dibujarCuadro(ctx, q, X, Y, k); ctx.restore();
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; if (!(globalThis as any).__thor3d?.(ctx, X, Y, (W2 - 16) * p.a, 74 * p.d, th.barda ?? 0, t)) dibujarCuadro(ctx, q, X, Y, k); ctx.restore(); // (acto 1 en 3D: el del mundo, mundo3d/muneco3d.ts)
   }
   else texto(T('descansando', 'resting'), x + W2 / 2, y + 66, { color: '#a09070', tam: 10, alin: 'center' });
   // stats

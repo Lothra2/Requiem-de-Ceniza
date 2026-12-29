@@ -6,7 +6,7 @@ Cuando este paso esté listo que siga con más héroes y acto 4, y así sucesiva
 Hay una tarea programada cada viernes a las 3:01 am de Vietnam que manda a seguir este plan donde haya quedado (y una sola vez, el viernes 1 de enero a las 3:31, por si la primera no entró). Cuando todo esté hecho, se apaga.
 
 ## Dónde estamos
-- Publicado en las dos direcciones: `32f2111` (actos 1 y 2 enteros, la arcanista, Rick el monje y Lavit el alquimista, menú de sangre, y se juega sin internet). La rama suma solo notas y este plan. Nada a medias.
+- Publicado en las dos direcciones: `69be535` (actos 1 y 2 enteros, la arcanista, Rick el monje y Lavit el alquimista, menú de sangre, se juega sin internet, y en el iPad y el iPhone se camina con una mano y se pega con la otra). La rama suma solo notas y este plan. Nada a medias.
 - La ronda anterior salió entre las 00:15 y las 20:57 UTC del 28 de diciembre: el acto 1 y el 2 con dos héroes, 74 commits. Con lo que gastó, lo sensato es contar con **una ronda (un acto y dos héroes) por semana de créditos**, y si sobra se empieza la otra.
 - La receta de todo está escrita y manda: `acto1_3d.md` (el motor, cómo se prueba y se publica), `acto1_3d_mapas.md` (mapas), `acto1_3d_cuerpos.md` (escultura), `acto1_3d_heroes.md` (héroes y ropero), `acto2_3d.md` (el contrato de un acto entero, que es el molde).
 

@@ -908,7 +908,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
       if (esp > 0) danar(j, g.fuente, { min: esp, max: esp, elem: 'fisico', deHeroe: true, sinFallo: true });
     }
     if (h.buffs.armadura_escarcha && g.fuente && g.fuente.tipo === 'monstruo') { g.fuente.frio = 3; g.fuente.congelado = 0.8; }
-    if (h.vida <= 0) { (h as any).matador = g.fuente && g.fuente.tipo === 'monstruo' ? (g.fuente as Monstruo).def.id : undefined; morirHeroe(j); }
+    if (h.vida <= 0) { (h as any).matador = g.fuente && g.fuente.tipo === 'monstruo' ? (g.fuente as Monstruo).def.id : undefined; (h as any).matadorM = g.fuente ?? null; morirHeroe(j); }
   } else {
     const m = v as Monstruo;
     if (crit && g.elem === 'fisico' && vocesNuevas()) sonar(j, 'golpe_critico', v.x, v.y, 0.75);
@@ -1320,6 +1320,7 @@ function morirHeroe(j: Juego) {
   h.muerto = true; h.acc = 'morir'; h.t = 0; h.vida = 0; (h as any).murioEn = j.t; if (!muerteLenta()) transicionPfx('fx_trans_quemar');
   h.d.muertes++;
   anotarCaida(h.d, j.zona.id, h.x, h.y, (h as any).matador ?? (h.sangrado > 0 ? 'sangre' : h.veneno > 0 ? 'veneno' : 'otro')); (h as any).matador = undefined; // (la hoja de vida)
+  (globalThis as any).__rival3?.muere(j, (h as any).matadorM); (h as any).matadorM = null; // (en el 3D, el que te mata te recuerda: mundo3d/rival3d.ts)
   sonar(j, 'muerte_heroe');
   Sonido.latido(false);
   j.eventos.push({ tipo: 'muerte' });
@@ -2611,6 +2612,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
     if (!m.objetivo) { let bd = 8; for (const e of enem) { const d = dist(e.x, e.y, m.x, m.y); if (d < bd) { bd = d; m.objetivo = e; } } }
     if (m.objetivo) { pelear(j, m, m.objetivo, dt, lento); return; }
     const d = dist(m.x, m.y, h.x, h.y);
+    if (m.invocaId === 'thor' && (window as any).__thor3?.(j, m, dt)) return; // (en el 3D, Thor busca tesoros: mundo3d/tesoro_thor.ts)
     if (m.invocaId === 'thor' || m.invocaId === 'merc') { seguirThor(j, m, d, dt); return; }
     // Thor galopa si el héroe corre (o si quedó lejos)
     const galopa = m.invocaId === 'thor' && (h.acc === 'correr' || d > 7);

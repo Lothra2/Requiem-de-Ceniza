@@ -250,3 +250,33 @@ Rick pidió algo épico y barato que pudiera probar ya («haz los dos»: el golp
   del héroe: `noche: { mejor, veces }`.
 - El letrero de la oleada y el título los pinta `__noche3` (lo llama main.ts después de los letreros). `__noche.ver()` y `__noche.va(n)` son para las pruebas.
 - Prueba: `NODE_PATH=... node juego/herramientas/acto3d/noche.cjs <movil|pc> [heroe]` (dos toques de verdad, primera oleada, respiro y premio, el jefe de la quinta, récord guardado, caer sin perder nada, volver y que el cielo sea el de siempre, irse a mitad).
+
+## Thor busca tesoros (29 de diciembre de 2026)
+
+`src/mundo3d/tesoro_thor.ts` (la búsqueda), `thor_poses.ts` (las posturas), `__sinOlfato` lo quita. Lo llama mundo.ts cuando Thor no tiene con quién pelear (`__thor3`).
+
+- Paseando sin pelear, a los 26 s de andar la primera vez y cada 170 a 290 s las demás (parado no cuenta), Thor baja la nariz, levanta la cabeza, ladra y corre por una ruta de verdad a un sitio a 10 a 18 celdas, a la vista de la cámara, sin nadie durmiendo a 7. Si el héroe queda a más de 8,4
+  se para, lo mira y ladra cada 3 s. A los siete ladridos se devuelve. Con pelea lo deja y lo retoma a los 3 s. Al final anda con la nariz al piso, escarba 3,1 s (la tierra sale por detrás, el pasto vuela, el hoyo crece, la cámara se arrima) y salta lo que había.
+- Lo que sale: tres montones de oro y un objeto que le sirve a la clase (el primero de cada héroe, raro; después 3 % único, 21 % raro, 38 % mágico, 38 % nada). Uno de cada seis es un hueso, y es suyo. Se guarda `thor.tesoros`.
+- Solo donde el piso se deja (`BLANDO`): campos, bosque, camposanto, cuevas, minas y arena. En losas no.
+- Las posturas se suman hueso por hueso al reposo (`Cuerpo.mas`: [giro, alza], alza positiva sube lo de adelante o lleva una pata adelante). Sonidos: `hornear/sonido/thor3d.py` (el ladrido sale de la grabación CC0 de los perros de las aldeas).
+- Prueba: `thor.cjs <movil|pc> [heroe]`.
+
+## El juego sabe la hora (29 de diciembre de 2026)
+
+`src/mundo3d/guion_hora.ts` (`HACE.hora`), `__sinHora` lo quita, `__horaFija = '2026-12-30T03:12'` la fija para las pruebas. En el Refugio ([61, 72]) y en el Oasis ([80, 64]) hay un reloj rescatado de Santa Oria con la hora del aparato. Da la hora en punto con campanadas y al tocarlo la dice.
+
+- **De 0:00 a 4:59**: suena la campana (tantas como la hora), la luz del pueblo se encoge, todos se quedan de pie mirando el portón (`__quietos3`, lo lee gente3d.ts) y hay uno de más: un vecino repetido en otro sitio (`SITIOS`: quién y dónde, cambia con la fecha), el único que mira al héroe. Al
+  tocarlo habla, se deshace en ceniza y deja oro y un objeto de su clase (el primero, único). Una vez por fecha: `hora: { dia, n }`. Con quien se habla, atiende normal.
+- A las demás horas, una línea de lo que pasa allá afuera, una vez por sesión y franja (`AFUERA`). El 31 de diciembre desde las 18:00 y todo el 1 de enero, fuegos artificiales.
+- Un objeto que se toca y nace después de armar la tierra va en `M.z.objetos` y también en `M.sueltos` (de ahí sale lo que se puede tocar).
+- Prueba: `hora.cjs <movil|pc> [heroe]`.
+
+## El que te mata te recuerda (29 de diciembre de 2026)
+
+`src/mundo3d/rival3d.ts`, `__sinRival` lo quita. mundo.ts avisa quién mató al héroe (`__rival3.muere`).
+
+- El que mata al héroe queda en `rival: { d, n, z, v, o, h }` (cuerpo, nombre, dónde, cuántas veces, el oro que le quitó, si ya se escapó). Sale siempre en la tierra donde lo mató y el 42 % de las veces en otra del mismo acto, a 19 a 36 celdas de la llegada, como único: nivel del héroe más las veces
+  (tope 4), más vida y más grande cada vez, con una chispa en el pecho. Al ver al héroe la cámara se arrima y le habla por su nombre. Si ya ganó dos veces, a veces se escapa con poca vida (una sola vez).
+- Al vencerlo: el doble del oro perdido, un raro (o un único: siempre si ya ganó dos veces), y se olvida (`vengados` cuenta cuántos). No cuentan los jefes, ni la Noche de Sangre, ni los héroes de una sola vida.
+- Prueba: `rival.cjs <movil|pc> [heroe]`.

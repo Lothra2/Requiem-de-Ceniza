@@ -9,7 +9,7 @@ export interface Puesto { x: number; y: number; /** hacia dónde da mientras hac
 export interface Vecino extends Puesto { id: string; /** lo que se le oye al pasar cerca */ dice?: [string, string][] }
 interface G3 { P: Puesto; modo: 'suyo' | 'mira' | 'habla' | 'anda'; giro: number; clip?: string; vel?: number; k: number; t: number; saluda: boolean; saludo: number; habla?: string; hablaT: number; ve: Ent | null; i: number; va: number; espera: number; dice?: [string, string][]; dijo: number }
 const G = globalThis as any, R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), g3 = (e: Ent) => (e as any).g3 as G3 | undefined;
-const nace = (P: Puesto, dice?: [string, string][]): G3 => ({ P, modo: 'suyo', giro: Math.atan2(P.mira[0], P.mira[1]), k: 0, t: 0, saluda: false, saludo: -99, hablaT: 0, ve: null, i: 0, va: 1, espera: rnd(1, 5), dice, dijo: -99 });
+export const nace = (P: Puesto, dice?: [string, string][]): G3 => ({ P, modo: 'suyo', giro: Math.atan2(P.mira[0], P.mira[1]), k: 0, t: 0, saluda: false, saludo: -99, hablaT: 0, ve: null, i: 0, va: 1, espera: rnd(1, 5), dice, dijo: -99 });
 const tiene = (n: Npc, c: string) => !!modeloDe(cuerpoDe(n.npc, n.npc))?.clips.has(c);
 const planoDe = (j: Juego) => (j.zona as any).plano as Plano | undefined;
 /** Quién es cada cuerpo, y con qué grupos. */
@@ -24,6 +24,7 @@ export const vecinos3d = (j: Juego): Npc[] => ((j as any).vecinos3d as Npc[] | u
 G.__gente3dPaso = (j: Juego, dt: number): boolean => { if (!planoDe(j)?.extra.gente || !G.__acto3d) return false; for (const n of j.npcs) pasa(j, n, dt, false); for (const n of vecinos3d(j)) pasa(j, n, dt, true); return true; };
 function pasa(j: Juego, n: Npc, dt: number, vecino: boolean) {
   const q = g3(n); if (!q) return; const h = j.heroe, dx = h.x - n.x, dy = h.y - n.y, d = Math.hypot(dx, dy), llama = !vecino && (h.hablar === n || n.hablando), P = q.P; n.t += dt; q.t += dt; q.ve = d < (vecino ? 6 : 9) ? (h as Ent) : null;
+  if (G.__quietos3?.(j, n, q, dt, d)) return; // (de madrugada de verdad: guion_hora.ts)
   if (llama) { if (q.modo !== 'habla') { q.modo = 'habla'; q.hablaT = 0; q.habla = 'escuchar'; } if (n.hablando) { q.hablaT -= dt; if (q.hablaT <= 0) { const oye = q.habla === 'escuchar'; q.habla = oye ? (R() < 0.45 && tiene(n, 'hablar_2') ? 'hablar_2' : 'hablar') : 'escuchar'; q.hablaT = oye ? rnd(4, 7) : rnd(2, 3.4); } } if (!P.fijo) q.giro = Math.atan2(dx, dy); return; }
   if (q.modo === 'habla') { q.modo = 'mira'; q.t = 0; }
   if (!vecino && d < 4.4 && q.modo !== 'mira') { q.modo = 'mira'; q.t = 0; if (j.t - q.saludo > 45) { q.saludo = j.t; q.saluda = true; } } else if (q.modo === 'mira' && (d > 6.4 || (d > 4.8 && q.t > 5))) { q.modo = 'suyo'; q.t = 0; q.k = 0; q.clip = undefined; }

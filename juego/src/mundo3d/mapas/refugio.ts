@@ -36,6 +36,8 @@ export function refugio(def: DefZona, semilla: number): Plano {
   ([[-6, -6, 'simple'], [-2, -7, 'con_trapo'], [2, -6, 'torcida'], [6, -5, 'con_casco'], [-7, -1, 'con_rosario'], [-3, -2, 'simple'], [1, -1, 'con_trapo'], [5, 0, 'simple'], [-5, 4, 'torcida'], [-1, 4, 'con_casco']] as const).forEach(([dx, dy, v]) => p.pon('cem2_cruz_madera', v, 'T', { dx, dy })); p.pon('cem_velas', 'tres', 'T', { dx: -1, dy: 1 }); p.pon('cem2_pala_clavada', 'pala_farol', 'T', { dx: 7, dy: 4 }); p.pon('cem2_tumba_nino', 'muneca', 'T', { dx: 4, dy: -3 });
   p.pon('par_santuario', 'cruz', 'C', { dx: 0, dy: -5 }); p.pon('cem_velas', 'muchas', 'C', { dx: 3, dy: -3 }); p.pon('cem2_banco_piedra', 'roto', 'M', { dx: 0, dy: -3 }); p.pon('par_farol', 'apagado', 'M', { dx: 4, dy: -2 }); p.cofre('M', 'cerrado', { id: 'com_cofre', dx: -4, dy: 1, escondido: true });
   // faroles que llevan de un sitio a otro
+  // el reloj de Santa Oria, que marca la hora de quien juega, y lo que pasa de madrugada (guion_hora.ts)
+  if (!(globalThis as any).__sinHora) p.mec('hora', [61, 72], { id: 'hora' });
   for (const [x, y] of [[62, 41], [44, 56], [46, 69], [58, 81], [81, 56], [89, 66], [78, 78], [112, 57], [78, 31], [23, 57]] as const) p.pon('par_farol', 'encendido', [x, y]);
   // quién está en cada sitio (el orden es el de GENTE[1]: Odrán, Lys, Brannoc, Ysolde, Tomás, Ciro, Hald)
   const G: Record<string, Puesto> = {

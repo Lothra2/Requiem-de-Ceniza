@@ -4,6 +4,8 @@ import type { Zona, ObjZ } from '../mundo/zona';
 import { Cofres3D } from './cofres3d';
 import { Oro3D } from './oro3d';
 import { Gracia3D } from './gracia3d';
+import { TesoroThor } from './tesoro_thor';
+import { Rival3D } from './rival3d';
 import { ZONAS } from '../mundo/actos';
 import type { Ent, Juego, Monstruo } from '../juego/mundo';
 import { hacerTerreno, MARGEN, pisarDesde, type Terreno } from './terreno';
@@ -59,7 +61,7 @@ import './guion_abadia'; import './guion_claustro';
 import './vivo_bosque';
 import './guion_hondo'; import './guion_pozo'; import './guion_cripta';
 import './guion_camposanto';
-import './guion_paramo'; import './guion_noche';
+import './guion_paramo'; import './guion_noche'; import './guion_hora';
 import { ponerEnseres } from './enseres3d';
 import { cuerpoGente, vecinos3d } from './gente3d';
 import { jefesDe } from './jefes_fj';
@@ -95,7 +97,7 @@ export class Mundo3D {
     if (!(libro as any).injertado) { (libro as any).injertado = true; await injertosDe(libro); }
     comunes.uMusgo.value = !T3 || T3.hierba ? 1 : 0; G.__donde3d = pl?.tema ?? ''; M.t = T3 ? hacerTerrenoPlano(z, T3, { mas: arcosDe(z) }) : hacerTerreno(z, { mas: arcosDe(z) }); await respiro(); M.suelo = hacerSuelo(M.t, capas); M.pz = ponerPiezas(z, libro, M.t, (o) => !VA_SOLO.test(o.id) && !/^m3_/.test(o.id), arcosDe(z)); await respiro();
     if (T3 && T3.forma !== 'campo') { const pon = (x: number, y: number, w: number, r: number, c: [number, number, number], id: number) => { M.fijas.push({ x, y, z: w, r, c, id }); }; if (T3.forma === 'roca') { vestirCueva(z, M.t as TerrenoPlano, M.pz); bocasCueva(z, M.t as TerrenoPlano, M.pz, pon); } else { const O = new (OBRAS[pl?.tema ?? ''] ?? Obra)(z, M.t as TerrenoPlano, T3, M.pz); let n = 950; O.luz = (x, y, w, r, c) => pon(x, y, w, r, c, n++); O.arma(); } } else { if (pl?.tema === 'bosque') { const bo = vestirBosque(z, M.t as TerrenoPlano, M.pz); M.arboles = bo.arboles; M.colgar = bo.colgar; (M as any).bosque = bo; M.extra.push(bo.extra); } else if (pl?.tema === 'camposanto') { const ca = vestirCamposanto(z, M.t as TerrenoPlano, M.pz, (x, y, w, r, c, id) => M.fijas.push({ x, y, z: w, r, c, id })); M.arboles = ca.arboles; M.colgar = ca.colgar; (M as any).camposanto = ca; M.extra.push(ca.extra); } else if (T3?.arena) { const de = vestirDesierto(z, M.t as TerrenoPlano, M.pz, T3); M.arboles = de.arboles; M.colgar = de.colgar; if (de.extra) M.extra.push(de.extra); } else { const RE = pl && !G.__sinCopias ? new Repite(M.pz, M.pz.grupo) : null, mo = vestirMonte(z, M.t, M.pz, RE); M.arboles = mo.arboles; M.colgar = mo.colgar; if (RE) M.extra.push(RE); } } if (pl) ponerEnseres(z, M.t, M.pz, (x, y, w, r, c, id) => M.fijas.push({ x, y, z: w, r, c, id })); await respiro(); M.hierba = sembrar(z, M.t, SIEMBRA()); await respiro(); M.guion = new Guion3D(M); void M.mapa; await respiro(); M.estado = new Estado(M.t, M.pz, z.lluvia ? 0.8 : 0.1); M.lluvia = new Lluvia(M.t, MARGEN); if (T3?.arena) { M.desierto = null; } M.poder = new Poderes3D(M, p); M.portales = new Portales3D(M, p); M.objetos = new Objetos3D(M, p); M.gestos = new Gestos3D(M); M.muertos = new Muertos3D(M); M.vigias = new Vigias3D(M); M.cuervos = new Cuervos3D(M); M.guion.engancha(); M.extra.push(M.poder, M.portales, M.objetos, M.muertos, M.vigias, M.cuervos, M.guion, new Haces3D(M, pl?.extra.haces ?? []), ...(pl ? [new Fauna3D(M, pl.extra.fauna)] : [])); for (const q of jefesDe(z.id)) M.extra.unshift(q.hace(M) as any); /* (antes que los poderes: lo que suelta ella lo dibuja ella) */
-    M.escena.add(M.suelo.grupo, M.pz.grupo, M.hierba.grupo); p.amb = ambienteBase(); ponSol(p.amb, T3, pl?.extra.sol); T3?.amb(p.amb); EXP0 = p.amb.exp; if (T3?.arena) { M.desierto = new Desierto3D(M, p, T3, pl?.extra ?? {}); M.extra.push(M.desierto as any); } M.caida = new Caida3D(M); M.extra.push(M.caida); M.espantos = new Espantos3D(M); M.extra.push(M.espantos as any); if (!G.__cofresViejos) { M.cofres = new Cofres3D(M); M.extra.push(M.cofres as any); } if (!G.__oroViejo) { M.oro = new Oro3D(M, RAIZ); M.oro.boca = (x, z) => M.cofres?.boca(x, z) ?? null; M.extra.push(M.oro as any); } M.gracia = new Gracia3D(M); M.extra.push(M.gracia as any); FL ??= new Fluidez3D(ralea); M.siega(); avance(1); return M;
+    M.escena.add(M.suelo.grupo, M.pz.grupo, M.hierba.grupo); p.amb = ambienteBase(); ponSol(p.amb, T3, pl?.extra.sol); T3?.amb(p.amb); EXP0 = p.amb.exp; if (T3?.arena) { M.desierto = new Desierto3D(M, p, T3, pl?.extra ?? {}); M.extra.push(M.desierto as any); } M.caida = new Caida3D(M); M.extra.push(M.caida); M.espantos = new Espantos3D(M); M.extra.push(M.espantos as any); if (!G.__cofresViejos) { M.cofres = new Cofres3D(M); M.extra.push(M.cofres as any); } if (!G.__oroViejo) { M.oro = new Oro3D(M, RAIZ); M.oro.boca = (x, z) => M.cofres?.boca(x, z) ?? null; M.extra.push(M.oro as any); } M.gracia = new Gracia3D(M); M.extra.push(M.gracia as any); M.extra.push(new TesoroThor(M, RAIZ) as any, new Rival3D(M) as any); FL ??= new Fluidez3D(ralea); M.siega(); avance(1); return M;
   }
   /** El mapa pintado con esta tierra (el chico y el grande). */
   private humoT = 0; private humoI = 0; private _mapa: Mapa3D | null = null; get mapa(): Mapa3D { return (this._mapa ??= new Mapa3D(this.z, this.t)); }

@@ -202,13 +202,13 @@ def encima(t, u0, u1, v0, v1, alza=.010, borde=None, nu=None, nv=None, dos=False
 MANDA = dict(caminar=6.0, quieto=5.0, hablar=4.0, leer=3.0, asustarse=1.0, saludar=1.5)
 def mueve(p, clips, solo=None):
     """Suelta cada paño en cada clip, le pone los giros a sus cadenas y calcula los pesos. `clips`: los de `cu.Mov.dato` (se cambian acá). Lo simulado queda guardado por clip mientras no cambien el paño ni el clip."""
-    import hashlib, os, pickle
+    import hashlib, os, pickle, tela_viva as TV
     ru = f'{p.D}/panos.pkl'; G_ = pickle.load(open(ru, 'rb')) if os.path.exists(ru) else {}; S = {k: [] for k in p.panos}; nuc = len(p.post.n); us = set()
     for c in clips:
         q = np.array(c['q'], float); T, Q = p.esq.mundo(q, c['r']); v = c.get('zancada', 0) / 2.19 / c['dur'] if c.get('zancada') else 0.0
         for k, pa in p.panos.items():
-            pa.reposo = (p.Tp, p.Qp); piso = c.get('piso_tela', .012); fir = hashlib.md5(pa.X0.tobytes() + pa.L.tobytes() + pa.kt.tobytes() + np.round(np.concatenate([T[:, :nuc].ravel(), Q[:, :nuc].ravel()]), 4).tobytes() + pa.b.ra.tobytes() + pa.b.a.tobytes() + pa.w.tobytes() + pa.I.tobytes() + np.round(pa.Wi, 4).tobytes() + repr((pa.off, pa.aire, pa.vela, pa.forma, v, piso, c['fps'])).encode()).hexdigest(); us.add(fir)
-            if fir not in G_: G_[fir] = pa.corre((T[:, :nuc], Q[:, :nuc]), bool(c.get('bucle')), c['fps'], piso, pa.aire * c.get('aire', 1.0), v).astype(np.float32)
+            pa.reposo = (p.Tp, p.Qp); piso = c.get('piso_tela', .012); par = (c.get('tela') or {}).get(k); fir = hashlib.md5(pa.X0.tobytes() + pa.L.tobytes() + pa.kt.tobytes() + np.round(np.concatenate([T[:, :nuc].ravel(), Q[:, :nuc].ravel()]), 4).tobytes() + pa.b.ra.tobytes() + pa.b.a.tobytes() + pa.w.tobytes() + pa.I.tobytes() + np.round(pa.Wi, 4).tobytes() + repr((pa.off, pa.aire, pa.vela, pa.forma, v, piso, c['fps']) + ((sorted(par.items()),) if par else ())).encode()).hexdigest(); us.add(fir)      # (`tela`: el clip que pide la red suelta de tela_viva.py)
+            if fir not in G_: F_ = (T[:, :nuc], Q[:, :nuc]); G_[fir] = (TV.corre(pa, F_, c['fps'], v, **par) if par else pa.corre(F_, bool(c.get('bucle')), c['fps'], piso, pa.aire * c.get('aire', 1.0), v)).astype(np.float32)
             Y = G_[fir].astype(float); q = pa.encadena(p.esq, q, c['r'], Y); S[k].append((c, Y))
         c['q'] = cu.qseguido(qnor(q))
         if c.get('bucle'): c['q'][-1] = c['q'][0] * np.where((c['q'][-1] * c['q'][0]).sum(-1, keepdims=True) < 0, -1, 1)

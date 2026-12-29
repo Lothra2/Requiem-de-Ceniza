@@ -318,13 +318,13 @@
  "marchas": [
   {
    "clip": "caminar",
-   "zancada": 6.666,
-   "natural": 3.4
+   "zancada": 8.794,
+   "natural": 3.12
   },
   {
    "clip": "correr",
-   "zancada": 4.322,
-   "natural": 5.4
+   "zancada": 3.765,
+   "natural": 4.95
   }
  ],
  "cadenas": [

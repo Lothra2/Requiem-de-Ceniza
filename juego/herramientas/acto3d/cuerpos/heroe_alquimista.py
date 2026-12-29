@@ -628,7 +628,7 @@ def al_viento(p, K, cuales={'correr': ((15, 24, 33), .22, 5, 15), 'caminar': ((4
     """La red de los faldones es un aro cerrado: al correr la rodilla empuja lo de adelante y el aro entero se va con ella, como una campana. Acá la cola se queda atrás con el viento (grados de cada eslabón, cuánto late con el paso), lo de adelante no pasa del muslo que lo empuja (más los grados de margen) y el costado se abre para dejarlo salir (los últimos grados)."""
     i = p.esq.i; ca = p.panos['falda'].ca; gira = lambda e, g, q: qmul(cu.qeje(e, np.radians(g)), q); lisa = lambda x: np.convolve(np.r_[x[-3:-1], x, x[1:3]], (.06, .24, .40, .24, .06), 'valid')
     for k in K:
-        if k['n'] not in cuales: continue
+        if k['n'] not in cuales or k.get('tela'): continue                                              # (el que ya trae su tela suelta no la necesita)
         A, late, mar, sale = cuales[k['n']]; k['q'] = q = np.array(k['q'], float); T, Q = p.esq.mundo(q, k['r']); n = len(q); fa = np.arange(n) / (n - 1) * 2 * math.pi; ade = lambda d: np.degrees(np.arctan2(d[..., 2], -d[..., 1]))
         for a, (u, _) in ca.items():
             th = 2 * math.pi * u; g = math.degrees(min(th, 2 * math.pi - th)); atras = float(sm(30, 112, g)); lado = float(sm(35, 60, g) * sm(125, 85, g)); l = 'l' if th < math.pi else 'r'; hs = [i[f'tela_falda_{a}_{j}'] for j in (1, 2, 3)]; Qa = Q[:, i['pelvis']]; mu = ade(T[:, i[f'calf_{l}']] - T[:, i[f'thigh_{l}']]); fase = fa if l == 'l' else fa + math.pi; N = []

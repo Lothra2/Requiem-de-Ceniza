@@ -23,7 +23,9 @@ Hay una tarea programada cada viernes a las 3:01 am de Vietnam que manda a segui
 Rick, 29 dic: «Mejora también los menús dentro del juego. El de afuera quedó espectacular, le falta fuego a donde dice Réquiem de Ceniza. El fueguito ese le da un toque importante. Haz lo que quede increíble». Es lo primero que se publica.
 
 **El arranque, todos a la vez**: el coordinador con el fuego del nombre y la mesa común de los menús. Dos ayudantes con los menús. Uno con la corrida de Lavit y la tela viva de todos (3A y 3B). Uno con Thor, los cofres, el oro y sus sonidos (3C y 3D). Uno con el de la
-sangre (1B) y después el cuerpo de la cazadora. El templario y los enemigos de la selva entran cuando se libere el primero. Se publica por partes, apenas esté cada una: el nombre, el de la sangre, lo que Rick vio jugando, los menús.
+sangre (1B) y después el cuerpo de la cazadora. El templario y los enemigos de la selva entran cuando se libere el primero. Se publica por partes, apenas esté cada una.
+**El orden, por lo que Rick más ve**: primero cómo se mueven los tres héroes y su ropa (se ve cada segundo de juego), junto con el nombre en llamas. Después el de la sangre y la entrada del menú. Después Thor, los cofres, el oro y el puntero. Después los menús de adentro, empezando por el inventario.
+**Los créditos**: esta tanda creció mucho y es media ronda ella sola. El acto 3 avanza en paralelo con sus mapas en gris y sus cuerpos, pero si no alcanza se termina el viernes siguiente. Mejor la mitad perfecta que todo a medias, y a Rick se le dijo.
 
 ### 1. El nombre arde (corto, se publica solo apenas esté)
 Hoy `menu3d.ts` (línea 172) pinta la hoja de hierro del nombre y su resplandor quieto. En el juego de pixel las letras arden de verdad: `ui/nombre_vivo.ts` con `ui/fuego_fluido.ts` (fuego que se mueve como un fluido, nace del canto de las letras). Se trae ese oficio acá, mejor:
@@ -54,6 +56,27 @@ Nada blanco en él. La máscara es del color del hueso quemado, más oscura que 
 **Cómo se hace**: cuerpo de verdad en el taller, como los jefes (`cuerpos/el_de_la_sangre.py`: esqueleto, hábito con tela viva, manos con dedos, unos diez movimientos), pintado en cada cuadro en la escena del reflejo. El archivo, de 1 MB o menos, baja cuando el menú ya está: los primeros segundos no hay nadie, y eso ya es parte del cuento. La cabeza y los ojos se
 mueven por código hacia donde miras. Cerca de él la sangre está quieta: las ondas no le tocan la cara, salvo cuando la mano rompe la superficie. Con «Destellos suaves» sin apagones ni golpes. Bandera `__paradoViejo`.
 **Se aprueba**: treinta segundos de video sin tocar nada en los que siempre pasa algo. Achicado a 300 puntos de ancho se entiende la capucha, los hombros y los ojos. Diez cuadros al azar mostrados a quien no lo hizo, con una sola pregunta: ¿da miedo o da risa? Uno que dé risa y no pasa. En el teléfono, el menú no abre más tarde que hoy ni baja de fluidez.
+
+### 1C. El menú de afuera, un escalón más
+Rick, 29 dic: «Mejorar menú mucho más, como dije es un juego AAA.» El altar le gustó. Con el nombre en llamas (1) y el de la sangre (1B) queda lo que lo termina:
+- **Una entrada**: oscuro total, un fósforo, el primer cirio. La llama pasa de vela en vela, la piedra aparece de a poco, el fuego trepa al nombre, y recién ahí la sangre se mueve. Seis segundos, se salta con un toque, y la segunda vez en el día dura dos.
+- **Es tu partida**: el altar guarda lo que hiciste. La campana de Santa Oria rajada cuando terminas el acto 1, arena en los rincones y una rosa del desierto después del 2, y así. Al que vuelve, el menú le cuenta dónde quedó sin leer una línea.
+- **Sin cortes**: a elegir héroe se llega con la cámara girando del altar a la fogata, y al juego, hundiéndose en la sangre. Nunca una pantalla negra con una barra.
+- **Vive solo**: una polilla que se quema, una gota que cae, un trueno lejos que alumbra el vitral, el viento que acuesta las velas. Algo distinto cada 10 a 20 s.
+- **La música** entra con el primer cirio y crece con las velas. Las palabras suenan a piedra al pasar y a hierro al elegir.
+
+### La vara de los menús, afuera y adentro (con esto se aprueban)
+Un menú bueno se ve bien quieto. Uno AAA se siente bien al tocarlo. Cada panel pasa esta lista o no sale:
+1. **Contesta en el mismo cuadro**: todo lo que se puede tocar reacciona al pasar, al apretar y al soltar, con luz, movimiento y sonido. Nada cambia de golpe y nada espera a una animación para obedecer.
+2. **Una sola cosa manda** en cada pantalla, y se sabe cuál es a dos metros. Lo demás espera más bajo de luz.
+3. **Las cosas son cosas**: cada objeto es un cuerpo con volumen, luz de vela y sombra. Al inspeccionarlo se agranda, gira con el dedo o el ratón y se le leen las marcas. El hierro pesa al caer, el pergamino cruje, el frasco se mueve por dentro.
+4. **El movimiento tiene peso**: entra rápido y se asienta, sale más rápido. Las filas llegan una detrás de otra, con dos cuadros entre ellas. Nada lineal, nada que rebote como un dibujito.
+5. **Los números viven**: suben contando, y lo que ganas o pierdes se ve antes de decidir.
+6. **El héroe está ahí y se entera**: se mira el brazo cuando le pones guantes, prueba el filo del arma nueva, resopla con la armadura pesada.
+7. **Se aprende solo**: sin manual, con ratón, con teclado y con dedo. Escape o la X siempre vuelven, y nunca se pierde nada por error.
+8. **Aguanta lo feo**: la bolsa vacía, la bolsa llena, un nombre larguísimo, el inglés, el teléfono más chico, el iPad y una pantalla de 1440.
+9. **Hay un momento para contar** en cada panel, uno solo y corto.
+Primero se hacen **tres láminas del inventario a calidad final**, con piezas del juego y no un dibujo. Se elige la mejor, y recién entonces se construye. Los demás paneles salen de ella.
 
 ### 2. Los menús de adentro, al nivel del de afuera
 **Lo que hay** (mirado el 29 dic): la pausa, las opciones, las preguntas, el registro, el mapa y elegir héroe ya son del mundo nuevo, con velas. Lo demás es el panel del juego de pixel (`ui/juego_ui.ts`): una losa negra lisa con marco fino de oro, 40 cuadros vacíos que pesan más que lo que llevas, letra chica, ninguna luz, y la
@@ -98,25 +121,35 @@ todo el ciclo. No patina: flota, porque avanza lo mismo que los otros con la mit
 | lo que se mueven las manos | 26 y 42 | 57 y 57 | **31 y 29** | 50 o más la libre, 25 la de la ballesta |
 | lo que sube y baja la cadera | 5,0 | 4,0 | **2,9** | 4 a 6 |
 | la punta de los faldones de atrás y de los lados | 13 a 30 | 25 a 40, y la faja 49 a 74 | **14 a 16** | 35 a 60, con la onda bajando de la cadera al ruedo |
+| lo que se le va la cabeza de lado a lado | 4 | 9 | **20** | 5 o menos: la cabeza de quien corre va quieta |
 
 Cómo corre: un hombre flaco y nervioso que lleva peso y sabe que lleva vidrio encima. Zancada larga, el tronco adelante y no doblado, la ballesta baja en la mano, al costado, el otro brazo suelto y al revés de las piernas, la cabeza quieta mirando adelante. Los faldones del abrigo se abren y vuelan atrás, los frascos saltan en la bandolera
 y el farol se balancea. Cada tanto, si corre mucho rato, se tantea los frascos sin perder el paso. Caminar también se revisa (hoy son dos pasos distintos en un ciclo de 2 s, eso está bien).
+
+**3A bis. El monje camina de nuevo.** Rick, 29 dic: «También el caminado del monje, muy chimbo. Quiero movimientos de ropa, movimientos acorde al personaje.» Mirado y medido: camina agachado, el tronco echado 14 grados, las rodillas siempre dobladas, los brazos abiertos en arco y los puños colgando junto a las rodillas. Es un gorila, no un monje.
+La cadera sube 1,9 cm (la arcanista 3,7): va deslizándose. Y la túnica se mueve **a la par** de la pierna, con atraso de 0,00 a 0,03 de ciclo: es una tabla atada al muslo. (Lavit al caminar tampoco: los hombros le giran 4 grados. Es un maniquí.)
+Cómo camina: **como quien no tiene nada que demostrar.** Derecho (3 a 5 grados), los hombros bajos, la vista adelante. Descalzo, apoya primero la punta y después el talón, sin ruido. Una mano pasa las cuentas de a una y el otro brazo acompaña suave. La cadera sube 4 a 5 cm. La túnica llega tarde (0,15 a 0,35 de ciclo) y la faja más tarde todavía. Toda la
+fuerza se la guarda para el golpe: cuanto más tranquilo camina, más pega el contraste cuando estalla.
+**Con enemigos cerca cambia**, él y todos: más bajo, manos arriba, pasos cortos, sin dar la espalda. Al terminar la pelea vuelve a lo suyo en medio segundo. Son dos caminadas por héroe, la de paz y la de guardia.
 
 **3B. La tela viva, en los tres y en todos los que vienen.** Hoy la falda y la capa vienen horneadas dentro de cada movimiento (`"fija": true` en `cadenas`): por eso al arrancar, frenar o girar no pasa nada. Lo horneado queda de base y encima va lo de verdad, en vivo: la tela se queda atrás al arrancar, sigue de largo al frenar, se abre al
 girar, y la mueve el viento de cada tierra (la tormenta de las Dunas se tiene que notar). El sistema ya existe para lo que cuelga (`cuelga_*`). Topes para que no atraviese las piernas ni se dé vuelta (`mira_ropa.py lupa` y `vuelo` no pueden empeorar). Con las 38 prendas puestas, no solo con el traje propio. Bandera `__telaFijaVieja`.
 Medido en el teléfono: 11 cadenas por héroe no pueden costar más de 0,3 ms.
 
-**Nadie corre como otro.** Natural quiere decir: pies clavados, peso, los brazos al revés de las piernas, la cabeza estable, y arranque, frenada y media vuelta con su propia pose. Cada uno con lo suyo:
-| héroe | corre | lo que vuela |
-|---|---|---|
-| arcanista (está, le gusta) | derecha y liviana, casi no toca el piso | las mangas, el manto, la túnica |
-| Rick el monje (está) | bajo y echado adelante, zancada larga | la faja y las cuentas |
-| Lavit | lo de arriba | los faldones, los frascos, el farol |
-| cazadora | inclinada, rápida, pasos que no suenan, el arco en la mano de atrás | la trenza, la capa corta, el carcaj que salta |
-| templario | pesado, el hombro del escudo adelante, cada paso se siente en el piso | el tabardo, la capa, las correas |
-| berserker | a zancadas, el pecho afuera, el hacha arrastrando atrás | las pieles y las trenzas |
-| druida | trota como un animal, bajo y elástico | el musgo, las hojas, los colgantes de hueso |
-| nigromante | no mueve los hombros, parece que el piso lo trae | la túnica rota, que llega un paso después que él |
+**Nadie camina ni corre como otro.** Natural quiere decir: pies clavados, peso, los brazos al revés de las piernas, la cabeza estable, y arranque, frenada y media vuelta con su propia pose. Cada uno con lo suyo:
+| héroe | camina | corre | lo que vuela |
+|---|---|---|---|
+| arcanista (está, le gusta) | la barbilla alta, la vara toca el piso cada dos pasos | derecha y liviana, casi no toca el piso | las mangas, el manto, la túnica |
+| Rick el monje | lo de 3A bis | bajo y echado adelante, zancada larga (está) | la túnica, la faja y las cuentas |
+| Lavit | apurado, pasos desparejos, mira a los costados, una mano cuida los frascos | lo de 3A | los faldones, los frascos, el farol |
+| cazadora | en silencio, mirando el piso y el viento, el arco bajo | inclinada, rápida, el arco en la mano de atrás | la trenza, la capa corta, el carcaj que salta |
+| templario | lento y pesado, el escudo le cuesta, la mano en el pomo | el hombro del escudo adelante, cada paso se siente en el piso | el tabardo, la capa, las correas |
+| berserker | balancea los hombros, el hacha al hombro | a zancadas, el pecho afuera, el hacha arrastrando atrás | las pieles y las trenzas |
+| druida | descalzo, roza las plantas con la mano al pasar | trota como un animal, bajo y elástico | el musgo, las hojas, los colgantes de hueso |
+| nigromante | no se le ven los pasos, la cabeza ladeada | no mueve los hombros, parece que el piso lo trae | la túnica rota, que llega un paso después que él |
+
+**Y se revisan todos los movimientos de los tres que ya están**, no solo estos dos: 28 de la arcanista, 49 del monje y 42 de Lavit. Uno que no los hizo mira la lámina de cada uno (`mira_ropa.py lamina`, segundos por postura) y le pone nota: es suyo, sirve para cualquiera, o es chimbo. Se rehace lo que más se ve primero: parado, caminar, correr, frenar, darse
+vuelta, la cadena de golpes, recibir uno, abrir y recoger. Nada queda en «sirve para cualquiera».
 
 **Se aprueba** con los ocho rumbos en el juego (correr, frenar en seco, media vuelta, correr en círculo) filmados de cerca y a la distancia de siempre, los héroes uno al lado del otro en la misma lámina (si tapando la cara no se sabe quién es, no pasa), los números de arriba, y el visto bueno de quien no lo hizo.
 

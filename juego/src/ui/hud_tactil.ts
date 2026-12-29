@@ -293,6 +293,12 @@ function habsArco(j: Juego): (string | null)[] {
   return out;
 }
 
+/** Se suelta la palanca (el pulgar se levantó, o la otra mano abrió un panel): no se clava, da el último medio paso frenando. */
+function frenaJoy(j: Juego) {
+  if (!joy) return; const h = j.heroe;
+  if (joy.activo && h.camino?.length) { const [cx, cy] = h.camino[0], l = Math.hypot(cx - h.x, cy - h.y) || 1, q = Math.min(0.45, l); h.camino = [[h.x + ((cx - h.x) / l) * q, h.y + ((cy - h.y) / l) * q]]; }
+  joy = null; h.correr = true;
+}
 function pintaPalanca(j: Juego, x0: number, y0: number, kx: number, ky: number, rad: number, corre: boolean, t: number, alfa: number) {
   // la palanca habla el mismo idioma: base de vidrio oscuro con filo de bronce y cuatro marcas, y un pomo de bronce
   ctx.save(); ctx.globalAlpha = alfa;
@@ -313,7 +319,7 @@ export function dibujarHudTactil(j: Juego, t: number) {
   for (const k of CLAVES) delete hud[k];
   toques.length = 0; pistaTactil = null;
   // con un panel abierto no se dibuja nada encima (los paneles tienen su X y se cierran tocando fuera)
-  if (ui.izq || ui.der) { joy = null; soltarPalanca(); return; }
+  if (ui.izq || ui.der) { frenaJoy(j); soltarPalanca(); return; }
   const h = j.heroe, d = h.d, P = disposicion(), f = Math.floor(t * 8) % 8;
   // (el teléfono en pelea, ui/movil_pelea.ts: en pelea la fila de arriba se recoge en un botón y la misión se esconde; con un jefe
   //  despierto también el minimapa, y el dintel va ancho y centrado arriba. `__movilPeleaViejo` lo de antes)
@@ -446,7 +452,7 @@ export function dibujarHudTactil(j: Juego, t: number) {
     if (joy?.espera && E.palanca && E.dedo === E.palanca.id) { if (!E.palanca.viva) { if (!joy.activo) { E.x = joy.x0; E.y = joy.y0; E.clicIzq = true; ui.sobreUI = false; } joy.espera = 0; } else if (performance.now() - joy.espera > 260 && !joy.activo) { joy.espera = 0; E.clicIzq = true; } else { E.clicIzq = false; ui.sobreUI = true; } }
     const pal = suyo ? E.palanca : null, viva = pal ? pal.viva : E.izq, jx = pal ? pal.x : E.x, jy = pal ? pal.y : E.y;
     // al soltar no se clava: da el último medio paso frenando
-    if (joy && !viva) { if (joy.activo && h.camino?.length) { const [cx, cy] = h.camino[0], l = Math.hypot(cx - h.x, cy - h.y) || 1, q = Math.min(0.45, l); h.camino = [[h.x + ((cx - h.x) / l) * q, h.y + ((cy - h.y) / l) * q]]; } joy = null; E.palanca = null; h.correr = true; } else if (!joy && pal && !pal.viva) E.palanca = null;
+    if (joy && !viva) { frenaJoy(j); E.palanca = null; } else if (!joy && pal && !pal.viva) E.palanca = null;
     // (30 nov 2026) el aguante con la palanca suelta: mientras no está lleno, su aro tenue queda donde estuvo el pulgar
     // (o en la zona del pulgar si todavía no se usó), así se ve también al caminar tocando el suelo. `__aguanteTactilViejo`
     if (!joy?.activo && !(window as any).__aguanteTactilViejo) {

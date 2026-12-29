@@ -280,3 +280,8 @@ Rick pidió algo épico y barato que pudiera probar ya («haz los dos»: el golp
   (tope 4), más vida y más grande cada vez, con una chispa en el pecho. Al ver al héroe la cámara se arrima y le habla por su nombre. Si ya ganó dos veces, a veces se escapa con poca vida (una sola vez).
 - Al vencerlo: el doble del oro perdido, un raro (o un único: siempre si ya ganó dos veces), y se olvida (`vengados` cuenta cuántos). No cuentan los jefes, ni la Noche de Sangre, ni los héroes de una sola vida.
 - Prueba: `rival.cjs <movil|pc> [heroe]`.
+
+## La luz va delante (29 de diciembre de 2026)
+
+Rick: «cuando caminan solo alumbran por detrás». El sitio de la luz del héroe se suavizaba en el mundo (`luzMano.lerp`), así que andando se quedaba atrás del paso: quieto iba a 0,8 celdas delante del pecho y corriendo a 0,33, metida en el cuerpo inclinado, con la sombra del propio héroe
+tapando el frente. Ahora se suaviza respecto del héroe (`luzRel`) y mientras más rápido va, más adelante la lleva: 0,9 celdas quieto y hasta 1,6 corriendo, en cualquier dirección. A la arcanista, que alumbra con la punta de la vara, andando no se le va atrás. `__luzAtras` vuelve a lo de antes.

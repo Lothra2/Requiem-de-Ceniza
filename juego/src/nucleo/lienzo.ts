@@ -1,5 +1,13 @@
 // El lienzo del juego: resolución lógica (altura ~540-720 px, como los juegos de 800x600 pero más ancha) y entrada.
+import { esIOS } from '../motor/memoria_tactil';
 export const lienzo = document.getElementById('juego') as HTMLCanvasElement;
+/** (iPad) el último que hizo clic fue un ratón o un trackpad de verdad. */
+let raton = false;
+/**
+ * ¿Se juega con el dedo? (29 dic 2026, Rick en su iPad: «no tengo control de movimiento con la mano izquierda, está complejo solo señalando cada vez como en el PC») Un iPad con teclado, trackpad o lápiz dice que su puntero es fino, y el juego lo tomaba
+ * por un computador: el panel de PC, sin palanca ni botones. En los aparatos de Apple que se tocan manda con qué lo tocas: siempre el dedo, salvo que haga clic un trackpad (y al volver a tocar, vuelve). En lo demás, lo de siempre. `__ipadViejo` lo de antes.
+ */
+export const dedo = (): boolean => (esIOS && !(globalThis as any).__ipadViejo ? !raton : typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
 export const ctx = lienzo.getContext('2d', { alpha: false })!;
 export let W = 960, H = 540, ESCALA = 1;
 /** El acercamiento del mundo (solo el mundo: el HUD y los menús no cambian), el tamaño del mundo visible y los puntos del lienzo por punto lógico. */
@@ -58,8 +66,8 @@ try { const v = JSON.parse(localStorage.getItem('marca.opciones') ?? '{}').vista
 function vistaPorOmision() {
   const w = globalThis as any;
   if (vistaGuardada || w.__zoomMovilViejo || w.__primeros10Viejo) return;
-  const tactil = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  if (tactil && Math.min(window.innerWidth, window.innerHeight) < 600) vista = 2;
+  const tactil = dedo();
+  if (tactil && (Math.min(window.innerWidth, window.innerHeight) < 600 || (w.__acto3d && !w.__ipadViejo))) vista = 2; // (en 3D la tableta también: en «Lejos» el héroe medía un onceavo del alto, y en el PC mide un octavo)
   // (12 dic 2026, Rick: "no veo nada como Diablo 2") en el PC el héroe medía unos 45 puntos de pantalla a 720 y a 1080: en
   // Diablo 2 ocupa cerca de un octavo del alto. Sin vista guardada el PC arranca en "Cerca" y, en pantallas de 900 o más de
   // alto, a tantos puntos por punto como pida un octavo del alto (3 a 1080, 4 a 1440). `__zoomPcViejo` lo de antes.
@@ -112,7 +120,7 @@ const pasoPc = (dh: number) => (globalThis as any).__acto3d ? paso3d(dh) : (pcCe
 function pasoMonumento(alto: number): number { const dh = Math.round(window.innerHeight * (window.devicePixelRatio || 1)), T0 = pasoPc(dh); return Math.max(1, Math.ceil(T0 / 2), Math.min(T0 - 1, Math.floor((dh * 0.86) / (alto + 22)))); }
 export function vistaJefe(on: boolean, grande = false, alto = 0, monumento = 0) {
   const w = window as unknown as { __camJefeVieja?: boolean; __camJefeGrandeVieja?: boolean };
-  const tac = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  const tac = dedo();
   // (24 dic 2026: en el PC, con un jefe gigante, la vista también se abre un paso: de cerca Aun-Saar quedaba con la cabeza detrás del dintel. `__camJefePcVieja` lo de antes)
   const pc = grande && !tac && !(w as any).__camJefePcVieja;
   const mon = !on && monumento > 0 && tac && vista > 0 && !(w as any).__vistaMonVieja && Math.min(window.innerWidth, window.innerHeight) < 500;
@@ -190,12 +198,12 @@ export function ajustar(soloCuenta: boolean = false) {
   // en pantallas táctiles, si no achica el juego: en el teléfono el texto ya va justo y se queda con la escala de antes.
   const dpr = window.devicePixelRatio || 1, dw = Math.round(ww * dpr), dh = Math.round(wh * dpr);
   const ke = Math.max(1, Math.round((dh * zoom) / 600));
-  const entero = ww >= wh && dh / ke >= 480 / zoom && dh / ke <= 780 / zoom && dw / ke >= (zoom > 1 ? 680 : 760) && (ke / dpr >= k * 0.95 || !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches)) && !(window as unknown as { __sinEntero?: boolean }).__sinEntero;
+  const entero = ww >= wh && dh / ke >= 480 / zoom && dh / ke <= 780 / zoom && dw / ke >= (zoom > 1 ? 680 : 760) && (ke / dpr >= k * 0.95 || !dedo()) && !(window as unknown as { __sinEntero?: boolean }).__sinEntero;
   if (entero) { W = Math.min(1600, Math.floor(dw / ke)); H = Math.floor(dh / ke); ESCALA = ke / dpr; }
   // el acercamiento: cada punto del mundo ocupa un número entero de puntos del lienzo (2, o los del aparato si la escala
   // ya es entera), y el lienzo gana resolución para que el mundo acercado salga nítido y no a pixeles desparejos
   ZM = 1; RES = 1; let fino = false;
-  const zq = ZOOMS[vistaJefeOn ? (vistaJefeGrande ? 0 : vista === 2 ? 1 : vista) : vista] ?? 1, tactilL = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  const zq = ZOOMS[vistaJefeOn ? (vistaJefeGrande ? 0 : vista === 2 ? 1 : vista) : vista] ?? 1, tactilL = dedo();
   // (acto 1 en 3D, táctil) el héroe mide el doble de puntos que el de antes: con «Muy cerca» llenaba un tercio del teléfono. Se ven unas 390 filas del mundo (más en Cerca y en Lejos), y cada punto mide 3 del lienzo, que en un
   // teléfono de triple densidad es casi un punto exacto de la pantalla
   const filas3 = (globalThis as any).__acto3d && tactilL && ww >= wh ? (vistaJefeOn && vistaJefeGrande ? 540 : [540, 460, 390][vista]!) * (Math.min(ww, wh) >= 600 ? 1.36 : 1) : 0; // (delante de un monumento o de un jefe grande la vista se abre)
@@ -294,8 +302,20 @@ export interface Entrada {
    * corto parecía sostenido). */
   toqueT?: number; sueltaT?: number;
   texto: string;
+  /** Táctil: qué dedo es el puntero (x, y, izq). */
+  dedo?: number;
+  /** El pulgar que sostiene la palanca, aparte del puntero: así se camina con una mano y se pega con la otra. Lo pone y lo saca el HUD (hud_tactil.ts). `activa`: ya se movió y lleva al héroe. `nueva`: cayó mientras otro dedo era el puntero. */
+  palanca?: { id: number; x: number; y: number; viva: boolean; activa: boolean; nueva?: boolean } | null;
+  /** ¿Este punto es de la palanca? (el HUD lo dice en cada cuadro, y cuándo) */
+  zonaPalanca?: (x: number, y: number) => boolean; zonaT?: number;
 }
-export const E: Entrada = { x: 0, y: 0, izq: false, der: false, clicIzq: false, clicDer: false, soltoIzq: false, soltoDer: false, teclas: new Set(), pulsadas: new Set(), rueda: 0, shift: false, ctrl: false, alt: false, tactil: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, texto: '' };
+/** Los dedos que sostenían la palanca cuando se abrió un panel: siguen apoyados pero ya no son nadie. */
+const sueltos = new Set<number>();
+/** La palanca se va (se abrió un panel, cayó el héroe). */
+export function soltarPalanca() { if (E.palanca?.viva) sueltos.add(E.palanca.id); E.palanca = null; }
+/** ¿El héroe va llevado por la palanca? */
+export const palancaMueve = () => !!E.palanca?.viva && E.palanca.activa;
+export const E: Entrada = { x: 0, y: 0, izq: false, der: false, clicIzq: false, clicDer: false, soltoIzq: false, soltoDer: false, teclas: new Set(), pulsadas: new Set(), rueda: 0, shift: false, ctrl: false, alt: false, tactil: dedo(), texto: '' };
 let alGesto: (() => void) | null = null;
 export const alPrimerGesto = (f: () => void) => { alGesto = f; };
 const gesto = () => { if (alGesto) { try { alGesto(); } catch { /* sin audio */ } } };
@@ -312,6 +332,7 @@ export function instalarEntrada() {
   window.addEventListener('mousemove', (e) => { pos(e.clientX, e.clientY); E.shift = e.shiftKey; });
   lienzo.addEventListener('mousedown', (e) => {
     gesto(); pos(e.clientX, e.clientY); E.tactil = false; E.shift = e.shiftKey; E.ctrl = e.ctrlKey;
+    if (esIOS && !raton && matchMedia('(any-pointer: fine)').matches) { raton = true; ajustar(); } // (el trackpad del iPad: ahí sí, el panel de computador)
     if (e.button === 0) { E.izq = true; E.clicIzq = true; } else if (e.button === 2) { E.der = true; E.clicDer = true; }
   });
   window.addEventListener('mouseup', (e) => { if (e.button === 0) { E.izq = false; E.soltoIzq = true; } else if (e.button === 2) { E.der = false; E.soltoDer = true; } });
@@ -325,16 +346,31 @@ export function instalarEntrada() {
     if (['Tab', 'Alt', ' ', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10'].includes(k) || (e.ctrlKey && k !== 'r')) e.preventDefault();
   });
   window.addEventListener('keyup', (e) => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; E.teclas.delete(k); E.shift = e.shiftKey; E.alt = e.altKey; E.ctrl = e.ctrlKey; });
-  window.addEventListener('blur', () => { E.teclas.clear(); E.izq = E.der = false; });
+  window.addEventListener('blur', () => { E.teclas.clear(); E.izq = E.der = false; if (E.palanca) E.palanca.viva = false; });
   // táctil: un dedo es el botón izquierdo, dos dedos el derecho
+  // (29 dic 2026, Rick en el iPad: «no tengo control de movimiento con la mano izquierda») Y el pulgar de la palanca va aparte: mientras la sostiene, el otro dedo es un puntero entero (Golpe, un poder, una poción, un enemigo) y se camina y se
+  // pega a la vez. Antes el segundo dedo era siempre el clic derecho, soltaba la palanca y había que volver a apoyar el pulgar. `__unDedoViejo` lo de antes
+  const uno = () => !!(window as any).__unDedoViejo, punto = (t: Touch): [number, number] => { const r = lienzo.getBoundingClientRect(); return [((t.clientX - r.left) / r.width) * W, ((t.clientY - r.top) / r.height) * H]; };
   lienzo.addEventListener('touchstart', (e) => {
-    gesto(); E.tactil = true; const t = e.touches[0]; pos(t.clientX, t.clientY);
-    if (e.touches.length >= 2) { E.der = true; E.clicDer = true; E.izq = false; } else { E.izq = true; E.clicIzq = true; E.toqueT = e.timeStamp; }
-    e.preventDefault();
+    gesto(); E.tactil = true; e.preventDefault(); if (raton) { raton = false; ajustar(); } const n = e.changedTouches[0], P = E.palanca;
+    if (!uno()) {
+      if (P?.viva && n.identifier !== P.id) { E.dedo = n.identifier; pos(n.clientX, n.clientY); E.izq = true; E.clicIzq = true; E.toqueT = e.timeStamp; return; }
+      if (!P?.viva && E.izq && e.touches.length > 1 && E.zonaPalanca && performance.now() - (E.zonaT ?? 0) < 400) { const [x, y] = punto(n); if (E.zonaPalanca(x, y)) { E.palanca = { id: n.identifier, x, y, viva: true, activa: false, nueva: true }; return; } }
+    }
+    const vivos = [...e.touches].filter((q) => !sueltos.has(q.identifier)), t = vivos[0] ?? n; pos(t.clientX, t.clientY); E.dedo = t.identifier;
+    if (vivos.length >= 2) { E.der = true; E.clicDer = true; E.izq = false; } else { E.izq = true; E.clicIzq = true; E.toqueT = e.timeStamp; }
   }, { passive: false });
-  lienzo.addEventListener('touchmove', (e) => { const t = e.touches[0]; pos(t.clientX, t.clientY); e.preventDefault(); }, { passive: false });
-  // en iOS el audio se desbloquea de verdad al levantar el dedo: el gesto también va aquí
-  lienzo.addEventListener('touchend', (e) => { gesto(); if (!e.touches.length) { if (E.izq) { E.soltoIzq = true; E.sueltaT = e.timeStamp; } if (E.der) E.soltoDer = true; E.izq = E.der = false; } e.preventDefault(); }, { passive: false });
+  lienzo.addEventListener('touchmove', (e) => {
+    e.preventDefault(); const P = E.palanca; if (uno()) { const t = e.touches[0]; pos(t.clientX, t.clientY); return; }
+    for (const q of e.touches) { if (P && q.identifier === P.id) [P.x, P.y] = punto(q); if (q.identifier === E.dedo) pos(q.clientX, q.clientY); }
+  }, { passive: false });
+  // en iOS el audio se desbloquea de verdad al levantar el dedo: el gesto también va aquí. (`touchcancel`: el sistema se llevó el dedo con un gesto suyo, y sin esto el héroe seguía caminando solo)
+  const levanta = (e: TouchEvent) => {
+    gesto(); e.preventDefault(); const quedan = new Set([...e.touches].map((q) => q.identifier)), P = E.palanca; for (const id of [...sueltos]) if (!quedan.has(id)) sueltos.delete(id);
+    if (!uno()) { if (P && !quedan.has(P.id)) P.viva = false; if (E.izq && E.dedo !== undefined && !quedan.has(E.dedo)) { E.soltoIzq = true; E.sueltaT = e.timeStamp; E.izq = false; } }
+    if (!e.touches.length) { if (E.izq) { E.soltoIzq = true; E.sueltaT = e.timeStamp; } if (E.der) E.soltoDer = true; E.izq = E.der = false; }
+  };
+  lienzo.addEventListener('touchend', levanta, { passive: false }); lienzo.addEventListener('touchcancel', levanta, { passive: false });
   window.addEventListener('resize', () => ajustar());
 }
 export function finCuadro() { E.clicIzq = E.clicDer = E.soltoIzq = E.soltoDer = false; E.pulsadas.clear(); E.rueda = 0; }

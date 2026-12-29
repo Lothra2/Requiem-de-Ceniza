@@ -9,7 +9,7 @@ import { hudPintado, misionPintada } from './hud_piezas';
 import { medallonPintado, nombrePintado, conNombres, placaPintada, avisoPlaca, cifraPlaca } from './hud_pintado_tactil';
 import { aguanteAro, glifoArmas, fraccionAguante } from './reglas_ui';
 import { cambiarArmas, sinArmas2, juegoActivo } from '../juego/armas2';
-import { ctx, W, H, E, ESCALA, SEGURO, hudForja, hudRoseton } from '../nucleo/lienzo';
+import { ctx, W, H, E, ESCALA, SEGURO, hudForja, hudRoseton, soltarPalanca } from '../nucleo/lienzo';
 import { alternarRegistro } from './registro';
 import { disposicionForja, dibujarBaseForja, pocionForja, type DispForja } from './hud_forja_tactil';
 import { iconoPixel } from './forja_habilidad';
@@ -32,7 +32,7 @@ const L = (pt: number) => pt / Math.max(0.1, ESCALA);
 const CLAVES = ['filaBtn', 'roseton', 'casaMarca', 'armasBtn', 'registroBtn', 'reliquia', 'casaVida', 'casaMana', 'cartel', 'orbes', 'rastreo', 'botones', 'mini', 'golpe', 'poder', 'hab1', 'hab2', 'hab3', 'agresivo', 'cinturon', 'xp', 'jefe'];
 /** Los objetivos de toque de este cuadro, para la auditoría (cada uno debe medir 44 pt o más). */
 export const toques: { id: string; r: Rect }[] = [];
-let joy: { x0: number; y0: number; activo: boolean; repath: number } | null = null;
+let joy: { x0: number; y0: number; activo: boolean; repath: number; /** el toque que todavía no se sabe si es palanca o un toque al suelo: desde cuándo */ espera?: number } | null = null, usoPal = -1e9;
 let miniOculto = false, joyUlt: [number, number] | null = null;
 (window as any).__aguanteVisto = () => performance.now() - ((window as any).__aguanteVistoT ?? 0) < 300;
 let cartel: { txt: [string, string]; t0: number; bajo?: number } | null = null;
@@ -293,12 +293,27 @@ function habsArco(j: Juego): (string | null)[] {
   return out;
 }
 
+function pintaPalanca(j: Juego, x0: number, y0: number, kx: number, ky: number, rad: number, corre: boolean, t: number, alfa: number) {
+  // la palanca habla el mismo idioma: base de vidrio oscuro con filo de bronce y cuatro marcas, y un pomo de bronce
+  ctx.save(); ctx.globalAlpha = alfa;
+  { const g = ctx.createRadialGradient(x0, y0, rad * 0.2, x0, y0, rad); g.addColorStop(0, 'rgba(0,0,0,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0.46)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x0, y0, rad, 0, Math.PI * 2); ctx.fill(); }
+  ctx.strokeStyle = 'rgba(160,128,80,0.75)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x0, y0, rad, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = corre ? 'rgba(255,190,90,0.7)' : 'rgba(200,164,100,0.34)'; ctx.lineWidth = corre ? 1.6 : 1; ctx.beginPath(); ctx.arc(x0, y0, rad * 0.62, 0, Math.PI * 2); ctx.stroke();
+  if (alfa === 1) aguanteAro(j, x0, y0, rad, t); // (el aguante, reglas de Diablo 2)
+  ctx.fillStyle = 'rgba(220,186,120,0.6)'; for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2; ctx.beginPath(); ctx.arc(x0 + Math.cos(a) * rad * 0.82, y0 + Math.sin(a) * rad * 0.82, 1.8, 0, Math.PI * 2); ctx.fill(); }
+  const pr = L(21);
+  ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.arc(kx, ky + 2, pr + 1, 0, Math.PI * 2); ctx.fill();
+  { const g = ctx.createLinearGradient(kx - pr * 0.4, ky - pr, kx + pr * 0.4, ky + pr); g.addColorStop(0, '#f0d49a'); g.addColorStop(0.4, '#b08a4e'); g.addColorStop(1, '#3e2c16'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(kx, ky, pr, 0, Math.PI * 2); ctx.fill(); }
+  { const g = ctx.createRadialGradient(kx - pr * 0.2, ky - pr * 0.25, 1, kx, ky, pr * 0.74); g.addColorStop(0, '#4a3a26'); g.addColorStop(1, '#120d08'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(kx, ky, pr * 0.74, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+}
+
 export function dibujarHudTactil(j: Juego, t: number) {
   (window as any).__toques = toques;
   for (const k of CLAVES) delete hud[k];
   toques.length = 0; pistaTactil = null;
   // con un panel abierto no se dibuja nada encima (los paneles tienen su X y se cierran tocando fuera)
-  if (ui.izq || ui.der) { joy = null; return; }
+  if (ui.izq || ui.der) { joy = null; soltarPalanca(); return; }
   const h = j.heroe, d = h.d, P = disposicion(), f = Math.floor(t * 8) % 8;
   // (el teléfono en pelea, ui/movil_pelea.ts: en pelea la fila de arriba se recoge en un botón y la misión se esconde; con un jefe
   //  despierto también el minimapa, y el dintel va ancho y centrado arriba. `__movilPeleaViejo` lo de antes)
@@ -423,30 +438,38 @@ export function dibujarHudTactil(j: Juego, t: number) {
   // ---------------- joystick: aparece donde apoyas el pulgar, abajo a la izquierda, fuera de los botones
   {
     const zona = (x: number, y: number) => x < W * 0.42 && y > H * 0.38 && !Object.values(hud).some((r) => dentro(r[0], r[1], r[2], r[3]) && x >= r[0] && x <= r[0] + r[2]);
-    if (E.clicIzq && !ui.sobreUI && zona(E.x, E.y)) joy = { x0: E.x, y0: E.y, activo: false, repath: 0 };
+    // (29 dic 2026: la palanca tiene su propio dedo, `E.palanca`, y el puntero queda libre para la otra mano: se camina y se pega a la vez. Con el pulgar solo, los dos son el mismo dedo y todo va como siempre. `__unDedoViejo` lo de antes)
+    const suyo = E.tactil && !(window as any).__unDedoViejo; E.zonaPalanca = zona; E.zonaT = performance.now(); if (!suyo && E.palanca) E.palanca = null;
+    if (!joy && E.palanca?.viva && E.palanca.nueva) { E.palanca.nueva = false; joy = { x0: E.palanca.x, y0: E.palanca.y, activo: false, repath: 0 }; }
+    else if (!(joy && suyo) && E.clicIzq && !ui.sobreUI && zona(E.x, E.y) && (E.izq || !suyo)) { joy = { x0: E.x, y0: E.y, activo: false, repath: 0 }; if (suyo && E.dedo !== undefined) { E.palanca = { id: E.dedo, x: E.x, y: E.y, viva: true, activa: false }; joy.espera = performance.now(); } }
+    // (al apoyar el pulgar el héroe arrancaba un instante hacia el dedo antes de obedecerle: el toque se guarda hasta saber qué es. Si se levanta enseguida o se queda quieto, era un toque al suelo y vale; si se mueve, era la palanca)
+    if (joy?.espera && E.palanca && E.dedo === E.palanca.id) { if (!E.palanca.viva) { if (!joy.activo) { E.x = joy.x0; E.y = joy.y0; E.clicIzq = true; ui.sobreUI = false; } joy.espera = 0; } else if (performance.now() - joy.espera > 260 && !joy.activo) { joy.espera = 0; E.clicIzq = true; } else { E.clicIzq = false; ui.sobreUI = true; } }
+    const pal = suyo ? E.palanca : null, viva = pal ? pal.viva : E.izq, jx = pal ? pal.x : E.x, jy = pal ? pal.y : E.y;
     // al soltar no se clava: da el último medio paso frenando
-    if (joy && !E.izq) { if (joy.activo && h.camino?.length) { const [cx, cy] = h.camino[0], l = Math.hypot(cx - h.x, cy - h.y) || 1, q = Math.min(0.45, l); h.camino = [[h.x + ((cx - h.x) / l) * q, h.y + ((cy - h.y) / l) * q]]; } joy = null; h.correr = true; }
+    if (joy && !viva) { if (joy.activo && h.camino?.length) { const [cx, cy] = h.camino[0], l = Math.hypot(cx - h.x, cy - h.y) || 1, q = Math.min(0.45, l); h.camino = [[h.x + ((cx - h.x) / l) * q, h.y + ((cy - h.y) / l) * q]]; } joy = null; E.palanca = null; h.correr = true; } else if (!joy && pal && !pal.viva) E.palanca = null;
     // (30 nov 2026) el aguante con la palanca suelta: mientras no está lleno, su aro tenue queda donde estuvo el pulgar
     // (o en la zona del pulgar si todavía no se usó), así se ve también al caminar tocando el suelo. `__aguanteTactilViejo`
     if (!joy?.activo && !(window as any).__aguanteTactilViejo) {
       const cx = joyUlt?.[0] ?? Math.max(P.m.l + L(60), W * 0.16), cy = joyUlt?.[1] ?? H * 0.72;
       ctx.save(); ctx.globalAlpha = 0.7; aguanteAro(j, cx, cy, L(26), t); ctx.restore();
+      // (29 dic 2026) en el iPad la palanca se asoma en reposo donde va el pulgar: si no, nadie sabe que está. A los tres segundos de usarla vuelve de a poco. `__palancaEscondida` la quita
+      if (suyo && !joy && !esTelefono() && !(window as any).__palancaEscondida) { const a = 0.34 * Math.min(1, Math.max(0, (performance.now() - usoPal - 3000) / 1200)); if (a > 0.01) pintaPalanca(j, cx, cy, cx, cy, L(48), false, t, a); }
       { const a = fraccionAguante(j); if (a.k < 0.999 || a.agotado) (window as any).__aguanteVistoT = performance.now(); }
     }
     if (joy) {
-      joyUlt = [joy.x0, joy.y0];
-      const dx = E.x - joy.x0, dy = E.y - joy.y0, dd = Math.hypot(dx, dy), rad = L(48);
+      const dx = jx - joy.x0, dy = jy - joy.y0, dd = Math.hypot(dx, dy), rad = L(48);
       // (responde al primer movimiento del pulgar: 8 puntos, no 14)
       if (!joy.activo && dd > L(8)) { joy.activo = true; h.objetivo = null; }
       if (joy.activo) {
-        ui.sobreUI = true;
+        usoPal = performance.now(); joyUlt = [joy.x0, joy.y0]; if (pal) pal.activa = true; const otro = !!pal && E.dedo !== pal.id; /* (el puntero es de la otra mano) */ if (!otro) ui.sobreUI = true;
         // (movimiento vivo: la cuenta va por el reloj y no por cuadros a 60: con el teléfono a 30 cuadros el rumbo se rehacía cada 0,16 s
         //  y el héroe tardaba el doble en seguir al pulgar. `__palancaVieja` lo de antes)
         { const ah = performance.now(), w = window as any; joy.repath -= w.__palancaVieja || w.__movVivoViejo ? 1 / 60 : Math.min(0.1, Math.max(0, (ah - (w.__joyT ?? ah)) / 1000)); w.__joyT = ah; }
         // la palanca es sensible a cuánto la empujas: hasta el anillo de adentro camina, pasado el anillo corre
         // (con un poco de holgura para que no cambie de paso a cada rato justo en el borde)
         { const kk = dd / rad; if (h.correr ? kk < 0.56 : kk > 0.66) h.correr = !h.correr; }
-        if (joy.repath <= 0 && dd > L(5)) {
+        // (la otra mano pidió un golpe: el héroe llega, pega, y enseguida vuelve a llevarlo el pulgar)
+        if (joy.repath <= 0 && dd > L(5) && !(pal && h.objetivo && !h.objetivo.muerto)) {
           joy.repath = 0.08;
           // la dirección en pantalla, llevada al mundo desde donde está el héroe
           // la palanca es analógica: el héroe va hacia donde apuntas, no solo en ocho rumbos
@@ -460,18 +483,7 @@ export function dibujarHudTactil(j: Juego, t: number) {
           if (!(window as any).__palancaRumboViejo && !(window as any).__movil3Viejo && lineaPasable(j.zona, h.x, h.y, wx, wy)) h.camino = [[wx, wy]];
         }
         const k = Math.min(1, dd / rad), kx = joy.x0 + (dx / (dd || 1)) * rad * k, ky = joy.y0 + (dy / (dd || 1)) * rad * k;
-        // la palanca habla el mismo idioma: base de vidrio oscuro con filo de bronce y cuatro marcas, y un pomo de bronce
-        ctx.save();
-        { const g = ctx.createRadialGradient(joy.x0, joy.y0, rad * 0.2, joy.x0, joy.y0, rad); g.addColorStop(0, 'rgba(0,0,0,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0.46)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(joy.x0, joy.y0, rad, 0, Math.PI * 2); ctx.fill(); }
-        ctx.strokeStyle = 'rgba(160,128,80,0.75)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(joy.x0, joy.y0, rad, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = h.correr ? 'rgba(255,190,90,0.7)' : 'rgba(200,164,100,0.34)'; ctx.lineWidth = h.correr ? 1.6 : 1; ctx.beginPath(); ctx.arc(joy.x0, joy.y0, rad * 0.62, 0, Math.PI * 2); ctx.stroke();
-        aguanteAro(j, joy.x0, joy.y0, rad, t); // (el aguante, reglas de Diablo 2)
-        ctx.fillStyle = 'rgba(220,186,120,0.6)'; for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2; ctx.beginPath(); ctx.arc(joy.x0 + Math.cos(a) * rad * 0.82, joy.y0 + Math.sin(a) * rad * 0.82, 1.8, 0, Math.PI * 2); ctx.fill(); }
-        const pr = L(21);
-        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.arc(kx, ky + 2, pr + 1, 0, Math.PI * 2); ctx.fill();
-        { const g = ctx.createLinearGradient(kx - pr * 0.4, ky - pr, kx + pr * 0.4, ky + pr); g.addColorStop(0, '#f0d49a'); g.addColorStop(0.4, '#b08a4e'); g.addColorStop(1, '#3e2c16'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(kx, ky, pr, 0, Math.PI * 2); ctx.fill(); }
-        { const g = ctx.createRadialGradient(kx - pr * 0.2, ky - pr * 0.25, 1, kx, ky, pr * 0.74); g.addColorStop(0, '#4a3a26'); g.addColorStop(1, '#120d08'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(kx, ky, pr * 0.74, 0, Math.PI * 2); ctx.fill(); }
-        ctx.restore();
+        pintaPalanca(j, joy.x0, joy.y0, kx, ky, rad, h.correr, t, 1);
       }
     }
   }

@@ -172,6 +172,16 @@ empuja `acto1-3d`, se pone su commit ahí y se empujan `main` y `movimiento`**. 
 - **Un error del juego publicado que apareció acá**: en `juego/mov_vivo.ts`, `cobardeHuye` toma como reloj el `huye: true` de Vesperio y él no huye bien. Acá se arregló con `if ((m as any).heraldo) return false;`. En el de siempre falta.
 - El acto 2 ya está entero (`acto2_3d.md`). Del 3 en adelante, los caminos avisan que se están levantando.
 
+## Con el dedo: el iPad y las dos manos (29 de diciembre de 2026)
+Rick: «en el iPad no tengo control de movimiento con la mano izquierda, está complejo solo señalando cada vez como en el PC».
+- **La causa**: un iPad con teclado, trackpad o lápiz dice que su puntero es fino, y `aparatoTactil` lo tomaba por un computador: panel de PC, sin palanca ni botones. Ahora en los aparatos de Apple que se tocan manda con qué lo tocas (`dedo()` en `nucleo/lienzo.ts`): siempre el dedo, salvo que haga clic un trackpad, y al volver a tocar vuelve. Todo lo que
+  preguntaba `(pointer: coarse)` para la vista, el HUD y los menús pasa por ahí. La calidad del dibujo no cambió. `__ipadViejo` lo de antes.
+- **Caminar y pegar a la vez** (también en el iPhone): el segundo dedo era siempre el clic derecho y soltaba la palanca. Ahora la palanca tiene su propio dedo (`E.palanca`) y el puntero (`E.x`, `E.y`, `E.izq`) queda libre para la otra mano. Lo reparte `instalarEntrada`, y la zona la dice el HUD en cada cuadro (`E.zonaPalanca`). Con la palanca puesta: un toque al
+  suelo de la otra mano no desvía al héroe, Golpe es para el que esté a 4 casillas o menos (no se va a perseguir lejos) y enseguida vuelve a llevarlo el pulgar. Si se abre un panel, el dedo que quedó apoyado no cuenta (`soltarPalanca`). `touchcancel` también suelta: si el sistema se lleva el dedo el héroe no sigue solo. `__unDedoViejo` lo de antes.
+- **Al apoyar el pulgar el héroe ya no arranca hacia el dedo**: el toque se guarda 0,26 s hasta saber si es palanca o suelo. Un toque corto o quieto en ese lado sigue siendo caminar hasta ahí.
+- En el iPad la palanca se asoma en reposo donde la usaste la última vez (`__palancaEscondida` la quita) y la vista de arranque deja al héroe del tamaño del PC (en «Lejos» medía un onceavo del alto).
+- **Prueba**: `dos_dedos.cjs ipad_teclado|ipad|movil`, con dos dedos de verdad. Con `BANDERAS=__ipadViejo,__unDedoViejo` tiene que fallar. Ojo: para levantar un solo dedo por el protocolo de Chromium se manda el siguiente mensaje sin él. `touchEnd` los levanta todos.
+
 ## Jugar sin internet (29 de diciembre de 2026)
 Rick: «puedo jugarlo sin conexión a internet?» y después «dale ya a lo offline, para el 3D solamente». Opciones, Juego, **«Sin internet»**: se toca una vez, el canal se llena de sangre con lo que va bajando (227 MB, 1.650 archivos) y al decir «Listo» el
 juego abre y se juega sin red, en el mismo navegador donde está la partida. Tocar «Listo» dos veces lo quita (la partida no se borra). Quien no lo pide no tiene guardián ni cajas: para esa persona la página es la de siempre.

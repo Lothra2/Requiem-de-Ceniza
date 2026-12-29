@@ -35,13 +35,13 @@ import { avancePuerta } from './render/equipo_estable';
 import { viejo4 } from './ui/movil4';
 import { puertaRapida } from './motor/puerta_rapida';
 import { teclasRegistro, panelRegistro } from './ui/registro';
-import { ctx, W, H, E, ZM, ESCALA, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, vistaJefe, pasoVista, hudForja, hudRoseton, fijarAltoHud, ALTO_HUD } from './nucleo/lienzo';
+import { ctx, W, H, E, ZM, ESCALA, ajustar, instalarEntrada, finCuadro, pulso, alPrimerGesto, baseLienzo, enMundo, vistaJefe, pasoVista, hudForja, hudRoseton, fijarAltoHud, ALTO_HUD, dedo, palancaMueve } from './nucleo/lienzo';
 import { cargarManifiesto, asegurar, atlasDe, clavesCon, manifiesto, conLaminas, laminaZona, laminasVivas, liberarAtlas, podarRelieves, soltarGrandes, subida, precargar, marcarCuadro, faltantes, memoriaAtlas, memoriaRel } from './motor/assets';
 import { esGrande } from './motor/cuerpos_grandes';
 import { aManoGrande } from './render/jefe_cuadro';
 import { prepararSuelo, sueloListo, sueloNuevo } from './render/suelo_vivo';
 import * as Assets from './motor/assets';
-import { memoriaJusta, topeImagenes } from './motor/memoria_tactil';
+import { esIOS, memoriaJusta, topeImagenes } from './motor/memoria_tactil';
 import { anotarMemoria, avisoFallo } from './nucleo/fallos_pantalla';
 import { pintarHeroe, progresoPintura } from './motor/pintor';
 import { accionPreferida } from './motor/pintor_orden';
@@ -731,7 +731,7 @@ function controlar(jj: Juego, dt: number) {
       else if (p?.tipo === 'salida' && (p.ref as Salida).sello && estadoMision(h.d, (p.ref as Salida).sello!) === 0 && !(window as any).__puertaVieja) { h.camino = null; h.destino = null; msg(jj, ['La puerta está sellada. Habla con Maestre Odrán, en el Refugio: él sabe cómo abrirla.', 'The door is sealed. Speak with Master Odran at the Refuge: he knows how to open it.']); Sonido.efecto('cerrado', { vol: 0.6 }); }
       else if (p?.tipo === 'salida') (h as any).salida = p.ref as Salida;
       else if (p?.tipo === 'portal') (h as any).portal = true;
-      else caminarA(jj, mx, my);
+      else if (!palancaMueve()) caminarA(jj, mx, my); // (con el pulgar en la palanca, un toque al suelo de la otra mano no lo desvía)
       if (h.recoger || h.usar || h.hablar || (h as any).salida || (h as any).portal) { const r = h.recoger ?? h.usar ?? h.hablar ?? (h as any).salida; if ((h as any).portal) { const pp = jj.zona.tipo === 'pueblo' ? jj.zona.entradas.portal : [jj.portal!.x, jj.portal!.y]; caminarA(jj, pp[0], pp[1]); } else if ((h as any).salida) { const [sx, sy] = puntoSalida(jj.zona, (h as any).salida); caminarA(jj, sx, sy); } else if (h.hablar && !(window as any).__hablarEncimaViejo) { const pp = puntoHablar(jj, h.hablar); (h as any).hablarEn = pp; caminarA(jj, pp[0], pp[1]); } else caminarA(jj, (r.x ?? r.cx + 0.5), (r.y ?? r.cy + 0.5)); }
     } else if (E.izq && !presaEnMenu && !h.objetivo && !h.recoger && !h.usar && !h.hablar && !(h as any).salida) {
       mantenerT += dt;
@@ -739,7 +739,7 @@ function controlar(jj: Juego, dt: number) {
       if (E.shift) enSitio(jj, 'izq', mx, my, bajoCursor, false);
       // sostener sobre un monstruo encadena golpes: si el primero cae, sigue con el que esté bajo el cursor
       else if (mantenerMonstruo && bajoCursor) h.objetivo = bajoCursor;
-      else if (mantenerT > 0.12) { mantenerT = 0; caminarA(jj, mx, my); }
+      else if (mantenerT > 0.12 && !palancaMueve()) { mantenerT = 0; caminarA(jj, mx, my); }
     }
     // botón derecho: la habilidad derecha (o el ataque básico) en el sitio hacia el cursor, sin caminar
     // (un clic muy rápido puede bajar y subir en el mismo cuadro: el clic cuenta igual)
@@ -762,7 +762,7 @@ function controlar(jj: Juego, dt: number) {
     } else if (!h.objetivo) { (h as any).usarDer = false; (h as any).usarId = null; }
   }
   // agresivo: si está quieto, sin orden ni camino, le pega solo al enemigo más cercano dentro de su alcance (sin perseguir)
-  if ((h.d as any).agresivo && !(ui as any).colaHab && !h.objetivo && !h.camino && !h.destino && !h.recoger && !h.usar && !h.hablar && !(h as any).salida && h.acc !== 'atacar' && h.acc !== 'lanzar' && jj.zona.tipo !== 'pueblo' && !E.izq && !E.der) {
+  if ((h.d as any).agresivo && !(ui as any).colaHab && !h.objetivo && !h.camino && !h.destino && !h.recoger && !h.usar && !h.hablar && !(h as any).salida && h.acc !== 'atacar' && h.acc !== 'lanzar' && jj.zona.tipo !== 'pueblo' && !E.izq && !E.der && !palancaMueve()) {
     const lejos = !!h.c.distancia, alc = lejos ? 9 : h.c.tipoArma === 'lanza' || h.c.tipoArma === 'alabarda' || h.c.tipoArma === 'guadana' ? 2.0 : 1.4;
     let best: Monstruo | null = null, bd = 1e9;
     for (const m of jj.monstruos) {
@@ -804,13 +804,15 @@ function controlar(jj: Juego, dt: number) {
     }
     (h as any).blancoTactil = best ?? undefined;
     const melee = hb.tipo === 'golpe' && !(id === 'ataque' && h.c.distancia);
+    // (caminando con la palanca, el golpe es para el que está cerca: a más de 4 casillas no se va a perseguirlo, pega al frente y sigue)
+    const corto = palancaMueve() && !!best && dist(best.x, best.y, h.x, h.y) > 4 + best.radio; if (corto && melee) best = null;
     if (best && melee) { h.objetivo = best; (h as any).usarDer = der; (h as any).usarId = porId ? id : null; (h as any).alcanceUsar = undefined; return; }
     // los poderes que salen del propio héroe (descargas, gritos, maldiciones a su alrededor): si el enemigo está fuera
     // de su radio, el héroe se le acerca y lo suelta al llegar (antes salía en el lugar y no tocaba a nadie)
     const propio = hb.tipo === 'nova' || hb.tipo === 'grito' || ((hb.tipo === 'maldicion' || hb.tipo === 'area') && (hb as any).enHeroe);
     if (best && propio) {
       const r = (hb.radio ?? 4) * 0.8;
-      if (dist(best.x, best.y, h.x, h.y) > r + best.radio) { h.objetivo = best; (h as any).usarDer = der; (h as any).usarId = id; (h as any).alcanceUsar = r; return; }
+      if (dist(best.x, best.y, h.x, h.y) > r + best.radio && !corto) { h.objetivo = best; (h as any).usarDer = der; (h as any).usarId = id; (h as any).alcanceUsar = r; return; }
     }
     const [vx, vy] = DIR_VEC[h.dir] ?? [0.7, 0.7];
     const tx = best ? best.x : h.x + vx * 3, ty = best ? best.y : h.y + vy * 3;
@@ -1660,4 +1662,4 @@ function botonLibro(jj: Juego, t: number) {
   if (E.x >= r[0] && E.y >= r[1] && E.x < r[0] + r[2] && E.y < r[1] + r[3]) { ui.sobreUI = true; if (E.clicIzq) { E.clicIzq = false; cerrarPaneles(); alternarLibro(jj.heroe.d); } }
 }
 /** ¿El aparato es de dedo (teléfono, tableta)? Un PC con pantalla táctil tiene puntero fino y no cuenta. */
-function aparatoTactil() { return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; }
+function aparatoTactil() { if (esIOS && !(window as any).__ipadViejo) return dedo(); /* (un iPad con teclado, trackpad o lápiz también dice «puntero fino») */ return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; }

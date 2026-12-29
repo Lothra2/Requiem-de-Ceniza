@@ -79,6 +79,7 @@ ficha de Thor asomada a medias por detrás. Faltan: inventario, Thor y el Cenici
 - **Nada se pierde**: todo lo que hoy se puede hacer se sigue pudiendo, con las mismas teclas y los mismos gestos. La partida no se toca.
 - Primero se lee y después se adorna: letra de 12 puntos o más en el teléfono, nada oscuro sobre oscuro, y dedos de 44 puntos. Las letras góticas de pixel se quedan.
 - Sin aros, sin marcos de oro de catálogo, sin cuadros vacíos mandando. Cada panel con su sonido (piedra, cuero, vidrio, pergamino).
+- El iPad es su propia mesa: hoy la bolsa a pantalla entera deja vacía la mitad de abajo y al héroe en otra pestaña. Ahí entran las dos cosas juntas, el héroe vivo y la bolsa.
 - En el teléfono el panel abierto no puede costar más que la pelea: velas y objetos baratos, medido.
 
 **Cómo se hace**: el coordinador escribe `mundo3d/mesa3d.ts` (la losa, las velas, la cera, el paño, la luz, abrir y cerrar, los botones y las letras) y el **inventario entero** en PC y en teléfono. Se pone al lado del menú de afuera en una lámina: si no parecen del mismo juego, no está listo. Con eso aprobado, los demás salen de
@@ -142,6 +143,15 @@ del oro.
 - **El sonido**: grabaciones de verdad en capas, de paquetes libres como los que el juego ya usa (nada pago sin preguntarle a Rick). Madera vieja, pestillo, bisagra, el golpe de la tapa y las monedas de adentro. Un sonido por tipo de cofre. La moneda suena distinto en piedra, madera, arena y tierra, y según sean tres o trescientas. Cinco versiones de
   cada una para que nunca salga dos veces igual, con el eco del lugar, medidas contra la pelea. Son lo que más se repite en el juego: tienen que dar gusto la vez número mil.
 - **Se aprueba** abriendo los tres cofres en cada acto, de día y de noche, en PC y teléfono, y con diez montones a la vez en el piso sin que se note en la fluidez.
+
+**3E. El puntero.** Rick, 29 dic: «Mejora el puntero, quiero algo AAA también». Hoy (`dibujarCursor` en `ui/juego_ui.ts`) es un dibujito quieto del juego de pixel que se pinta dentro del cuadro: llega un cuadro tarde a donde está la mano, y si el juego se traba, se traba con él.
+- **Sin atraso**: el puntero pasa a ser el del sistema con nuestra imagen (`cursor: image-set(...)`), que lo mueve la tarjeta y no el juego. Va pegado a la mano aunque el juego baje de cuadros. Donde el navegador no deja (iPad con trackpad), se pinta como hoy.
+- **Qué es**: una garra de hierro quemado, fina, con la brasa de la Marca en la punta. La punta es el punto exacto del clic. Canto oscuro y filo claro para que se lea en la arena, en la nieve y en la cripta.
+- **Está vivo y te dice qué va a pasar**: la brasa respira, y al moverlo rápido suelta tres o cuatro chispas. Sobre un enemigo la punta se abre en hoja y arde en rojo, y al enemigo se le prende el canto. Sobre alguien que habla, la garra baja y la brasa se vuelve vela. Sobre algo que se toma, la mano se abre. En una puerta apunta hacia donde lleva. Si no se puede, la
+  brasa se apaga y sale un hilo de humo. Con un poder elegido, la punta es de su elemento: escarcha, rayo, veneno, luz. En los menús lleva una gota de sangre que cae al hacer clic.
+- **El clic se siente**: baja dos puntos y vuelve, con su chispa. En el suelo queda un instante una huella de brasa donde vas a llegar. **Nada de aros.**
+- **Con el dedo** no hay puntero, pero sí lo mismo que él dice: donde tocas salta la brasa, y el enemigo al que le va a ir tu próximo golpe lleva la marca, para saber a quién le pegas antes de pegar.
+- Tres tamaños en Opciones. Bandera `__punteroViejo`. **Se aprueba** en las Dunas a mediodía, en una cripta y junto al fuego, a 1080 y a 1440, con veinte clics seguidos en blancos chicos sin fallar uno, y moviéndolo rápido con el juego a 20 cuadros: no se puede separar de la mano.
 
 ## Jugar sin internet: hecho el 29 de diciembre
 Rick lo pidió antes del viernes. Está en «Jugar sin internet» de `acto1_3d.md`. Lo que toca en cada ronda: al sumar un héroe, un acto o cualquier cosa que se lea de `/prueba/` o `/assets/`, volver a correr `compartido.mjs` y la prueba con el servidor apagado.

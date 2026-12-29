@@ -8,14 +8,15 @@
 // `__movilPeleaViejo` vuelve a todo lo de antes; `__encuadreViejo` solo al encuadre, `__filaRecogidaVieja` solo a la fila y la misión.
 import type { Juego } from '../juego/mundo';
 import { hudPintado } from './hud_piezas';
+import { dedo } from '../nucleo/lienzo';
 
 const G = globalThis as any;
 /** ¿Es un teléfono? Táctil de verdad (puntero grueso) y el lado corto de menos de 500 puntos. */
-export const esTelefono = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 500;
+export const esTelefono = () => dedo() && Math.min(innerWidth, innerHeight) < 500;
 export const movilViejo = () => !!G.__movilPeleaViejo;
 const activo = () => esTelefono() && !movilViejo();
 /** (23 dic 2026) Con el HUD pintado el iPad también recoge la fila de arriba en pelea y con un jefe: su barra chocaba con los botones. */
-export const recogeAca = () => (esTelefono() || (hudPintado() && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches)) && !movilViejo();
+export const recogeAca = () => (esTelefono() || (hudPintado() && dedo())) && !movilViejo();
 
 /**
  * Lo que el encuadre del teléfono da por tapado abajo (en puntos lógicos). 96 es el de siempre: con él los pies del héroe quedaban al

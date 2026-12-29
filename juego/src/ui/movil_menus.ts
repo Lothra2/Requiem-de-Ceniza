@@ -8,13 +8,14 @@
 //  - `__etiquetasMapaViejas`: las etiquetas del mapa sin apartarse de los signos;
 //  - `__libroMovilViejo`: la guarda y el índice del libro como antes.
 import { esTelefono } from './movil_pelea';
+import { dedo } from '../nucleo/lienzo';
 import { viejo4 } from './movil4';
 
 const G = globalThis as any;
 export const movil2Viejo = () => !!G.__movil2Viejo;
 const bandera = (b: string) => movil2Viejo() || !!G[b];
 /** El táctil de verdad (puntero grueso), teléfono o iPad. */
-export const tactilFino = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+export const tactilFino = () => dedo();
 
 /** ¿El mapa grande va sin el HUD táctil encima? (teléfono e iPad: en el PC el mapa ya va en lo que deja libre el panel) */
 export const mapaSinHud = () => tactilFino() && !bandera('__mapaHudViejo');

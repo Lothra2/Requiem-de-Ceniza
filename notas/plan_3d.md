@@ -27,41 +27,15 @@ sangre (1B) y después el cuerpo de la cazadora. El templario y los enemigos de 
 **El orden, por lo que Rick más ve**: primero cómo se mueven los tres héroes y su ropa (se ve cada segundo de juego), junto con el nombre en llamas. Después el de la sangre y la entrada del menú. Después Thor, los cofres, el oro y el puntero. Después los menús de adentro, empezando por el inventario.
 **Los créditos**: esta tanda creció mucho y es media ronda ella sola. El acto 3 avanza en paralelo con sus mapas en gris y sus cuerpos, pero si no alcanza se termina el viernes siguiente. Mejor la mitad perfecta que todo a medias, y a Rick se le dijo.
 
-### 1. El nombre arde (corto, se publica solo apenas esté)
-Hoy `menu3d.ts` (línea 172) pinta la hoja de hierro del nombre y su resplandor quieto. En el juego de pixel las letras arden de verdad: `ui/nombre_vivo.ts` con `ui/fuego_fluido.ts` (fuego que se mueve como un fluido, nace del canto de las letras). Se trae ese oficio acá, mejor:
-- Las llamas nacen de los cantos y las grietas, suben y se cortan solas, más bravas en la R, la Q y la M. **DE CENIZA** se tiene que leer siempre. Chispas que caen hacia el ojo de sangre y se apagan al tocarla.
-- **Es luz de verdad**: alumbra la piedra, hace temblar las sombras de las velas y se refleja en la sangre. Al entrar, el nombre prende de izquierda a derecha. Al tocar Empezar, un golpe de llama. Cada tanto una racha.
-- También en la pantalla de carga y, más bajo, detrás de la pausa. En el teléfono, la mitad de grilla y el mismo dibujo. Con «Destellos suaves», sin golpes. Se apaga con `__nombreSinFuego3d`.
-
-### 1B. El de la sangre: vivo, y que dé miedo
-Rick, 29 dic, con una foto de su teléfono: «Este man en la intro se ve patético, dale vida. Y que se vea intimidante.» Es lo primero que se ve del juego: tiene que ser lo que uno cuenta después.
-
-**Por qué hoy da risa** (`parado3d.ts`, `espejo3d.ts`, mirado el 29): está esculpido en la tarjeta una sola vez por sitio y **nunca se mueve a la vista**, solo gira apenas la cabeza. Es una foto. La cara es de porcelana, con pupilas de punto y labios: un muñeco. El hábito es oscuro sobre lo oscuro: en el teléfono desaparece y queda una máscara
-sola, torcida y chiquita, y las ondas de la sangre se la comen a pedazos, como un plato roto. A media distancia tiene brazos y manitos de títere.
-
-Con la segunda foto, a media distancia: «Se ve muy mal el muñeco ese». Hombros inflados de gorila, dos manitos blancas sueltas que parecen peines, y una cara redonda de payaso, con nariz, labios y un ojo pintado, que es **lo más blanco de toda la pantalla**: el ojo va derecho a lo peor. **Ese cuerpo no se arregla: se bota y se hace de nuevo.**
-Nada blanco en él. La máscara es del color del hueso quemado, más oscura que el incendio, y lo único que brilla son las brasas de los ojos y la raja. Alto y angosto, no ancho: hombros caídos bajo el peso del hábito, el cuello largo que se adelanta. Las manos solo se ven cuando salen a buscarte.
-
-**Cómo tiene que ser**: es un reflejo, así que **está parado detrás de ti**. Se lo ve desde abajo, encima de uno. Llena el ojo: la capucha toca el borde de arriba y los hombros se salen por los costados.
-- **La silueta manda**: negra, enorme, recortada contra el incendio. Se tiene que entender en el teléfono con el brazo estirado. El canto de fuego le dibuja la capucha y los hombros, y la sangre lo alumbra de rojo desde abajo.
-- **La cara se muestra de a poco**: primero solo dos brasas hondas en lo negro de la capucha. Nada de pupilas. Cuando se inclina, los cirios le sacan la máscara: hierro quemado y hueso, más larga y angosta que una cara de gente, sin boca (tres clavos la cierran), rajada. Por la raja se ve arder lo de adentro y chorrea negro.
-- **Está vivo**: respira y se le mueven los hombros. El calor le mueve el hábito, le caen brasas y ceniza, las brasas de los ojos laten con el corazón que ya suena y a veces se apagan un instante. **Te sigue**: la cabeza va detrás del dedo o del ratón, tarde y un poco de más, y si dejas quieta una palabra, la mira. De golpe ladea la cabeza y cruje.
-- **Hace cosas**, cada 8 a 14 s y nunca dos veces seguidas la misma: se inclina hasta que las brasas quedan a un palmo, apoya la mano por debajo y la sangre se abomba como una piel con los cinco dedos marcados, o la saca: dedos largos y quemados que se agarran del borde de la piedra, arañan y dejan la marca, y la marca queda. O no está, los cirios se
-  acuestan todos hacia un lado, y cuando vuelves a mirar está más cerca.
-- **El ojo del altar es su ojo**: en lo más cerca se agacha tanto que su brasa queda en el centro de la pila y es la pupila que te mira. (Es el susto que ya existe, ahora hecho por él.)
-- **Al tocar Seguir o Empezar** la mano sale, se cierra sobre la pantalla y te hunde: es la hundida de ahora, con dueño.
-- **Cambia con tu partida**: por cada acto que terminas la máscara está más rota. Lo que se asoma debajo se decide al hacerlo y **no se le cuenta a Rick**.
-- **Lo que suena**: el aire que entra despacio, el cuero que cruje, las uñas en la piedra, una palabra que casi se entiende. Bajo y cerca. El latido se apura con él.
-
-**Cómo se hace**: cuerpo de verdad en el taller, como los jefes (`cuerpos/el_de_la_sangre.py`: esqueleto, hábito con tela viva, manos con dedos, unos diez movimientos), pintado en cada cuadro en la escena del reflejo. El archivo, de 1 MB o menos, baja cuando el menú ya está: los primeros segundos no hay nadie, y eso ya es parte del cuento. La cabeza y los ojos se
-mueven por código hacia donde miras. Cerca de él la sangre está quieta: las ondas no le tocan la cara, salvo cuando la mano rompe la superficie. Con «Destellos suaves» sin apagones ni golpes. Bandera `__paradoViejo`.
-**Se aprueba**: treinta segundos de video sin tocar nada en los que siempre pasa algo. Achicado a 300 puntos de ancho se entiende la capucha, los hombros y los ojos. Diez cuadros al azar mostrados a quien no lo hizo, con una sola pregunta: ¿da miedo o da risa? Uno que dé risa y no pasa. En el teléfono, el menú no abre más tarde que hoy ni baja de fluidez.
+### 1 y 1B. El nombre en llamas y el de la sangre: HECHOS el 29 de diciembre
+Rick pidió adelantarlos y se hicieron ese día (ver «El de la máscara clavada», «La entrada» y «El nombre en llamas» en `acto1_3d.md`). No se rehacen: se espera lo que diga Rick. Lo que no entró y vale la pena si le gustó: que las chispas del nombre caigan y se apaguen en la sangre, que con la pausa abierta el nombre arda bajito detrás, y la marca de los dedos en el
+borde de la piedra. Lo que se le ve por dentro **no se le cuenta a Rick**.
 
 ### 1C. El menú de afuera, un escalón más
 Rick, 29 dic: «Mejorar menú mucho más, como dije es un juego AAA.» El altar le gustó. Con el nombre en llamas (1) y el de la sangre (1B) queda lo que lo termina:
-- **Una entrada**: oscuro total, un fósforo, el primer cirio. La llama pasa de vela en vela, la piedra aparece de a poco, el fuego trepa al nombre, y recién ahí la sangre se mueve. Seis segundos, se salta con un toque, y la segunda vez en el día dura dos.
-- **Es tu partida**: el altar guarda lo que hiciste. La campana de Santa Oria rajada cuando terminas el acto 1, arena en los rincones y una rosa del desierto después del 2, y así. Al que vuelve, el menú le cuenta dónde quedó sin leer una línea.
-- **Sin cortes**: a elegir héroe se llega con la cámara girando del altar a la fogata, y al juego, hundiéndose en la sangre. Nunca una pantalla negra con una barra.
+- **Una entrada**: hecha el 29 (los cirios de a uno, el nombre, y él que sube).
+- **Es tu partida**: la máscara ya se rompe con cada acto. Falta el altar, que guarde lo que hiciste. La campana de Santa Oria rajada cuando terminas el acto 1, arena en los rincones y una rosa del desierto después del 2, y así. Al que vuelve, el menú le cuenta dónde quedó sin leer una línea.
+- **Sin cortes**: a elegir héroe se llega con la cámara girando del altar a la fogata, y al juego, hundiéndose en la sangre. (Ya no queda negro: quedan sus dos brasas. Falta que la cámara no corte.)
 - **Vive solo**: una polilla que se quema, una gota que cae, un trueno lejos que alumbra el vitral, el viento que acuesta las velas. Algo distinto cada 10 a 20 s.
 - **La música** entra con el primer cirio y crece con las velas. Las palabras suenan a piedra al pasar y a hierro al elegir.
 

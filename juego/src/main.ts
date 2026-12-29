@@ -15,6 +15,7 @@ import { heroeActo1, heroeActo2, conLlaves } from './mundo3d/demo';
 import { cerrando as cerrando3d, pasoCierre as pasoCierre3d, empezarCierre as empezarCierre3d, hayCierre as hayCierre3d, cartelActo as cartelActo3d, cartelVivo as cartelVivo3d } from './mundo3d/cierres3d';
 import { armaElige, resumenDe, pasoElige } from './mundo3d/elige3d';
 import { abreMenu3d, cierraMenu3d, menuSangre, pasoMenu3d } from './mundo3d/menu3d';
+import { actoAlcanzado } from './juego/libro';
 import { abrePausa3d, cierraPausa3d, dicePausa3d, enPausa3d, fotoPausa3d, pasoPausa3d } from './mundo3d/pausa3d';
 import { abreOpciones3d, enOpciones3d, pasoOpciones3d } from './mundo3d/opciones3d';
 import { cierraPregunta3d, enPregunta3d, pasoPregunta3d } from './mundo3d/pregunta3d';
@@ -1563,7 +1564,7 @@ const traeBase3d = () => (base3d ??= cargarBase().then(() => { prepararHud(); })
 async function aMenu3d() {
   ganchos(); const linea = (d: DatosHeroe): [string, string] => { const q = heroe3d(d).nombre, r = resumenDe(d); return [`${q} · ${r[0]}`, `${q} · ${r[1]}`]; };
   const tras = (f: () => Promise<void>) => () => { void (async () => { for (let i = 0; ; i++) { try { await traeBase3d(); break; } catch (e) { if (i > 4) { reportarFallo(e, 'base'); location.reload(); return; } await new Promise((r) => setTimeout(r, 1500)); } } cierraMenu3d(); await f(); })(); };
-  await abreMenu3d({ idi: () => IDI, resumen: () => (heroes.length ? linea(heroes[0]) : null), seguir: tras(() => jugar3d(heroes[0], true)), elegir: tras(() => aElegir3d(true)), opciones: () => { opcionesDesde = 'menu3d'; estado = 'opciones'; reiniciarOpciones(); }, idioma: () => { opciones.idioma = IDI ? 0 : 1; fijarIdioma(opciones.idioma); guardarOpciones(); }, volumen: () => opciones.efectos });
+  await abreMenu3d({ idi: () => IDI, resumen: () => (heroes.length ? linea(heroes[0]) : null), seguir: tras(() => jugar3d(heroes[0], true)), elegir: tras(() => aElegir3d(true)), opciones: () => { opcionesDesde = 'menu3d'; estado = 'opciones'; reiniciarOpciones(); }, idioma: () => { opciones.idioma = IDI ? 0 : 1; fijarIdioma(opciones.idioma); guardarOpciones(); }, volumen: () => opciones.efectos, actos: () => Math.max(0, ...heroes.map((d) => actoAlcanzado(d) - 1)) });
   estado = 'menu3d'; tEstado = 0; Sonido.ambiente('cueva'); setTimeout(() => { void traeBase3d().catch(() => { /* se vuelve a pedir al elegir */ }); }, 2700); // (después de la entrada: leer el manifiesto traba un cuadro)
 }
 let foto3d: Foto | null = null;

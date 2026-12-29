@@ -58,11 +58,19 @@ La pausa, las opciones y las preguntas de sí o no van en una losa de la misma p
 | `sangre3d.ts` | la superficie de la sangre: ondas y nata simuladas en la tarjeta (`Lamina`), a pasos de 1/60 |
 | `altar3d.ts` | la piedra, la pila, los cirios, el ábside pintado del fondo y el canto con las palabras |
 | `grabado3d.ts` | las palabras cavadas: el surco, el camino que sigue la sangre (`Grabado`), y los renglones con canaleta (`Canaletas`) |
-| `espejo3d.ts`, `parado3d.ts` | lo que se ve en la sangre |
+| `espejo3d.ts`, `clavado3d.ts` | lo que se ve en la sangre: la catedral al revés y el de la máscara clavada (con `__paradoViejo`, el de antes, `parado3d.ts`) |
 | `losa3d.ts` | la losa de la pausa, las opciones y la pregunta: todo en un solo pase a pantalla entera |
 | `pausa3d.ts`, `opciones3d.ts`, `pregunta3d.ts` | cada una graba lo suyo en la losa. Las funciones son las de siempre: `opsPausa` (juego_ui.ts) e `itemsOpciones` (menus.ts) |
 | `coro3d.ts` | un coro grave al revés, muy bajo, hecho por código |
 
+- **El de la máscara clavada** (29 dic 2026, Rick: «se ve patético, dale vida, que se vea intimidante»). `clavado3d.ts` lo esculpe **entero en cada cuadro** con distancias en la tarjeta, a los puntos gruesos del menú (157 de alto en el teléfono): por eso puede moverse de verdad sin bajar ningún archivo. Capucha de paño con
+  la boca en almendra (la pila, de pie), aureola de puntas, máscara de hierro sin boca (una costura de grapas) y dos brasas. `VE` son los metros de él que entran en el alto de la pila, por etapa: de ahí sale la distancia en cualquier pantalla. Respira, sigue el dedo tarde y un poco de más (resortes), parpadea, y cada 6 a 11 s hace una de cuatro cosas
+  (`hace('tuerce' | 'asoma' | 'raja' | 'mano')`), nunca la misma dos veces seguidas. Al elegir se estira hacia quien mira y la vista entra en él. Al quinto acercamiento, el susto. A la máscara le faltan más pedazos con cada acto terminado (`rota`). **Lo que hay adentro no se le cuenta a Rick.** Todo negro contra el incendio: `uAura` en `espejo3d.ts` le para el fuego detrás.
+  Las ondas ya no se le comen la cara (`uFirme` en `menu3d.ts`: cuánto puede correrse lo reflejado) y el medio va sin coágulos. Lo de afuera de la pila no se pinta (`scissor`): pesa lo mismo que antes (en la nube 396 contra 373 ms por cuadro con él, y 318 contra 361 sin nadie; con la mano, 494).
+  **Mirarlo**: `window.__verClavado = 1` lo pinta en arcilla y `__verEspejo = 1` le quita la sangre de encima. En el laboratorio, `M.esp.cl.hace('mano')`.
+- **La entrada** (`hora` en `Menu3D`): los cirios prenden de a uno de adelante hacia atrás, el nombre agarra fuego del último y él sube de lo hondo con la cabeza gacha. A los 6 s abre los ojos. Se puede elegir desde el principio, y la segunda vez en la misma visita va corta. `__sinEntrada3d`.
+- **El nombre en llamas**: es el fluido del juego de pixel (`nombreEn` y `alistaLlamas` en `ui/nombre_vivo.ts`), con su propia tarjeta chica. El dedo y el ratón le soplan, y al elegir pega un salto. Si el aparato va a menos de 24 cuadros se apaga solo (`lento`). `__nombreSinFuego3d`. En la nube no arde salvo con `__portadaGL = true`.
+- **Lo hondo** (`loHondo`): entre que se elige y llega el mundo ya no hay pantalla negra, quedan dos brasas que parpadean en lo oscuro.
 - **La letra**: el hueco va casi negro (sangre vieja) y lleva un labio de hueso de **un punto entero que da toda la vuelta** (`labio` en `LETRA_GLSL`): brilla abajo y a la derecha, a media luz arriba y a la izquierda. Con el labio solo de un
   lado, o con el hueco del color de la piedra, no se lee. Un punto entra entero en la letra o no entra (`tinta`): con los bordes a medias el labio sale a pedazos. Subirle el brillo no ayuda: ya está al tope, y lo que se le suma florece y pone un velo gris encima del hueco. Si una palabra se lee poco junto a los cirios, se oscurece la piedra de las puntas (`uPun` en `altar3d.ts`: cuánto se oscurece y cuánto brilla el labio, 0,28 y 0,14).
 - **Los botones** se anotan en `__botonesVistos` (con `__medirBotones`): `acto_seguir`, `acto_elegir`, `acto_opciones`, `acto_idioma`, `pausa_*`, `op_*`, `pregunta_si` y `pregunta_no`.

@@ -133,6 +133,11 @@ del oro.
   cada una para que nunca salga dos veces igual, con el eco del lugar, medidas contra la pelea. Son lo que más se repite en el juego: tienen que dar gusto la vez número mil.
 - **Se aprueba** abriendo los tres cofres en cada acto, de día y de noche, en PC y teléfono, y con diez montones a la vez en el piso sin que se note en la fluidez.
 
+**3F. Las armas, las que llevas de verdad.** Rick, 29 dic: «¿Lavit, el monje y el otro ya tienen sus movimientos, armas y atuendos completos?» Movimientos y atuendos sí, **armas no**. Hoy en 3D cada héroe lleva siempre la de su clase (vara, ballesta, puños y garras) y la que equipas solo le cambia el color, si es rara o mejor (`ropa3d.ts`, «lo de las manos»). Falta:
+- **La forma**: que se vea la que llevas puesta, por familia y por rango (la común, humilde. La legendaria, que se note a dos metros), en el mundo, en el inventario y junto al fuego. En los tres, y en cada héroe nuevo desde el principio.
+- **El arma viva**: fuego, escarcha, rayo, veneno, sombra, sangre y luz corriendo por ella, con su luz y su estela en el golpe, delante de lo que va delante (en el juego de pixel está en `render/arma_viva.ts`, y en 3D no existe).
+- **El golpe de cada una**: una daga no pega como un báculo. Los clips de ataque se eligen por familia.
+
 **3E. El puntero.** Rick, 29 dic: «Mejora el puntero, quiero algo AAA también». Hoy (`dibujarCursor` en `ui/juego_ui.ts`) es un dibujito quieto del juego de pixel que se pinta dentro del cuadro: llega un cuadro tarde a donde está la mano, y si el juego se traba, se traba con él.
 - **Sin atraso**: el puntero pasa a ser el del sistema con nuestra imagen (`cursor: image-set(...)`), que lo mueve la tarjeta y no el juego. Va pegado a la mano aunque el juego baje de cuadros. Donde el navegador no deja (iPad con trackpad), se pinta como hoy.
 - **Qué es**: una garra de hierro quemado, fina, con la brasa de la Marca en la punta. La punta es el punto exacto del clic. Canto oscuro y filo claro para que se lea en la arena, en la nieve y en la cripta.

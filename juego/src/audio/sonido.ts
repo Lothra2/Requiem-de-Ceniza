@@ -3182,7 +3182,7 @@ function iniciar(): void {
       ac = new Ctor({ latencyHint: 'interactive' });
       listo = true;
       construirGrafo();
-      reloj = setInterval(tick, 100);
+      reloj = setInterval(() => { vigilaCuadros(); tick(); }, 100);
       if (musicaPedida) cambiarMusica(musicaPedida);
       if (ambPedido !== 'nada') cambiarAmbiente(ambPedido);
       if (latido.on) {
@@ -3191,6 +3191,7 @@ function iniciar(): void {
       if (combate.objetivo > 0) combate.salida?.gain.setTargetAtTime(combate.objetivo, ac.currentTime, 0.6);
     }
     // iOS deja el contexto en 'suspended' hasta un toque y en 'interrupted' al volver de segundo plano o de una llamada
+    callado = false; sinPintar = 0;
     if (ac.state !== 'running') {
       const pr = ac.resume();
       if (pr) pr.then(() => tick()).catch(() => { /* nada */ });
@@ -3204,10 +3205,36 @@ function iniciar(): void {
 }
 
 if (typeof window !== 'undefined') (window as any).__audio = (pausar?: boolean) => { if (pausar && listo) void ac.suspend(); return listo ? ac.state : 'sin crear'; };
-/** Al volver de segundo plano el contexto queda suspendido o interrumpido: se reanuda solo (y, si iOS no deja, al próximo toque). */
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && listo && ac.state !== 'running') { try { ac.resume().then(() => tick()).catch(() => { /* nada */ }); } catch { /* nada */ } }
-});
+/**
+ * Con el juego cerrado o escondido no suena nada (Rick en su iPhone, 29 dic 2026: «lo cierro y sigue sonando»). El teléfono no duerme a una página que
+ * suena, así que el planificador le seguía echando música para siempre. Se calla con los avisos del navegador (esconderse, irse, congelarse) y, por si
+ * el teléfono no avisa, cuando corren 4 s de reloj sin que se pinte ni un cuadro. Al volver sigue por donde iba. `__suenaEscondido` vuelve a lo de antes.
+ */
+let callado = false, calladoEn = 0, cuadroPedido = false, sinPintar = 0, ultimoTic = 0;
+const escondida = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
+function callar(): void {
+  if (!listo || (globalThis as { __suenaEscondido?: boolean }).__suenaEscondido) return;
+  callado = true; calladoEn = performance.now(); try { ac.suspend().catch(() => { /* nada */ }); } catch { /* nada */ }
+}
+/** iOS a veces todavía no suelta el audio cuando avisa que volviste: se insiste un par de veces, y si no lo deja, al próximo toque (`iniciar`). */
+function vuelveASonar(): void {
+  if (!listo || escondida()) return;
+  callado = false; sinPintar = 0;
+  const va = () => { if (!callado && !escondida() && ac.state !== 'running') try { ac.resume().then(() => tick()).catch(() => { /* nada */ }); } catch { /* nada */ } };
+  va(); for (const ms of [300, 1000, 2500]) setTimeout(va, ms);
+}
+/** El reloj corre aunque la página esté escondida; los cuadros no. Se suma solo el tiempo en que el reloj corrió (un tirón de carga cuenta 1 s como mucho). El cuadro que ya venía en camino al esconderse no despierta a nadie: solo si se sigue pintando después. */
+function vigilaCuadros(): void {
+  if (typeof requestAnimationFrame === 'undefined') return;
+  const a = performance.now(); if (ultimoTic) sinPintar += Math.min(1000, a - ultimoTic); ultimoTic = a;
+  if (!cuadroPedido) { cuadroPedido = true; requestAnimationFrame(() => { cuadroPedido = false; sinPintar = 0; if (callado && performance.now() - calladoEn > 400) vuelveASonar(); }); }
+  if (sinPintar > 4000 && !callado) callar();
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => { if (escondida()) callar(); else vuelveASonar(); });
+  document.addEventListener('freeze', callar); document.addEventListener('resume', vuelveASonar);
+  addEventListener('pagehide', callar); addEventListener('pageshow', vuelveASonar);
+}
 
 
 // ============================================================================

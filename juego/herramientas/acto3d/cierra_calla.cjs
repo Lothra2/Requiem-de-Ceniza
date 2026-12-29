@@ -1,0 +1,50 @@
+// cierra_calla.cjs [movil|ipad|cruda]: con el juego cerrado o escondido no suena nada (29 dic 2026, Rick en su iPhone: «lo cierro y sigue sonando»). URL=
+//   Mira el contexto de audio de verdad (su estado y si su reloj corre): se esconde, se va, se congela, no avisa nadie, y vuelve. `cruda`: solo la parte con pestañas de verdad. Con `__suenaEscondido` tiene que seguir sonando (lo de antes).
+const { chromium, devices } = require('playwright'), fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process'), v = process.argv[2] || 'movil', U = process.env.URL || 'http://127.0.0.1:4196/acto1/';
+const AP = v === 'ipad' ? devices['iPad Pro 11 landscape'] : devices['iPhone 14 Pro landscape'];
+(async () => {
+  const lejos = !/127\.0\.0\.1|localhost/.test(U); if (v === 'cruda') { let n = 0; const t0 = Date.now(); await deVerdad((ok, q, d) => { if (!ok) n++; console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', ok ? 'bien' : 'MAL ', q, JSON.stringify(d)); }, lejos); console.log(n ? `MAL ${n}` : 'TODO BIEN'); process.exit(n ? 1 : 0); }
+  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio', '--autoplay-policy=user-gesture-required'], ...(lejos && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}) });
+  const c = await b.newContext({ ...AP, deviceScaleFactor: 1, defaultBrowserType: undefined, ignoreHTTPSErrors: lejos }), p = await c.newPage(), t0 = Date.now(), S = () => ((Date.now() - t0) / 1000).toFixed(0) + 's', err = []; let mal = 0;
+  p.on('pageerror', (e) => err.push(String(e).slice(0, 200)));
+  await p.addInitScript(() => { window.__fluidezFija = 3; window.__sinResguardo = true; window.__sinPrimeros10 = true; const A = window.AudioContext; window.AudioContext = class extends A { constructor(o) { super(o); window.__ac = this; window.__pasos = []; this.addEventListener('statechange', () => window.__pasos.push(this.state)); } };
+    let e = null; Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => e ?? Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState').get.call(document) }); window.__esconde = (x) => { e = x; document.dispatchEvent(new Event('visibilitychange')); }; });
+  const bien = (ok, q, d) => { if (!ok) mal++; console.log(S(), ok ? 'bien' : 'MAL ', q, d === undefined ? '' : JSON.stringify(d)); };
+  // suena: el contexto corre y su reloj avanza de verdad
+  const mira = () => p.evaluate(async () => { const a = window.__ac; if (!a) return { estado: 'sin crear', corre: 0 }; const t = a.currentTime; await new Promise((r) => setTimeout(r, 500)); return { estado: a.state, corre: +(a.currentTime - t).toFixed(2) }; });
+  const hasta = async (q, ms) => { const f = Date.now() + ms; let m; do { m = await mira(); if (q(m)) return m; } while (Date.now() < f); return m; }, calla = (m) => m.estado !== 'running' && m.corre === 0, suena = (m) => m.estado === 'running' && m.corre > 0.2;
+  await p.goto(U + '?heroe=monje', { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.__estado?.() === 'juego' && !!window.__m3?.M, null, { timeout: 90000 });
+  const vp = p.viewportSize(); await p.touchscreen.tap(vp.width * 0.5, vp.height * 0.3); let m = await hasta(suena, 6000); bien(suena(m), 'con un toque suena', m);
+  await p.evaluate(() => { window.__suenaEscondido = true; window.__esconde('hidden'); }); await p.waitForTimeout(700); m = await mira(); bien(suena(m), 'lo de antes: escondido seguía sonando (así era la falla)', m);
+  await p.evaluate(() => { window.__esconde(null); window.__suenaEscondido = false; });
+  await p.evaluate(() => window.__esconde('hidden')); m = await hasta(calla, 1500); bien(calla(m), 'al cerrarlo se calla', m); await p.waitForTimeout(3000); m = await mira(); bien(calla(m), 'y tres segundos después sigue callado', m);
+  await p.evaluate(() => window.__esconde(null)); m = await hasta(suena, 4000); bien(suena(m), 'al volver suena solo, sin tocar nada', m);
+  await p.evaluate(() => { window.__pasos.length = 0; dispatchEvent(new PageTransitionEvent('pagehide')); }); await p.waitForTimeout(1500); let ps = await p.evaluate(() => window.__pasos.slice()); bien(ps[0] === 'suspended', 'si la página se va, se calla', ps);
+  await p.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow'))); m = await hasta(suena, 4000); bien(suena(m), 'y vuelve con ella', m);
+  // nadie avisa: el reloj corre y no se pinta ningún cuadro
+  await p.evaluate(() => { const r = window.requestAnimationFrame.bind(window), cola = []; window.requestAnimationFrame = (f) => { cola.push(f); return 1; }; window.__pinta = () => { window.requestAnimationFrame = r; for (const f of cola.splice(0)) r(f); }; });
+  m = await hasta(calla, 9000); bien(calla(m), 'aunque el teléfono no avise, se calla', m); await p.evaluate(() => window.__pinta()); m = await hasta(suena, 4000); bien(suena(m), 'y al volver a pintar suena', m);
+  bien(!err.length, 'sin errores', err); await b.close(); await deVerdad(bien, lejos); console.log(mal ? `MAL ${mal}` : 'TODO BIEN'); process.exit(mal ? 1 : 0);
+})().catch((e) => { console.log('MAL', String(e).slice(0, 300)); process.exit(1); });
+/** Escondida y congelada de verdad: Playwright nunca deja que su página se esconda, así que va un Chromium crudo con dos pestañas. */
+async function deVerdad(bien, lejos) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'calla_')), ch = spawn('/opt/pw-browsers/chromium', ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--window-size=852,480', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--mute-audio', '--no-first-run', '--autoplay-policy=user-gesture-required', ...(lejos && process.env.HTTPS_PROXY ? ['--proxy-server=' + process.env.HTTPS_PROXY, '--ignore-certificate-errors'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const url = await new Promise((r, x) => { let t = ''; ch.stderr.on('data', (d) => { t += d; const m = t.match(/ws:\/\/\S+/); if (m) r(m[0]); }); setTimeout(() => x(new Error('no abrió')), 20000); });
+  const w = new WebSocket(url), espera = new Map(); let n = 0; await new Promise((r) => { w.onopen = r; }); w.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && espera.has(m.id)) { espera.get(m.id)(m.result ?? { error: m.error }); espera.delete(m.id); } };
+  const manda = (method, params = {}, sessionId) => new Promise((r) => { const id = ++n; espera.set(id, r); w.send(JSON.stringify({ id, method, params, sessionId })); setTimeout(() => { if (espera.delete(id)) r({ error: 'tarde ' + method }); }, 15000); });
+  const duerme = (ms) => new Promise((r) => setTimeout(r, ms));
+  try {
+    const { targetId } = await manda('Target.createTarget', { url: 'about:blank' }), { sessionId: S } = await manda('Target.attachToTarget', { targetId, flatten: true }), q = async (x) => { const r = await manda('Runtime.evaluate', { expression: x, returnByValue: true, awaitPromise: true }, S); return r.result?.value; };
+    await manda('Page.enable', {}, S); await manda('Page.addScriptToEvaluateOnNewDocument', { source: `window.__fluidezFija = 3; window.__sinResguardo = true; window.__sinPrimeros10 = true; { const A = AudioContext; window.AudioContext = class extends A { constructor(o) { super(o); window.__ac = this; } }; }` }, S);
+    await manda('Page.navigate', { url: U + '?heroe=monje' }, S); for (let i = 0; i < 80 && (await q(`window.__estado?.() === 'juego' && !!window.__m3?.M`)) !== true; i++) await duerme(700);
+    const toca = async () => { for (const type of ['mousePressed', 'mouseReleased']) await manda('Input.dispatchMouseEvent', { type, x: 420, y: 130, button: 'left', clickCount: 1 }, S); }, ve = () => q(`JSON.stringify([document.visibilityState, window.__ac?.state ?? 'sin crear', +(window.__ac?.currentTime ?? 0).toFixed(2)])`).then((t) => JSON.parse(t ?? '[]'));
+    // cuánto corrió el audio en `ms` de reloj de verdad
+    const corre = async (ms) => { const a = await ve(), t = Date.now(); await duerme(ms); const b = await ve(); return { pagina: b[0], estado: b[1], audio: +(b[2] - a[2]).toFixed(2), reloj: +((Date.now() - t) / 1000).toFixed(2) }; };
+    await toca(); await duerme(1500); let m = await corre(700); bien(m.estado === 'running' && m.audio > 0.3, 'navegador crudo: con un toque suena', m);
+    const otra = async (viejo) => { await q(`window.__suenaEscondido = ${viejo}; 1`); const o = await manda('Target.createTarget', { url: 'about:blank' }); await duerme(700); const m = await corre(3000); return [m, async () => { await manda('Target.closeTarget', { targetId: o.targetId }); await manda('Target.activateTarget', { targetId }); await duerme(1500); return corre(700); }]; };
+    let [e, vuelve] = await otra(true); bien(e.pagina === 'hidden' && e.audio > 1.5, 'escondida de verdad, como antes: seguía sonando', e); await vuelve();
+    [e, vuelve] = await otra(false); bien(e.pagina === 'hidden' && e.estado !== 'running' && e.audio === 0, 'escondida de verdad, ahora: callada', e); m = await vuelve(); bien(m.pagina === 'visible' && m.estado === 'running' && m.audio > 0.3, 'y al volver suena sola', m);
+    const a = await ve(); await manda('Page.setWebLifecycleState', { state: 'frozen' }, S); await duerme(3000); await manda('Page.setWebLifecycleState', { state: 'active' }, S); const z = await ve(); bien(z[2] - a[2] < 1, 'congelada como hace el teléfono: callada', { audio: +(z[2] - a[2]).toFixed(2), reloj: 3, pagina: z[0], estado: z[1] });
+    { const o = await manda('Target.createTarget', { url: 'about:blank' }); await duerme(300); await manda('Target.closeTarget', { targetId: o.targetId }); await manda('Target.activateTarget', { targetId }); } await duerme(1500); m = await corre(700); bien(m.estado === 'running' && m.audio > 0.3, 'y al descongelarla suena', m);
+  } finally { w.close(); ch.kill(); await duerme(500); fs.rmSync(dir, { recursive: true, force: true }); }
+}

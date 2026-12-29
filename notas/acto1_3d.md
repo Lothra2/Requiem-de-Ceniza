@@ -190,6 +190,14 @@ Rick: «en el iPad no tengo control de movimiento con la mano izquierda, está c
 - En el iPad la palanca se asoma en reposo donde la usaste la última vez (`__palancaEscondida` la quita) y la vista de arranque deja al héroe del tamaño del PC (en «Lejos» medía un onceavo del alto).
 - **Prueba**: `dos_dedos.cjs ipad_teclado|ipad|movil`, con dos dedos de verdad. Con `BANDERAS=__ipadViejo,__unDedoViejo` tiene que fallar. Ojo: para levantar un solo dedo por el protocolo de Chromium se manda el siguiente mensaje sin él. `touchEnd` los levanta todos.
 
+## Cerrado, callado (29 de diciembre de 2026)
+
+Rick en su iPhone: cerraba el app y el juego seguía sonando. El contexto de audio no se pausaba nunca, el teléfono no duerme a una página que suena y el
+planificador (`setInterval`) le seguía echando música. En `audio/sonido.ts`: `callar` con `visibilitychange`, `pagehide` y `freeze`, y si nadie avisa, a los 4 s de
+reloj sin pintar un cuadro (`vigilaCuadros`). `vuelveASonar` insiste a los 0,3, 1 y 2,5 s, y si iOS no deja, al próximo toque. En PC también se calla al cambiar de
+pestaña. `__suenaEscondido` vuelve a lo de antes. Prueba: `cierra_calla.cjs [movil|ipad|cruda]` (`cruda`: pestañas de verdad con un Chromium sin Playwright, que
+nunca deja esconder su página). El juego de pixel (`requiem-mov`) tiene el mismo bloque de antes: sin tocar hasta que Rick diga.
+
 ## Jugar sin internet (29 de diciembre de 2026)
 Rick: «puedo jugarlo sin conexión a internet?» y después «dale ya a lo offline, para el 3D solamente». Opciones, Juego, **«Sin internet»**: se toca una vez, el canal se llena de sangre con lo que va bajando (227 MB, 1.650 archivos) y al decir «Listo» el
 juego abre y se juega sin red, en el mismo navegador donde está la partida. Tocar «Listo» dos veces lo quita (la partida no se borra). Quien no lo pide no tiene guardián ni cajas: para esa persona la página es la de siempre.

@@ -95,9 +95,19 @@ Medido en el teléfono: 11 cadenas por héroe no pueden costar más de 0,3 ms.
 
 **Se aprueba** con los ocho rumbos en el juego (correr, frenar en seco, media vuelta, correr en círculo) filmados de cerca y a la distancia de siempre, los héroes uno al lado del otro en la misma lámina (si tapando la cara no se sabe quién es, no pasa), los números de arriba, y el visto bueno de quien no lo hizo.
 
-**3C. Thor es un bóxer y es el de Rick.** Hoy (`cuerpos/thor.py`) tiene el hocico largo de sabueso, la lista blanca en la frente y las cuatro medias blancas. Queda así: **hocico corto, ancho y cuadrado** (la mitad del largo del cráneo, que es la medida de la raza), la trufa alta y apenas hacia atrás, el escalón de la frente marcado, la mandíbula
-un poco salida, los belfos gruesos que cuelgan y tiemblan al trotar. **Blanco solo en el pecho**: fuera la lista (línea 165), las medias (158 a 161), la garganta y la panza. Leonado y máscara negra como están. Los seis trajes calzan en la cabeza nueva (el yelmo sobre todo). Se hornea otra vez su ficha del inventario en los cuatro tamaños
-(`muneco.cjs` y `empacar_muneco.py`) y se mira en el mundo, junto al fuego, en el inventario y en la película. Si Rick manda fotos de Thor son solo para mirarlas al esculpir: **no se suben a ningún lado ni entran al repositorio**.
+**3C. Thor, el de verdad.** Rick, 29 dic: «Ese es Thor, mételo en tu plan :)», con tres fotos y un video. Son privados: **ni ellos ni un recorte entran al repositorio ni se suben a ningún lado**. Están en las subidas de esta conversación, para mirarlos al esculpir. Lo que se ve, por si no están a mano (se toca `cuerpos/thor.py`: la
+cabeza en 44 a 64, los colores en 149, los blancos en 158 a 165):
+- **La cabeza, que es lo que él mira**: grande y cuadrada. Del ojo a la trufa hay la mitad de lo que hay del ojo a la nuca. El hocico es tan ancho como largo y termina recto. Trufa negra, ancha, de agujeros grandes, alta y apenas respingada. El escalón de la frente muy marcado, arrugas entre las cejas y a los lados del hocico. Belfos negros y
+  gruesos, de borde mojado y con picos, que cuelgan más abajo que la quijada, y la quijada apenas salida. Ojos grandes, pardos oscuros, mansos, con su antifaz negro. Orejas enteras, chicas, altas y separadas, dobladas hacia los lados, más oscuras que el cuerpo y rosadas por dentro.
+- **El cuerpo**: macizo. Cuello grueso con pliegues, pecho ancho y hondo, hombros fuertes, patas rectas y firmes. El de hoy es flaco y patilargo.
+- **Los colores** (sacados de las fotos): caramelo y no pardo. Base `#b8763f`, donde da el sol `#d9a066`, lo hondo `#8a5428`, orejas `#673a20`, máscara `#2a1f1b`, antifaz `#453124`, y canas a los lados del hocico `#a79286`: pocas y sueltas, no una mancha. Hoy la base es `#94704f`.
+- **Lo blanco**: en el pecho, como un pájaro con las alas abiertas. Una raya fina baja del cuello y se abre en dos, y el ala de su derecha es más ancha y cae hacia la axila. Una mancha chica bajo el mentón. Y la punta de los dedos de las cuatro patas, un poco más en las de atrás: Rick dijo «solo el pecho», pero en las fotos están, y se le avisó.
+  Nada en la frente y nada de medias.
+- **El collar**: cadena de acero de eslabones con su argolla, en vez del azul con placa.
+- **Cómo es él** (gestos nuevos): **muerde el aire**. Cuando le soplan levanta el hocico, entrecierra los ojos, abre la boca de golpe y le tira mordiscos al viento con los belfos temblando, y después ladea la cabeza para un lado y para el otro. En el juego le pasa con la tormenta de las Dunas, con las ráfagas y al lado de un portal. Se sienta con las
+  manos abiertas y el peso adelante. Se echa con las manos estiradas y la cabeza alta. Después de correr o pelear anda con la lengua afuera. Y mira lo que se mueve.
+- Los seis trajes calzan en la cabeza y el cuello nuevos (el yelmo sobre todo). Se hornea otra vez su ficha del inventario en los cuatro tamaños (`muneco.cjs` y `empacar_muneco.py`) y se mira en el mundo, junto al fuego, en el inventario y en la película. El del juego de pixel queda como está, salvo que lo pida.
+- **Se aprueba** con su lámina al lado de las fotos, solo en la máquina: tiene que ser él y no un bóxer cualquiera.
 
 **3D. Los cofres, el oro y cómo suenan.** Lo que hay: el cofre es la pieza del juego de pixel que cambia de forma unas pocas veces, sin bisagra. El oro del piso (y todo lo que cae) son las **calcomanías planas** del juego de pixel (`oro_monton_0.webp`, 3 KB), sin sombra ni luz. El sonido del cofre es un crujido hecho por código más los mismos tres pitidos
 del oro.
@@ -209,7 +219,6 @@ Los repositorios están en origin (`acto1-3d` para el 3D, `movimiento` y `main` 
 - La batería de siempre son los guiones de `juego/herramientas/acto3d/` (`acto.cjs`, `misiones.cjs`, `misiones2.cjs`, `final.cjs`, `final2.cjs`, `portada.cjs`, `partida_vieja.cjs`, `viaje2.cjs`, `limites.cjs`, `piezas_iguales.cjs`), que sí están en el repositorio. El taller de escultura también (`acto3d/cuerpos/`), falta instalarle Python con numba y Blender.
 
 ## Esperando a Rick
-- Si quiere que Thor sea igualito: una foto de perfil y una de frente. Sin fotos se hace con la raza y lo que dijo.
 - Que juegue el acto 2: lo que diga entra antes de la tanda 1.
 - Leer los textos nuevos y oír los sonidos.
 - Un arreglo de una línea en el juego de pixel (Vesperio puede morir antes de su acto). Solo si dice que sí.

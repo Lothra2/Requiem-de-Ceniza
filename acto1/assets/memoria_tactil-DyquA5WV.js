@@ -1,0 +1,1 @@
+var e=globalThis,t=typeof matchMedia==`function`&&matchMedia(`(pointer: coarse)`).matches,n=typeof navigator<`u`?navigator:{},r=/iPhone|iPad|iPod/.test(n.userAgent??``)||n.platform===`MacIntel`&&(n.maxTouchPoints??0)>1,i=t||r,a=()=>i&&!e.__memoriaTactilVieja,o=()=>e.__topeImagenes??400;export{o as i,i as n,a as r,r as t};

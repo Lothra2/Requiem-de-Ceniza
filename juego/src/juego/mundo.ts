@@ -3542,6 +3542,21 @@ export function caminarA(j: Juego, x: number, y: number) {
   h.camino = buscarCamino(j.zona, h.x, h.y, x, y, 2500);
   h.destino = [x, y];
 }
+/**
+ * La palanca manda un rumbo, no un punto del mapa (29 dic 2026, Rick en el Pozo de los Nombres: «no me dejaba mover sino en una dirección»). Antes el pulgar se pasaba a un punto del terreno que caía en ese lugar de la pantalla: en un pozo
+ * con siete terrazas ese punto podía ser de otra terraza, y hacia donde empujaras el héroe agarraba camino a la misma escalera. Ahora va derecho hacia donde apunta el pulgar; si algo chico se le cruza lo rodea, contra un muro resbala por
+ * él, y si empujas de frente contra la pared se queda. `cx`, `cy`: el pulgar en pantalla. `__palancaPisa` vuelve a lo de antes.
+ */
+export function rumboPalanca(j: Juego, cx: number, cy: number) {
+  const h = j.heroe, z = j.zona; if (h.muerto) return; let ux = cy / 8 + cx / 16, uy = cy / 8 - cx / 16; { const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; }
+  const largo = (ax: number, ay: number, max: number) => { let d = 0; while (d < max && lineaPasable(z, h.x, h.y, h.x + ax * (d + 0.5), h.y + ay * (d + 0.5))) d += 0.5; return d; }, va = (ax: number, ay: number, d: number) => { const p: [number, number] = [h.x + ax * d, h.y + ay * d]; h.camino = [p]; h.destino = p; };
+  const D = largo(ux, uy, 7); if (D >= 1.5) { (h as any).ladoPal = 0; va(ux, uy, D); return; }
+  // algo chico en el medio: se rodea, siempre que el rodeo sea corto y salga hacia adelante
+  for (const d of [3, 4.5]) { const X = h.x + ux * d, Y = h.y + uy * d; if (!pasable(z, X, Y)) continue; const c = buscarCamino(z, h.x, h.y, X, Y, 500), f = c?.[c.length - 1]; if (!c || !f || Math.hypot(f[0] - X, f[1] - Y) > 0.9) continue; let x = h.x, y = h.y, l = 0; for (const p of c) { l += Math.hypot(p[0] - x, p[1] - y); x = p[0]; y = p[1]; } const a = Math.hypot(c[0][0] - h.x, c[0][1] - h.y) || 1; if (l <= d * 1.5 + 0.8 && ((c[0][0] - h.x) * ux + (c[0][1] - h.y) * uy) / a > 0.1) { h.camino = c; h.destino = [X, Y]; return; } }
+  // un muro: resbala por él, del lado que ya traía
+  let mejor = 0, bx = 0, by = 0, bd = 0, bs = 0; const lado = ((h as any).ladoPal ?? 0) as number; for (const g of [0.35, 0.7, 1, 1.15]) for (const s of [1, -1]) { const c = Math.cos(g * s), e = Math.sin(g * s), ax = ux * c - uy * e, ay = ux * e + uy * c, d = largo(ax, ay, 2.5); if (d < 0.5) continue; const v = c * Math.min(d, 1.5) * (lado === s ? 1.3 : 1); if (v > mejor) { mejor = v; bx = ax; by = ay; bd = d; bs = s; } }
+  if (mejor > 0) { (h as any).ladoPal = bs; va(bx, by, bd); } else if (D >= 0.5) va(ux, uy, D); else { h.camino = null; h.destino = null; }
+}
 /** El efecto de tomarse una poción (del cinturón o de la bolsa). */
 export function beberPocion(j: Juego, o: Objeto) {
   const h = j.heroe; if (h.muerto) return;

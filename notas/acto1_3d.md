@@ -285,3 +285,13 @@ Rick pidió algo épico y barato que pudiera probar ya («haz los dos»: el golp
 
 Rick: «cuando caminan solo alumbran por detrás». El sitio de la luz del héroe se suavizaba en el mundo (`luzMano.lerp`), así que andando se quedaba atrás del paso: quieto iba a 0,8 celdas delante del pecho y corriendo a 0,33, metida en el cuerpo inclinado, con la sombra del propio héroe
 tapando el frente. Ahora se suaviza respecto del héroe (`luzRel`) y mientras más rápido va, más adelante la lleva: 0,9 celdas quieto y hasta 1,6 corriendo, en cualquier dirección. A la arcanista, que alumbra con la punta de la vara, andando no se le va atrás. `__luzAtras` vuelve a lo de antes.
+
+## La palanca manda el rumbo del dedo (29 de diciembre de 2026)
+
+Rick en el Pozo de los Nombres: «no me dejaba mover sino en una dirección». La palanca pasaba el pulgar a un punto del terreno 140 puntos más allá en la pantalla (`aMundo`), y en un pozo con terrazas ese punto cae en otra terraza: hacia donde
+empujaras, el héroe agarraba camino a la misma escalera. Medido en el banco: en a2_nombres1 había sitios con 7 de 8 lados mandando a lo mismo, en el Pozo de la Brasa 8 sitios así y en el Páramo 1.
+
+- Ahora `rumboPalanca` (juego/mundo.ts) lleva el pulgar a un rumbo plano del mundo: va derecho, rodea lo chico si el rodeo es corto y sale hacia adelante, contra un muro resbala por el lado que ya traía y empujando de frente contra la
+  pared se queda. `__palancaPisa` vuelve a lo de antes. El clic y el toque en el piso siguen igual (ahí sí se quiere ese punto).
+- Caminando de verdad 20 pasos en 46 a 50 sitios por 8 lados: direcciones torcidas 37 a 3 (Nombres), 56 a 1 (Brasa), 17 a 1 (Páramo). Sitios donde casi todo lleva al mismo lado: 1, 6 y 0 antes, ninguno ahora.
+- Prueba: `palanca.cjs <movil|ipad> [zona] ["x,y;x,y"]` con toques de verdad. Con `BANDERAS=__palancaPisa` tiene que fallar. La de siempre (`dos_dedos.cjs`) sigue pasando.

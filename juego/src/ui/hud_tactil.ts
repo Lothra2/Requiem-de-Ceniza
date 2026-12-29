@@ -19,7 +19,7 @@ import { botonForjado } from '../../../src/engine/gotico/hud';
 import { ui, alternar, discoHab, orbeHud, selloNivel, recursoClase, rumboMision, COLOR_POCION, cambiarAgresivo, lineasNivel } from './juego_ui';
 import { tituloDe } from '../juego/titulos';
 import { hud, type Rect } from './hud_rects';
-import { habilidadDe, costoMana, usarPocion, caminarA, type Juego } from '../juego/mundo';
+import { habilidadDe, costoMana, usarPocion, caminarA, rumboPalanca, type Juego } from '../juego/mundo';
 import { lineaPasable } from '../mundo/zona';
 import type { Habilidad } from '../datos/clases';
 import { cant, nivelHab, tiposCinturon, xpPara } from '../juego/heroe';
@@ -480,6 +480,7 @@ export function dibujarHudTactil(j: Juego, t: number) {
           // la dirección en pantalla, llevada al mundo desde donde está el héroe
           // la palanca es analógica: el héroe va hacia donde apuntas, no solo en ocho rumbos
           const a = Math.atan2(dy, dx);
+          if (!(window as any).__palancaPisa) { rumboPalanca(j, Math.cos(a), Math.sin(a)); (h as any).palancaT = j.t; } else {
           const [hx, hy] = aPant(h.x, h.y);
           const [wx, wy] = aMundo(hx + Math.cos(a) * 140, hy + Math.sin(a) * 140);
           caminarA(j, wx, wy); (h as any).palancaT = j.t; // (movimiento vivo: con la palanca el rumbo sigue al pulgar sin la holgura del clic, ver `marchaHeroe`)
@@ -487,6 +488,7 @@ export function dibujarHudTactil(j: Juego, t: number) {
           //  saltaba hasta 6° a cada casilla y, en diagonal, temblaba entre dos rumbos. Con la línea libre va derecho al punto del
           //  pulgar. `__palancaRumboViejo` lo de antes)
           if (!(window as any).__palancaRumboViejo && !(window as any).__movil3Viejo && lineaPasable(j.zona, h.x, h.y, wx, wy)) h.camino = [[wx, wy]];
+          }
         }
         const k = Math.min(1, dd / rad), kx = joy.x0 + (dx / (dd || 1)) * rad * k, ky = joy.y0 + (dy / (dd || 1)) * rad * k;
         pintaPalanca(j, joy.x0, joy.y0, kx, ky, rad, h.correr, t, 1);

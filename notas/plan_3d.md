@@ -6,7 +6,7 @@ Cuando este paso esté listo que siga con más héroes y acto 4, y así sucesiva
 Hay una tarea programada cada viernes a las 3:01 am de Vietnam que manda a seguir este plan donde haya quedado (y una sola vez, el viernes 1 de enero a las 3:31, por si la primera no entró). Cuando todo esté hecho, se apaga.
 
 ## Dónde estamos
-- Publicado en las dos direcciones: `05f29bd` (actos 1 y 2 enteros, la arcanista, Rick el monje y Lavit el alquimista, menú de sangre). La rama va por `e6aa01b` más este plan. Nada a medias.
+- Publicado en las dos direcciones: `32f2111` (actos 1 y 2 enteros, la arcanista, Rick el monje y Lavit el alquimista, menú de sangre, y se juega sin internet). La rama suma solo notas y este plan. Nada a medias.
 - La ronda anterior salió entre las 00:15 y las 20:57 UTC del 28 de diciembre: el acto 1 y el 2 con dos héroes, 74 commits. Con lo que gastó, lo sensato es contar con **una ronda (un acto y dos héroes) por semana de créditos**, y si sobra se empieza la otra.
 - La receta de todo está escrita y manda: `acto1_3d.md` (el motor, cómo se prueba y se publica), `acto1_3d_mapas.md` (mapas), `acto1_3d_cuerpos.md` (escultura), `acto1_3d_heroes.md` (héroes y ropero), `acto2_3d.md` (el contrato de un acto entero, que es el molde).
 
@@ -19,10 +19,11 @@ Hay una tarea programada cada viernes a las 3:01 am de Vietnam que manda a segui
 6. **Créditos**: a lo sumo seis ayudantes a la vez (opus, esfuerzo max), cada uno con un encargo corto, su archivo propio y las notas que tiene que leer, no el historial. Nada de repetir baterías enteras por un retoque: la prueba del trozo que cambió y la batería una vez por tanda. Commit y push al cerrar cada cosa.
 7. La barra de tareas al día todo el tiempo, y un mensaje corto a Rick en el chat al publicar cada tanda, con el link y qué probar.
 
-## Tanda 0, lo primero del viernes: el nombre en llamas y los menús de adentro
+## Tanda 0, lo primero del viernes: el nombre en llamas, los menús de adentro y lo que Rick vio jugando
 Rick, 29 dic: «Mejora también los menús dentro del juego. El de afuera quedó espectacular, le falta fuego a donde dice Réquiem de Ceniza. El fueguito ese le da un toque importante. Haz lo que quede increíble». Es lo primero que se publica.
 
-**El arranque, todos a la vez**: el coordinador con el fuego del nombre y la mesa común de los menús. Dos ayudantes con los menús. Dos con los cuerpos de la cazadora y el templario. Uno con los enemigos de la selva. Nadie espera a nadie.
+**El arranque, todos a la vez**: el coordinador con el fuego del nombre y la mesa común de los menús. Dos ayudantes con los menús. Uno con la corrida de Lavit y la tela viva de todos (3A y 3B). Uno con Thor, los cofres, el oro y sus sonidos (3C y 3D). Uno con el cuerpo de la
+cazadora. El templario y los enemigos de la selva entran cuando se libere el primero. Se publica en tres veces, apenas esté cada una: el nombre, lo que Rick vio jugando, los menús.
 
 ### 1. El nombre arde (corto, se publica solo apenas esté)
 Hoy `menu3d.ts` (línea 172) pinta la hoja de hierro del nombre y su resplandor quieto. En el juego de pixel las letras arden de verdad: `ui/nombre_vivo.ts` con `ui/fuego_fluido.ts` (fuego que se mueve como un fluido, nace del canto de las letras). Se trae ese oficio acá, mejor:
@@ -59,6 +60,54 @@ ficha de Thor asomada a medias por detrás. Faltan: inventario, Thor y el Cenici
 **Cómo se hace**: el coordinador escribe `mundo3d/mesa3d.ts` (la losa, las velas, la cera, el paño, la luz, abrir y cerrar, los botones y las letras) y el **inventario entero** en PC y en teléfono. Se pone al lado del menú de afuera en una lámina: si no parecen del mismo juego, no está listo. Con eso aprobado, los demás salen de
 las mismas piezas, un ayudante con lo del héroe (personaje, habilidades, ficha, hoja, nivel, muerte) y otro con lo del mundo (tienda, baúl, conversación, viaje, misiones, relicario, libro). Cada uno con su bandera para volver al de antes.
 **Se prueba** con clics y toques de verdad en cada panel: poner, quitar, arrastrar, vender, comprar, aprender, viajar, aceptar, cobrar, fundir, leer. Con la bolsa llena y con la bolsa vacía, en español y en inglés, en PC, iPad y teléfono, y una partida vieja.
+
+### 3. Lo que Rick vio jugando
+Rick, 29 dic: «Mi jugador Lavit corre como raro, no tiene movimiento en ropas, así que asegúrate que los movimientos sean de cada héroe diferentes pero naturales. Thor no tiene el hocico tan largo, es más bien corto como boxer. Y solo tiene pecho blanco. Mejora cofres y sus sonidos y también cómo se ve el oro.»
+(Lo que vaya diciendo antes del viernes se suma acá, con sus palabras.)
+
+**3A. Lavit corre de nuevo.** Medido el 29 (`cuerpos/mide_marcha.py`, y mirado con `mira_ropa.py lamina`): tiene razón. Corre encorvado, como sentado, con las dos manos pegadas a la barriga (era la idea: la ballesta cruzada al pecho y la otra en la bandolera, `heroe_alquimista_clips.py` línea 105), da pasitos y el abrigo queda igual en
+todo el ciclo. No patina: flota, porque avanza lo mismo que los otros con la mitad de paso.
+| corriendo | arcanista | Rick | Lavit hoy | Lavit tiene que dar |
+|---|---|---|---|---|
+| lo que barre el pie adelante y atrás | 62 a 65 cm | 75 | **42** | 72 o más |
+| lo que se mueven las manos | 26 y 42 | 57 y 57 | **31 y 29** | 50 o más la libre, 25 la de la ballesta |
+| lo que sube y baja la cadera | 5,0 | 4,0 | **2,9** | 4 a 6 |
+| la punta de los faldones de atrás y de los lados | 13 a 30 | 25 a 40, y la faja 49 a 74 | **14 a 16** | 35 a 60, con la onda bajando de la cadera al ruedo |
+
+Cómo corre: un hombre flaco y nervioso que lleva peso y sabe que lleva vidrio encima. Zancada larga, el tronco adelante y no doblado, la ballesta baja en la mano, al costado, el otro brazo suelto y al revés de las piernas, la cabeza quieta mirando adelante. Los faldones del abrigo se abren y vuelan atrás, los frascos saltan en la bandolera
+y el farol se balancea. Cada tanto, si corre mucho rato, se tantea los frascos sin perder el paso. Caminar también se revisa (hoy son dos pasos distintos en un ciclo de 2 s, eso está bien).
+
+**3B. La tela viva, en los tres y en todos los que vienen.** Hoy la falda y la capa vienen horneadas dentro de cada movimiento (`"fija": true` en `cadenas`): por eso al arrancar, frenar o girar no pasa nada. Lo horneado queda de base y encima va lo de verdad, en vivo: la tela se queda atrás al arrancar, sigue de largo al frenar, se abre al
+girar, y la mueve el viento de cada tierra (la tormenta de las Dunas se tiene que notar). El sistema ya existe para lo que cuelga (`cuelga_*`). Topes para que no atraviese las piernas ni se dé vuelta (`mira_ropa.py lupa` y `vuelo` no pueden empeorar). Con las 38 prendas puestas, no solo con el traje propio. Bandera `__telaFijaVieja`.
+Medido en el teléfono: 11 cadenas por héroe no pueden costar más de 0,3 ms.
+
+**Nadie corre como otro.** Natural quiere decir: pies clavados, peso, los brazos al revés de las piernas, la cabeza estable, y arranque, frenada y media vuelta con su propia pose. Cada uno con lo suyo:
+| héroe | corre | lo que vuela |
+|---|---|---|
+| arcanista (está, le gusta) | derecha y liviana, casi no toca el piso | las mangas, el manto, la túnica |
+| Rick el monje (está) | bajo y echado adelante, zancada larga | la faja y las cuentas |
+| Lavit | lo de arriba | los faldones, los frascos, el farol |
+| cazadora | inclinada, rápida, pasos que no suenan, el arco en la mano de atrás | la trenza, la capa corta, el carcaj que salta |
+| templario | pesado, el hombro del escudo adelante, cada paso se siente en el piso | el tabardo, la capa, las correas |
+| berserker | a zancadas, el pecho afuera, el hacha arrastrando atrás | las pieles y las trenzas |
+| druida | trota como un animal, bajo y elástico | el musgo, las hojas, los colgantes de hueso |
+| nigromante | no mueve los hombros, parece que el piso lo trae | la túnica rota, que llega un paso después que él |
+
+**Se aprueba** con los ocho rumbos en el juego (correr, frenar en seco, media vuelta, correr en círculo) filmados de cerca y a la distancia de siempre, los héroes uno al lado del otro en la misma lámina (si tapando la cara no se sabe quién es, no pasa), los números de arriba, y el visto bueno de quien no lo hizo.
+
+**3C. Thor es un bóxer y es el de Rick.** Hoy (`cuerpos/thor.py`) tiene el hocico largo de sabueso, la lista blanca en la frente y las cuatro medias blancas. Queda así: **hocico corto, ancho y cuadrado** (la mitad del largo del cráneo, que es la medida de la raza), la trufa alta y apenas hacia atrás, el escalón de la frente marcado, la mandíbula
+un poco salida, los belfos gruesos que cuelgan y tiemblan al trotar. **Blanco solo en el pecho**: fuera la lista (línea 165), las medias (158 a 161), la garganta y la panza. Leonado y máscara negra como están. Los seis trajes calzan en la cabeza nueva (el yelmo sobre todo). Se hornea otra vez su ficha del inventario en los cuatro tamaños
+(`muneco.cjs` y `empacar_muneco.py`) y se mira en el mundo, junto al fuego, en el inventario y en la película. Si Rick manda fotos de Thor son solo para mirarlas al esculpir: **no se suben a ningún lado ni entran al repositorio**.
+
+**3D. Los cofres, el oro y cómo suenan.** Lo que hay: el cofre es la pieza del juego de pixel que cambia de forma unas pocas veces, sin bisagra. El oro del piso (y todo lo que cae) son las **calcomanías planas** del juego de pixel (`oro_monton_0.webp`, 3 KB), sin sombra ni luz. El sonido del cofre es un crujido hecho por código más los mismos tres pitidos
+del oro.
+- **El cofre** (`cofre3d.ts`, nuevo): de verdad, con tapa, bisagras y cerradura. Tres: el de madera con sus cuerdas, el herrado con candado, y el noble, que pide llave y la muestra girando. Cada acto con sus materiales. Cerrado, al pasar cerca, un hilo de luz le corre por la rendija. Al abrirlo: la mano del héroe en la tapa, salta el pestillo, la tapa
+  sube con peso y rebota en sus bisagras, cae polvo, y la luz de adentro le sube por la cara al héroe y a las paredes. Lo que trae sale en arco, pega en el piso y se queda. Vacío, queda abierto con su forro y dos monedas olvidadas. **No frena al que juega**: el botín cae en el mismo instante que hoy. Bandera `__cofresViejos`.
+- **El oro**: monedas de verdad, acuñadas, que saltan de a una, ruedan de canto, tiemblan y se acuestan. Pocas, un montón, o un tesoro con su copa según cuánto sea. Brillan con la luz que tengan cerca, tienen sombra, y cada tanto a una le corre un destello. Al recogerlas vuelan al héroe y la cifra sube en oro. En el teléfono, un tercio de monedas y el
+  mismo dibujo. Bandera `__oroViejo`. Si queda bien, el mismo oficio para lo demás que cae, que hoy también es calcomanía.
+- **El sonido**: grabaciones de verdad en capas, de paquetes libres como los que el juego ya usa (nada pago sin preguntarle a Rick). Madera vieja, pestillo, bisagra, el golpe de la tapa y las monedas de adentro. Un sonido por tipo de cofre. La moneda suena distinto en piedra, madera, arena y tierra, y según sean tres o trescientas. Cinco versiones de
+  cada una para que nunca salga dos veces igual, con el eco del lugar, medidas contra la pelea. Son lo que más se repite en el juego: tienen que dar gusto la vez número mil.
+- **Se aprueba** abriendo los tres cofres en cada acto, de día y de noche, en PC y teléfono, y con diez montones a la vez en el piso sin que se note en la fluidez.
 
 ## Jugar sin internet: hecho el 29 de diciembre
 Rick lo pidió antes del viernes. Está en «Jugar sin internet» de `acto1_3d.md`. Lo que toca en cada ronda: al sumar un héroe, un acto o cualquier cosa que se lea de `/prueba/` o `/assets/`, volver a correr `compartido.mjs` y la prueba con el servidor apagado.
@@ -106,7 +155,7 @@ Después la película del final (como `cierre3d.ts` y `cierre_acto2.ts`) y el vi
 | cuidado con | la mano y la cuerda en cada cuadro, y que la flecha salga de donde dice el arco | **las auras no son aros en el piso**: a Rick no le gustan los aros sin motivo. Se leen en la luz, en el polvo, en la hierba y en la capa. Que no quede oscuro ni quemado de blanco |
 | junto al fuego | empluma flechas, al elegirla se cuelga el arco y mira al bosque | vela sus armas de rodillas, al elegirlo se levanta y toma el escudo |
 
-Cada uno: cuerpo con tres niveles, caminar y correr propios, unos 45 movimientos, traje propio y las 38 prendas del ropero, los 30 poderes mirados de día y de noche, llegada, muerte, fogata, inventario, pantalla de elegir, película del acto, su voz (ya grabada) y 150 poderes al azar en modo teléfono sin un error.
+Cada uno: cuerpo con tres niveles, caminar y correr propios (la tabla de 3B y sus números, medidos con `mide_marcha.py`), la tela viva, unos 45 movimientos, traje propio y las 38 prendas del ropero, los 30 poderes mirados de día y de noche, llegada, muerte, fogata, inventario, pantalla de elegir, película del acto, su voz (ya grabada) y 150 poderes al azar en modo teléfono sin un error.
 
 ### Las tres tandas
 1. **El agua, el Muelle, la Selva y la cazadora.** Se publica y Rick la juega.
@@ -160,6 +209,7 @@ Los repositorios están en origin (`acto1-3d` para el 3D, `movimiento` y `main` 
 - La batería de siempre son los guiones de `juego/herramientas/acto3d/` (`acto.cjs`, `misiones.cjs`, `misiones2.cjs`, `final.cjs`, `final2.cjs`, `portada.cjs`, `partida_vieja.cjs`, `viaje2.cjs`, `limites.cjs`, `piezas_iguales.cjs`), que sí están en el repositorio. El taller de escultura también (`acto3d/cuerpos/`), falta instalarle Python con numba y Blender.
 
 ## Esperando a Rick
+- Si quiere que Thor sea igualito: una foto de perfil y una de frente. Sin fotos se hace con la raza y lo que dijo.
 - Que juegue el acto 2: lo que diga entra antes de la tanda 1.
 - Leer los textos nuevos y oír los sonidos.
 - Un arreglo de una línea en el juego de pixel (Vesperio puede morir antes de su acto). Solo si dice que sí.

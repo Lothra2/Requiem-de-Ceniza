@@ -8,6 +8,7 @@ import { cuadrosDeFirma, retratoVivo, retratoB, RETRATO_K } from '../motor/pinto
 import { equipoVisual, equipoDibujo, firmaVisual, cuerpoDe } from '../juego/heroe';
 import { abrirExportar, abrirImportar, abrirCopias } from './traslado';
 import { renglonMenu, abrirInstalar, instalada } from '../nucleo/instalar';
+import { avanceSinRed, ayudaSinRed, dichoSinRed, mideSinRed, sinRed, tocaSinRed } from '../nucleo/sin_red';
 import { viejo4 } from './movil4';
 import { acc } from '../nucleo/accesible';
 import { lab, hayGPU } from '../render/luz_gpu';
@@ -763,13 +764,15 @@ export function itemsOpciones(): ItemOpc[] {
     (PRUEBA || import.meta.env.DEV) && !sinTaller()
       ? llave('movimiento', 1, T('Movimiento', 'Movement'), [T('Antes', 'Before'), T('Ahora', 'Now')], () => MODOS.indexOf(modoAnim() as 'actual' | 'b'), (q) => { fijarModoAnim(MODOS[q]); try { (window as any).__guardarYa?.(); } catch { /* nada */ } setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('modo'); location.replace(u.toString()); }, 150); })
       : filaPantalla(llave),
-    llave('idioma', 2, T('Idioma', 'Language'), ['Español', 'English'], () => (IDI ? 1 : 0), (q) => { opciones.idioma = q as 0 | 1; fijarIdioma(opciones.idioma); g(); }),
+    // (en el teléfono, en 3D, seis filas no caben a 44 puntos: el idioma está a la vista en el menú de la página y acá le deja su lugar a jugar sin internet)
+    EN3D && E.tactil && sinRed.hay ? null : llave('idioma', 2, T('Idioma', 'Language'), ['Español', 'English'], () => (IDI ? 1 : 0), (q) => { opciones.idioma = q as 0 | 1; fijarIdioma(opciones.idioma); g(); }),
     llave('recoger', 2, T('Recoger equipo', 'Pick up gear'), [sinTaller() && E.tactil ? T('Al tocarlo', 'On tap') : T('Con clic', 'On click'), T('Al pasar', 'Walk over')], () => (opciones.recogerEquipo === 1 ? 1 : 0), (q) => { opciones.recogerEquipo = q as 0 | 1; g(); }),
     llave('hud', 3, sinTaller() ? T('Panel', 'HUD') : 'HUD', [T('Rosetón', 'Rose window'), T('Forjado', 'Forged'), T('Clásico', 'Classic')], () => HUDS.indexOf(modoHud()), (q) => { if (q === 0) delete opciones.hud; else opciones.hud = HUDS[q] as 'forjado' | 'clasico'; fijarHud(opciones.hud); ajustar(); g(); }),
     llave('barras', 3, T('Barras de vida', 'Health bars'), [T('Siempre', 'Always'), T('En pelea', 'In combat'), T('Nunca', 'Never')], () => (opciones.barras === 'siempre' ? 0 : opciones.barras === 'nunca' ? 2 : 1), (q) => { opciones.barras = (['siempre', 'pelea', 'nunca'] as const)[q]; g(); }),
     vara('temblor', 4, T('Temblor', 'Shake')),
     llave('destellos', 4, T('Destellos', 'Flashes'), [T('Normales', 'Normal'), T('Suaves', 'Soft')], () => (opciones.destellos ? 1 : 0), (q) => { opciones.destellos = q as 0 | 1; g(); }),
     { id: 'partida', sec: 5, nom: T('Guardado', 'Save file'), tipo: 'accion', ops: [T('Sacar', 'Export'), T('Traer', 'Import'), T('Copias', 'Backups')], ayuda: '', val: () => 0, fijar: (q) => { if (q === 0) void abrirExportar(IDI === 1); else if (q === 1) abrirImportar(IDI === 1); else abrirCopias(IDI === 1); } },
+    EN3D && sinRed.hay ? (void mideSinRed(), { id: 'sinred', sec: 5, nom: T('Sin internet', 'Offline'), tipo: 'vara' as const, ayuda: '', val: avanceSinRed, fijar: () => tocaSinRed(), txt: () => dichoSinRed(IDI === 1), dice: ayudaSinRed }) : null,
   ];
   return its.filter((x): x is ItemOpc => !!x);
 }

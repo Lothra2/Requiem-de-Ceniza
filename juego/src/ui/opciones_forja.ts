@@ -18,6 +18,8 @@ export interface ItemOpc {
   ops?: string[]; val: () => number; fijar: (v: number) => void; ayuda: string;
   /** la opción q no se puede elegir (la luz avanzada sin tarjeta) */
   no?: (q: number) => boolean;
+  /** (una vara que no se arrastra: su canal es un avance, a la derecha va esto y abajo `dice`. Se toca y listo: jugar sin internet) */
+  txt?: () => string; dice?: () => [string, string];
 }
 type Rect = [number, number, number, number];
 interface Fila { it: ItemOpc; idx: number; lab: [number, number]; ctl: Rect; pct: [number, number] | null; caja: Rect; arriba: boolean }

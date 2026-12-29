@@ -1,6 +1,7 @@
 // El menú de la página: el espejo de sangre. El altar partido de Santa Oria a oscuras, la pila (que es un ojo) llena hasta el borde y tres montones de cirios. Arriba no hay nadie. En la sangre arde la catedral al revés y hay alguien
 // parado: cada vez que las ondas se calman está más cerca. Las palabras están cavadas en el friso y se llenan desde la canaleta. No se explica nada. Es liviano a propósito: sale antes de que baje el mundo.
 // `__menuSangreViejo` vuelve a la portada del fuego (llegada.ts).
+import { dichoSinRed, sinRed } from '../nucleo/sin_red';
 import * as T from 'three';
 import { ctx, E, W, H, MW, MH, ESCALA, SEGURO, RES, ZM, enMundo, pulso } from '../nucleo/lienzo';
 import { anotarToque } from '../ui/comun';
@@ -72,7 +73,7 @@ export class Menu3D {
     const r = this.al.resumen(), A = this.al; this.ops = [
       r ? { id: 'acto_seguir', t: ['Seguir', 'Continue'], ayuda: () => r, hace: A.seguir } : { id: 'acto_seguir', t: ['Empezar', 'Begin'], ayuda: () => ['Tres llevan la Marca. Elige con quién.', 'Three bear the Mark. Choose one.'], hace: A.elegir },
       ...(r ? [{ id: 'acto_elegir', t: ['Elegir héroe', 'Choose hero'] as [string, string], ayuda: () => ['Tus partidas, o empezar otra con quien quieras.', 'Your saves, or start another with anyone.'] as [string, string], hace: A.elegir }] : []),
-      { id: 'acto_opciones', t: ['Opciones', 'Options'], ayuda: () => ['Sonido, imagen y tus partidas guardadas.', 'Sound, picture and your saved games.'], hace: A.opciones },
+      { id: 'acto_opciones', t: ['Opciones', 'Options'], ayuda: () => (sinRed.baja && sinRed.total ? [`Guardando el juego en este aparato: ${dichoSinRed(false)}`, `Storing the game on this device: ${dichoSinRed(true)}`] : sinRed.listo ? ['Sonido, imagen y tus partidas. Listo para jugar sin internet.', 'Sound, picture and your saves. Ready to play offline.'] : sinRed.hay ? ['Sonido, imagen, tus partidas y jugar sin internet.', 'Sound, picture, your saves and offline play.'] : ['Sonido, imagen y tus partidas guardadas.', 'Sound, picture and your saved games.']), hace: A.opciones },
       { id: 'acto_idioma', t: ['English', 'Español'], ayuda: () => ['Play in English.', 'Jugar en español.'], hace: A.idioma },
     ];
   }

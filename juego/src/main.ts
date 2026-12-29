@@ -30,6 +30,7 @@ import { partidaEnEnlace } from './ui/traslado';
 import { ofrecerCopia, pedirPersistencia } from './ui/resguardo';
 import { pedirOleos } from './ui/iconos_oleo';
 import { registrar as registrarInstalacion, abrirInstalar } from './nucleo/instalar';
+import { alTerminar, arrancaSinRed } from './nucleo/sin_red';
 import { avancePuerta } from './render/equipo_estable';
 import { viejo4 } from './ui/movil4';
 import { puertaRapida } from './motor/puerta_rapida';
@@ -295,7 +296,7 @@ async function cargarBase() {
   // 2048 x 2048 y cada clase trae 3 o 4. En el teléfono solo los pisos y la clase del último héroe; lo demás baja al dibujarse o al entrar
   // a la zona, como ya bajaban los monstruos. En el PC lo de siempre)
   // (24 dic 2026: en el PC tampoco: con el B eran 18 MB antes del menú, y ni el menú ni la portada los pintan)
-  if (memoriaJusta() || (window as any).__modoAnim === 'b') { atl.clear(); for (const a of pisos) atl.add(a); const cl = heroes.length ? heroeDeIntro().clase : null; if (cl) for (const k of ['quieto']) for (const a of atlasDe('h', clavesCon('h', `${cl}/${k}/`))) atl.add(a); }
+  if (memoriaJusta() || (window as any).__modoAnim === 'b') { atl.clear(); for (const a of pisos) atl.add(a); const cl = heroes.length && !ACTO3D ? heroeDeIntro().clase : null; /* (en 3D ese héroe horneado no se ve nunca: era 1 MB y 32 de memoria antes de seguir la partida) */ if (cl) for (const k of ['quieto']) for (const a of atlasDe('h', clavesCon('h', `${cl}/${k}/`))) atl.add(a); }
   subida.deCorrido = true; try { await asegurar(atl, (h, t) => { cargaK = t ? h / t : 1; }); } finally { subida.deCorrido = false; } // (con la pantalla de carga puesta las láminas entran de corrido a la tarjeta) if (!pisos.size) setTimeout(() => precargar(atlasDe('p', ['lajas|0'])), 1500);
 }
 /** El kit de la sangre y los sustos: hace falta en todas partes. */
@@ -424,7 +425,7 @@ async function irAZona(id: string, entrada: string) {
   // el jefe de las zonas vecinas se baja en segundo plano, para que nunca aparezca sin cuerpo
   const vecinos = new Set<string>();
   for (const sa of z.salidas) { const dj = ZONAS[sa.destino]?.jefe; if (!dj) continue; for (const sp of [MONSTRUOS[dj]?.sprite, MONSTRUOS[MONSTRUOS[dj]?.invoca ?? '']?.sprite]) if (sp && !esGrande(sp)) for (const a of atlasDe('m', clavesCon('m', `${sp}/`))) vecinos.add(a); }
-  if (!E.tactil) precargar(vecinos);
+  if (!E.tactil && !en3d) precargar(vecinos); // (en 3D son dibujos que nadie mira: hasta 3 MB por tierra)
   Sonido.musica(MUSICA_ACTO(z.acto, z.tipo) as any);
   Sonido.ambiente(z.tipo === 'mazmorra' ? 'cueva' : z.lluvia ? 'lluvia' : z.acto === 3 ? 'selva' : z.acto === 5 ? 'infierno' : z.tipo === 'pueblo' ? 'fuego' : 'viento');
   guardar();
@@ -1182,6 +1183,7 @@ addEventListener('falta_archivo', () => { const falta = 20500 - (performance.now
 buscarVersion();
 setInterval(buscarVersion, 5 * 60 * 1000);
 registrarInstalacion();
+if (ACTO3D) { arrancaSinRed(); alTerminar.push(() => { if (j && estado === 'juego') msg(j, ['El juego entero ya está en este aparato. Se puede jugar sin internet.', 'The whole game is on this device now. You can play offline.']); }); }
 function paso(dt: number) {
   if (estado === 'juego' && j && performance.now() - tAutoguardado > 30000) { tAutoguardado = performance.now(); guardar(); }
   ctx.imageSmoothingEnabled = false;

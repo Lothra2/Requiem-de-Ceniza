@@ -20,9 +20,9 @@ Hay una tarea programada cada viernes a las 3:01 am de Vietnam que manda a segui
 7. La barra de tareas al día todo el tiempo, y un mensaje corto a Rick en el chat al publicar cada tanda, con el link y qué probar.
 
 ## Tanda 0, lo primero del viernes: el nombre en llamas y los menús de adentro
-Rick, 29 dic: «Mejora también los menús dentro del juego. El de afuera quedó espectacular, le falta fuego a donde dice Réquiem de Ceniza. El fueguito ese le da un toque importante. Haz lo que quede increíble». Es lo primero que se publica, junto con jugar sin internet.
+Rick, 29 dic: «Mejora también los menús dentro del juego. El de afuera quedó espectacular, le falta fuego a donde dice Réquiem de Ceniza. El fueguito ese le da un toque importante. Haz lo que quede increíble». Es lo primero que se publica.
 
-**El arranque, todos a la vez**: el coordinador con el fuego del nombre, la mesa común de los menús y jugar sin internet. Dos ayudantes con los menús. Dos con los cuerpos de la cazadora y el templario. Uno con los enemigos de la selva. Nadie espera a nadie.
+**El arranque, todos a la vez**: el coordinador con el fuego del nombre y la mesa común de los menús. Dos ayudantes con los menús. Dos con los cuerpos de la cazadora y el templario. Uno con los enemigos de la selva. Nadie espera a nadie.
 
 ### 1. El nombre arde (corto, se publica solo apenas esté)
 Hoy `menu3d.ts` (línea 172) pinta la hoja de hierro del nombre y su resplandor quieto. En el juego de pixel las letras arden de verdad: `ui/nombre_vivo.ts` con `ui/fuego_fluido.ts` (fuego que se mueve como un fluido, nace del canto de las letras). Se trae ese oficio acá, mejor:
@@ -60,19 +60,9 @@ ficha de Thor asomada a medias por detrás. Faltan: inventario, Thor y el Cenici
 las mismas piezas, un ayudante con lo del héroe (personaje, habilidades, ficha, hoja, nivel, muerte) y otro con lo del mundo (tienda, baúl, conversación, viaje, misiones, relicario, libro). Cada uno con su bandera para volver al de antes.
 **Se prueba** con clics y toques de verdad en cada panel: poner, quitar, arrastrar, vender, comprar, aprender, viajar, aceptar, cobrar, fundir, leer. Con la bolsa llena y con la bolsa vacía, en español y en inglés, en PC, iPad y teléfono, y una partida vieja.
 
-## Tanda 0, a la par: jugar sin internet
-Rick preguntó si se podía, se le dijo que no, y contestó que sí lo quiere. Lo que ya se sabe (medido en el sitio publicado el 28 de diciembre):
-- Hoy no hay service worker en `/acto1/` (`nucleo/instalar.ts:32` lo salta con `__acto3d`). Sin red: la tierra cargada sigue andando, cruzar a otra se queda en `zona` y recargar no abre.
-- La página lleva `<base href="../prueba/">`: lo suyo está en `/acto1/` (261 archivos, 160 MB: cuerpos 70, suelos 39, piezas 25, programa 16, muñeco 4,5) y lo compartido en `/prueba/mov/...` y `/assets/` (letras, HUD, íconos, sonidos, portada). Calculo unos 200 MB en total.
-- Si alguien abrió antes el juego de pixel, el service worker de la raíz también manda en `/acto1/`. Uno propio con alcance `/acto1/` gana por ser más específico.
-
-Cómo se hace:
-1. **La lista exacta**: servidor de pruebas que anote cada archivo pedido (`/faltan` ya existe) y correr contra él los recorridos de los dos actos, los tres héroes, menús, misiones y películas. De ahí salen las carpetas compartidas que entran.
-2. `acto1.config.ts` escribe `lista.json` (archivo, huella y peso). Lo compartido se toma de `../prueba/lista.json` y `../lista.json`, filtrado con esas carpetas, así cada publicación trae sus huellas.
-3. `acto1/sw.js`: cajas propias (`acto1-*`), la página primero de la red y si no la guardada, lo demás por huella, y lo que se pida jugando también se guarda. Solo limpia lo suyo. Se registra con la dirección completa (por el `<base>`). Comprobar que el juego de pixel no le borra las cajas ni al revés.
-4. **En el menú y en Opciones**: «Jugar sin internet», el peso antes de bajar, el progreso, retomar si se corta, y «Listo». Pedir al navegador que no lo borre (`storage.persist`). En iPhone se guarda en el mismo Safari donde está su partida. Agregarla a la pantalla de inicio abre otra partida vacía: si se ofrece, primero lleva la partida.
-5. **Se prueba con el servidor apagado de verdad**: abrir, menú, elegir, partida vieja y nueva, las 24 tierras, las dos películas y las voces, en PC y en modo teléfono. Y publicar una versión nueva encima de una guardada. Después, lo mismo en el sitio.
-- De paso, para cuando pregunte: el juego de pixel tiene «Instalar el juego», pero hoy son 10.078 archivos y 2,7 GB (medido). No es alternativa para el teléfono.
+## Jugar sin internet: hecho el 29 de diciembre
+Rick lo pidió antes del viernes. Está en «Jugar sin internet» de `acto1_3d.md`. Lo que toca en cada ronda: al sumar un héroe, un acto o cualquier cosa que se lea de `/prueba/` o `/assets/`, volver a correr `compartido.mjs` y la prueba con el servidor apagado.
+El juego de pixel tiene «Instalar el juego», pero hoy son 10.078 archivos y 2,7 GB (medido). No es alternativa para el teléfono.
 
 ## Ronda 1: el acto 3, Las aguas de Yhuantl, con la cazadora y el templario
 **Los eligió Rick** (29 dic). Son las dos puntas de una pelea: ella de lejos, con arco y trampas, y él de cerca, con espada, escudo y placas.

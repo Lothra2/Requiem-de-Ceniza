@@ -171,3 +171,22 @@ empuja `acto1-3d`, se pone su commit ahí y se empujan `main` y `movimiento`**. 
 - Flojo conocido: al volver al Pozo con ella muerta el foso tarda 2 o 3 s en calmarse. Hacia la cámara, el borde de la Terraza del Pozo es negro. El equipo ya cambia el cuerpo de los tres héroes, en el mundo y en el nicho (`acto1_3d_heroes.md`).
 - **Un error del juego publicado que apareció acá**: en `juego/mov_vivo.ts`, `cobardeHuye` toma como reloj el `huye: true` de Vesperio y él no huye bien. Acá se arregló con `if ((m as any).heraldo) return false;`. En el de siempre falta.
 - El acto 2 ya está entero (`acto2_3d.md`). Del 3 en adelante, los caminos avisan que se están levantando.
+
+## Jugar sin internet (29 de diciembre de 2026)
+Rick: «puedo jugarlo sin conexión a internet?» y después «dale ya a lo offline, para el 3D solamente». Opciones, Juego, **«Sin internet»**: se toca una vez, el canal se llena de sangre con lo que va bajando (227 MB, 1.650 archivos) y al decir «Listo» el
+juego abre y se juega sin red, en el mismo navegador donde está la partida. Tocar «Listo» dos veces lo quita (la partida no se borra). Quien no lo pide no tiene guardián ni cajas: para esa persona la página es la de siempre.
+
+- **`juego/src/nucleo/sin_red.ts`** (qué falta, el estado, los textos) y **`sin_red.worker.ts`** (la bajada, en su hilo: en la página eran más de 100 s por archivos de pocos KB que esperaban turno detrás del dibujo, en el hilo son 8). Cada archivo se
+  comprueba contra su huella antes de guardarse y se guarda como `<ruta>?h=<huella>`: si se corta sigue donde quedó, y una versión nueva solo baja lo que cambió (19 archivos en la prueba).
+- **`juego/acto1_sw.js`**, el guardián (`/acto1/sw.js`, alcance `/acto1/`, le gana al de la raíz). La página va primero a la red (7 s como mucho) y sin red sale la última versión **entera**: mientras una nueva baja, vale la de antes. Con red y sin nada guardado no
+  cambia nada. Sus cajas son `acto1-juego` y `acto1-meta`, y el juego de pixel no las toca ni ellas a las de él.
+- **`lista.json`** la escribe `acto1.config.ts`: lo de la página más lo que comparte con el juego de pixel (letras, barra, íconos, sonidos, voces, Thor en su ficha, el botín del piso), que sale de `juego/acto1_compartido.json`. Ese lo escribe
+  `node juego/herramientas/acto3d/compartido.mjs <juego publicado> [pedidos.txt]`. **Hay que volver a correrlo** al sumar un héroe (su voz), un acto (la carta del viaje) o cualquier cosa nueva que se lea de `/prueba/` o `/assets/`. Con `pedidos.txt` (lo que
+  anotó un servidor de pruebas mientras se jugaba) dice qué falta.
+- De paso salieron dos cosas que la página bajaba y nadie miraba: el héroe horneado de la partida (1 MB y 32 de memoria, y se esperaba antes de seguir) y, en PC, los jefes horneados de las tierras vecinas (hasta 3 MB por tierra).
+- En el teléfono seis filas no caben a 44 puntos: en Opciones el idioma sale (está a la vista en el menú de la página) y deja su lugar.
+- La primera vez, mientras baja de verdad, la pantalla no se apaga sola (`prendida`, el `wakeLock` del navegador): apagada, el teléfono duerme la página y la bajada con ella. Sin red se suelta, para no gastar batería esperando.
+- **Safari borra lo guardado de un sitio si pasan siete días de uso sin tocarlo** (también la partida, eso ya era así): antes de un viaje se abre una vez con internet y se mira que diga «Listo».
+- **En iPhone**: se guarda en el mismo Safari donde está la partida. Agregar la página a la pantalla de inicio abre otra partida, vacía: no recomendarlo sin llevar antes la partida.
+- **Pruebas**: `sin_red.cjs baja|pone|abre <perfil> <pc|movil>` (bajar con toques de verdad, ponerse al día sola, y con el servidor APAGADO abrir, jugar, cruzar y seguir la misma partida) y `perfil.cjs`, que hace correr cualquiera de las pruebas de siempre
+  desde lo guardado, con el servidor apagado, y dice qué se pidió y no estaba. Con el servidor apagado pasaron los dos actos enteros, las dos películas, el menú, la pausa y las opciones, todos los paneles y los poderes, en modo PC y teléfono (Chromium: en un iPhone de verdad falta), y un corte a mitad de la bajada sigue donde quedó. `__sinSinRed` (antes de cargar) quita la fila. `__sinRed` es el estado.

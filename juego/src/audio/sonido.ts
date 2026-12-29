@@ -3698,6 +3698,16 @@ export const Sonido = {
   /** La muerte del héroe: el mundo baja a casi nada `seg` segundos con un zumbido bajo, y vuelve solo. */
   /** El mundo se calla un momento (la campana muda del Camposanto): sin zumbido, solo lo que ya sonaba apagándose y volviendo. */
   silencioCorto(seg = 2): void { try { if (!listo || ac.state !== 'running') return; const t = ac.currentTime; if (t < silencioHasta) return; silencioHasta = t + seg; for (const [b, v] of [[busMusica, vols.musica * 0.75], [busAmbiente, vols.efectos * 0.65]] as [GainNode, number][]) { b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(v * 0.05, t + 0.18); b.gain.setValueAtTime(v * 0.05, t + seg * 0.7); b.gain.linearRampToValueAtTime(v, t + seg + 0.8); } } catch { /* nada */ } },
+  /** El golpe de gracia: al clavarse el golpe todo se ahoga, queda el latido y el aire, y al soltarse vuelve con el trancazo (mundo3d/gracia3d.ts). */
+  gracia(seg = 0.62, grande = false): void {
+    try {
+      if (!listo || ac.state !== 'running' || ac.currentTime < silencioHasta) return; const t = ac.currentTime + 0.005, f = t + seg, k = grande ? 1.25 : 1;
+      for (const [b, v] of [[busMusica, vols.musica * 0.75], [busAmbiente, vols.efectos * 0.65], [busEfectos, vols.efectos]] as [GainNode, number][]) { b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b === busEfectos ? v : b.gain.value, t); b.gain.setValueAtTime(b === busEfectos ? v : b.gain.value, t + 0.1); b.gain.linearRampToValueAtTime(v * 0.05, t + 0.2); b.gain.setValueAtTime(v * 0.05, f - 0.03); b.gain.linearRampToValueAtTime(v, f + 0.07); }
+      const g = gan(vols.efectos * k, maestro); golpeSordo(g, t, 92, 34, 0.95, 0.3); golpeSordo(g, t + 0.24, 58, 40, 0.42, 0.13); if (seg > 0.8) { golpeSordo(g, t + 0.42, 56, 38, 0.3, 0.13); golpeSordo(g, t + 0.76, 58, 40, 0.4, 0.13); }
+      const a = gan(0, g); a.gain.setValueAtTime(EPS, t + 0.16); a.gain.exponentialRampToValueAtTime(0.34, f); a.gain.exponentialRampToValueAtTime(EPS, f + 0.09); const hp = filt('bandpass', 420, 0.7, a); hp.frequency.setValueAtTime(300, t + 0.16); hp.frequency.exponentialRampToValueAtTime(2600, f); ruido(t + 0.16, f + 0.1, hp, ROSA);
+      golpeSordo(g, f, 74, 27, 1.35, 0.95); golpeSordo(g, f, 168, 52, 0.75, 0.2); chasquido(g, f, 1500, 1.2, 0.5, 0.05); liberar(g, seg + 1.6); if (grande) Sonido.efecto('trueno', { vol: 0.5, tono: 0.7 });
+    } catch { /* sin él, el golpe se ve igual */ }
+  },
   silencioMuerte(seg = 4.5): void { try { if (!listo || ac.state !== 'running') return; if (ac.currentTime < silencioHasta) return; silencioDeMuerte(seg); } catch { /* nada */ } },
   /** Un corte seco: el mundo calla `seg` segundos y vuelve entero de golpe, así lo que suena al volver se oye («Levántate», juego/piedra_final.ts). Los susurros no se callan. */
   corte(seg = 0.6): void {

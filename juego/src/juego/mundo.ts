@@ -1242,7 +1242,7 @@ function morirMonstruo(j: Juego, m: Monstruo, g?: Golpe) {
   const secoM = !!(m as any).mElem && (m as any).mElem !== 'sangre' && !(m as any).reventado;
   if (!secoM) { ponerMancha(j, { x: m.x, y: m.y, r: rm * 0.25, rmax: rm, color: colorSangre(m), t: 0, tipo: 'sangre', forma: sangraHueso(m) ? undefined : 'charco', sem: Math.floor(R() * 8), pal: paletaDe(m) });
     particulas(j, m.x, m.y, 14, 'sangre', m.def.sonido === 'hueso' ? '#d8d0b8' : '#7a0808', 1.4, 30); }
-  muerteBrutal(j, m, g);
+  muerteBrutal(j, m, g); if (!m.dueno) (globalThis as any).__gracia3?.(j, m, g); // (en el 3D, el golpe de gracia: mundo3d/gracia3d.ts)
   if (m.def.jefe || m.calidad >= 3) { ((j as any).caidas ??= []).push({ en3d: !!(m as any).en3d, x: m.x, y: m.y, t: 0, prox: 0.15, esc: Math.max(1, m.escala ?? 1), elem: m.def.elem ?? 'fisico', pal: paletaDe(m), hueso: sangraHueso(m) }); j.congela = Math.max(j.congela ?? 0, 0.22); }
   if (sinPremio(m)) { if (j.jefe === m) j.jefe = null; return; } // (familias: el esqueleto rearmado no da nada dos veces)
   // experiencia (con castigo si el monstruo es muy bajo)
@@ -3603,7 +3603,7 @@ function recogerSolo(j: Juego) {
 export function recogerSuelo(j: Juego, s: Suelo, solo = false): boolean {
   if (s.o && s.o.rareza !== 'normal') efecto(j, 'pfx:fx_recoger', s.x, s.y, 0, 1, 0, 0.9);
   const h = j.heroe;
-  if (s.oro) { h.d.oro += s.oro; sonar(j, 'oro'); j.suelo.splice(j.suelo.indexOf(s), 1); return true; }
+  if (s.oro) { h.d.oro += s.oro; if (!(globalThis as any).__oro3?.(j, s)) sonar(j, 'oro'); /* (en el 3D las monedas vuelan al héroe con su sonido: mundo3d/oro3d.ts) */ j.suelo.splice(j.suelo.indexOf(s), 1); return true; }
   if (s.o && recoger(h.d, s.o)) { sonar(j, 'objeto_cae', undefined, undefined, 0.5); j.suelo.splice(j.suelo.indexOf(s), 1); return true; }
   msg(j, avisoVoz('bolsa_llena', ['No tengo lugar.', 'I have no room.']), '#ff8080');
   if (!solo) sonar(j, 'negado');

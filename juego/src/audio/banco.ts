@@ -37,6 +37,8 @@ const bajando = new Set<string>();
 /** Baja un grupo (los de los jefes, `j1` a `j7`, recién cuando hace falta el suyo). */
 async function grupo(g: string) { if (grupos.has(g) || bajando.has(g)) return; bajando.add(g); if (g !== 'combate' && g !== 'pasos') await paso(); const r = await trae(g + '.bin'); if (r) { grupos.set(g, await r.arrayBuffer()); listos.forEach((f) => f(g)); } bajando.delete(g); }
 const listos: ((g: string) => void)[] = [];
+/** Suma un grupo que vive en otro sitio (el oro y los cofres del 3D, mundo3d/oro3d.ts): `f` es su ficha, sin el nombre del grupo. */
+export async function sumaGrupo(g: string, url: string, f: Record<string, number[][]>) { if (G.__sonidoViejo || !(await leerFicha()) || grupos.has(g) || bajando.has(g)) return; bajando.add(g); for (const [id, t] of Object.entries(f)) ficha![id] = [g, t as [number, number, number][]]; try { const r = await fetch(url, SIN_APURO); if (r.ok) { grupos.set(g, await r.arrayBuffer()); listos.forEach((q) => q(g)); } } catch { /* sin él suena lo de siempre */ } bajando.delete(g); }
 /** Para lo que quiere pedir tomas apenas baja su grupo. */
 export const alBajar = (f: (g: string) => void) => { listos.push(f); for (const g of grupos.keys()) f(g); };
 

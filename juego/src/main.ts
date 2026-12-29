@@ -596,6 +596,7 @@ function flechaMejora(x: number, y: number) {
 let grupoBotinHasta = 0;
 function etiquetasBotin(jj: Juego) {
   (window as any).__marcasMejora = 0;
+  if ((m3.M?.gracia?.k ?? 0) > 0.02) return; // (con la cámara metida en el golpe de gracia los letreros no caerían en su sitio)
   // nombres del botín en el piso (siempre los cercanos; con Alt todos)
   const h = jj.heroe;
   const usadas: [number, number, number, number][] = [];
@@ -628,7 +629,7 @@ function etiquetasBotin(jj: Juego) {
     const mej = !s.oro && s.o!.tipo === 'equipo' && !(window as any).__sinMarcaMejora ? mejoraCacheada(h.d, s.o!) : null;
     const marca = !!mej && mej.puede && mej.veredicto > 0;
     const w = Math.max(minW, ctx.measureText(txt).width + 10 + (marca ? 13 : 0));
-    let x = px - w / 2, y = py - 28;
+    let x = px - w / 2, y = py - 28 - (nuevo && m3.M && !(window as any).__oroViejo ? (tact ? 17 : s.oro ? 8 : 0) : 0); // (en el 3D el letrero va por encima de lo que cayó: en el teléfono tapaba justo las monedas)
     if (!nuevo) { for (let k = 0; k < 40 && pisa(x, y, w); k++) y -= hh + 1; }
     else if (pisa(x, y, w)) {
       // el hueco libre más cercano al sitio: arriba y abajo de a un renglón, a los lados de a media etiqueta
@@ -918,7 +919,7 @@ function usarObjeto(jj: Juego, o: ObjZ) {
     o.v = o.v.endsWith('_y') ? 'abriendo_y' : 'abriendo'; o.tag = undefined; o.dato = { abre: jj.t }; // (el cofre se abre con SUS cuadros: antes un efecto 2D traía otro cofre encima, y al terminar volvía el del juego)
     setTimeout(() => { particulas(jj, o.cx + 0.5, o.cy + 0.5, 16, 'chispa', /maldito/.test(o.id) ? '#c080ff' : '#ffd870', 0.9, 14); }, 330);
     setTimeout(() => { particulas(jj, o.cx + 0.5, o.cy + 0.5, 8, 'chispa', '#fff0b0', 0.6, 18); }, 620);
-    Sonido.efecto('cofre');
+    if (!(window as any).__cofre3?.(jj, o)) Sonido.efecto('cofre'); // (en el 3D cada cofre suena a lo que es: mundo3d/cofres3d.ts)
     // el cofre de una casa abandonada (una vez por casa y ciclo) y los escondidos lejos del camino pagan de verdad
     const llave = jj.zona.id + '|' + ((h.d as any).ciclo ?? 0), saqueadas: string[] = ((h.d as any).casas ??= []), premio = deCasa && !saqueadas.includes(llave);
     if (premio) {
@@ -1391,7 +1392,7 @@ function paso(dt: number) {
       if (presenta) { presenta.t += dt; foco.x = presenta.m.x; foco.y = presenta.m.y; foco.k = Math.min(1, presenta.t / 0.6, Math.max(0, (DUR_PRESENTA - presenta.t) / 0.6)); if (presenta.t >= DUR_PRESENTA || presenta.m.muerto) { presenta = null; foco.k = 0; } }
       if (caida) { caida.t += dt; if (caida.m) { foco.x = caida.m.x; foco.y = caida.m.y; } foco.k = Math.min(1, caida.t / 0.4); if (caida.t >= durCaida(caida.m)) { const c = caida; caida = null; if (c.m?.def.id === 'aun_saar') (c.m as any).sinCorona = true; /* (la Corona te la llevas tú) */ foco.k = 0; if (hayCierre3d(c.acto)) { ui.izq = ui.der = null; E.clicIzq = false; Sonido.musica(null as any); empezarCierre3d(jj, c.m, c.despues, c.acto); } else empezarCine(c.acto, c.despues); } }
       (window as any).__caeJefe = !!caida; // (render/escena.ts y luces.ts: ni botín, ni números, ni columnas de luz encima de su muerte)
-      const dtMundo = presentaActo ? dt * ritmoMundoActo(aunArmando(presentaActo.m) !== null ? Math.min(presentaActo.t, 1.6) : presentaActo.t) : armaDios ? dt * (0.4 + 0.6 * Math.min(1, armaDios.fin / 0.5)) : presenta ? dt * 0.18 : caida ? dt * 0.22 : dt;
+      const dtMundo = presentaActo ? dt * ritmoMundoActo(aunArmando(presentaActo.m) !== null ? Math.min(presentaActo.t, 1.6) : presentaActo.t) : armaDios ? dt * (0.4 + 0.6 * Math.min(1, armaDios.fin / 0.5)) : presenta ? dt * 0.18 : caida ? dt * 0.22 : pausa ? dt : dt * (m3.M?.gracia?.ritmo(dt) ?? 1); // (el golpe de gracia frena el mundo medio segundo)
       try { entorno(jj, dt, pausa || presentaActo ? 0.45 : ui.izq || ui.der ? 0.8 : 1); } catch { /* el sonido nunca corta el juego */ }
       if (!pausa) medir('logica', () => { try { actualizar(jj, dtMundo); } catch (e) { reportarFallo(e, 'mundo'); } try { pasoPiedra(jj, dtMundo, (ui.izq as string) === 'pagina'); } catch (e) { reportarFallo(e, 'piedra'); } try { pasoD2(jj, dtMundo); historiaPaso(jj, dtMundo); pasoVoz(jj); miedoPaso(jj, dtMundo); pasoLibro(jj.heroe.d, dtMundo, (t) => msg(jj, t, '#d8b070')); } catch (e) { reportarFallo(e, 'historia'); } });
       // (30 nov 2026) los íconos 3D de lo que lleva y de lo nuevo de la tienda se pintan antes, de a uno y con calma; en el táctil el frasco del cinturón apunta solo

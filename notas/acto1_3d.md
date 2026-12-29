@@ -190,6 +190,24 @@ Rick: «en el iPad no tengo control de movimiento con la mano izquierda, está c
 - En el iPad la palanca se asoma en reposo donde la usaste la última vez (`__palancaEscondida` la quita) y la vista de arranque deja al héroe del tamaño del PC (en «Lejos» medía un onceavo del alto).
 - **Prueba**: `dos_dedos.cjs ipad_teclado|ipad|movil`, con dos dedos de verdad. Con `BANDERAS=__ipadViejo,__unDedoViejo` tiene que fallar. Ojo: para levantar un solo dedo por el protocolo de Chromium se manda el siguiente mensaje sin él. `touchEnd` los levanta todos.
 
+## El oro y los cofres (29 de diciembre de 2026)
+
+Rick: «arregla de una el oro, su animación, cofres y su sonido» y «cofres AAA». Antes eran las calcomanías y la pieza por cuadros del juego de pixel.
+
+- **El oro** (`oro3d.ts`, `__oroViejo`): monedas acuñadas en una malla por instancias. El camino de cada una es una cuenta sobre la edad del botín (`pose`): sale del muerto o de la boca del cofre, pega, rebota, alguna rueda de canto y
+  tiembla hasta acostarse. De 3 a 46 según cuánto sea (la mitad en el teléfono), con copa desde 450. Al recogerlas (`__oro3` desde `recogerSuelo`) vuelan al héroe y la cifra sube junta. Los letreros del botín van más arriba en el 3D.
+- **Los cofres** (`cofres3d.ts`, `__cofresViejos`): cuerpo y tapa por separado (`Movil`), con veta a lo largo, hierro con óxido, sogas torcidas o filigrana de oro. Cuatro: madera, herrado (el candado salta), noble y maldito, y el baúl
+  del pueblo, que se abre con su panel. Se quedan con la pieza de siempre: la esconden y escuchan `pz.pon(n, 3, v)`, así los mecanismos que esconden un cofre siguen igual. `TAPA` son los tiempos y tienen que ser los del sonido. Rayos de
+  luz en la boca, y con el noble y el maldito, sin enemigos cerca, la cámara se arrima (`gracia.mira`, `__sinArrimo`). Ojo: los tintes de los moldes no pueden pasar de 255 (dan la vuelta).
+- **El sonido**: `python3 juego/hornear/sonido/oro3d.py` (20 s, grabaciones CC0 de `/tmp/cc0`) escribe `acto1/sonido/oro.bin` y `mundo3d/oro_banco.json`. Entra al banco con `sumaGrupo`.
+- Prueba: `oro.cjs movil|pc`.
+
+## El golpe de gracia (29 de diciembre de 2026)
+
+`gracia3d.ts`, `__sinGracia`. Cae un jefe o un élite (cada 5 u 11 s como mucho), o un crítico remata al último de la pelea: el mundo se frena (`ritmo`, multiplica `dtMundo` en main.ts), y la cámara baja y se mete (`M.lente`: el lente
+largo de la llegada, que se acerca y se abre sin corte). `libre` mira que nada la tape. Si hay un muro solo se acerca. Con Temblor en 0 la cámara no se mueve. Los jefes con muerte propia (`durCaida`) no pasan. Mientras dura no se pinta
+nada de lo que va encima del mundo. El sonido es `Sonido.gracia`. Prueba: `gracia.cjs movil|pc [zona]`.
+
 ## Cerrado, callado (29 de diciembre de 2026)
 
 Rick en su iPhone: cerraba el app y el juego seguía sonando. El contexto de audio no se pausaba nunca, el teléfono no duerme a una página que suena y el

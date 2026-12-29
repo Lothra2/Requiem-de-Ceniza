@@ -22,14 +22,35 @@ Hay una tarea programada cada viernes a las 3:01 am de Vietnam que manda a segui
 ## Tanda 0, lo primero del viernes: el nombre en llamas, los menús de adentro y lo que Rick vio jugando
 Rick, 29 dic: «Mejora también los menús dentro del juego. El de afuera quedó espectacular, le falta fuego a donde dice Réquiem de Ceniza. El fueguito ese le da un toque importante. Haz lo que quede increíble». Es lo primero que se publica.
 
-**El arranque, todos a la vez**: el coordinador con el fuego del nombre y la mesa común de los menús. Dos ayudantes con los menús. Uno con la corrida de Lavit y la tela viva de todos (3A y 3B). Uno con Thor, los cofres, el oro y sus sonidos (3C y 3D). Uno con el cuerpo de la
-cazadora. El templario y los enemigos de la selva entran cuando se libere el primero. Se publica en tres veces, apenas esté cada una: el nombre, lo que Rick vio jugando, los menús.
+**El arranque, todos a la vez**: el coordinador con el fuego del nombre y la mesa común de los menús. Dos ayudantes con los menús. Uno con la corrida de Lavit y la tela viva de todos (3A y 3B). Uno con Thor, los cofres, el oro y sus sonidos (3C y 3D). Uno con el de la
+sangre (1B) y después el cuerpo de la cazadora. El templario y los enemigos de la selva entran cuando se libere el primero. Se publica por partes, apenas esté cada una: el nombre, el de la sangre, lo que Rick vio jugando, los menús.
 
 ### 1. El nombre arde (corto, se publica solo apenas esté)
 Hoy `menu3d.ts` (línea 172) pinta la hoja de hierro del nombre y su resplandor quieto. En el juego de pixel las letras arden de verdad: `ui/nombre_vivo.ts` con `ui/fuego_fluido.ts` (fuego que se mueve como un fluido, nace del canto de las letras). Se trae ese oficio acá, mejor:
 - Las llamas nacen de los cantos y las grietas, suben y se cortan solas, más bravas en la R, la Q y la M. **DE CENIZA** se tiene que leer siempre. Chispas que caen hacia el ojo de sangre y se apagan al tocarla.
 - **Es luz de verdad**: alumbra la piedra, hace temblar las sombras de las velas y se refleja en la sangre. Al entrar, el nombre prende de izquierda a derecha. Al tocar Empezar, un golpe de llama. Cada tanto una racha.
 - También en la pantalla de carga y, más bajo, detrás de la pausa. En el teléfono, la mitad de grilla y el mismo dibujo. Con «Destellos suaves», sin golpes. Se apaga con `__nombreSinFuego3d`.
+
+### 1B. El de la sangre: vivo, y que dé miedo
+Rick, 29 dic, con una foto de su teléfono: «Este man en la intro se ve patético, dale vida. Y que se vea intimidante.» Es lo primero que se ve del juego: tiene que ser lo que uno cuenta después.
+
+**Por qué hoy da risa** (`parado3d.ts`, `espejo3d.ts`, mirado el 29): está esculpido en la tarjeta una sola vez por sitio y **nunca se mueve a la vista**, solo gira apenas la cabeza. Es una foto. La cara es de porcelana, con pupilas de punto y labios: un muñeco. El hábito es oscuro sobre lo oscuro: en el teléfono desaparece y queda una máscara
+sola, torcida y chiquita, y las ondas de la sangre se la comen a pedazos, como un plato roto. A media distancia tiene brazos y manitos de títere.
+
+**Cómo tiene que ser**: es un reflejo, así que **está parado detrás de ti**. Se lo ve desde abajo, encima de uno. Llena el ojo: la capucha toca el borde de arriba y los hombros se salen por los costados.
+- **La silueta manda**: negra, enorme, recortada contra el incendio. Se tiene que entender en el teléfono con el brazo estirado. El canto de fuego le dibuja la capucha y los hombros, y la sangre lo alumbra de rojo desde abajo.
+- **La cara se muestra de a poco**: primero solo dos brasas hondas en lo negro de la capucha. Nada de pupilas. Cuando se inclina, los cirios le sacan la máscara: hierro quemado y hueso, más larga y angosta que una cara de gente, sin boca (tres clavos la cierran), rajada. Por la raja se ve arder lo de adentro y chorrea negro.
+- **Está vivo**: respira y se le mueven los hombros. El calor le mueve el hábito, le caen brasas y ceniza, las brasas de los ojos laten con el corazón que ya suena y a veces se apagan un instante. **Te sigue**: la cabeza va detrás del dedo o del ratón, tarde y un poco de más, y si dejas quieta una palabra, la mira. De golpe ladea la cabeza y cruje.
+- **Hace cosas**, cada 8 a 14 s y nunca dos veces seguidas la misma: se inclina hasta que las brasas quedan a un palmo, apoya la mano por debajo y la sangre se abomba como una piel con los cinco dedos marcados, o la saca: dedos largos y quemados que se agarran del borde de la piedra, arañan y dejan la marca, y la marca queda. O no está, los cirios se
+  acuestan todos hacia un lado, y cuando vuelves a mirar está más cerca.
+- **El ojo del altar es su ojo**: en lo más cerca se agacha tanto que su brasa queda en el centro de la pila y es la pupila que te mira. (Es el susto que ya existe, ahora hecho por él.)
+- **Al tocar Seguir o Empezar** la mano sale, se cierra sobre la pantalla y te hunde: es la hundida de ahora, con dueño.
+- **Cambia con tu partida**: por cada acto que terminas la máscara está más rota. Lo que se asoma debajo se decide al hacerlo y **no se le cuenta a Rick**.
+- **Lo que suena**: el aire que entra despacio, el cuero que cruje, las uñas en la piedra, una palabra que casi se entiende. Bajo y cerca. El latido se apura con él.
+
+**Cómo se hace**: cuerpo de verdad en el taller, como los jefes (`cuerpos/el_de_la_sangre.py`: esqueleto, hábito con tela viva, manos con dedos, unos diez movimientos), pintado en cada cuadro en la escena del reflejo. El archivo, de 1 MB o menos, baja cuando el menú ya está: los primeros segundos no hay nadie, y eso ya es parte del cuento. La cabeza y los ojos se
+mueven por código hacia donde miras. Cerca de él la sangre está quieta: las ondas no le tocan la cara, salvo cuando la mano rompe la superficie. Con «Destellos suaves» sin apagones ni golpes. Bandera `__paradoViejo`.
+**Se aprueba**: treinta segundos de video sin tocar nada en los que siempre pasa algo. Achicado a 300 puntos de ancho se entiende la capucha, los hombros y los ojos. Diez cuadros al azar mostrados a quien no lo hizo, con una sola pregunta: ¿da miedo o da risa? Uno que dé risa y no pasa. En el teléfono, el menú no abre más tarde que hoy ni baja de fluidez.
 
 ### 2. Los menús de adentro, al nivel del de afuera
 **Lo que hay** (mirado el 29 dic): la pausa, las opciones, las preguntas, el registro, el mapa y elegir héroe ya son del mundo nuevo, con velas. Lo demás es el panel del juego de pixel (`ui/juego_ui.ts`): una losa negra lisa con marco fino de oro, 40 cuadros vacíos que pesan más que lo que llevas, letra chica, ninguna luz, y la

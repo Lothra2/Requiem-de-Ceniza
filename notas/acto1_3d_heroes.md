@@ -142,3 +142,21 @@ programas y ninguno al lanzar. Los 24 activos de Lavit y los 30 de Rick se viero
 
 **Pruebas**: `banco.cjs` con `QS='heroe=monje&zona=a2_dunas'` (el reloj en la mano), `inventario.cjs` (las prendas con el ratón de verdad), `misiones.cjs` y `misiones2.cjs` con `HEROE=`, `elige_fotos.cjs` (la pantalla de elegir) y
 `sim.mjs` (cuántas pociones y muertes por cada cien bajas, por clase; la tabla `CLASE` de `nivel3d.ts` es lo que le toca a cada una).
+
+## Cómo andan y la tela viva (29 dic 2026)
+
+Rick, jugando: «Lavit corre como raro, no tiene movimiento en ropas» y «el caminado del monje, muy chimbo». Tenía razón en los dos: Lavit corría encorvado con las dos manos en la barriga, y el monje caminaba agachado, con los puños junto a las rodillas. `cuerpos/mide_marcha.py monje alquimista` da los números de cualquiera.
+
+| | Lavit corre | Lavit camina | el monje camina |
+|---|---|---|---|
+| lo que barre el pie | 42, ahora 75 cm | 72 | 79 |
+| la mano libre | 31, ahora 61 | 31, ahora 60 | una pasa las cuentas, la otra 37 |
+| la cadera sube | 2,9, ahora 5,0 | 2,9, ahora 3,9 | 1,9, ahora 4,3 |
+| se inclina | 14° | 11° | 14°, ahora 7° |
+| la cabeza de lado a lado | 24, ahora 1,6 cm | | |
+
+- **Los pies no patinan** (medido en el juego con los huesos: el pie apoyado se mueve de 0 a 0,2 celdas por segundo y el héroe a 4 o 5,4). Lavit al caminar son tres pasos dobles desparejos en un ciclo de 2,8 s y el monje dos en 2,1: la `zancada` de la ficha es la del ciclo entero. `mide_marcha.py` la da 5 a 8 % más corta porque mira el tobillo.
+- **La tela de esos clips** ya no va atada a la pierna: `cuerpos/tela_viva.py` la suelta de verdad (el ruedo llega 0,16 a 0,29 de ciclo tarde) y se pide clip por clip con `tela` en `heroe_*_clips.py`.
+- **La tela viva en el juego** (`vuela` y `TELA` en `cuerpo.ts`): la falda, los faldones y la capa vienen horneados en cada clip (`fija`) y encima va lo que el clip no puede saber: se quedan atrás al arrancar, siguen de largo al frenar, se abren y se tuercen al girar y las mueve el viento. Tres resortes por cuerpo, uno por altura del paño. Hacia las piernas casi no se corre, así
+  no las atraviesa. Va en los tres héroes (a la arcanista el vestido se le infla al salir corriendo). Cuesta menos de 0,02 ms por héroe en la nube. `__telaFijaVieja`.
+- **Para cambiar un movimiento de Lavit**: `cambia_clips.py alquimista correr,caminar`. **No correr su `escribe` completo en su sitio**: se pierden arreglos hechos a mano en `tira_alto`, `tira_bajo`, `tira_salto`, `planta` y `fogata`.

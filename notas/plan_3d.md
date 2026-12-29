@@ -87,35 +87,17 @@ las mismas piezas, un ayudante con lo del héroe (personaje, habilidades, ficha,
 Rick, 29 dic: «Mi jugador Lavit corre como raro, no tiene movimiento en ropas, así que asegúrate que los movimientos sean de cada héroe diferentes pero naturales. Thor no tiene el hocico tan largo, es más bien corto como boxer. Y solo tiene pecho blanco. Mejora cofres y sus sonidos y también cómo se ve el oro.»
 (Lo que vaya diciendo antes del viernes se suma acá, con sus palabras.)
 
-**3A. Lavit corre de nuevo.** Medido el 29 (`cuerpos/mide_marcha.py`, y mirado con `mira_ropa.py lamina`): tiene razón. Corre encorvado, como sentado, con las dos manos pegadas a la barriga (era la idea: la ballesta cruzada al pecho y la otra en la bandolera, `heroe_alquimista_clips.py` línea 105), da pasitos y el abrigo queda igual en
-todo el ciclo. No patina: flota, porque avanza lo mismo que los otros con la mitad de paso.
-| corriendo | arcanista | Rick | Lavit hoy | Lavit tiene que dar |
-|---|---|---|---|---|
-| lo que barre el pie adelante y atrás | 62 a 65 cm | 75 | **42** | 72 o más |
-| lo que se mueven las manos | 26 y 42 | 57 y 57 | **31 y 29** | 50 o más la libre, 25 la de la ballesta |
-| lo que sube y baja la cadera | 5,0 | 4,0 | **2,9** | 4 a 6 |
-| la punta de los faldones de atrás y de los lados | 13 a 30 | 25 a 40, y la faja 49 a 74 | **14 a 16** | 35 a 60, con la onda bajando de la cadera al ruedo |
-| lo que se le va la cabeza de lado a lado | 4 | 9 | **20** | 5 o menos: la cabeza de quien corre va quieta |
-
-Cómo corre: un hombre flaco y nervioso que lleva peso y sabe que lleva vidrio encima. Zancada larga, el tronco adelante y no doblado, la ballesta baja en la mano, al costado, el otro brazo suelto y al revés de las piernas, la cabeza quieta mirando adelante. Los faldones del abrigo se abren y vuelan atrás, los frascos saltan en la bandolera
-y el farol se balancea. Cada tanto, si corre mucho rato, se tantea los frascos sin perder el paso. Caminar también se revisa (hoy son dos pasos distintos en un ciclo de 2 s, eso está bien).
-
-**3A bis. El monje camina de nuevo.** Rick, 29 dic: «También el caminado del monje, muy chimbo. Quiero movimientos de ropa, movimientos acorde al personaje.» Mirado y medido: camina agachado, el tronco echado 14 grados, las rodillas siempre dobladas, los brazos abiertos en arco y los puños colgando junto a las rodillas. Es un gorila, no un monje.
-La cadera sube 1,9 cm (la arcanista 3,7): va deslizándose. Y la túnica se mueve **a la par** de la pierna, con atraso de 0,00 a 0,03 de ciclo: es una tabla atada al muslo. (Lavit al caminar tampoco: los hombros le giran 4 grados. Es un maniquí.)
-Cómo camina: **como quien no tiene nada que demostrar.** Derecho (3 a 5 grados), los hombros bajos, la vista adelante. Descalzo, apoya primero la punta y después el talón, sin ruido. Una mano pasa las cuentas de a una y el otro brazo acompaña suave. La cadera sube 4 a 5 cm. La túnica llega tarde (0,15 a 0,35 de ciclo) y la faja más tarde todavía. Toda la
-fuerza se la guarda para el golpe: cuanto más tranquilo camina, más pega el contraste cuando estalla.
-**Con enemigos cerca cambia**, él y todos: más bajo, manos arriba, pasos cortos, sin dar la espalda. Al terminar la pelea vuelve a lo suyo en medio segundo. Son dos caminadas por héroe, la de paz y la de guardia.
-
-**3B. La tela viva, en los tres y en todos los que vienen.** Hoy la falda y la capa vienen horneadas dentro de cada movimiento (`"fija": true` en `cadenas`): por eso al arrancar, frenar o girar no pasa nada. Lo horneado queda de base y encima va lo de verdad, en vivo: la tela se queda atrás al arrancar, sigue de largo al frenar, se abre al
-girar, y la mueve el viento de cada tierra (la tormenta de las Dunas se tiene que notar). El sistema ya existe para lo que cuelga (`cuelga_*`). Topes para que no atraviese las piernas ni se dé vuelta (`mira_ropa.py lupa` y `vuelo` no pueden empeorar). Con las 38 prendas puestas, no solo con el traje propio. Bandera `__telaFijaVieja`.
-Medido en el teléfono: 11 cadenas por héroe no pueden costar más de 0,3 ms.
+**3A, 3A bis y 3B: HECHO el 29 de diciembre** (Rick pidió adelantarlo): la corrida y el caminado de Lavit, el caminado del monje y la tela viva de los tres. Cómo quedó, con sus números, en «Cómo andan y la tela viva» de `acto1_3d_heroes.md`. No se rehace: se espera lo que diga Rick. **Lo que falta**:
+- **La caminada de guardia**, la segunda de cada héroe: con enemigos cerca, más bajo, manos arriba, pasos cortos, sin dar la espalda, y al terminar la pelea vuelve a la suya en medio segundo.
+- La túnica del monje por delante sigue pegada al muslo (atrás ya llega tarde), y en cinco de sus movimientos la faja le entra 1 a 4 cm en una pierna (`levantarse`, `campana_interior`, `loto_dorado`, `elegido`, `mil_palmas`).
+- Mirar la tela viva con las 38 prendas puestas, en los poderes, en las volteretas y con la tormenta de las Dunas (se probó por muestreo).
 
 **Nadie camina ni corre como otro.** Natural quiere decir: pies clavados, peso, los brazos al revés de las piernas, la cabeza estable, y arranque, frenada y media vuelta con su propia pose. Cada uno con lo suyo:
 | héroe | camina | corre | lo que vuela |
 |---|---|---|---|
 | arcanista (está, le gusta) | la barbilla alta, la vara toca el piso cada dos pasos | derecha y liviana, casi no toca el piso | las mangas, el manto, la túnica |
-| Rick el monje | lo de 3A bis | bajo y echado adelante, zancada larga (está) | la túnica, la faja y las cuentas |
-| Lavit | apurado, pasos desparejos, mira a los costados, una mano cuida los frascos | lo de 3A | los faldones, los frascos, el farol |
+| Rick el monje (hecho) | derecho, tranquilo, descalzo, una mano pasa las cuentas | bajo y echado adelante, zancada larga (está) | la túnica, la faja y las cuentas |
+| Lavit (hecho) | apurado, pasos desparejos, mira a los costados, una mano cuida los frascos | zancada larga, la ballesta baja al costado, el otro brazo suelto | los faldones, los frascos, el farol |
 | cazadora | en silencio, mirando el piso y el viento, el arco bajo | inclinada, rápida, el arco en la mano de atrás | la trenza, la capa corta, el carcaj que salta |
 | templario | lento y pesado, el escudo le cuesta, la mano en el pomo | el hombro del escudo adelante, cada paso se siente en el piso | el tabardo, la capa, las correas |
 | berserker | balancea los hombros, el hacha al hombro | a zancadas, el pecho afuera, el hacha arrastrando atrás | las pieles y las trenzas |

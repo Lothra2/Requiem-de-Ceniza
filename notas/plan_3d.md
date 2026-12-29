@@ -37,6 +37,9 @@ Rick, 29 dic, con una foto de su teléfono: «Este man en la intro se ve patéti
 **Por qué hoy da risa** (`parado3d.ts`, `espejo3d.ts`, mirado el 29): está esculpido en la tarjeta una sola vez por sitio y **nunca se mueve a la vista**, solo gira apenas la cabeza. Es una foto. La cara es de porcelana, con pupilas de punto y labios: un muñeco. El hábito es oscuro sobre lo oscuro: en el teléfono desaparece y queda una máscara
 sola, torcida y chiquita, y las ondas de la sangre se la comen a pedazos, como un plato roto. A media distancia tiene brazos y manitos de títere.
 
+Con la segunda foto, a media distancia: «Se ve muy mal el muñeco ese». Hombros inflados de gorila, dos manitos blancas sueltas que parecen peines, y una cara redonda de payaso, con nariz, labios y un ojo pintado, que es **lo más blanco de toda la pantalla**: el ojo va derecho a lo peor. **Ese cuerpo no se arregla: se bota y se hace de nuevo.**
+Nada blanco en él. La máscara es del color del hueso quemado, más oscura que el incendio, y lo único que brilla son las brasas de los ojos y la raja. Alto y angosto, no ancho: hombros caídos bajo el peso del hábito, el cuello largo que se adelanta. Las manos solo se ven cuando salen a buscarte.
+
 **Cómo tiene que ser**: es un reflejo, así que **está parado detrás de ti**. Se lo ve desde abajo, encima de uno. Llena el ojo: la capucha toca el borde de arriba y los hombros se salen por los costados.
 - **La silueta manda**: negra, enorme, recortada contra el incendio. Se tiene que entender en el teléfono con el brazo estirado. El canto de fuego le dibuja la capucha y los hombros, y la sangre lo alumbra de rojo desde abajo.
 - **La cara se muestra de a poco**: primero solo dos brasas hondas en lo negro de la capucha. Nada de pupilas. Cuando se inclina, los cirios le sacan la máscara: hierro quemado y hueso, más larga y angosta que una cara de gente, sin boca (tres clavos la cierran), rajada. Por la raja se ve arder lo de adentro y chorrea negro.

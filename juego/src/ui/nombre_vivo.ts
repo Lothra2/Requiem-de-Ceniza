@@ -216,23 +216,33 @@ export function chispasNombre(S: Sueltos, N: Nombre, c: [number, number, number,
 // ---- las llamas solas, para sumarlas encima del quieto (la carga, el final): su propia tarjeta chica, que se suelta sola a los 4 s de no usarse
 let FS: { P: Pintura; N: Nombre; mal: boolean; uso: number } | null = null, fsMal = false;
 export function soltarFuegoSuelto(ya = false) { if (FS && (ya || performance.now() - FS.uso > 4000)) { cerrarPintura(FS.P); FS = null; } }
+/** Las llamas, armadas y listas para prender (una cosa por llamada: así no frena). True cuando ya está todo. */
+export function alistaLlamas(idi: string): boolean {
+  if (fsMal || !hayPintura() || G.__nombreSinFuego) return false; if (!FS) { const P = abrirPintura(); if (!P) { fsMal = true; return false; } const F0 = abrirFuego(P), N: Nombre = { q: programa(P, F0.aire ? FRAG_LLAMA2 : FRAG_LLAMA), tex: new Map(), idi, F: F0 }; (N as any).ru = ruido(P); FS = { P, N, mal: false, uso: 0 }; setInterval(() => soltarFuegoSuelto(), 2500); }
+  const { P, N } = FS; FS.uso = performance.now(); if (P.perdido) { FS = null; return false; } if (N.idi !== idi) { for (const q of N.tex.values()) P.gl.deleteTexture(q); N.tex.clear(); N.idi = idi; }
+  for (const c of 'bc') if (!N.tex.has(c)) { const im = lista(`${idi}_${c}.webp`); if (!im) return false; N.tex.set(c, textura(P, im, { mip: true, crudo: true, k: 0.6 })); return false; }
+  if (!progListo(P, N.q) || !progListo(P, N.F!.q) || (N.F!.aire && !aireListo(P, N.F!.aire))) { if (N.q.mal || N.F!.q.mal || (N.F!.aire && aireMal(N.F!.aire))) { if (N.F!.aire) G.__fuegoLogoViejo = true; else fsMal = true; soltarFuegoSuelto(true); } return false; }
+  return true;
+}
 function llamasEncima(idi: string, x: number, y: number, w: number, h: number, t: number, alfa: number) {
-  if (fsMal || !hayPintura() || G.__nombreSinFuego) return; if (!FS) { const P = abrirPintura(); if (!P) { fsMal = true; return; } const F0 = abrirFuego(P), N: Nombre = { q: programa(P, F0.aire ? FRAG_LLAMA2 : FRAG_LLAMA), tex: new Map(), idi, F: F0 }; (N as any).ru = ruido(P); FS = { P, N, mal: false, uso: 0 }; setInterval(() => soltarFuegoSuelto(), 2500); }
-  const { P, N } = FS; FS.uso = performance.now(); if (P.perdido) { FS = null; return; } if (N.idi !== idi) { for (const q of N.tex.values()) P.gl.deleteTexture(q); N.tex.clear(); N.idi = idi; }
-  for (const c of 'bc') if (!N.tex.has(c)) { const im = lista(`${idi}_${c}.webp`); if (!im) return; N.tex.set(c, textura(P, im, { mip: true, crudo: true, k: 0.6 })); return; }
-  if (!progListo(P, N.q) || !progListo(P, N.F!.q) || (N.F!.aire && !aireListo(P, N.F!.aire))) { if (N.q.mal || N.F!.q.mal || (N.F!.aire && aireMal(N.F!.aire))) { if (N.F!.aire) G.__fuegoLogoViejo = true; else fsMal = true; soltarFuegoSuelto(true); } return; }
-  const ai = N.F!.aire; if (ai) { y -= ARR * h; h *= 1 + ARR; } const res = Math.abs(ctx.getTransform().a) || 1, cw = Math.max(64, Math.min(E.tactil ? 900 : 1300, Math.round(w * res))), ch = Math.round(cw * h / w), gol = (nacio < 0 ? (nacio = t) : nacio, Math.max(0.02, t - nacio + 0.02)); if (P.cv.width !== cw || P.cv.height !== ch) { P.cv.width = cw; P.cv.height = ch; }
+  if (!alistaLlamas(idi)) return; const { P, N } = FS!, ai = N.F!.aire; if (ai) { y -= ARR * h; h *= 1 + ARR; } const res = Math.abs(ctx.getTransform().a) || 1, cw = Math.max(64, Math.min(E.tactil ? 900 : 1300, Math.round(w * res))), ch = Math.round(cw * h / w), gol = (nacio < 0 ? (nacio = t) : nacio, Math.max(0.02, t - nacio + 0.02)); if (P.cv.width !== cw || P.cv.height !== ch) { P.cv.width = cw; P.cv.height = ch; }
   pasoFuego(P, N.F!, N, { t, gol, viv: G.__nombreFuego ?? 1 }); pasar(P, N.q, null, cw, ch, [['uH', N.F!.a.t], ['uC', N.tex.get('c')!], ['uRu', (N as any).ru], ...(ai ? [['uV', ai.V[0].t], ['uHa', ai.Ha[0].t]] as [string, WebGLTexture][] : [])], (u) => { P.gl.uniform2f(u('uRes'), cw, ch); P.gl.uniform1f(u('uT'), t); P.gl.uniform1f(u('uFz'), 1); if (ai) { P.gl.uniform2f(u('uTam'), N.F!.a.w, N.F!.a.h); P.gl.uniform1f(u('uAsp'), ai.asp); } });
   ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = alfa; ctx.drawImage(P.cv, x, y, w, h);
 }
 let nacio = -1;
+/** Que las llamas vuelvan a nacer desde la brasa la próxima vez que se pinte (la entrada del menú en 3D). */
+export const renaceNombre = () => { nacio = -1; if (FS?.N.F) FS.N.F.t = -1; };
 
 // ================================================================== el quieto (sin tarjeta, y las pantallas de carga)
 /** El nombre ya pintado, centrado en (cx, cy) y de `ancho` puntos de lo que se ve. Con `t` late: la lumbre de la Q corre por las grietas. False si todavía no llegó. */
 export function nombreFijo(idi: string, cx: number, cy: number, ancho: number, alfa = 1, t?: number): boolean {
   prepararNombre(idi); const im = lista(idi + '.webp'), d = datos?.[idi]; if (!im || !d) return false;
-  const [x0, y0, x1, y1] = d.caja, w = ancho / (x1 - x0), h = w * im.naturalHeight / im.naturalWidth, x = cx - w * (x0 + x1) / 2, y = cy - h * (y0 + y1) / 2 - h * 0.03; ctx.save(); const s0 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.globalAlpha *= alfa; ctx.drawImage(im, x, y, w, h);
+  const [x0, y0, x1, y1] = d.caja, w = ancho / (x1 - x0), h = w * im.naturalHeight / im.naturalWidth, x = cx - w * (x0 + x1) / 2, y = cy - h * (y0 + y1) / 2 - h * 0.03; return nombreEn(idi, x, y, w, alfa, t);
+}
+/** Lo mismo, con la lámina entera puesta en (x, y) y de `w` puntos de ancho. `llama`: cuánto se ven las llamas (sin decirlo, lo que se ve el nombre). */
+export function nombreEn(idi: string, x: number, y: number, w: number, alfa = 1, t?: number, llama = alfa): boolean {
+  prepararNombre(idi); const im = lista(idi + '.webp'), d = datos?.[idi]; if (!im || !d) return false; const h = w * im.naturalHeight / im.naturalWidth; ctx.save(); const s0 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.globalAlpha *= alfa; ctx.drawImage(im, x, y, w, h);
   const g = lista(idi + '_g.webp'); if (g && t !== undefined) { const tl = (t % 2.7), la = Math.exp(-(((tl - 0.14) / 0.10) ** 2)) + 0.62 * Math.exp(-(((tl - 0.46) / 0.13) ** 2)); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = alfa * (0.10 + 0.10 * Math.sin(t * 1.7) * Math.sin(t * 0.63 + 1) + 0.62 * la); ctx.drawImage(g, x, y, w, h); }
-  if (t !== undefined && alfa > 0.3) { try { llamasEncima(idi, x, y, w, h, t, alfa); } catch { fsMal = true; } }
+  if (t !== undefined && alfa > 0.3 && llama > 0.01) { try { llamasEncima(idi, x, y, w, h, t, llama); } catch { fsMal = true; } }
   ctx.imageSmoothingEnabled = s0; ctx.restore(); return true;
 }

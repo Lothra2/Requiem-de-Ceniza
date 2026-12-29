@@ -2,7 +2,7 @@
 import { ajustar, instalarEntrada, ctx, lienzo, E, W, H, baseLienzo, finCuadro } from '../nucleo/lienzo';
 import { itemsOpciones, cargarOpciones } from '../ui/menus';
 import { fijarIdioma } from '../ui/comun';
-import { abreMenu3d, pasoMenu3d } from './menu3d';
+import { abreMenu3d, hondo3d, pasoMenu3d } from './menu3d';
 import { abrePausa3d, pasoPausa3d } from './pausa3d';
 import { abreOpciones3d, pasoOpciones3d } from './opciones3d';
 import { cierraPregunta3d, pasoPregunta3d } from './pregunta3d';
@@ -11,6 +11,8 @@ let que: 'menu' | 'pausa' | 'opciones' | 'pregunta' = 'menu';
 const lab: any = (G.__lab = { listo: false, err: '', E, ctx, tam: () => [W, H, lienzo.width, lienzo.height] });
 /** Avanza `s` segundos de a `paso` y pinta solo el último cuadro. */
 lab.va = (s: number, paso = 1 / 30) => { baseLienzo(); if (que !== 'menu') { const f = que === 'pausa' ? pasoPausa3d : que === 'opciones' ? pasoOpciones3d : (d: number) => pasoPregunta3d(d, '¿Vuelves al menú? Tu partida se guarda.', () => {}); let n = 0; for (let r = s; r > 1e-6; r -= 0.1, n++) { f(Math.min(0.1, r)); finCuadro(); } return { que, n }; } const M = G.__menu3d; let r = s; while (r > paso + 1e-6) { M.paso(paso, false, true); r -= paso; } G.__menuDt = r; pasoMenu3d(r); G.__menuDt = 0; return { t: M.t, agita: M.lam.agita, etapa: M.esp.etapa, D: M.D }; };
+/** Lo hondo (después de elegir, mientras baja el mundo), `s` segundos. */
+lab.hondo = (s: number) => { baseLienzo(); G.__menu3d = null; hondo3d(s); finCuadro(); };
 lab.foto = () => lienzo.toDataURL('image/png');
 const op = (id: string, a: string, b: string, c: string) => ({ id: 'pausa_' + id, s: [a, b] as [string, string], ayuda: [c, c] as [string, string], fn: () => {} });
 /** La pausa y las opciones, sobre lo que haya pintado. */

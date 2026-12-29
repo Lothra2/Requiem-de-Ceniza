@@ -19,7 +19,48 @@ Hay una tarea programada cada viernes a las 3:01 am de Vietnam que manda a segui
 6. **Créditos**: a lo sumo seis ayudantes a la vez (opus, esfuerzo max), cada uno con un encargo corto, su archivo propio y las notas que tiene que leer, no el historial. Nada de repetir baterías enteras por un retoque: la prueba del trozo que cambió y la batería una vez por tanda. Commit y push al cerrar cada cosa.
 7. La barra de tareas al día todo el tiempo, y un mensaje corto a Rick en el chat al publicar cada tanda, con el link y qué probar.
 
-## Paso 0, lo primero del viernes: jugar sin internet
+## Tanda 0, lo primero del viernes: el nombre en llamas y los menús de adentro
+Rick, 29 dic: «Mejora también los menús dentro del juego. El de afuera quedó espectacular, le falta fuego a donde dice Réquiem de Ceniza. El fueguito ese le da un toque importante. Haz lo que quede increíble». Es lo primero que se publica, junto con jugar sin internet.
+
+**El arranque, todos a la vez**: el coordinador con el fuego del nombre, la mesa común de los menús y jugar sin internet. Dos ayudantes con los menús. Dos con los cuerpos de la cazadora y el templario. Uno con los enemigos de la selva. Nadie espera a nadie.
+
+### 1. El nombre arde (corto, se publica solo apenas esté)
+Hoy `menu3d.ts` (línea 172) pinta la hoja de hierro del nombre y su resplandor quieto. En el juego de pixel las letras arden de verdad: `ui/nombre_vivo.ts` con `ui/fuego_fluido.ts` (fuego que se mueve como un fluido, nace del canto de las letras). Se trae ese oficio acá, mejor:
+- Las llamas nacen de los cantos y las grietas, suben y se cortan solas, más bravas en la R, la Q y la M. **DE CENIZA** se tiene que leer siempre. Chispas que caen hacia el ojo de sangre y se apagan al tocarla.
+- **Es luz de verdad**: alumbra la piedra, hace temblar las sombras de las velas y se refleja en la sangre. Al entrar, el nombre prende de izquierda a derecha. Al tocar Empezar, un golpe de llama. Cada tanto una racha.
+- También en la pantalla de carga y, más bajo, detrás de la pausa. En el teléfono, la mitad de grilla y el mismo dibujo. Con «Destellos suaves», sin golpes. Se apaga con `__nombreSinFuego3d`.
+
+### 2. Los menús de adentro, al nivel del de afuera
+**Lo que hay** (mirado el 29 dic): la pausa, las opciones, las preguntas, el registro, el mapa y elegir héroe ya son del mundo nuevo, con velas. Lo demás es el panel del juego de pixel (`ui/juego_ui.ts`): una losa negra lisa con marco fino de oro, 40 cuadros vacíos que pesan más que lo que llevas, letra chica, ninguna luz, y la
+ficha de Thor asomada a medias por detrás. Faltan: inventario, Thor y el Ceniciento, personaje, habilidades y elegir poder, ficha del objeto, tienda, baúl, conversación, viaje, misiones, relicario, Libro de Odrán y Códice, hoja de vida, subir de nivel y la muerte.
+
+**La idea**: el altar del menú de afuera viaja contigo. Al abrir cualquier cosa el mundo baja la luz y se desenfoca detrás, prenden las velas y queda una mesa de piedra gastada con cera, cuero y sangre seca. Cada panel es un lugar y no una ventana:
+| panel | cómo es |
+|---|---|
+| Inventario | La losa del altar con el héroe vivo en el medio, a la luz de las velas, y alrededor un nicho tallado con la forma de cada prenda. La bolsa es un cuero abierto: los cuadros casi no se ven hasta que arrastras algo. Cada cosa descansa con su sombra, y lo legendario alumbra el cuero. Al ponerte algo, el héroe lo siente y las cifras que cambian suben |
+| Personaje | **Los cuatro atributos son cuatro velas y su altura es tu número.** Al sumar un punto la vela crece y prende más. Lo demás, en dos columnas que se leen de un vistazo |
+| Habilidades | El árbol tallado en la piedra con canales. La sangre corre de lo que ya sabes a lo que sigue, y el sello del poder se enciende al aprenderlo. Cada clase con su árbol |
+| Ficha del objeto | Lo más leído del juego. El objeto grande arriba, después lo que ganas y lo que pierdes contra lo que llevas, y al final las propiedades. Letra grande |
+| Tienda | El paño del mercader con sus cosas encima, y él vivo del otro lado: mira lo que tocas, regatea con la cara, y las monedas caen de verdad |
+| Baúl | El cofre de hierro que abre la tapa y se cierra al irte |
+| Conversación | La cara esculpida de quien habla, con una vela entre los dos. Las respuestas son tiras de pergamino |
+| Viaje | Un candelabro de siete brazos, uno por acto: cada vela encendida es un sitio donde ya estuviste |
+| Misiones | Pergaminos clavados en la madera, con sello de lacre cuando están cumplidas |
+| Relicario | La cajita de plata abierta vista desde arriba: lo de adentro se funde a la vista |
+| Muerte y nivel | Una vela que se apaga con su humo y la Marca que sigue encendida. Al subir de nivel, todas las velas se avivan |
+
+**Reglas que no se negocian**:
+- Se abre en menos de dos décimas y se cierra al instante. Si estorba para jugar, está mal, por lindo que sea.
+- **Nada se pierde**: todo lo que hoy se puede hacer se sigue pudiendo, con las mismas teclas y los mismos gestos. La partida no se toca.
+- Primero se lee y después se adorna: letra de 12 puntos o más en el teléfono, nada oscuro sobre oscuro, y dedos de 44 puntos. Las letras góticas de pixel se quedan.
+- Sin aros, sin marcos de oro de catálogo, sin cuadros vacíos mandando. Cada panel con su sonido (piedra, cuero, vidrio, pergamino).
+- En el teléfono el panel abierto no puede costar más que la pelea: velas y objetos baratos, medido.
+
+**Cómo se hace**: el coordinador escribe `mundo3d/mesa3d.ts` (la losa, las velas, la cera, el paño, la luz, abrir y cerrar, los botones y las letras) y el **inventario entero** en PC y en teléfono. Se pone al lado del menú de afuera en una lámina: si no parecen del mismo juego, no está listo. Con eso aprobado, los demás salen de
+las mismas piezas, un ayudante con lo del héroe (personaje, habilidades, ficha, hoja, nivel, muerte) y otro con lo del mundo (tienda, baúl, conversación, viaje, misiones, relicario, libro). Cada uno con su bandera para volver al de antes.
+**Se prueba** con clics y toques de verdad en cada panel: poner, quitar, arrastrar, vender, comprar, aprender, viajar, aceptar, cobrar, fundir, leer. Con la bolsa llena y con la bolsa vacía, en español y en inglés, en PC, iPad y teléfono, y una partida vieja.
+
+## Tanda 0, a la par: jugar sin internet
 Rick preguntó si se podía, se le dijo que no, y contestó que sí lo quiere. Lo que ya se sabe (medido en el sitio publicado el 28 de diciembre):
 - Hoy no hay service worker en `/acto1/` (`nucleo/instalar.ts:32` lo salta con `__acto3d`). Sin red: la tierra cargada sigue andando, cruzar a otra se queda en `zona` y recargar no abre.
 - La página lleva `<base href="../prueba/">`: lo suyo está en `/acto1/` (261 archivos, 160 MB: cuerpos 70, suelos 39, piezas 25, programa 16, muñeco 4,5) y lo compartido en `/prueba/mov/...` y `/assets/` (letras, HUD, íconos, sonidos, portada). Calculo unos 200 MB en total.

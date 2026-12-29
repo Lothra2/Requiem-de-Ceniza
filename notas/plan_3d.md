@@ -1,5 +1,7 @@
 # El plan del juego en 3D: del acto 3 al 7 y los cinco héroes que faltan (rama `acto1-3d`)
 
+> **Decidido por Rick el 29 dic 2026: los arreglos van solo en esta rama, la del 3D.** El juego de pixel no se toca, ni siquiera para fallas compartidas (el sonido que sigue al cerrarlo, Vesperio en `mov_vivo.ts`). No volver a preguntarlo.
+
 Escrito el 29 de diciembre de 2026 (hora de Vietnam). Rick: «deja el plan hecho para que el viernes 3:01 am VNT continúes con más héroes y más actos. Vamos con 2 héroes más y acto 3 a esa hora, que es cuando se me renuevan los créditos.
 Cuando este paso esté listo que siga con más héroes y acto 4, y así sucesivamente». Hasta el viernes **no se gasta nada**: sus créditos se acabaron.
 

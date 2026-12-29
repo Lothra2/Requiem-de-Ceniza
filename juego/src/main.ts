@@ -885,14 +885,16 @@ function revivir(jj: Juego) {
   // una sola vida: la Marca se apaga. El héroe queda en la vigilia con su carta apagada (no revive, no se borra)
   if (esExtremo(h.d)) { apagarMarca(jj); jj.eventos.push({ tipo: 'salir' }); return; }
   // Pesadilla e Infierno: el cuerpo se queda donde cayó con todo lo puesto (cadaveres.ts)
-  const enCuerpo = dejarCadaverDe(jj);
+  // caer en la Noche de Sangre no cuesta nada: ni el cuerpo, ni oro, ni experiencia (guion_noche.ts)
+  const sinCosto = !!(jj as any).sinCosto && jj.zona.id === 'a1_paramo'; (jj as any).sinCosto = false;
+  const enCuerpo = sinCosto ? false : dejarCadaverDe(jj);
   h.muerto = false; h.vida = h.vidaMax; h.mana = h.c.manaMax; h.acc = 'quieto';
   // en Normal morir cuesta el 10 % del oro, como siempre. En Pesadilla y en Infierno cuesta más oro y parte de la experiencia del
   // nivel (nunca se baja de nivel), para que la muerte pese donde el jugador ya sabe jugar. `__muerteBarata` lo de antes
   const dif = (window as any).__muerteBarata ? 0 : Math.max(0, Math.min(2, h.d.dificultad | 0));
-  const perdido = Math.floor(h.d.oro * [0.1, 0.2, 0.3][dif]); h.d.oro -= perdido;
+  const perdido = sinCosto ? 0 : Math.floor(h.d.oro * [0.1, 0.2, 0.3][dif]); h.d.oro -= perdido;
   let xpMenos = 0;
-  if (dif > 0) { const piso = xpPara(h.d.nivel), tramo = xpPara(h.d.nivel + 1) - piso; xpMenos = Math.min(Math.max(0, h.d.xp - piso), Math.round(tramo * [0, 0.05, 0.1][dif])); h.d.xp -= xpMenos; }
+  if (dif > 0 && !sinCosto) { const piso = xpPara(h.d.nivel), tramo = xpPara(h.d.nivel + 1) - piso; xpMenos = Math.min(Math.max(0, h.d.xp - piso), Math.round(tramo * [0, 0.05, 0.1][dif])); h.d.xp -= xpMenos; }
   // si lo mató el jefe de una zona que todavía le queda grande, que sepa que hay otro camino (una vez por zona)
   const jz = ZONAS[h.d.zona], vj: Set<string> = ((jj as any).avisoJefe ??= new Set());
   if (jz?.jefe && !vj.has(jz.id) && h.d.nivel < nivelEnDificultad(jz.nivel, h.d.dificultad) + 2 && jj.monstruos.some((m) => !m.muerto && m.def.id === jz.jefe && Math.hypot(m.x - h.x, m.y - h.y) < 16)) {
@@ -900,6 +902,7 @@ function revivir(jj: Juego) {
   }
   zonaPendiente = { id: PUEBLO_DE[h.d.acto], entrada: 'centro' };
   if (enCuerpo) setTimeout(() => msg(jj, ['Tu cuerpo quedó donde caíste, con todo lo que llevabas puesto. Ve a buscarlo: la calavera del mapa lo marca.', 'Your body lies where you fell, with everything you wore. Go and get it: the skull on the map marks it.'], '#e8dcc0'), 1200);
+  if (sinCosto) { msg(jj, ['Despiertas junto al fuego. La luna no te quitó nada.', 'You wake by the fire. The moon took nothing from you.'], '#e0a090'); return; }
   msg(jj, xpMenos > 0 ? [`Despiertas junto al fuego. Perdiste ${perdido} de oro y ${xpMenos} de experiencia.`, `You wake by the fire. You lost ${perdido} gold and ${xpMenos} experience.`] : [`Despiertas junto al fuego. Perdiste ${perdido} de oro.`, `You wake by the fire. You lost ${perdido} gold.`], '#c08080');
 }
 function usarObjeto(jj: Juego, o: ObjZ) {
@@ -1424,6 +1427,8 @@ function paso(dt: number) {
       if (suenoPendiente !== null && ui.izq !== 'dialogo') { empezarSueno(suenoPendiente); suenoPendiente = null; }
       else if (entreActoPendiente && ui.izq !== 'dialogo') { empezarEntreacto(entreActoPendiente); entreActoPendiente = 0; }
       if (!caida && (E.alt || !cartelVivo3d())) etiquetasBotin(jj); // (24 dic 2026: mientras cae el jefe de acto nada le tapa la muerte; los nombres de lo que soltó salen al volver)
+      // la Noche de Sangre del Páramo en 3D: la oleada y lo que queda (guion_noche.ts)
+      (window as any).__noche3?.();
       // brillo general
       if (opciones.brillo < 0.95 || opciones.brillo > 1.05) { ctx.save(); ctx.globalCompositeOperation = opciones.brillo > 1 ? 'lighter' : 'source-over'; ctx.fillStyle = opciones.brillo > 1 ? `rgba(40,36,30,${(opciones.brillo - 1) * 0.6})` : `rgba(0,0,0,${(1 - opciones.brillo) * 0.5})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
       if (ui.mapa) dibujarMapa(jj, true); else dibujarMapa(jj, false);

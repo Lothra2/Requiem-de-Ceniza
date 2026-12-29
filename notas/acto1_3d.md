@@ -234,3 +234,19 @@ juego abre y se juega sin red, en el mismo navegador donde está la partida. Toc
 - **En iPhone**: se guarda en el mismo Safari donde está la partida. Agregar la página a la pantalla de inicio abre otra partida, vacía: no recomendarlo sin llevar antes la partida.
 - **Pruebas**: `sin_red.cjs baja|pone|abre <perfil> <pc|movil>` (bajar con toques de verdad, ponerse al día sola, y con el servidor APAGADO abrir, jugar, cruzar y seguir la misma partida) y `perfil.cjs`, que hace correr cualquiera de las pruebas de siempre
   desde lo guardado, con el servidor apagado, y dice qué se pidió y no estaba. Con el servidor apagado pasaron los dos actos enteros, las dos películas, el menú, la pausa y las opciones, todos los paneles y los poderes, en modo PC y teléfono (Chromium: en un iPhone de verdad falta), y un corte a mitad de la bajada sigue donde quedó. `__sinSinRed` (antes de cargar) quita la fila. `__sinRed` es el estado.
+
+## La Noche de Sangre (29 de diciembre de 2026)
+
+Rick pidió algo épico y barato que pudiera probar ya («haz los dos»: el golpe de gracia y esto). `src/mundo3d/guion_noche.ts`, `__sinNoche` lo quita (y devuelve los espantapájaros de la granja a su sitio).
+
+- **Dónde**: el sembrado de los Orrego, en el Páramo ([59, 90], unas 40 celdas al norte de la llegada). Los siete espantapájaros están en ronda y miran hacia adentro (`dato.mira` en `campo_espantapajaros`, lo lee `vigias3d.ts`). El altar: dos
+  gradas, la pila con sangre, la luna menguante de basalto con el filo que arde y cinco piedras cuyas señales se encienden de a una.
+- **Cómo**: el primer toque avisa (y baja los cuerpos que hacen falta), el segundo empieza. Oleadas sin fin (`OLAS`): de la 11 en adelante se repiten de la 6 a la 10 con más gente. La 5 trae a El que Abre la Noche y la 10 a El Caballero de la
+  Luna (vida del jefe: 11 zombis de su nivel más 0,7 por oleada). Nivel: el de la tierra o el del héroe, el mayor, y medio más por oleada. Vivos a la vez: 11 en el teléfono, 18 en PC. Entre oleadas 5 s con 30 % de vida, 40 % de maná y lo que
+  paga la pila (oro siempre; en las de jefe algo bueno, un único la primera vez que llegas a la 5 y un legendario la primera vez que llegas a la 10).
+- **El jefe nace del lado de arriba de la pantalla**, detrás de la piedra: se le ve entero y no tapa al héroe. El que queda lejos (más de 10 celdas, 5 s) se hunde y vuelve a salir cerca: la oleada nunca espera a uno perdido. Con mala señal, el cuerpo que no baja lo reemplaza un muerto.
+- **El cielo**: mueve `lunaC`, `cielo`, `suelo`, `relleno`, la niebla, el color del rayo y el de la lluvia hacia el rojo en 2,8 s y los devuelve en 3,4. La lámpara del héroe no se toca y además lleva una luz clara y corta por delante (`id: 88002`): el monje va de rojo y se perdía en lo rojo.
+- **Se acaba** al caer o al alejarse más de 36 celdas. Caer ahí no cuesta oro, ni experiencia, ni el cuerpo (`j.sinCosto`, lo lee `revivir` en main.ts). A los de una sola vida la piedra no les responde. En la partida solo entra un campo opcional
+  del héroe: `noche: { mejor, veces }`.
+- El letrero de la oleada y el título los pinta `__noche3` (lo llama main.ts después de los letreros). `__noche.ver()` y `__noche.va(n)` son para las pruebas.
+- Prueba: `NODE_PATH=... node juego/herramientas/acto3d/noche.cjs <movil|pc> [heroe]` (dos toques de verdad, primera oleada, respiro y premio, el jefe de la quinta, récord guardado, caer sin perder nada, volver y que el cielo sea el de siempre, irse a mitad).

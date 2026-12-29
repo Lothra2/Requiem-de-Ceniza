@@ -59,7 +59,7 @@ import './guion_abadia'; import './guion_claustro';
 import './vivo_bosque';
 import './guion_hondo'; import './guion_pozo'; import './guion_cripta';
 import './guion_camposanto';
-import './guion_paramo';
+import './guion_paramo'; import './guion_noche';
 import { ponerEnseres } from './enseres3d';
 import { cuerpoGente, vecinos3d } from './gente3d';
 import { jefesDe } from './jefes_fj';

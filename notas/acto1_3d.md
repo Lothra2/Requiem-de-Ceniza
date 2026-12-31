@@ -295,3 +295,23 @@ empujaras, el héroe agarraba camino a la misma escalera. Medido en el banco: en
   pared se queda. `__palancaPisa` vuelve a lo de antes. El clic y el toque en el piso siguen igual (ahí sí se quiere ese punto).
 - Caminando de verdad 20 pasos en 46 a 50 sitios por 8 lados: direcciones torcidas 37 a 3 (Nombres), 56 a 1 (Brasa), 17 a 1 (Páramo). Sitios donde casi todo lleva al mismo lado: 1, 6 y 0 antes, ninguno ahora.
 - Prueba: `palanca.cjs <movil|ipad> [zona] ["x,y;x,y"]` con toques de verdad. Con `BANDERAS=__palancaPisa` tiene que fallar. La de siempre (`dos_dedos.cjs`) sigue pasando.
+
+## Los enemigos que piensan (31 de diciembre de 2026)
+Pedido repetido de Rick: «mobs inteligentes». La cabeza vive en `juego/mente3d.ts` (una tabla, `CABEZAS`, con un renglón por cuerpo: cómo busca, su oficio, qué hace con el mapa, qué aprende, si huye o se enfurece, si le teme al fuego, si habla) y lo que se ve en
+`mundo3d/mente_ve3d.ts` (los gestos por hueso encima del clip que ya tienen, la brasa de tus huellas, el brasero que cae). Solo corre en las tierras dibujadas. Sin más vida ni más daño. `__sinMente` lo apaga entero.
+
+| maña | qué hacen y quiénes | cómo se avisa | cómo se contesta | bandera |
+|---|---|---|---|---|
+| te buscan | si te pierden 1,5 s corren a donde te vieron, uno lee la huella (soldados), la huele (bestias, necrófago) o escucha (sin rostro, huesos), señala y los lleva por tu rastro de 6 a 17 s. Si no te hallan, vuelven a su sitio | se agacha, tus huellas sueltan brasa, «La sangre está tibia» | esconderse, o caerles por la espalda (de lejos ven solo de frente) | `__sinBusca` |
+| avisan | bandido, saqueador, guardia y chacal: uno te señala y corre al grupo de al lado, a menos de 46 pasos. Uno cada 50 s como mucho | el brazo, el grito, la carrera del que huye | alcanzarlo (corre menos que tú y un golpe lo hace tropezar): no viene nadie | `__sinAviso` |
+| oficio | el del escudo tapa al que tira, el que tira busca lo alto o el otro lado del agua, el rápido te cierra por donde entraste, la momia y el gólem te tapan el vano, el que reza se esconde detrás | escudo adelante y el otro agachado, brazos abiertos en el paso | rodearlo, ir por el que quedó solo atrás | `__sinOficio` |
+| el mapa | esperan agachados en la esquina, uno da la vuelta por el otro pasillo, patean el brasero, no pisan tu fuego donde ya cayó otro | respiran en la esquina, la patada tarda medio segundo y el hierro cruje | pegarle antes de doblar, un paso al costado | `__sinMapa` |
+| te aprenden | si un poder es cuatro de tus últimos siete, la manada siguiente se abre, espera a que lo gastes (los de recarga larga) o se aparta (los que vuelan). Dos mañas por tierra, una cada minuto | uno abre los brazos o levanta la mano y lo dice | cambiar de poder, ir de a uno, gastar otro para que entren | `__sinAprende` |
+| ánimo | cae el que manda y unos corren (a lo sumo la mitad) y otros se enfurecen. Con tu vida bajo 32 % uno se luce. Los muertos y las bestias se tapan la cara ante el fuego | el pecho abierto casi un segundo, el brazo en la cara | pegarle mientras se luce: aturdido 1,25 s. Poner fuego en medio | `__sinAnimo` |
+
+- **Quedan afuera**: jefes, los que tienen nombre, blancos de misión, los que lleva un guion y la bienvenida. Con héroe de nivel 1 o 2 en las primeras tierras solo te buscan y dudan.
+- **Hablan** bandidos, saqueadores, guardias y cultistas: una frase cada nueve segundos en toda la tierra, propia de cada una (`F` en `mente3d.ts`, español e inglés, con la forma en femenino para ella).
+- **Por turnos**: cada uno piensa unas diez veces por segundo y nunca todos en el mismo cuadro. El camino se busca a lo ancho en una ventana de 97 casillas, sin pedir memoria. Todo plan tiene su tope de tiempo y, si no avanza en segundo y medio, se suelta.
+- **Un cuerpo nuevo** es un renglón en `CABEZAS`. Un gesto nuevo, una función en `HUMANO` o `BESTIA` de `mente_ve3d.ts` (`g` gira un hueso, `a` lleva un brazo a un rumbo, `baja` lo agacha con los pies en su sitio).
+- **Medido** (`sim.mjs`, los tres héroes, seis semillas, siete tierras, 8,4 horas por lado): muertes por hora de 0,8 a 0,6, pociones por hora de 64 a 66, daño recibido 3 % menos (la peor, la Galería de los Dormidos: 11 % más de daño y ninguna muerte). La lógica con 40 despiertos, de 0,3 a 0,33 ms por cuadro. El bot en tres minutos ve entre 8 y 14.
+- **Probar**: `mente.cjs movil|pc [tierra]` sobre la página armada (provoca cada una, la contesta, mira el gesto en el cuerpo y mide la lógica con 40 despiertos). `mente_escenas.js` arma las situaciones, también en el banco. `__mente3.cuenta` dice cuántas veces salió cada una y `bot.cjs` lo imprime.

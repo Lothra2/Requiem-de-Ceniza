@@ -3,6 +3,7 @@ import * as T from 'three';
 import type { Ent, Juego, Monstruo } from '../juego/mundo';
 import { abrirCuerpo, Cuerpo, vestida, type Modelo } from './cuerpo';
 import { posaThor } from './thor_poses';
+import { posaMente, clipMente, huyeMente } from './mente_ve3d';
 import type { Terreno } from './terreno';
 import type { Lanza, Luz } from './luz';
 import { TIPO } from './materia';
@@ -129,14 +130,15 @@ export class Actor {
         if (de && de !== 'techo' && de !== 'huesos' && md.clips.has(de)) { toma(de, f * md.clips.get(de)!.dur); return; } /* ('huesos' es el montón quieto: al despertar se arma con `surgir`) */
         if (de === 'techo') { const a = md.clips.get('bajar'), b = md.clips.get('caer'); if (a && b) { const t = f * (a.dur + b.dur), u = Math.min(1, t / a.dur); this.cae = 15 * (1 - u) ** 1.7; if (t < a.dur) toma('bajar', t); else toma('caer', t - a.dur); return; } this.cae = 14 * (1 - f * f); }
         else if (md.clips.has('surgir')) { toma('surgir', f * md.clips.get('surgir')!.dur); return; } else if (de) this.cae = -md.alto * METRO * c.talla * (1 - f) ** 1.6; } }
-    if (this.id === 'thor') c.mas = posaThor(md, e as any);
+    if (this.id === 'thor') c.mas = posaThor(md, e as any); else if (!this.esHeroe && e.tipo === 'monstruo') posaMente(c, e, j, dt, this.giro); // (los gestos de los que piensan: mente_ve3d.ts)
     if (e.congelado > 0) { c.arriba.vel = 0; return; } { const gu = (e as any).fm?.guardia as { rota: number; rotaT: number; bloqueoT: number } | undefined; if (gu && j.t < gu.rota && md.clips.has('guardia_rota')) { this.sostiene('guardia_rota', 0.1, sale); this.andaba = ''; this.gesto = ''; return; } const kb = gu && md.clips.get('bloquear'); if (gu && kb && j.t - gu.bloqueoT < kb.dur * 0.8 && e.acc !== 'atacar' && e.acc !== 'caminar') { this.toma('bloquear', (j.t - gu.bloqueoT) / kb.dur, sale, 0.05); this.andaba = ''; this.gesto = ''; return; } }
     if (e.aturdido > 0 && md.clips.has('aturdido')) { con('aturdido', 0.12); return; }
     { const q = (e as any).qh; if (q?.antorcha) this.ronda = true; else if (this.ronda) { this.ronda = false; this.grupo(1, false); } }
     if (this.loSuyo(dt, j, sale)) { this.andaba = ''; this.gesto = ''; this.nacio = true; return; } this.nacio = true; if (this.sueltos) this.recoge();
+    { const g = e.acc === 'quieto' && e.tipo === 'monstruo' ? clipMente(e, (n) => md.clips.has(n), j.t) : ''; if (g) { if (c.arriba.c.n !== g) c.pon(g, 0.16); c.arriba.vel = 1; this.momentos(sale); this.andaba = ''; this.gesto = ''; this.quietoT = 0; this.avisa = 0; this.estado = (e as Monstruo).estado; return; } }
     { const es = (e as Monstruo).estado as string | undefined; if (es && es !== this.estado) { if (es === 'perseguir' && this.estado && md.clips.has('alerta') && e.acc === 'quieto') { c.pon('alerta', 0.1); this.avisa = md.clips.get('alerta')!.dur; this.gesto = ''; } this.estado = es; } if (this.avisa > 0) { this.avisa -= dt; if (e.acc === 'quieto' && c.arriba.c.n === 'alerta') return; } }
     if (e.acc === 'caminar' || e.acc === ('correr' as any)) {
-      this.gesto = ''; const huye = (e as any).fm?.huida?.fase === 'corre' && md.clips.has('huir'), de = this.deLado, atras = Math.abs(de) > 2.35;
+      this.gesto = ''; const huye = ((e as any).fm?.huida?.fase === 'corre' || huyeMente(e)) && md.clips.has('huir'), de = this.deLado, atras = Math.abs(de) > 2.35;
       // la marcha que mejor le queda a lo que avanza de verdad (caminar, trotar, galopar, de costado sin darte la espalda): los pies nunca patinan
       let n = 'quieto', mejor = 9; if (huye) n = 'huir'; else if (atras && md.clips.has('retroceder')) n = 'retroceder'; else if (de && !atras && md.clips.has('rodear_l')) n = de > 0 ? 'rodear_l' : 'rodear_r'; else if (this.acecha && md.clips.has('acechar') && this.v < 1.9) n = 'acechar'; else if ((this.huele || (e as any).huele3) && md.clips.has('olfatear') && this.v < 2.2) n = 'olfatear'; else if (!this.esHeroe && (e as Monstruo).estado !== 'perseguir' && this.v < 1.7 && md.clips.has('arrastrar')) n = 'arrastrar'; else for (const q of ['caminar', 'correr', 'galopar']) { const k = md.clips.get(q); if (!k || !k.zancada) continue; const r = Math.abs(Math.log(Math.max(0.2, this.v) / ((k.zancada * c.talla) / k.dur))) * (this.andaba === q ? 0.72 : 1); if (r < mejor) { mejor = r; n = q; } }
       const k = md.clips.get(n); if (!k) return; const cambia = this.andaba !== n || nuevo; this.andaba = n; if (c.arriba.c !== k) { const f = this.fase; c.pon(n, cambia ? 0.18 : 0.1, f * k.dur); } const va = (d / Math.max(0.2, (k.zancada || 2) * c.talla)) * (atras && n === 'caminar' ? -1 : 1); this.fase = (((this.fase + va) % 1) + 1) % 1; c.arriba.vel = 0; c.arriba.t = this.fase * k.dur;

@@ -67,7 +67,7 @@ export class Guion3D {
   /** Desde dónde y hasta dónde va lo que cierra un paso: centro, ancho y hacia dónde da. */
   paño(m: Mec) { const W = this.M.z.W, X = (m.celdas ?? []).map((i) => i % W), Y = (m.celdas ?? []).map((i) => Math.floor(i / W)), x0 = Math.min(...X), x1 = Math.max(...X) + 1, y0 = Math.min(...Y), y1 = Math.max(...Y) + 1, enX = m.dato?.eje ? m.dato.eje === 'x' : x1 - x0 >= y1 - y0, x = (x0 + x1) / 2, z = (y0 + y1) / 2; return { x, z, y: this.M.altura(x, z), an: enX ? x1 - x0 : y1 - y0, hondo: enX ? y1 - y0 : x1 - x0, nx: enX ? 0 : 1, nz: enX ? 1 : 0 }; }
   /** Las celdas que cerraba quedan libres. */
-  abre(m: Mec) { m.e = 1; const z = this.M.z; for (const i of m.celdas ?? []) z.bloq[i] = 0; }
+  abre(m: Mec) { m.e = 1; G.__ruido3d?.(this.j, m.cx + 0.5, m.cy + 0.5, 11); /* (una puerta que se abre se oye: juego/mente3d.ts) */ const z = this.M.z; for (const i of m.celdas ?? []) z.bloq[i] = 0; }
   /** Lo que se puede tocar y no es una pieza del catálogo. */
   tocable(m: Mec, x: number, z: number, nombre: [string, string], caja: [number, number, number, number], r = 2): ObjZ { const L = this.M.z.objetos; let o = L.find((q) => q.id === 'm3_toca' && q.dato?.m === m.id); if (!o) L.push((o = { id: 'm3_toca', v: '', cx: x - 0.5, cy: z - 0.5, hw: r, hh: r, bloquea: false, tag: 'mec3d', capa: 'mec', dato: { m: m.id, nombre, caja } } as any)); return o!; }
   suena(id: string, x: number, z: number, v = 1, t = 1) { if (this.j) try { sonarEn(this.j, id, x, z, v, t); } catch { /* sin sonido */ } }

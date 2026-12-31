@@ -57,6 +57,7 @@ import './jefe_campana'; // (la Campana que Ahoga con pelea propia, 18 dic 2026:
 import './jefe_aunsaar'; // (Aun-Saar con pelea propia, 18 dic 2026: `__aunSaarViejo`)
 import { actualizarMerc, mercMuere } from './merc';
 import { prepararVida, depsVida, pasoVida, quietoVida, vistaVida, festinHeroe, ruidoVida } from './vida_monstruos';
+import { depsMente, menteTurno, menteAntes, menteUsa, menteMuere, menteRecibe } from './mente3d'; // (los enemigos que piensan, solo en 3D: `__sinMente`)
 import { prepararPueblo, actualizarPueblo, quietoMirando } from './pueblo_vivo';
 export const DIRS: Dir[] = ['s', 'so', 'o', 'no', 'n', 'ne', 'e', 'se'];
 /** Rumbo en el piso: 0° = se (x+), 45° = s, 90° = so ... */
@@ -861,6 +862,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   }
   total = Math.max(0, total);
   if (v.tipo !== 'heroe' && (v as any).fm) total = firmaRecibe(j, v as Monstruo, g, total, crit); // (firmas: el escudo del guardia, la chispa que devuelve el eléctrico)
+  if (v.tipo !== 'heroe' && (v as any).mente3) total = menteRecibe(j, v as Monstruo, g, total);
   if (v.tipo === 'heroe' && total > 0) ganarFuria(j, 3);
   // (solo para el HUD: el fuego que acaba de recibir el héroe lame el borde del orbe de vida un momento)
   if (v.tipo === 'heroe' && total > 0 && partes.some(([e, c]) => e === 'fuego' && c > 0)) (h as any).ardeT = j.t;
@@ -1267,7 +1269,7 @@ function morirMonstruo(j: Juego, m: Monstruo, g?: Golpe) {
   callaBotin = !!m.def.jefe && MISIONES.some((q) => q.cierraActo && q.objetivo.tipo === 'matar' && q.objetivo.monstruo === m.def.id) && !(window as any).__botinEncima; soltar(j, m.x, m.y, caidas); callaBotin = false;
   // (los primeros 10 minutos: el primer élite o el primer grupo que cae entero suelta un raro de la clase, con su columna de luz)
   { const pr = primerRaro(m, j.monstruos, h.d, j.zona.tipo === 'pueblo'); if (pr) { pr.identificado = true; soltar(j, m.x, m.y, [{ obj: pr }]); const sq = j.suelo[j.suelo.length - 1]; efecto(j, 'pilar_luz', sq.x, sq.y, 0, 0.8); sonar(j, 'objeto_unico', sq.x, sq.y, 0.8); } }
-  firmaMuere(j, m); // (firmas: los bandidos huyen, los vengativos se enfurecen)
+  firmaMuere(j, m); menteMuere(j, m); // (firmas: los bandidos huyen, los vengativos se enfurecen)
   if (m.mods.includes('ardiente') && !ardienteAviso(j, m)) { j.areas.push({ x: m.x, y: m.y, radio: 2, dano: [m.dano[0], m.dano[1] * 1.2], elem: 'fuego', t: 0, dur: 0.4, tick: 1, prox: 0.3, deHeroe: false, efecto: 'explosion_fuego', retraso: 0.3 }); efecto(j, 'explosion_fuego', m.x, m.y); }
   if (m.mods.includes('helado')) { efecto(j, 'nova_escarcha', m.x, m.y); for (let a = 0; a < 8; a++) disparar(j, m, m.x + Math.cos(a * 0.785), m.y + Math.sin(a * 0.785), { min: m.dano[0] * 0.5, max: m.dano[1] * 0.5, elem: 'frio', deHeroe: false }, 'saeta_hielo', 8); }
   // misiones
@@ -1445,7 +1447,7 @@ export function usarHabilidad(j: Juego, id: string, tx: number, ty: number, obj:
     }
   }
   if (hb.id === 'golpe_escudo' && !h.d.equipo.izq) { aviso(j, ['Necesito un escudo.', 'I need a shield.']); return false; }
-  h.mana -= costo;
+  h.mana -= costo; menteUsa(j, hb, tx, ty);
   if (hb.recarga) h.recargas[id] = hb.recarga;
   if (hb.tipo === 'bomba' && h.d.clase === 'alquimista') {
     const usa = hb.id === 'gran_crisol' ? Math.floor(h.frascos) : 1;
@@ -2155,6 +2157,7 @@ export function actualizar(j: Juego, dt: number) {
   const h = j.heroe;
   actualizarHeroe(j, dt);
   actualizarThor(j, dt);
+  menteTurno(j, dt); // (mente3d.ts: por turnos)
   for (const m of j.monstruos) actualizarMonstruo(j, m, dt);
   // (entrega 10, tercera vuelta) nadie queda pegado al muro: el que no avanza (quieto, esperando, pegando, empujado por otro o
   // por un golpe) no pasaba por `apartarDeMuros` y podía quedar a 0,1 de la roca (a1_mina1, a2_tumbas1)
@@ -2390,6 +2393,7 @@ function marchaHeroe(e: Ent, dx: number, dy: number, dt: number, t: number): [nu
 depsMovVivo({ mover: (j, e, tx, ty, vel, dt, ultimo) => moverHacia(j, e, tx, ty, vel, dt, ultimo), sonar: (j, id, x, y, vol) => sonar(j, id, x, y, vol) });
 depsFamilias({ mover: (j, e, tx, ty, vel, dt, ultimo) => moverHacia(j, e, tx, ty, vel, dt, ultimo), sonar: (j, id, x, y, vol) => sonar(j, id, x, y, vol), particulas: (j, x, y, n, t, c, f, z) => particulas(j, x, y, n, t, c, f, z), efecto: (j, id, x, y, d, e) => efecto(j, id, x, y, d, e), letrero: (j, e, t, c) => letrero(j, e, t, c), soltar: (j, x, y, c) => soltar(j, x, y, c), girar: (e, dx, dy, dt) => { girarHacia(e, dx, dy, dt, sensacionDe(e).giro); } });
 depsVida({ mover: (j, e, tx, ty, vel, dt, ultimo) => moverHacia(j, e, tx, ty, vel, dt, ultimo), sonar: (j, id, x, y, vol, tono) => sonar(j, id, x, y, vol, tono), voz: (j, m, q, vol) => vozMonstruo(j, m, q, vol), particulas: (j, x, y, n, t, c, f, z) => particulas(j, x, y, n, t, c, f, z), mancha: (j, m) => ponerMancha(j, m) });
+depsMente({ mover: (j, e, tx, ty, vel, dt, ultimo) => moverHacia(j, e, tx, ty, vel, dt, ultimo), sonar: (j, id, x, y, vol, tono) => sonar(j, id, x, y, vol, tono), voz: (j, m, q, vol) => vozMonstruo(j, m, q, vol), girar: (e, dx, dy, dt) => girarHacia(e, dx, dy, dt, sensacionDe(e).giro), aparta: (z, e) => apartarDeMuros(z, e), ataca: (j, m, o, l) => iniciarAtaque(j, m, o, l), despierta: (j, m, o) => alertarCampamento(j, m, o), particulas: (j, x, y, n, t, c, f, z) => particulas(j, x, y, n, t, c, f, z) });
 depsFirmas({ mover: (j, e, tx, ty, vel, dt, ultimo) => moverHacia(j, e, tx, ty, vel, dt, ultimo), sonar: (j, id, x, y, vol) => sonar(j, id, x, y, vol), particulas: (j, x, y, n, t, c, f, z) => particulas(j, x, y, n, t, c, f, z), letrero: (j, e, t, c) => letrero(j, e, t, c), girar: (e, dx, dy, dt) => { girarHacia(e, dx, dy, dt, sensacionDe(e).giro); }, danar: (j, v, g) => danar(j, v, g), recalc: (j) => recalc(j), area: (j, a) => { j.areas.push(a); } });
 depsJefes({ sonar: (j, id, x, y, vol) => sonar(j, id, x, y, vol), particulas: (j, x, y, n, t, c, f, z) => particulas(j, x, y, n, t, c, f, z), efecto: (j, id, x, y, d, e, z, du) => efecto(j, id, x, y, d, e, z, du), letrero: (j, e, t, c) => letrero(j, e, t, c), msg: (j, t, c) => msg(j, t, c), danar: (j, v, g) => danar(j, v, g), golpe: (j, m, k, a) => golpeManiobra(j, m, k, a), enemigos: (j) => enemigosDe(j, false),
   crear: (j, id, nivel, x, y) => (MONSTRUOS[id] ? crearMonstruo(MONSTRUOS[id], nivel, x, y, 0, j.heroe.d.dificultad) : null), lejos: (j, m) => lejosDelJefe(j, m), pelear: (j, m, o, dt, l) => pelear(j, m, o, dt, l), presentar: (j, m) => presentarJefe(j, m),
@@ -2583,6 +2587,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
   if (pasoVida(j, m, dt)) return; // (vida_monstruos.ts: se levanta de lo que estaba haciendo)
   if (familiaAntes(j, m, dt)) return; // (familias: la araña del techo y la aparecida que atraviesa)
   if (firmaAntes(j, m, dt)) return; // (firmas: la gárgola estatua, el que come, huye, grita o parpadea)
+  if (menteAntes(j, m, dt)) return; // (mente3d.ts: te busca, avisa, hace su oficio)
   // surgir del piso
   if (m.estado === 'surgir') { if ((globalThis as any).__acecho3d?.(j, m)) return; if (dist(m.x, m.y, h.x, h.y) < 7 && !h.muerto) { m.estado = 'perseguir'; m.objetivo = h; m.acc = 'morir'; m.t = 0; (m as any).surgiendo = 1.2; particulas(j, m.x, m.y, 12, 'humo', '#3a3026', 1, 4); sonar(j, 'grunido', m.x, m.y); } return; }
   if ((m as any).surgiendo > 0) { (m as any).surgiendo -= dt; return; }
@@ -2844,7 +2849,7 @@ function enFrente(j: Juego, m: Monstruo, d: number): boolean {
     const antes = f?.ids, cand: { m: Monstruo; s: number }[] = [];
     let elite = 0;
     for (const o of j.monstruos) {
-      if (o.muerto || o.dueno || o.estado !== 'perseguir' || o.objetivo !== h || (o as any).surgiendo > 0) continue;
+      if (o.muerto || o.dueno || o.estado !== 'perseguir' || o.objetivo !== h || (o as any).surgiendo > 0 || (o as any).mente3) continue;
       if (o.def.ia === 'distancia' || o.def.ia === 'mago' || o.def.ia === 'invocador') continue;
       const dd = dist(o.x, o.y, h.x, h.y); if (dd > 6.5) continue;
       if (o.calidad >= 2 || o.def.jefe || o.def.ia === 'jefe') { elite += 2; continue; }

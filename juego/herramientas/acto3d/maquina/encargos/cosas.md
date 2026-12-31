@@ -1,0 +1,20 @@
+# Encargo: las cosas son cosas (cada objeto del juego, un cuerpo en 3D en los menús)
+
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`, y en `notas/plan_3d.md` «Qué es AAA para Rick» y «La vara de los menús, afuera y adentro» (el punto 3 es tu encargo). Es un juego: son dibujos en pantalla de lo que lleva el personaje, nada se exporta ni se imprime, sin medidas ni mecanismos reales.
+
+**El problema.** En la bolsa y en el cuerpo del inventario cada objeto es un dibujo plano (`pintarObjeto` en `juego/src/ui/oleo_objetos.ts`, y para lo demás `iconos_d2.ts`, `icono_pintor.ts`). Desde ayer el héroe lleva en la mano la forma de verdad (`armas3d.ts`: `recetaDe(objeto, cuerpo)` y `hechaDe(receta)` dan la malla con sus materiales, `ArmaPuesta` la viste con su fuego), y el dibujo de la bolsa ya no se le parece. Rick mira el dibujo, mira la mano, y no es la misma cosa.
+
+## Lo que tiene que quedar: `juego/src/mundo3d/cosas3d.ts` (nuevo)
+- `fotoCosa(o: Objeto, ancho: number, alto: number): { c: HTMLCanvasElement | ImageBitmap, som: … } | null`: el objeto pintado por el motor en su cuadro (los objetos ocupan de 1 × 1 a 2 × 4 casillas), a punto entero, con luz de vela que entra de un lado y un borde frío del otro, su sombra aparte para apoyarla sobre lo que haya debajo, y fondo transparente. Llega en diferido sin frenar el cuadro (mira cómo lo hace `retrato3d.ts`), se guarda por forma y no por objeto, y si todavía no está devuelve `null` para que el panel use el dibujo de siempre.
+- `giraCosa(o, …)`: el mismo objeto grande y vivo para inspeccionarlo: gira con el dedo o el ratón, con su peso (sigue un poco y se frena), y lo legendario con su fuego. Lo de adentro del frasco se menea.
+- **Todo lo que cae en el juego**: las armas y los escudos (ya tienen malla), y lo que no la tiene: yelmos, petos, guantes, cintos, botas (de `ropa3d.ts` y los cuerpos `.c3d` se puede sacar la prenda en su pose de descanso y acomodarla como la pondría uno sobre una mesa: el peto derecho, las botas en par, los guantes uno sobre otro, el cinto enrollado), anillos, amuletos, talismanes, gemas por tipo y calidad, runas, pociones de vida y de maná en sus tamaños, pergaminos, llaves, libros, orbes, lo de las misiones y las del relicario. Saca la lista entera del código (qué `tipo` y `base` existen) y deja una tabla en las notas con cada uno.
+  Una familia tiene que reconocerse sin leer, y su nivel también: lo humilde es humilde y lo legendario se nota a dos metros. Los nombres propios, con lo suyo. Los materiales, los mismos que en el mundo (hierro, cuero, hueso, oro viejo, vidrio).
+- **La rareza no es un cuadro de color**: se ve en la cosa y en la luz que deja sobre lo que tiene debajo. Que igual se sepa cuál es cuál de un vistazo (azul, amarillo, oro, verde: los colores de siempre).
+- Barato: en el teléfono, a lo sumo dos fotos por cuadro mientras se abre la bolsa llena, y la memoria medida. Al cambiar de tierra no se pierden.
+- Bandera `__cosasViejas`: los dibujos de siempre.
+
+Otro ayudante está pintando la mesa del inventario (`mesa3d.ts`) y va a llamar a `fotoCosa`. Mientras, conéctalo tú de forma que se vea ya en el inventario de hoy, con un gancho de una línea donde se llama a `pintarObjeto` (vale también para la tienda, el baúl, la ficha y el objeto que se arrastra), solo en la página en 3D.
+
+**Se aprueba** con una lámina de todas las familias (una fila por tipo, los niveles de izquierda a derecha, al tamaño del juego y con cuatro al triple), otra con la bolsa llena de verdad en PC y en iPhone, antes y después, y una tercera con diez objetos al lado de cómo se ven puestos en el héroe: tienen que ser la misma cosa. Prueba `juego/herramientas/acto3d/cosas.cjs movil|pc` sobre la página armada: abre la bolsa con 40 cosas distintas, ninguna sale vacía ni cambia de forma al soltarla, sin errores, y los milisegundos por cuadro.
+
+Láminas en `/tmp/w/acto3d/cosas/`. Puerto de laboratorio 5319, página de prueba en el 4204 con tu propia carpeta de armado. En las notas, una sección «Las cosas son cosas» al final de `notas/acto1_3d.md`.

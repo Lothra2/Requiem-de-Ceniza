@@ -41,7 +41,7 @@ contesta estas cinco al cerrar, en una línea cada una, y quien aprueba las revi
 - Cada tierra tiene al menos una cosa que se resuelve **pensando**, no matando ni barriendo el mapa. Se aprende mirando: sin flechas ni carteles que la expliquen, y con todo lo que hace falta a la vista.
 - Cada acto tiene una tierra donde esa es la idea entera, como la Borradora en el 2.
 - Lo que se resuelve cuenta algo de la historia, y equivocarse trae consecuencias pero nunca cierra el camino.
-- **Un hilo de palabras cruza los siete actos** y se junta al final. Se diseña en la Ronda 1, entero y de una vez, y se siembra también en los actos 1 y 2. Es secreto: no se escribe acá ni se le cuenta a Rick.
+- **Un hilo de palabras cruza los siete actos** y se junta al final. **Diseñado entero el 1 de enero en `notas/secreto_hilo.md`** (lo lee quien construya cada acto, no Rick). Se siembra también en los actos 1 y 2, al cierre de la Ronda 1. Es secreto: no se escribe acá ni se le cuenta a Rick.
 
 **Mundos grandes y sin desconexión.** Rick, 31 dic: «agrégalas al acto 1 por si le faltan, no quiero nada de desconexión», «mundos grandes explorables, historia, conexión». Una tierra nueva no es más chica que la más parecida del acto 2, y de cada una se sale sabiendo algo que sirve en otra.
 

@@ -5,7 +5,7 @@ import type { DatosHeroe } from '../juego/heroe';
 /** Las tierras que ya se pueden pisar (las que están jugadas de punta a punta). `__todas3d` las abre todas. */
 export const ABIERTAS = new Set(['a1_refugio', 'a1_paramo', 'a1_guarida1', 'a1_guarida', 'a1_pastor', 'a1_bosque', 'a1_mina1', 'a1_mina2', 'a1_cementerio', 'a1_cripta', 'a1_abadia1', 'a1_abadia2', 'a1_cata1', 'a1_pozo',
   'a2_oasis', 'a2_dunas', 'a2_escarabajos', 'a2_oasis_muerto', 'a2_nombres1', 'a2_nombres2', 'a2_ruinas', 'a2_sol', 'a2_tumbas1', 'a2_tumbas2']); // (28 dic 2026: el acto 1 entero, y el 2)
-const abierta = (id: string) => ABIERTAS.has(id) || !!(globalThis as any).__todas3d;
+const abierta = (id: string) => ABIERTAS.has(id) || !!(globalThis as any).__todas3d || (!!(globalThis as any).__acto3 && id === 'a3_muelle');
 /** ¿Ese camino lleva a una tierra que todavía no está en 3D? */
 export const caminoCerrado = (_de: string, a: string) => ACTO3D && !abierta(a);
 export const AVISO: [string, string] = ['Ese camino todavía se está levantando. Pronto.', 'That road is still being raised. Soon.'];

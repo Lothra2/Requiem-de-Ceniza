@@ -2526,7 +2526,7 @@ function actualizarHeroe(j: Juego, dt: number) {
   // cada clase con su paso: los livianos son un poco más veloces y los de armadura un poco menos (antes las ocho iban igual)
   // (aguante, reglas de Diablo 2: sin aliento camina aunque esté en correr, ver aguante.ts)
   const corre = h.correr && puedeCorrer(j, !!(h.camino && h.camino.length));
-  const rVel = (1 + h.c.vel_mover / 100) * (h.frio > 0 ? 0.6 : 1) * frenoAgarre(j), vel = (corre ? 5.4 : 3.4) * (PASO_CLASE[h.d.clase] ?? 1) * rVel; (h as any).rVel = rVel; // (la zancada con que se pinta sale de cuántas veces la velocidad de la clase va: render/heroe_vuelo.ts)
+  const rVel = (1 + h.c.vel_mover / 100) * (h.frio > 0 ? 0.6 : 1) * frenoAgarre(j) * ((h as any).vado ?? 1), vel = (corre ? 5.4 : 3.4) * (PASO_CLASE[h.d.clase] ?? 1) * rVel; (h as any).rVel = rVel; // (la zancada con que se pinta sale de cuántas veces la velocidad de la clase va: render/heroe_vuelo.ts)
   if (h.camino && h.camino.length) {
     const [tx, ty] = h.camino[0];
     if (moverHacia(j, h, tx, ty, vel, dt, h.camino.length === 1)) h.camino.shift();

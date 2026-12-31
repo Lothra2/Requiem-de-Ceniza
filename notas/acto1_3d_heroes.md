@@ -164,7 +164,7 @@ Rick, jugando: «Lavit corre como raro, no tiene movimiento en ropas» y «el ca
 ## Las armas puestas (31 dic 2026)
 
 Lo que equipa es lo que lleva en la mano, en 3D, y es la misma cosa que su ícono de la bolsa: la misma silueta, los mismos materiales (el fuste toma el `mango`, la piedra la `gema`) y la misma piedra. Va por código, con dado propio por el `uid` del
-objeto: dos iguales en la ficha no son iguales en la mano. La tienen los tres héroes con las 30 familias del arsenal, las bases de siempre, los escudos y unas 140 con nombre propio. `__armas3dViejas` vuelve a lo cosido de antes.
+objeto: dos iguales en la ficha no son iguales en la mano. La tienen los tres héroes con las 30 familias del arsenal, las bases de siempre, los escudos y unas 155 con nombre propio. `__armas3dViejas` vuelve a lo cosido de antes.
 
 | Archivo | Qué tiene |
 |---|---|

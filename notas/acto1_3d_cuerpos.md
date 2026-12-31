@@ -13,7 +13,7 @@ espantapájaros y la arcanista. Nada de lo nuevo puede verse más pobre que ello
 4. El diseño de cada enemigo en el juego de siempre: `notas/enemigos.md` («primera tanda» y «segunda tanda» del acto 1, «Familias con firma» y «Monstruos con firma»), con sus láminas en `/tmp/requiem-pruebas/b3d/monstruos1/` y
    `monstruos2/`. Se conserva la idea y se lleva a otro nivel.
 
-`PY=<un python 3.11 con bpy>` (bpy 5.3, numba, scikit-image, fast-simplification, scipy). Movimientos: `/home/user/b3d_base/UAL1_Standard_RM.glb` y `UAL2_Standard_RM.glb`.
+`PY=/tmp/w/acto3d/py/bin/python` (python 3.13, el único con rueda de bpy 5.3.1) (bpy 5.3, numba, scikit-image, fast-simplification, scipy). Movimientos: `/home/user/b3d_base/UAL1_Standard_RM.glb` y `UAL2_Standard_RM.glb`.
 
 ## Qué se entrega por cuerpo
 - `juego/acto1/cuerpos/<id>.c3d`, `juego/src/mundo3d/cuerpos/<id>.json` (la ficha) y `juego/herramientas/acto3d/cuerpos/<id>.py`.

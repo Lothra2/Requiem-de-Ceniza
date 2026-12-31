@@ -3,6 +3,7 @@
 import { equipoVisual, type DatosHeroe } from '../juego/heroe';
 import { formaCasco } from '../../../src/engine/gotico/iconos3d';
 import { fichaDe } from './fichas';
+import { recetaDe, type Receta } from './armas3d';
 
 /** Los grupos de la malla (`parte.g`). Los números son un contrato con quien esculpe (notas/acto1_3d_heroes.md): no se cambian. */
 export const GR = {
@@ -25,7 +26,7 @@ export const colorDe = (m: string | undefined, si = '#6a5a48'): RGB => { if (!m)
 /** Las líneas épicas del motor (placas con su metal, su forro y su adorno). */
 const EPICA: Record<string, { hombros?: Grupo; mas?: Grupo[] }> = { escamas: {}, draconica: { mas: ['puas'] }, elfica: {}, demoniaca: { mas: ['puas'] }, celestial: { mas: ['tabardo'] }, ahogada: {} };
 
-export interface Vestido { grupos: number; grupos2: number; tintes: Float32Array; firma: string }
+export interface Vestido { grupos: number; grupos2: number; tintes: Float32Array; firma: string; /** lo que lleva en la mano, si ya tiene su forma (null: lo de antes, la de su clase) */ arma?: Receta | null }
 /** Lo que lleva encima la pieza que es solo aspecto: `traje3d: 'propio'` en el objeto (lo de salida de la clase) o `d.traje3d === 'mio'` (el botón del inventario: se queda con su traje aunque lleve otra cosa). */
 const esPropio = (d: any, o: any) => !o || d.traje3d === 'mio' || o.traje3d === 'propio';
 export function vestirHeroe(d: DatosHeroe, cuerpo: string): Vestido {
@@ -59,13 +60,13 @@ export function vestirHeroe(d: DatosHeroe, cuerpo: string): Vestido {
     for (const g of G[f] ?? G.nasal) S.add(g); const m = colorDe(c.mat, '#8b8f98'); tinta('cabeza', PAÑO, m); tinta('cabeza', METAL, m); tinta('cabeza', OTRO, colorDe('cu_cuero_negro')); tinta('cabeza', RIBETE, colorDe(c.mat2 ?? c.icono?.ribete, /tela|cuero/.test(c.mat ?? '') ? '#8a7a5c' : '#a0854a'));
   }
   // ---- lo de las manos: el arma de la clase con la madera, el metal y la gema de la que lleva, y lo de la izquierda
-  S.add('arma'); { const o = L.arma, a = e.arma ?? {}; if (o && q.traje3d !== 'mio' && /unico|legendario|conjunto|raro/.test(o.rareza ?? '')) { if (a.mango) tinta('arma', PAÑO, colorDe(a.mango)); if (a.mat && !/madera/.test(a.mat)) tinta('arma', METAL, colorDe(a.mat)); if (a.gema) tinta('arma', RIBETE, colorDe(a.gema)); } if (a.tipo === 'garras' || a.tipo === 'cestus') S.add('arma_2'); }
+  const suya = recetaDe(L.arma, cuerpo); if (!suya) S.add('arma'); /* (lo que lleva en la mano es lo que equipó, también con su traje puesto: armas3d.ts) */ { const o = L.arma, a = e.arma ?? {}; if (o && q.traje3d !== 'mio' && /unico|legendario|conjunto|raro/.test(o.rareza ?? '')) { if (a.mango) tinta('arma', PAÑO, colorDe(a.mango)); if (a.mat && !/madera/.test(a.mat)) tinta('arma', METAL, colorDe(a.mat)); if (a.gema) tinta('arma', RIBETE, colorDe(a.gema)); } if (a.tipo === 'garras' || a.tipo === 'cestus') S.add('arma_2'); }
   if (L.izq && q.traje3d !== 'mio') { const i = e.izq ?? {}, t = String(i.tipo ?? ''); if (/escudo|rodela/.test(t) && t !== 'escudo_calavera') { S.add('escudo'); tinta('izq', 1, colorDe(i.mat, '#7a5a36')); tinta('izq', 2, colorDe(i.mat2, '#8b8f98')); tinta('izq', 3, colorDe(i.mat2, '#8b8f98')); } else if (t === 'libro') { S.add('libro'); tinta('izq', 1, colorDe(i.mat, '#5a2416')); tinta('izq', 2, colorDe(i.mat2, '#a0854a')); } else if (t === 'orbe') { S.add('orbe'); tinta('izq', 3, colorDe('magia')); } else if (t) { S.add('talisman'); tinta('izq', 1, colorDe('cu_hueso')); } }
   // ---- lo que ese cuerpo todavía no tiene esculpido cae a lo propio (nunca queda desnudo)
   if (hay) { const no = (g: Grupo) => !hay.includes(g), cae = (L2: Grupo[], a: Grupo[]) => { if (L2.some((g) => S.has(g) && no(g))) { for (const g of L2) S.delete(g); for (const g of a) S.add(g); } }; cae(['tela', 'camisa', 'cuero', 'tachas', 'malla', 'placas', 'calzas', 'quijotes'], ['propio_torso', 'propio_piernas', 'piel_torso']); cae(['manos_cuero', 'manos_placas', 'manos_vendas'], ['propio_manos']); cae(['pies_cuero', 'pies_placas'], ['propio_pies']); cae(['cinto_cuero', 'cinto_placas', 'cinto_tela'], S.has('propio_torso') ? ['propio_cinto'] : []); cae(['capucha', 'turbante', 'gorro', 'nasal', 'abierto', 'celada', 'gran_yelmo', 'mascara', 'calavera', 'corona', 'pelo_bajo'], ['pelo']); if (S.has('propio_torso')) for (const g of ['tabardo', 'hueso', 'puas', 'pieles', 'hombreras', 'capa'] as Grupo[]) S.delete(g); }
   if (!S.has('propio_torso')) S.add('arma_3'); /* (lo que cuelga de su traje y no se saca nunca: la bandolera y el farol de Lavit, encima de lo que lleve) */
   let a = 1, b = 0; for (const g of S) { const n = GR[g]; if (n > 31) b |= 1 << (n & 31); else a |= 1 << n; }
-  return { grupos: a >>> 0, grupos2: b >>> 0, tintes: T, firma: [...S].join() + '|' + Array.from(T, (v) => Math.round(v * 99)).join('') };
+  return { grupos: a >>> 0, grupos2: b >>> 0, tintes: T, firma: [...S].join() + '|' + Array.from(T, (v) => Math.round(v * 99)).join('') + (suya?.k ?? ''), arma: suya };
 }
 /** Solo para mirar: un vestido armado a mano por nombres de grupos (`['malla', 'tabardo', 'gran_yelmo']`) y tintes `{ torso: ['#a08050', '#702020', '#909090', '#c0a040'] }`. */
 export function vestidoDe(grupos: Grupo[], tintes: Partial<Record<keyof typeof ZO, (string | null)[]>> = {}): Vestido { let a = 1, b = 0; for (const g of grupos) { const n = GR[g]; if (n > 31) b |= 1 << (n & 31); else a |= 1 << n; } const T = new Float32Array(128); for (const k in tintes) (tintes as any)[k].forEach((c: string | null, i: number) => { if (!c) return; const r = hx(c), o = (ZO[k as keyof typeof ZO] + i) * 4; T.set([...r, 1], o); }); return { grupos: a >>> 0, grupos2: b >>> 0, tintes: T, firma: '' }; }

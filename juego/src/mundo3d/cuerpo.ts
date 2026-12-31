@@ -3,6 +3,7 @@ import * as T from 'three';
 import { materia, TIPO } from './materia';
 import { METRO } from './medidas';
 import type { Terreno } from './terreno';
+import type { ArmaPuesta } from './armas3d';
 
 export interface Clip { n: string; dur: number; fps: number; cuadros: number; bucle: boolean; ev: Record<string, number>; zancada: number; raiz: Float32Array; q: Int16Array; /** hueso, corrimiento extra */ pistas?: { hueso: number; t?: Float32Array; e?: Float32Array }[] }
 export interface Hueso { n: string; p: number; t: [number, number, number]; q: [number, number, number, number] }
@@ -53,7 +54,7 @@ interface Capa { c: Clip; t: number; vel: number; w: number; sube: number }
 export class Cuerpo {
   o: T.Mesh; m: T.RawShaderMaterial; s: T.RawShaderMaterial; x = 0; y = 0; z = 0; giro = 0; talla = 1; capas: Capa[] = []; private lq: A; private raiz = new Float32Array(3); gq: A; gp: A; private bt: T.DataTexture; private bm: A; visible = true; lod = 0; mira: { giro: number; alza: number; w: number } | null = null; private sim: { p: A; v: A; listo: boolean }[]; muneco: Muneco | null = null; ladeo = 0; inclina = 0; private pistaT: Map<number, [number, number, number]> = new Map(); /** cuánto se afina o se estira cada hueso (solo él, los que cuelgan no lo heredan) */ private pistaE: Map<number, [number, number, number]> = new Map(); private vuelo: Vuelo | null = null;
   constructor(public md: Modelo, op: { grupos?: number; grupos2?: number; /** lleva ropa que se cambia y se tiñe */ ropa?: boolean; tipo?: number; tinte?: [number, number, number]; talla?: number } = {}) {
-    const n = md.huesos.length, fil = Math.ceil(n / 16); this.lq = new Float32Array(n * 4); this.gq = new Float32Array(n * 4); this.gp = new Float32Array(n * 3); this.bm = new Float32Array(16 * 4 * fil * 4); this.bt = new T.DataTexture(this.bm, 64, fil, T.RGBAFormat, T.FloatType); this.bt.minFilter = this.bt.magFilter = T.NearestFilter; this.bt.needsUpdate = true; this.talla = op.talla ?? 1;
+    const n = md.huesos.length, fil = Math.ceil((n + 8) / 16); /* (ocho de sobra para lo que lleve en la mano: armas3d.ts) */ this.lq = new Float32Array(n * 4); this.gq = new Float32Array(n * 4); this.gp = new Float32Array(n * 3); this.bm = new Float32Array(16 * 4 * fil * 4); this.bt = new T.DataTexture(this.bm, 64, fil, T.RGBAFormat, T.FloatType); this.bt.minFilter = this.bt.magFilter = T.NearestFilter; this.bt.needsUpdate = true; this.talla = op.talla ?? 1;
     const { m, s } = materia({ piel: true, partes: true, cuerpo: true, ropa: op.ropa, tipo: op.tipo ?? TIPO.cuerpo, dos: true, uniforms: { bindMatrix: { value: new T.Matrix4() }, bindMatrixInverse: { value: new T.Matrix4() }, boneTexture: { value: this.bt }, uGrupos: { value: op.grupos ?? 0xffffffff }, uGrupos2: { value: op.grupos2 ?? 0xffffffff }, ...(op.ropa ? { uTela: { value: Array.from({ length: 32 }, () => new T.Vector4(1, 1, 1, 0)) } } : {}), uCortes: { value: 0 }, uTinte: { value: new T.Vector3(...(op.tinte ?? [1, 1, 1])) } } }); this.m = m; this.s = s; this.o = new T.Mesh(md.lods[0], m); this.o.matrixAutoUpdate = false; this.o.userData.lanza = true; this.sim = md.cadenas.map((c) => ({ p: new Float32Array(c.h.length * 3), v: new Float32Array(c.h.length * 3), listo: false })); this.pon(md.clips.has('quieto') ? 'quieto' : [...md.clips.keys()][0], 0); if (op.ropa) { const L = afueraDe(md); if (L.length) this.vuelo = { L, x: new Float32Array(12), v: new Float32Array(12), vx: 0, vz: 0, g: 0, vg: 0, t: 0, listo: false }; }
     // quién gira al mirar (la ficha manda; si no, el torso un poco y el cuello y la cabeza lo demás) y las piernas de dos huesos
     const W: Record<string, number> = md.json.mira?.huesos ?? (md.ix.has('Head') ? { spine_02: 0.1, spine_03: 0.16, neck_01: 0.28, Head: 0.46 } : { cuello_1: 0.24, cuello_2: 0.28, cabeza: 0.48 }); for (const h in W) { const i = md.ix.get(h); if (i !== undefined) this.miraDe.push([i, W[h]]); }
@@ -72,6 +73,7 @@ export class Cuerpo {
   paso(dt: number, op: { vx?: number; vz?: number; viento?: [number, number]; tela?: boolean; t?: Terreno | null } = {}) {
     const C = this.capas; for (const c of C) { c.t += dt * c.vel; if (c.w < 1) c.w = Math.min(1, c.w + dt * c.sube); } while (C.length > 1 && C[C.length - 1].w >= 1) C.shift(); while (C.length > 2 && C[1].w >= 1) C.shift();
     C.forEach((c, i) => this.muestrea(c.c, c.t, i ? c.w * c.w * (3 - 2 * c.w) : 1, i === 0)); const H = this.md.huesos, n = H.length, L = this.lq, gq = this.gq, gp = this.gp;
+    this.arma3d?.brazos(L); // (con un arma de una mano los brazos van de otra forma)
     // mirar: el torso y la cabeza se van hacia donde mira
     if (this.mira && this.mira.w > 0.01) { const M = this.mira; for (const [h, k] of this.miraDe) this.extra.set(h, [M.giro * k * M.w, M.alza * k * M.w]); } else if (this.extra.size) this.extra.clear();
     // una postura encima de lo que hace (Thor cuando huele y cuando escarba)
@@ -79,8 +81,9 @@ export class Cuerpo {
     const e = METRO * this.talla, s = e, sg = Math.sin(this.giro / 2), cg = Math.cos(this.giro / 2); const G0 = Q2; { // la raíz del cuerpo: el giro, y el ladeo al doblar o arrancar
       const li = (this.inclina - this.cuesta) / 2, la = (this.ladeo + this.cuestaL) / 2; const ax = Math.sin(li), aw = Math.cos(li), bz = Math.sin(la), bw = Math.cos(la); const qx = ax * bw, qy = -ax * bz, qz = aw * bz, qw = aw * bw; G0[0] = cg * qx + sg * qz; G0[1] = cg * qy + sg * qw; G0[2] = cg * qz - sg * qx; G0[3] = cg * qw - sg * qy; }
     for (let i = 0; i < n; i++) { const h = H[i], k = i * 4, v = i * 3; let tx = h.t[0], ty = h.t[1], tz = h.t[2]; if (this.pistaT.size) { const p = this.pistaT.get(i); if (p) { tx += p[0]; ty += p[1]; tz += p[2]; } } if (h.p < 0) { if (h.n !== 'root') { tx += this.raiz[0]; ty += this.raiz[1]; tz += this.raiz[2]; } mulQ(gq, k, G0, 0, L, k); giraV(gp, v, G0, 0, tx * s, ty * s, tz * s); gp[v] += this.x; gp[v + 1] += this.y; gp[v + 2] += this.z; } else { if (h.n === 'pelvis' || h.n === 'lomo_1') { tx += this.raiz[0]; ty += this.raiz[1]; tz += this.raiz[2]; } const p = h.p * 4, q = h.p * 3; mulQ(gq, k, gq, p, L, k); giraV(gp, v, gq, p, tx * s, ty * s, tz * s); gp[v] += gp[q]; gp[v + 1] += gp[q + 1]; gp[v + 2] += gp[q + 2]; } const ex = this.extra.get(i); if (ex) { const a = ex[0] / 2, b = -ex[1] / 2, sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b), rx = Math.cos(this.giro), rz = -Math.sin(this.giro); /* gira sobre la vertical del mundo y alza sobre el eje de los hombros */ Q1[0] = ca * rx * sb + sa * rz * sb; Q1[1] = sa * cb; Q1[2] = ca * rz * sb - sa * rx * sb; Q1[3] = ca * cb; mulQ(Q1, 0, Q1, 0, gq, k); gq[k] = Q1[0]; gq[k + 1] = Q1[1]; gq[k + 2] = Q1[2]; gq[k + 3] = Q1[3]; } }
-    if (this.muneco) { this.muneco.paso(dt, op.t ?? null); this.muneco.manda(this); } else if (op.t && this.piernas.length && dt > 0) this.asienta(dt, op.t); if (op.tela !== false && dt > 0) this.telas(dt, op.vx ?? 0, op.vz ?? 0, op.viento ?? [0, 0], op.t ?? null); this.subeHuesos();
+    if (this.muneco) { this.muneco.paso(dt, op.t ?? null); this.muneco.manda(this); } else if (op.t && this.piernas.length && dt > 0) this.asienta(dt, op.t); if (op.tela !== false && dt > 0) this.telas(dt, op.vx ?? 0, op.vz ?? 0, op.viento ?? [0, 0], op.t ?? null); this.arma3d?.sigue(dt, this.bm, op); this.subeHuesos();
   }
+  /** lo que lleva en la mano (armas3d.ts) */ arma3d: ArmaPuesta | null = null;
   /** [giro, alza] por hueso, encima del movimiento que lleva. */ mas: Map<number, [number, number]> | null = null; private habia: Map<number, [number, number]> | null = null; private extra = new Map<number, [number, number]>(); /** cuánto sube el piso hacia adelante y hacia su izquierda (las bestias se acuestan en la cuesta) */ cuesta = 0; cuestaL = 0; private miraDe: [number, number][] = []; private piernas: { a: number; b: number; c: number; hijos: number[] }[] = []; private baja = 0;
   /** Cada pie a la altura de su propio piso: el cuerpo baja lo que pide el pie de más abajo y las rodillas se doblan solas. */
   private asienta(dt: number, t: Terreno) {
@@ -123,7 +126,7 @@ export class Cuerpo {
   /** Se vuelve un muñeco que cae, con lo que traía y un empujón. */
   suelta(vx: number, vy: number, vz: number, empuje: { x: number; y: number; z: number; r: number; f: number } | null = null) { this.muneco = new Muneco(this, vx, vy, vz, empuje); }
   grupos(b: number) { this.u.uGrupos.value = b >>> 0; } corta(p: number) { this.u.uCortes.value = (this.u.uCortes.value | (1 << p)) >>> 0; }
-  tira() { this.bt.dispose(); this.m.dispose(); this.s.dispose(); }
+  tira() { this.arma3d?.tira(); this.bt.dispose(); this.m.dispose(); this.s.dispose(); }
 }
 
 /** El muñeco: los huesos grandes son puntos con largo fijo (Verlet), con el tronco armado como un cuerpo rígido, codos y rodillas que no se doblan al revés del todo, y roce con la tierra. */

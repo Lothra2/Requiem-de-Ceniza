@@ -160,3 +160,33 @@ Rick, jugando: «Lavit corre como raro, no tiene movimiento en ropas» y «el ca
 - **La tela viva en el juego** (`vuela` y `TELA` en `cuerpo.ts`): la falda, los faldones y la capa vienen horneados en cada clip (`fija`) y encima va lo que el clip no puede saber: se quedan atrás al arrancar, siguen de largo al frenar, se abren y se tuercen al girar y las mueve el viento. Tres resortes por cuerpo, uno por altura del paño. Hacia las piernas casi no se corre, así
   no las atraviesa. Va en los tres héroes (a la arcanista el vestido se le infla al salir corriendo). Cuesta menos de 0,02 ms por héroe en la nube. `__telaFijaVieja`.
 - **Para cambiar un movimiento de Lavit**: `cambia_clips.py alquimista correr,caminar`. **No correr su `escribe` completo en su sitio**: se pierden arreglos hechos a mano en `tira_alto`, `tira_bajo`, `tira_salto`, `planta` y `fogata`.
+
+## Las armas puestas (31 dic 2026)
+
+Lo que equipa es lo que lleva en la mano, en 3D, y es la misma cosa que su ícono de la bolsa: la misma silueta, los mismos materiales (el fuste toma el `mango`, la piedra la `gema`) y la misma piedra. Va por código, con dado propio por el `uid` del
+objeto: dos iguales en la ficha no son iguales en la mano. Hoy la tiene la arcanista con las cinco familias de lanzador (báculo, gran báculo, varita, cetro y orbe) y 37 con nombre propio. `__armas3dViejas` vuelve a la vara cosida de antes.
+
+| Archivo | Qué tiene |
+|---|---|
+| `armas3d.ts` | Los números de afuera (`FAMILIAS`, `EMPUNAN`, `SUELTO`, `MATE`, `GEMA`, `LUZ_EL`), la receta (`recetaDe`: qué se ve de un objeto), la forja (`Forja`, en decímetros, sobre `Cantero`), la malla y `ArmaPuesta` (la mano, los brazos, lo que cuelga y lo que gira, el orbe que flota) |
+| `armas3d_varas.ts` | Las formas de los lanzadores: una cabeza por dibujo del ícono (0 las bases de siempre, 1 a 5 las del arsenal) y `PROPIAS`, las que tienen nombre |
+| `armas3d_glsl.ts` | La materia (veta, cuero, forja, piedra que se mira hacia adentro, vidrio, hueso) y lo que corre por ella según su elemento. `materia.ts` lo mete solo donde hay `ARMA` |
+| `armas3d_viva.ts` | Lo que le hace al mundo: el color de la luz de la heroína, las llamas, lo que suelta, la estela, el estallido y que no le tape la cara |
+
+- **Un solo dibujo por arma.** Los huesos del arma son prestados: ocho lugares de sobra al final de la textura de huesos del cuerpo (0 el arma, 1 y 2 lo que gira, 3 a 7 lo que cuelga, con resorte). Por eso el golpe, el hielo o la niebla que le caen a ella le caen al
+  arma. Medido: una llamada en la lámina y media en las sombras del teléfono (cuatro o cinco en el PC con fogatas cerca), de 502 a 1.587 triángulos en el teléfono (el tope del encargo es 2.500).
+- **La punta manda.** El hueso `luz_vara` se pone donde está la cabeza del arma: la luz, la carga, los rayos y ahora también lo que vuela nacen ahí (`sale` en `poderes3d.ts`: el hechizo sale de la punta y a las cuatro celdas y media ya va por donde lo lleva la cuenta).
+- **Con una mano no se lleva una vara.** El brazo derecho hace lo que hacía el izquierdo medio paso antes (la misma mocap en espejo) y encima va la postura del arma (`porte`: dónde va la muñeca, hacia dónde apunta y cuánto manda quieta, caminando y corriendo). En los golpes y
+  los hechizos manda el clip. Ningún clip nuevo. El orbe tiene su propio peso: se atrasa al correr, se adelanta al conjurar, sale y vuelve al pegar y rueda por el piso cuando ella muere.
+- **Nunca le tapa la cara** (`aparta`): se mide en pantalla la caja de la cabeza del arma contra la cara y, si queda delante, la muñeca la abre hasta 17 grados. La llama grande pasa por detrás de su cabeza y lo que deja el golpe no se pinta sobre la cara.
+- **La estela es su materia**, no una cinta: llamas, escarcha, gotas. Una línea entera parecía un láser. Entre dos cuadros se vuelve a armar el brazo (`camino`), así el tajo es un arco también a treinta por segundo.
+- **Cambiar de arma no traba**: hay un molde invisible con la materia de las armas en la escena (`moldeArma`), que se arma en la pantalla de carga y no se suelta. Sin él la tarjeta tiraba el programa y lo volvía a armar en cada cambio.
+
+**Para sumar una familia** (espadas, arcos, hachas): (1) una fila en `FAMILIAS` con cuántas manos usa, `hace`, desde dónde sube lo vivo (`vena`) y, si es de una mano, su `porte` y con qué clips pega. (2) Sus formas en un archivo nuevo, al estilo de `armas3d_varas.ts`: `f.de(material)`
+elige de qué está hecho, después se tornea, se barre, se talla o se cuelga, y al final se dice `f.punta`, `f.cuello` y `f.ancho`. (3) Nada más: la receta sale del objeto, y la luz, la llama y la estela van solas. En el muñeco del inventario no hay mundo, así que la llama la pone la misma vara (`sola`, clase `llama` en `armas3d_glsl.ts`).
+**Para sumar un héroe**: una fila en `EMPUNAN` con el centro del puño en el marco de `hand_r` (`palma`, en metros), hacia dónde sale el arma del puño cerrado (`eje`), el hueso que mueve su arma y el de su luz, y los dedos de la izquierda abiertos si va a llevar algo que flota. Lo que no tiene
+fila o familia sigue con lo que trae cosido.
+
+**Pruebas**: `armas.cjs movil|pc` (equipa cuatro, pega, conjura, inventario, cambio de tierra, manos vacías y la bandera). En la consola, `__armas3d.recetaDe(objeto, 'arcanista')` dice qué va a llevar. Otras banderas: `__sinArmaViva` (sin elemento en el mundo), `__varaEnLaCara` (sin apartarla).
+
+**Lo flojo**: nadie lo vio en un iPhone ni en un PC con tarjeta, y no tiene sonido propio al moverse. El ícono de las legendarias en la bolsa sigue siendo el de su base teñido: la mano ya tiene su silueta y el dibujo todavía no (se puede sacar de la misma forma, con el retrato de `retrato3d.ts`). Con el arma detrás de ella (mirando a la izquierda de la pantalla) la cabeza de la vara asoma por encima de la suya, como con la de antes.

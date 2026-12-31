@@ -3,6 +3,8 @@
 import * as T from 'three';
 import { Cuerpo, vestida, type Modelo } from './cuerpo';
 import type { Vestido } from './ropa3d';
+import { empuna } from './armas3d';
+import { comunes } from './materia';
 
 const TRI = new T.BufferGeometry(); TRI.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
 const V = /* glsl */ `precision highp float; in vec3 position; out vec2 vUv; void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }`;
@@ -45,7 +47,8 @@ export class Retrato3D {
     this.cam.position.copy(v).multiplyScalar(45); this.camS.position.copy(Lk).multiplyScalar(30);
   }
   get u() { return this.m.uniforms; }
-  viste(v: Vestido) { const c = this.c, md = c.md; c.u.uGrupos.value = v.grupos; c.u.uGrupos2.value = v.grupos2; if (c.u.uTela) for (let i = 0; i < 32; i++) c.u.uTela.value[i].fromArray(v.tintes, i * 4); this.gem.geometry = c.o.geometry = vestida(md, this.nivel, v.grupos, v.grupos2); }
+  viste(v: Vestido) { const c = this.c, md = c.md; c.u.uGrupos.value = v.grupos; c.u.uGrupos2.value = v.grupos2; if (c.u.uTela) for (let i = 0; i < 32; i++) c.u.uTela.value[i].fromArray(v.tintes, i * 4); this.gem.geometry = c.o.geometry = vestida(md, this.nivel, v.grupos, v.grupos2); const a = empuna(c, v.arma, this.nivel); if (a !== this.arm) { this.gemA?.removeFromParent(); this.gemA = null; this.arm = a; if (a) { this.gemA = new T.Mesh(a.L.gs, c.s); this.gemA.frustumCulled = false; this.gemA.matrixAutoUpdate = false; this.escS.add(this.gemA); a.o.frustumCulled = false; a.sola(); } } }
+  /** lo que lleva en la mano (armas3d.ts) y su sombra */ arm: ReturnType<typeof empuna> = null; private gemA: T.Mesh | null = null; private uT0 = -1;
   /** `K`: cuántos puntos del dibujo por cada punto de su tamaño en el juego. `w` y `h`, el cuadro; `pie`, cuánto queda debajo de los pies. */
   tamano(K: number, w: number, h: number, pie: number) {
     w = Math.max(8, Math.round(w)); h = Math.max(8, Math.round(h)); const e = 1 / (19.596 * K), mw = (w / 2) * e, mh = (h / 2) * e, cy = mh - pie * e, C = this.cam; C.left = -mw; C.right = mw; C.top = mh; C.bottom = -mh; const v = this.m.uniforms.uV.value as T.Vector3; C.position.set(v.x * 45, v.y * 45 + cy, v.z * 45); C.lookAt(0, cy, 0); C.updateProjectionMatrix(); C.updateMatrixWorld(true); const S = this.camS, L = this.m.uniforms.uLk.value as T.Vector3; S.position.set(L.x * 30, L.y * 30 + 2, L.z * 30); S.lookAt(0, 2, 0); S.updateMatrixWorld(true); S.updateProjectionMatrix();
@@ -54,7 +57,7 @@ export class Retrato3D {
   }
   /** Avanza lo suyo (respira, y cada tanto un gesto) y gira de a poco hacia `meta`. */
   vive(dt: number) {
-    const c = this.c, md = c.md; let f = this.meta - this.giro; f = Math.atan2(Math.sin(f), Math.cos(f)); this.giro += f * (1 - Math.exp(-9 * dt)); c.giro = this.giro; this.reloj += dt;
+    const c = this.c, md = c.md; let f = this.meta - this.giro; f = Math.atan2(Math.sin(f), Math.cos(f)); this.giro += f * (1 - Math.exp(-9 * dt)); c.giro = this.giro; this.reloj += dt; if (comunes.uT.value === this.uT0) comunes.uT.value += dt; this.uT0 = comunes.uT.value; /* (con el mundo quieto detrás del panel, lo que arde sigue ardiendo) */
     if (this.gesto) { if (c.acabo) { this.gesto = ''; c.pon('quieto', 0.35); } } else if (this.reposo > 0 && (this.reposo -= dt) <= 0) { const L = ['quieto_2', 'quieto_3', 'quieto_4'].filter((n) => md.clips.has(n)); this.reposo = 9 + Math.random() * 7; if (L.length) { this.gesto = L[Math.floor(Math.random() * L.length)]; c.pon(this.gesto, 0.3); } }
     c.paso(Math.min(dt, 0.05), { viento: [0.35 + 0.25 * Math.sin(this.reloj * 1.3), 0.2 * Math.sin(this.reloj * 0.9)] });
   }

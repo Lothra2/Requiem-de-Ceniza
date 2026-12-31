@@ -12,7 +12,7 @@ const FRAG = /* glsl */ `precision highp float; in vec4 vC; in vec2 vU; layout(l
 const QUAD = new T.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3), IX = new T.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1);
 
 export class Rayos {
-  L: Rayo[] = []; malla: T.Mesh; private g = new T.InstancedBufferGeometry(); private A: T.InstancedBufferAttribute[]; tope: number; n = 0;
+  L: Rayo[] = []; /** láminas de este cuadro, una por una (la estela de las armas, armas3d_viva.ts): de dónde y a dónde con su medio ancho, y su tono; se vacía sola */ sueltas: number[] = []; malla: T.Mesh; private g = new T.InstancedBufferGeometry(); private A: T.InstancedBufferAttribute[]; tope: number; n = 0;
   constructor() {
     this.tope = calidad.movil ? 700 : 2200; this.g.setAttribute('position', QUAD); this.g.setIndex(IX); this.A = ['pa', 'pb', 'tono'].map((n) => { const a = new T.InstancedBufferAttribute(new Float32Array(this.tope * 4), 4); a.setUsage(T.DynamicDrawUsage); this.g.setAttribute(n, a); return a; }); this.g.instanceCount = 0;
     const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthTest: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }); this.malla = new T.Mesh(this.g, m); this.malla.frustumCulled = false; this.malla.renderOrder = 7;
@@ -30,6 +30,7 @@ export class Rayos {
     const L = this.L, [A, B, C] = this.A.map((a) => a.array as Float32Array); let k = 0, n = 0; const uno = 0.5 / PPC;
     for (const r of L) { r.t += dt; if (r.t >= r.dur) continue; L[k++] = r; if (r.t - r.ult > 1 / r.hz) { r.ult = r.t; this.quiebra(r); } const f = 1 - r.t / r.dur, vivo = (Math.random() < 0.12 ? 0.35 : 1) * r.k * Math.min(1, f * 2.2), S = r.seg;
       for (let i = 0; i < S.length && n < this.tope - 1; i += 7) { const g = S[i + 6] * (0.55 + f * 0.6); for (const cuerpo of [1, 0]) { if (cuerpo && S[i + 6] < 0.3) continue; const o = n++ * 4, w = uno * (cuerpo ? Math.max(1.5, r.ancho * 1.9 * g) : Math.max(1, r.ancho * 0.72 * g)); A[o] = S[i]; A[o + 1] = S[i + 1]; A[o + 2] = S[i + 2]; A[o + 3] = w; B[o] = S[i + 3]; B[o + 1] = S[i + 4]; B[o + 2] = S[i + 5]; B[o + 3] = w; const q = cuerpo ? vivo * 0.8 : vivo; C[o] = (cuerpo ? r.c[0] * 0.3 : 1.25 + r.c[0] * 0.22) * q; C[o + 1] = (cuerpo ? r.c[1] * 0.3 : 1.45 + r.c[1] * 0.24) * q; C[o + 2] = (cuerpo ? r.c[2] * 0.34 : 1.9 + r.c[2] * 0.2) * q; C[o + 3] = cuerpo ? 0.35 * vivo : 0.9 * vivo; } } }
+    { const S = this.sueltas; for (let i = 0; i < S.length && n < this.tope - 1; i += 12) { const o = n++ * 4; for (let e = 0; e < 4; e++) { A[o + e] = S[i + e]; B[o + e] = S[i + 4 + e]; C[o + e] = S[i + 8 + e]; } } S.length = 0; }
     L.length = k; this.n = n; this.g.instanceCount = n; this.malla.visible = n > 0; for (const a of this.A) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
   }
   tira() { this.g.dispose(); (this.malla.material as T.Material).dispose(); }

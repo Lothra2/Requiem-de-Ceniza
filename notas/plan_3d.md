@@ -12,6 +12,17 @@ Hay una tarea programada cada viernes a las 3:01 am de Vietnam que manda a segui
 - La ronda anterior salió entre las 00:15 y las 20:57 UTC del 28 de diciembre: el acto 1 y el 2 con dos héroes, 74 commits. Con lo que gastó, lo sensato es contar con **una ronda (un acto y dos héroes) por semana de créditos**, y si sobra se empieza la otra.
 - La receta de todo está escrita y manda: `acto1_3d.md` (el motor, cómo se prueba y se publica), `acto1_3d_mapas.md` (mapas), `acto1_3d_cuerpos.md` (escultura), `acto1_3d_heroes.md` (héroes y ropero), `acto2_3d.md` (el contrato de un acto entero, que es el molde).
 
+## El arranque del viernes 1 de enero, repasado el 31 de diciembre
+Publicado hoy: `fd5ea45`. De lo que sigue en estas notas ya está HECHO: el nombre en llamas y el de la sangre (1 y 1B), la corrida de Lavit y del monje con la ropa viva (3A y 3B), los cofres, el oro y sus sonidos (3D) y jugar sin internet.
+Además salieron de yapa el golpe de gracia, la Noche de Sangre, Thor que busca tesoros, el juego que sabe la hora, el que te mata te recuerda, la luz que va delante del héroe y la palanca que manda el rumbo del dedo.
+
+El orden:
+1. **Primero lo que se ve en la mano**: las armas que llevas de verdad (3F), Thor como en sus fotos (3C), el puntero (3E) y la caminada de guardia (lo que quedó de 3B).
+2. **Los menús de adentro**, empezando por el inventario (sección 2), y lo que falte del de afuera (1C).
+3. **A la vez, la Ronda 1**: los planos en gris del acto 3, el agua viva, los enemigos de la selva y el cuerpo de la cazadora. La tanda 1 (el agua, el Muelle, la Selva y la cazadora) se publica y Rick la juega.
+
+Antes de repartir trabajo: `df -h /`. El 31 quedaban 2,2 GB libres y un acto entero pide más. Lo que más pesa son las capturas viejas del juego de pixel en `/tmp/requiem-pruebas` (11 GB): se borran solo si Rick dijo que sí, y nunca `sonidos` ni `portada_ia`.
+
 ## Cómo se trabaja para que rinda
 1. **Tandas que se publican solas.** Cada ronda va en tres tandas y cada una queda jugable y publicada. Si los créditos se acaban entre dos, lo que hay en el link está completo. Nunca una tierra abierta a medias: la salida a lo que falta la cierra la historia (el río crecido, el paso con nieve).
 2. **La primera tierra y el primer héroe van primero, enteros, y Rick los juega** antes de repetir el molde en los demás. Lo que no le guste se corrige una vez y no nueve. Mientras juega se sigue con lo que no depende de eso (los cuerpos de los enemigos). No se lo espera parado.
@@ -137,6 +148,7 @@ del oro.
 
 **3F. Las armas, las que llevas de verdad.** Rick, 29 dic: «¿Lavit, el monje y el otro ya tienen sus movimientos, armas y atuendos completos?» Movimientos y atuendos sí, **armas no**. Hoy en 3D cada héroe lleva siempre la de su clase (vara, ballesta, puños y garras) y la que equipas solo le cambia el color, si es rara o mejor (`ropa3d.ts`, «lo de las manos»). Falta:
 - **La forma**: que se vea la que llevas puesta, por familia y por rango (la común, humilde. La legendaria, que se note a dos metros), en el mundo, en el inventario y junto al fuego. En los tres, y en cada héroe nuevo desde el principio.
+- **Cómo se modelan**: siempre como parte del personaje entero en pantalla, con formas simples de fantasía. Nada de armas sueltas para exportar ni imprimir.
 - **El arma viva**: fuego, escarcha, rayo, veneno, sombra, sangre y luz corriendo por ella, con su luz y su estela en el golpe, delante de lo que va delante (en el juego de pixel está en `render/arma_viva.ts`, y en 3D no existe).
 - **El golpe de cada una**: una daga no pega como un báculo. Los clips de ataque se eligen por familia.
 
@@ -242,7 +254,7 @@ Tipos en 0. Cada tierra de la tanda con dos héroes, en PC y en modo teléfono: 
 sin internet con lo nuevo adentro. Y el sitio publicado abierto como visitante en las dos direcciones. Al cerrar, lo flojo por escrito y dicho a Rick.
 
 ## Si el contenedor es nuevo
-Los repositorios están en origin (`acto1-3d` para el 3D, `movimiento` y `main` para lo publicado). Lo que vive solo en `/tmp/w/acto3d` y habría que rehacer, son guiones cortos:
+Los repositorios están en origin (`acto1-3d` para el 3D, `movimiento` y `main` para lo publicado). Los guiones cortos de `/tmp/w/acto3d` están copiados en `juego/herramientas/acto3d/maquina/`: se copian a esa carpeta (`lanza.sh` y `sitio3.cjs` a `off/`, `cerca.cjs` a `oro/`) y se les da permiso de correr. `espera_sitio.sh` pide la dirección de Cloudflare en `SITIO_CF` (no se escribe en el repositorio: lleva el nombre de Rick). Qué hace cada uno:
 - `turno.sh <nav|taller|sim> comando`: fila con `flock`, cuatro navegadores, dos talleres y tres simulaciones a la vez, y espera si queda menos de 2,6 GB de memoria.
 - `tipos.sh` (tsc con su log), `dev.sh` (el laboratorio en 5300 con `juego/_lab1.config.ts`), `sitio2.cjs` (sirve `/acto1/` de `dist-acto1` y `/prueba/` y `/assets/` de la otra copia, puerto en `PU`), `cong.sh` (arma y congela una copia para las pruebas largas), `hornea.sh <libro> <lista>` (piezas del catálogo a malla).
 - `publica.sh "mensaje"`: empuja `acto1-3d`, escribe el commit en `juego/herramientas/acto1_commit.txt` de la otra copia y empuja `movimiento` y `main`. `espera_sitio.sh <commit>`: espera a que las dos direcciones lo sirvan (unos 4 y 12 min).
@@ -251,4 +263,4 @@ Los repositorios están en origin (`acto1-3d` para el 3D, `movimiento` y `main` 
 ## Esperando a Rick
 - Que juegue el acto 2: lo que diga entra antes de la tanda 1.
 - Leer los textos nuevos y oír los sonidos.
-- Un arreglo de una línea en el juego de pixel (Vesperio puede morir antes de su acto). Solo si dice que sí.
+- Que pruebe en su iPhone y su iPad de verdad: la palanca, el sonido al cerrar y la fluidez. Aquí solo se probó con toques simulados.

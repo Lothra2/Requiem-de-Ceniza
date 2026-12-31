@@ -132,11 +132,13 @@ export function menteTurno(j: Juego, dt: number) {
   cuenta3.ms += performance.now() - t0; cuenta3.n++;
 }
 function agrupa(j: Juego, M: Mente) {
-  for (const g of M.grupos.values()) g.ms.length = 0; M.activos.length = 0;
+  for (const g of M.grupos.values()) { g.ms.length = 0; g.elite = false; } M.activos.length = 0;
   for (const m of j.monstruos as Mm[]) { if (m.muerto || m.dueno || m.camp === undefined || m.camp < 0) continue; let g = M.grupos.get(m.camp); if (!g) { g = { camp: m.camp, ms: [], fase: '', tf: 0, vio: -99, x: m.x, y: m.y, i: 0, paso: [], elite: false, turno: 0, t0: 0, ojo: 0, prox: {} }; M.grupos.set(m.camp, g); } g.ms.push(m); if (m.calidad >= 1) g.elite = true; 
     // (el que te dejó ir quedaba parado donde se cansó, o caminando derecho contra una pared hacia su sitio: vuelve por donde se camina)
     if (!m.mente3 && (m.estado === 'deambular' || m.estado === 'dormido') && (Math.abs(m.x - m.ox) > 7 || Math.abs(m.y - m.oy) > 7) && !m.qh && !(m as any).ronda && !(m as any).mira && !(m as any).festin && va3('__sinBusca') && apto(m)) plan(j, m, 'vuelve', 40, m.ox, m.oy).dep = R();
     if ((m.estado === 'perseguir' || m.mente3) && apto(m)) M.activos.push(m); }
+  // (el grupo que se calmó, o el que volvió a nacer al regresar a la tierra, empieza de cero)
+  for (const g of M.grupos.values()) if (g.fase && !g.ms.some((m) => m.estado === 'perseguir' || m.mente3)) { g.fase = ''; g.sabe = undefined; g.pensoAviso = false; g.paso = []; }
 }
 const activo = (m: Mm) => !m.muerto && m.estado === 'perseguir' && m.objetivo !== null;
 function piensa(j: Juego, M: Mente, m: Mm) {

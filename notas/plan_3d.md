@@ -34,8 +34,8 @@ Antes de repartir trabajo: `df -h /`. El 31 quedaban 2,2 GB libres y un acto ent
    coordinador uno. Siete de cada diez partes se fueron en **releer conversaciones largas**: cada ayudante hizo unos 350 pasos arrastrando medio millón de fichas de historial en cada uno. Pensar y escribir (lo que sube con el esfuerzo max) fue poco más de una de cada diez.
    Entonces: **encargos cortos con la mesa limpia**. Un ayudante por cosa chica (un cuerpo, un ropero, una tierra en gris, una batería), que arranca con su nota y no con el historial, cierra a los 100 o 150 pasos, deja escrito lo que aprendió y commit, y el que sigue es otro. Nada de seguir usando
    al mismo porque ya sabe. Las láminas, chicas y una sola por vuelta. Los registros largos, con `tail` y `cut`. El cálculo da cerca de un tercio menos de gasto sin bajar calidad (por probar: medirlo al cerrar la tanda 1).
-   **El esfuerzo**: opus siempre. Rick pidió max en todos y preguntó el 31 si hace falta. Lo propuesto, a la espera de su sí: max en lo que se ve (cuerpos, ropa, movimientos, poderes, jefes, el diseño de cada tierra, los menús) y en quien aprueba. Alto en lo mecánico (planos en gris, cablear
-   misiones, correr pruebas, publicar). Sin su sí, max en todo.
+   **El esfuerzo**: opus siempre. Rick, 31 dic: que cambiar la forma de trabajar dé «el mismo resultado de calidad AAA que venimos trabajando». Max en lo que se ve (cuerpos, ropa, movimientos, poderes, jefes, el diseño de cada tierra, los menús) y en quien aprueba. Alto en lo mecánico (planos
+   en gris, cablear misiones, correr pruebas, publicar). **La vara no cambia**: las mismas láminas y pruebas, y aprueba otro que no la hizo. La primera pieza de cada tipo hecha así se pone al lado de lo publicado: si queda por debajo se rehace, y ese tipo de trabajo vuelve a max.
 7. La barra de tareas al día todo el tiempo, y un mensaje corto a Rick en el chat al publicar cada tanda, con el link y qué probar.
 
 ## Tanda 0, lo primero del viernes: el nombre en llamas, los menús de adentro y lo que Rick vio jugando

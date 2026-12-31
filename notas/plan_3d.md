@@ -63,6 +63,8 @@ Ya HECHO de lo que sigue en estas notas: el nombre en llamas y el de la sangre (
 busca tesoros, el juego que sabe la hora, el que te mata te recuerda, la luz que va delante del héroe y la palanca que manda el rumbo del dedo.
 
 ### Paso 1. La prueba inicial, y ahí se decide
+**HECHA el 1 de enero, y pasó.** Las armas de la arcanista quedaron mejor que lo publicado (62 formas, cada una distinta) y costaron 12,3 (millones, con los pesos de `gasto.py`). El plano del Muelle, 3,2. Un ayudante de la ronda anterior costaba 27,6 de mediana. Se sigue así.
+
 Dos piezas cortas con la forma nueva de trabajar (encargo chico, ayudante limpio, ver «Créditos»), y nada más hasta tener el resultado:
 - **Una que se ve**, en max: las armas puestas de UN héroe, la arcanista (3F).
 - **Una mecánica**, en alto: el plano en gris del Muelle, jugado de punta a punta por el bot.

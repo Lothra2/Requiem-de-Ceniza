@@ -12,6 +12,38 @@ Hay una tarea programada cada viernes a las 3:01 am de Vietnam que manda a segui
 - La ronda anterior salió entre las 00:15 y las 20:57 UTC del 28 de diciembre: el acto 1 y el 2 con dos héroes, 74 commits. Con lo que gastó, lo sensato es contar con **una ronda (un acto y dos héroes) por semana de créditos**, y si sobra se empieza la otra.
 - La receta de todo está escrita y manda: `acto1_3d.md` (el motor, cómo se prueba y se publica), `acto1_3d_mapas.md` (mapas), `acto1_3d_cuerpos.md` (escultura), `acto1_3d_heroes.md` (héroes y ropero), `acto2_3d.md` (el contrato de un acto entero, que es el molde).
 
+## Qué es AAA para Rick: la vara de todo (31 de diciembre)
+En sus palabras: «es un juego premium con todas las instrucciones que hemos aplicado hasta ahora, lo de los 12 pasos y más, que tengan intención, que vayan con el juego, que se conecte con toda la historia». Vale igual para una tierra, un héroe, un enemigo, un poder, un menú o un sonido. Quien la hace
+contesta estas cinco al cerrar, en una línea cada una, y quien aprueba las revisa jugando. Con una floja no se publica:
+1. **Intención.** Para qué está, y qué decide o qué siente el que juega. Si no sale en una línea, no va.
+2. **Historia.** Qué cuenta de la brasa, los sellos, Vesperio, Aun-Saar o la tierra donde está (el canon, en `CLAUDE.md`, «Historia y canon»). Los menús también.
+3. **Las doce técnicas** (`acto2_3d.md`) y lo de los cuatro videos (abajo): cuáles lleva y dónde se notan. Donde no suman, no se fuerzan.
+4. **Va con el juego.** Al lado del menú de afuera y de la mejor tierra publicada parece de la misma mano: misma luz, misma piedra, mismo rojo.
+5. **Se siente.** Peso, sonido y respuesta en el mismo cuadro, en PC, iPad y iPhone.
+
+**Las doce en el acto 3:**
+| técnica | dónde se tiene que notar |
+|---|---|
+| L-Systems | las copas de la Selva, las lianas, las raíces que agarran el Templo |
+| Poisson Disk Sampling | helechos, hongos, huesos y nasas: distancia natural, nunca en fila ni encimados |
+| Relieve de verdad | el barro que guarda cada huella, los signos del Templo que la luz rasante enciende |
+| Spring Bones | lianas, redes, hilos de la Tejedora, plumas de los cazacabezas, la ropa de la cazadora |
+| Skeletal Animation | el paso propio de cada cuerpo, con los pies clavados en raíz, escalón y pasarela (y la cinemática inversa) |
+| Triplanar Mapping | raíces gigantes, escalones y muros tragados por la selva |
+| Marching Cubes / masas por distancia | las cavernas, y la piedra que se vuelve carne en el Vientre |
+| Boids | peces bajo el agua, luciérnagas, murciélagos, garzas que se espantan al pasar |
+| Blackbody Radiation | el fuego que corre por los hilos del Nido, las antorchas mojadas, la brasa |
+| Flow Maps | la corriente del río que empuja, el agua que entra y sale con la campana |
+| Fluid Simulation | la onda de cada pisada, la bruma que se abre a tu paso, la sangre que se va con el agua |
+| Behavior Tree | los cazacabezas que te cazan por el ruido, y todos los enemigos que piensan |
+
+**Los menús, con la historia:**
+- **Inventario**: la losa es del altar de Santa Oria, donde los primeros hermanos partieron la brasa. Lo que apoyas ahí toca esa piedra.
+- **Personaje y habilidades**: la luz de las velas y la sangre de los canales salen de la Marca. Cada poder que aprendes la aviva.
+- **Viaje**: los siete brazos son las siete voces que cantaban sobre los sellos. Prendes una por cada acto que despiertas.
+- **Misiones y Libro**: la mano de Odrán y su lacre. **Relicario**: la cajita de los primeros hermanos. **Tienda**: cada mercader con el paño, las monedas y las mañas de su tierra.
+- **Muerte**: se apaga la vela y la Marca no. **Nivel**: las velas se avivan y ella susurra.
+
 ## El arranque del viernes 1 de enero (repasado con Rick el 31 de diciembre)
 Lo que manda, en sus palabras: «no quiero gastar tokens innecesarios, quiero usarlos más eficientemente», «si no estás seguro de entregar la calidad que seguimos buscando, para en tu prueba inicial y sigamos como antes», «recuerda mobs inteligentes».
 

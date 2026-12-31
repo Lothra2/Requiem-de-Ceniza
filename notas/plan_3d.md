@@ -46,7 +46,7 @@ contesta estas cinco al cerrar, en una línea cada una, y quien aprueba las revi
 **Mundos grandes y sin desconexión.** Rick, 31 dic: «agrégalas al acto 1 por si le faltan, no quiero nada de desconexión», «mundos grandes explorables, historia, conexión». Una tierra nueva no es más chica que la más parecida del acto 2, y de cada una se sale sabiendo algo que sirve en otra.
 
 **El acto 1, al nivel del 2.** Se hizo antes de tener las doce escritas. Buscando en el código el 31 ya tiene lo regado con distancia natural, resortes, fuego por calor, agua con ondas, cuervos en bandada y espantapájaros que deciden. Le falta, seguro: árboles que crecen por reglas (el Bosque y el Páramo), el
-barro que guarda cada huella (el desierto la guarda) y lo tallado que la luz rasante enciende. Un ayudante en alto juega las 14 tierras con las cinco preguntas y las doce en la mano y deja una tabla. Se agrega **primero lo que ya existe en el 2 y solo hay que llevar**. Los árboles se hacen una vez, para la Selva, y
+barro que guarda cada huella (el desierto la guarda) y lo tallado que la luz rasante enciende. Un ayudante en alto juega las 14 tierras con las cinco preguntas y las doce en la mano y deja una tabla. Va al cierre de la ronda («La paridad», abajo). Se agrega **primero lo que ya existe en el 2 y solo hay que llevar**. Los árboles se hacen una vez, para la Selva, y
 sirven a los dos. No se rehace una tierra que Rick ya aprobó: se le suma.
 
 **Los menús, con la historia:**
@@ -71,12 +71,38 @@ Se pone la primera al lado de lo publicado y se mide lo que costó cada una con 
 
 ### Paso 2. El orden, por lo que más se nota con menos gasto
 1. **Los enemigos que piensan y el que te estudia** (abajo). Es puro código, no hay que esculpir nada, y se siente en cada pelea de los dos actos que ya están.
-   Junto con eso, **el acto 1 al nivel del 2**: las doce técnicas donde falten («Qué es AAA», arriba).
 2. **Las armas en los otros dos héroes** (3F), **el puntero** (3E), **Thor como en sus fotos** (3C) y la caminada de guardia.
 3. **El inventario**, y después los demás menús de adentro (sección 2) y lo que falte del de afuera (1C).
 4. **La Ronda 1, tanda 1**: el agua viva, el Muelle, la Selva y la cazadora. Rick la juega antes de seguir.
 
+5. **El cierre de la ronda: la pasada de paridad**, empezando por el acto 1 (abajo). Sin ella la ronda no está cerrada.
+
 Cada número se publica solo. Si los créditos se acaban, lo que esté en el link está completo.
+
+### La paridad: lo que se aprende en un mundo va a todos
+Rick, 31 dic: «incluye al final la revisión con la técnica para el nivel 1, no quiero ninguna discrepancia. Si llegamos a encontrar una técnica nueva para algún nivel, debe aplicarse a cualquier otro nivel».
+- **Toda técnica nueva nace como pieza común** (en `mundo3d/`, con sus números afuera) y no metida en una tierra: llevarla a otro mundo es configurarla, no rehacerla. Es también lo que menos gasta.
+- **Entra en esta tabla el mismo día**, con una fila. Una fila con huecos es trabajo pendiente. Si en un mundo no va, se escribe por qué.
+- **Se lleva a los demás al cierre de cada ronda**, todas juntas y en una sola batería. El acto 1 va primero, que es lo que ve quien llega. Al terminar los siete actos, una última vuelta entera del 1 al 7.
+- Vale también al revés: lo bueno del 1 que falte en el 3.
+
+| técnica | acto 1 | acto 2 |
+|---|---|---|
+| L-Systems | **falta** (Bosque y Páramo) | sí |
+| Poisson Disk Sampling | sí | sí |
+| Relieve de verdad | a medias: **faltan** las huellas en el barro y lo tallado que enciende la luz | sí |
+| Spring Bones | sí, en sogas y telas. Revisar cadenas y toldos | sí |
+| Skeletal Animation | sí | sí |
+| Triplanar Mapping | por revisar | por revisar |
+| Marching Cubes / masas | por revisar | sí |
+| Boids | sí, los cuervos. Revisar murciélagos y ratas | sí |
+| Blackbody Radiation | sí | sí |
+| Flow Maps | por revisar | sí |
+| Fluid Simulation | sí, en el agua. Revisar la bruma | sí |
+| Behavior Tree | solo los espantapájaros, **falta** en los enemigos | en algunos, **falta** en el resto |
+| Algo que se resuelve pensando | por revisar, tierra por tierra | sí, los Nombres Borrados y el Pozo |
+
+(El acto 1 salió de buscar en el código el 31 de diciembre y no de jugarlo. El 2, de lo aprobado el 28. Lo confirma quien haga la pasada.)
 
 ### Los enemigos que piensan
 Hoy ya entran por turnos, los rápidos abren por el flanco, los de tiro se reacomodan, los cobardes huyen una vez, la escolta llega por oleadas, despiertan por lo que ven y oyen y algunos esperan escondidos (`juego/mov_vivo.ts`, `acecho3d.ts`, `juego/reparto.ts`). Lo que falta para que se

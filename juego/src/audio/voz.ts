@@ -118,7 +118,7 @@ function intentar(j: Juego, m: Momento): boolean {
   const src = s.ac.createBufferSource(); src.buffer = buf; src.connect(g); src.start(t);
   if (!(globalThis as any).__vozMezclaVieja) Sonido.agacharPorVoz(buf.duration);
   const fin = ahora() + buf.duration + 0.01;
-  actual = { src, g, fin, prio: PRIORIDAD[m], m };
+  actual = { src, g, fin, prio: PRIORIDAD[m], m }; (globalThis as any).__heroeHablo = fin; /* (Thor ladea la cabeza: thor_vivo.ts) */
   src.onended = () => { if (actual?.src === src) actual = null; try { g.disconnect(); } catch { /* nada */ } };
   finUltima = fin; ultimo[m] = ahora(); ultimaVariante[k] = i;
   sonadas.push({ m, a: l.a, t: l.t, ms: Math.round(performance.now()) }); if (sonadas.length > 200) sonadas.shift();

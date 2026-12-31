@@ -3,6 +3,7 @@ import * as T from 'three';
 import type { Ent, Juego, Monstruo } from '../juego/mundo';
 import { abrirCuerpo, Cuerpo, vestida, type Modelo } from './cuerpo';
 import { posaThor } from './thor_poses';
+import { vidaThor } from './thor_vivo';
 import { posaMente, clipMente, huyeMente } from './mente_ve3d';
 import type { Terreno } from './terreno';
 import type { Lanza, Luz } from './luz';
@@ -15,7 +16,7 @@ import { empuna, type Receta } from './armas3d';
 const modelos = new Map<string, { m: Modelo | null; p: Promise<Modelo | null> }>();
 export let RAIZ_CUERPOS = import.meta.env.DEV ? '/acto1/cuerpos/' : new URL('../acto1/datos/cuerpos/', document.baseURI).href; export const fijarRaizCuerpos = (r: string) => { RAIZ_CUERPOS = r; };
 /** Trae el cuerpo de un ser (una sola vez). */
-export function pedirModelo(id: string): Promise<Modelo | null> { let e = modelos.get(id); if (!e) { const n: { m: Modelo | null; p: Promise<Modelo | null> } = { m: null, p: null as any }; n.p = abrirCuerpo(RAIZ_CUERPOS + id + '.c3d').then((m) => (n.m = m)).catch((er) => { console.warn('sin cuerpo', id, String(er).slice(0, 80)); return null; }); modelos.set(id, (e = n)); } return e.p; }
+export function pedirModelo(id: string): Promise<Modelo | null> { let e = modelos.get(id); if (!e) { const n: { m: Modelo | null; p: Promise<Modelo | null> } = { m: null, p: null as any }; n.p = abrirCuerpo(RAIZ_CUERPOS + (id === 'thor' && (globalThis as any).__thorViejo ? 'thor_viejo' : id) + '.c3d').then((m) => (n.m = m)).catch((er) => { console.warn('sin cuerpo', id, String(er).slice(0, 80)); return null; }); modelos.set(id, (e = n)); } return e.p; }
 export const modeloDe = (id: string) => modelos.get(id)?.m ?? null;
 /** Al cambiar de tierra: suelta los cuerpos que ya nadie usa y deja a lo sumo `tope` a mano, los últimos (en el teléfono ninguno: cada uno son unos megas de mallas y movimientos). */
 export function soltarModelos(usa: Set<string>, tope: number): void { for (const id of usa) { const e = modelos.get(id); if (e) { modelos.delete(id); modelos.set(id, e); } } const L = [...modelos.keys()].filter((id) => !usa.has(id)); for (const id of L.slice(0, Math.max(0, L.length - tope))) { const m = modelos.get(id)?.m; if (!m) continue; modelos.delete(id); for (const g of m.lods) g.dispose(); const V = (m as any).vest as Map<string, { dispose(): void }> | undefined; if (V) for (const g of V.values()) g.dispose(); } }
@@ -59,7 +60,7 @@ export class Actor {
   /** Un paso. Devuelve lo que pasó (pisadas, golpes) para el polvo, el agua y el sonido. */
   paso(dt: number, j: Juego, t: Terreno, viento: [number, number], fino: boolean, sale: Suceso[]) {
     const e = this.e, c = this.c, m = e as Monstruo; const dx = e.x - this.rx, dz = e.y - this.rz, d = Math.hypot(dx, dz); this.rx = e.x; this.rz = e.y; const v = dt > 0 ? Math.min(14, d / dt) : 0; const salto = d > 3; this.v += (v - this.v) * Math.min(1, dt * 10); if (salto) { this.x = e.x; this.z = e.y; this.v = 0; }
-    this.x = e.x; this.z = e.y;
+    this.x = e.x; this.z = e.y; if (this.id === 'thor') vidaThor(this, j, dt); // (parpadea, mira, jadea, mueve las orejas y la cola: thor_vivo.ts)
     if (e.muerto && !this.muerto) this.muere(j, t, sale); if (this.muerto) { this.tMuerto += dt; if (!e.muerto) this.revive(); }
     if (this.actua) { const A = this.actua; this.giro = A.giro; c.ladeo = c.inclina = 0; if (c.arriba.c.n !== A.clip) c.pon(A.clip, 0); c.arriba.vel = 0; c.arriba.t = Math.min(c.arriba.c.dur - 1e-3, Math.max(0, A.t)); this.acc = 'quieto'; } else if (!this.muerto) {
       // hacia dónde mira: camina hacia donde va, pega hacia su blanco, ronda sin darle la espalda, y lo suyo (el muerto, la fogata, el rito) de frente
@@ -178,7 +179,7 @@ export class Actor {
   /** Thor quieto: a los pocos segundos se sienta al lado, junto al fuego se echa, y gruñe si hay alguien a la vista. */
   private perro(j: Juego, dt: number, sale: Suceso[]): boolean {
     const c = this.c, md = c.md, h = j.heroe, n = c.arriba.c.n; let malo = 99; for (const m of j.monstruos) if (!m.muerto && !m.dueno && m !== this.e) malo = Math.min(malo, Math.hypot(m.x - this.x, m.y - this.z)); void dt;
-    { const q = this.e as any; if (q.pose3) { if (n !== 'quieto') c.pon('quieto', 0.18); this.gesto = ''; this.quietoT = 0; return true; } if (q.clip3 && md.clips.has(q.clip3)) { if (n !== q.clip3 || c.acabo) c.pon(q.clip3, 0.1); this.momentos(sale); this.gesto = ''; this.quietoT = 0; return true; } } // (busca un tesoro: tesoro_thor.ts)
+    { const q = this.e as any; if (q.pose3) { if (n !== 'quieto') c.pon('quieto', 0.18); this.gesto = ''; this.quietoT = 0; return true; } if (q.clip3 && md.clips.has(q.clip3)) { if (n !== q.clip3 || c.acabo) c.pon(q.clip3, q.mez3 ?? 0.1); this.momentos(sale); this.gesto = ''; this.quietoT = 0; return true; } } // (busca un tesoro: tesoro_thor.ts)
     if ((this.e as any).cdLadrido > 13.1 && md.clips.has('ladrar')) { if (n !== 'ladrar') c.pon('ladrar', 0.08); this.momentos(sale); this.gesto = ''; return true; }
     if (malo < 10 && md.clips.has('gruñir')) { this.gesto = ''; this.quietoT = Math.min(this.quietoT, 1); if (n !== 'gruñir') c.pon('gruñir', 0.2); return true; }
     if (n === 'gruñir') { c.pon('contento', 0.2); this.gesto = 'contento'; this.gestoT = 2.1; return true; }

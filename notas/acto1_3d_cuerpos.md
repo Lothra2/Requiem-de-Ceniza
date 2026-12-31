@@ -56,3 +56,19 @@ cuerpo nuevo apenas existe su ficha (`CUERPO` en `actores.ts`): no hay que tocar
 - Solo los archivos propios. Nada de commits, ramas ni `git stash`: de eso se encarga el coordinador. No tocar `/home/user/requiem-mov` (es el juego publicado). Nada pagado, nada de servicios de afuera, nada privado en el código (el
   repositorio es público). Es gráfico de videojuego: no se exporta nada para imprimir ni fabricar.
 - Al terminar **cada** cuerpo, un mensaje corto a `main` (id, su mejor lámina, qué está flojo) y se sigue con el próximo sin esperar respuesta. Al final, un informe honesto y corto.
+
+## Thor, el de verdad (31 dic 2026): lo que enseñó un retrato
+Taller `thor.py` (`ver cabeza`, `medidas`, `clips <n>`, `exportar`), sombreador `pelaje_glsl.ts`, vida `thor_vivo.ts`. Banderas: `__thorViejo` (el cuerpo de antes, `thor_viejo.c3d`, que no se baja para jugar sin internet) y `__thorSinVida`.
+- **Un retrato se mide, no se copia a ojo.** Los mismos puntos de la cara marcados en siete vistas, resueltos en 3D a la vez (una cámara con perspectiva por vista y la cabeza simétrica), dan las proporciones sin que el ángulo engañe. Después se
+  retrata el modelo desde esos mismos ángulos, se ponen al lado y se corrige lo que más grita. El orden fue: forma de la oreja, hacia dónde suben las cejas (hacia afuera es rabia, hacia adentro es mansedumbre), cuánto tapa el párpado, cómo se funde el
+  hocico con el cachete (con un surco hondo parece una caja pegada) y el cuello, que se afina detrás de la cabeza.
+- **Su cara en números** (`medidas`, en distancias entre ojos): ojo a trufa 1,08, la mitad de ojo a nuca. El hocico, 0,83 del ancho del cráneo (0,86 en la foto de frente, que lo agranda por cercanía). Orejas de punta a punta 2,9. De la cumbre a la punta de la oreja, 0,085 m.
+- **El pelo corto** (`pelaje: true` en `materia()`): hebras peinadas en el reposo que se apagan solas cuando no caben en un punto. Sirve para cualquier bestia: alcanza con escribir su `parte.w` (0 a 190) como hace `pelaje()` en `thor.py`. `parte.z` en el cuerpo es
+  el pelo que se para (`uCrin`, en metros).
+- **`Cuerpo.toca`**: un retoque de los giros locales antes de armar los huesos, encima de cualquier clip. Con eso parpadea, mira con los ojos, sube las cejas, gira cada oreja, mueve la cola y jadea (el clip `jadea` puesto solo en la boca y las costillas)
+  parado, sentado o echado, sin un clip por combinación. Los sonidos del mundo le llegan por `__oyeThor` y la voz del héroe por `__heroeHablo`.
+- **El resorte corre la punta lo mismo sea corto o largo el hueso**: en una oreja chica ese mismo corrimiento es el triple de ángulo. Orejas 330, belfos 240 (con 62 el viento del Páramo se las aplastaba).
+- **La boca cerrada no enseña nada**: dientes y lengua van más adentro de lo que parece, y se mira de frente y muy de cerca.
+- **La armadura se corta sobre el cuerpo con hombros y muslos** (`molde()`), y lo que se despega va por la normal, no por el rayo: si no, el músculo le sale por el canto.
+- Lo que son aros chicos (la cadena) no se aliviana: de lejos va otra pieza, una tira, con `T` vacía en la malla de cerca.
+- Si otros están escribiendo en el mismo árbol, el laboratorio se corre sobre una copia (`git archive` más lo propio, con `node_modules`, `acto1` y `public` enlazados): lo que otro deja a medias no tumba la prueba.

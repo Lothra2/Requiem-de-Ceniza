@@ -762,7 +762,7 @@ export const sonarEn = (j: Juego, id: string, x: number, y: number, vol = 1, ton
 function sonar(j: Juego, id: string, x?: number, y?: number, vol = 1, tono?: number) {
   const h = j.heroe;
   let pan = 0, d = 0;
-  if (x !== undefined && y !== undefined) { pan = clamp(((x - y) - (h.x - h.y)) / 14, -1, 1); d = clamp(dist(x, y, h.x, h.y) / 22, 0, 1); }
+  if (x !== undefined && y !== undefined) { (globalThis as any).__oyeThor?.(x, y, vol); pan = clamp(((x - y) - (h.x - h.y)) / 14, -1, 1); d = clamp(dist(x, y, h.x, h.y) / 22, 0, 1); }
   Sonido.efecto(id, { pan, dist: d, vol, tono });
 }
 

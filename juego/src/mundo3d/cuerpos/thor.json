@@ -1,7 +1,7 @@
 {
  "id": "thor",
  "talla": 1.0,
- "alto": 0.885,
+ "alto": 0.845,
  "nota": "Thor no se corta ni sangra: cuando cae se echa (morir_1) y apoya la cabeza en las manos.",
  "cortes": false,
  "variantes": [
@@ -53,23 +53,23 @@
   },
   {
    "huesos": ["cuelga_oreja_l_1", "cuelga_oreja_l_2"],
-   "rigidez": 62,
+   "rigidez": 330,
    "peso": 0.8,
    "viento": 0.35,
    "freno": 0.45,
-   "punta": [0.0114, -0.1176, 0.0296]
+   "punta": [0.0131, -0.0802, 0.0119]
   },
   {
    "huesos": ["cuelga_oreja_r_1", "cuelga_oreja_r_2"],
-   "rigidez": 62,
+   "rigidez": 330,
    "peso": 0.8,
    "viento": 0.35,
    "freno": 0.45,
-   "punta": [-0.0114, -0.1176, 0.0296]
+   "punta": [-0.0131, -0.0802, 0.0119]
   },
   {
    "huesos": ["cuelga_belfo_l_1"],
-   "rigidez": 95,
+   "rigidez": 240,
    "peso": 0.7,
    "viento": 0.05,
    "freno": 0.5,
@@ -77,7 +77,7 @@
   },
   {
    "huesos": ["cuelga_belfo_r_1"],
-   "rigidez": 95,
+   "rigidez": 240,
    "peso": 0.7,
    "viento": 0.05,
    "freno": 0.5,
@@ -154,6 +154,12 @@
     "cada": [18, 40],
     "veces": [2, 4],
     "nota": "mueve todo el cuerpo con la cola"
+   },
+   {
+    "clip": "morder_aire",
+    "mezcla": 0.2,
+    "cada": [45, 110],
+    "nota": "le muerde al viento (con la tormenta, las ráfagas o un portal al lado lo pide thor_vivo.ts)"
    }
   ],
   "sentarse": {
@@ -248,22 +254,22 @@
  "marchas": [
   {
    "clip": "caminar",
-   "zancada": 1.796,
-   "natural": 2.07,
+   "zancada": 1.752,
+   "natural": 1.95,
    "hasta": 2.7
   },
   {
    "clip": "correr",
-   "zancada": 2.409,
-   "natural": 4.52,
+   "zancada": 2.365,
+   "natural": 4.17,
    "desde": 2.7,
    "hasta": 5.6,
    "nota": "trote"
   },
   {
    "clip": "galopar",
-   "zancada": 4.073,
-   "natural": 8.73,
+   "zancada": 3.942,
+   "natural": 7.88,
    "desde": 5.6
   },
   {

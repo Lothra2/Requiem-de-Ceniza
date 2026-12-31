@@ -1,0 +1,71 @@
+// Thor vivo (31 dic 2026): lo que le pasa por encima de cualquier movimiento, para que se sienta que hay alguien ahí. Parpadea, te busca la cara con los ojos (y sube las cejas por dentro, la cara de perrito), gira cada oreja hacia el
+// ruido, jadea con la lengua afuera solo si corrió o peleó, la cola dice cómo está, ladea la cabeza cuando hablas, se le para el pelo del lomo cuando gruñe, le muerde al viento con la tormenta, las ráfagas o un portal al lado, y junto
+// al fuego se termina durmiendo. No toca la lógica: retoca los giros locales de los huesos (`Cuerpo.toca`) y pide clips por `clip3`, como `tesoro_thor.ts`. actores.ts lo llama una vez por cuadro. `__thorSinVida` lo apaga.
+import type { Clip } from './cuerpo';
+import type { Actor } from './actores';
+import type { Juego } from '../juego/mundo';
+import type { Mundo3D } from './escena3d';
+import { m3 } from './escena3d';
+
+const G = globalThis as any, R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), lim = (a: number, b: number, x: number) => Math.max(a, Math.min(b, x)), ss = (a: number, b: number, x: number) => { const t = lim(0, 1, (x - a) / (b - a)); return t * t * (3 - 2 * t); }, va = (x: number, a: number, k: number, dt: number) => x + (a - x) * (1 - Math.exp(-k * dt));
+/** Los clips que ya traen su propia boca, sus orejas o su cola: ahí el jadeo y lo demás no se meten. */
+const BOCA = /ladrar|gruñir|atacar|morder|alerta|herido|aturdido|morir|dormido|quieto_2/, SUYO = /ladrar|gruñir|atacar|morder|herido|aturdido|morir|quieto_2|contento/, PARADO = /^(quieto|sentado|echado|contento)$/;
+const JADEA = ['quijada', 'quijada_lengua_1', 'quijada_lengua_2', 'quijada_lengua_3', 'cuelga_belfo_l_1', 'cuelga_belfo_r_1', 'costilla_l', 'costilla_r'];
+
+class Vida {
+  private t = R() * 10; private px = 0; private pz = 0; private listo = false; v = 0; /** cansancio: sube al correr y al pelear, y se le pasa quieto */ cans = 0; private jad = 0; private tj = 0;
+  private parp = 2; private cie = -1; private dos = false; private entre = 0; private ojo = [0, 0]; private ojoA = [0, 0]; private sacada = 0; private ceja = 0;
+  private ore = { l: [0, 0], r: [0, 0] }; private ruido: { x: number; z: number; t: number } | null = null; private tic = 3; private ticL: 'l' | 'r' = 'l'; private ticT = 9;
+  private lad = 0; private ladA = 0; private ladT = 0; private ladC = rnd(6, 14); private cola = [0, 0, 1.6]; private fcola = 0; crin = 0; private hablo = G.__heroeHablo ?? -1; private pega = rnd(18, 50); private mia = ''; private miaT = 0; private quieto = 0;
+  constructor(private a: Actor) { a.c.toca = (L) => { if (!G.__thorSinVida) try { this.pone(L); } catch { /* la vida nunca frena el juego */ } }; }
+  private pide(n: string, mez = 0.2) { const q = this.a.e as any; q.clip3 = n; q.mez3 = mez; this.mia = n; this.miaT = 0; }
+  private suelta() { const q = this.a.e as any; if (this.mia && q.clip3 === this.mia) { q.clip3 = null; } q.mez3 = undefined; this.mia = ''; }
+  paso(j: Juego, dt: number) {
+    const a = this.a, c = a.c, h = j.heroe, M = m3.M as Mundo3D | null, q = a.e as any, n = c.arriba.c.n; this.t += dt; if (a.actua) c.mas = null; /* (una película lo agarró olfateando) */ if (dt <= 0) return;
+    const d = this.listo ? Math.hypot(a.x - this.px, a.z - this.pz) : 0; this.px = a.x; this.pz = a.z; this.listo = true; this.v = va(this.v, d > 3 ? 0 : d / dt, 8, dt); const anda = this.v > 0.4, corre = this.v > 3.6;
+    let malo = 99, mx = 0, mz = 0; for (const m of j.monstruos) if (!m.muerto && !m.dueno && (m as any) !== a.e) { const l = Math.hypot(m.x - a.x, m.y - a.z); if (l < malo) { malo = l; mx = m.x; mz = m.y; } } const pelea = malo < 10, dh = Math.hypot(h.x - a.x, h.y - a.z), tes = G.__tesoro3?.e && G.__tesoro3.e !== 'nada';
+    // el cansancio y el jadeo
+    this.cans = lim(0, 1, this.cans + dt * (this.v > 5.4 ? 0.10 : corre ? 0.05 : pelea && q.acc !== 'quieto' ? 0.05 : anda ? -0.02 : -0.045)); this.tj += dt * (0.86 + 0.3 * this.cans); this.jad = va(this.jad, BOCA.test(n) || q.pose3 || n === 'olfatear' ? 0 : ss(0.30, 0.52, this.cans), 5, dt);
+    // a quién mira: el ojo llega antes que la cabeza, a saltitos
+    if ((this.sacada -= dt) <= 0) {
+      this.sacada = rnd(0.18, 0.9); let X = h.x, Y = (M?.altura(h.x, h.y) ?? 0) + 3.45, Z = h.y; if (pelea) { X = mx; Z = mz; Y = (M?.altura(mx, mz) ?? 0) + 2.6; } else if (this.ruido && this.t - this.ruido.t < 1.1) { X = this.ruido.x; Z = this.ruido.z; Y = (M?.altura(X, Z) ?? 0) + 1.6; } else if (dh > 12) { X = a.x + Math.sin(a.giro) * 9; Z = a.z + Math.cos(a.giro) * 9; Y = c.y + 1.2; }
+      const i = c.md.ix.get('cabeza')!, k = i * 4, o = i * 3, x = -c.gq[k], y = -c.gq[k + 1], z = -c.gq[k + 2], w = c.gq[k + 3], vx = X - c.gp[o], vy = Y - c.gp[o + 1], vz = Z - c.gp[o + 2], tx = 2 * (y * vz - z * vy), ty = 2 * (z * vx - x * vz), tz = 2 * (x * vy - y * vx), lx = vx + w * tx + y * tz - z * ty, ly = vy + w * ty + z * tx - x * tz, lz = vz + w * tz + x * ty - y * tx, l = Math.hypot(lx, ly, lz) || 1;
+      if (lz / l > 0.1) { this.ojoA[0] = lim(-0.42, 0.42, Math.atan2(lx, lz)) + rnd(-0.03, 0.03); this.ojoA[1] = lim(-0.26, 0.30, Math.atan2(ly, Math.hypot(lx, lz))) + rnd(-0.02, 0.02); } else { this.ojoA[0] = rnd(-0.2, 0.2); this.ojoA[1] = 0; }
+    } this.ojo[0] = va(this.ojo[0], this.ojoA[0], 26, dt); this.ojo[1] = va(this.ojo[1], this.ojoA[1], 26, dt);
+    // parpadea; con el viento, al ladrar y con sueño los entrecierra
+    const morde = n === 'morder_aire', dorm = n === 'dormido', sol = M?.z.id.startsWith('a2_') && !M.z.id.includes('noche') ? 0.16 : 0; this.entre = va(this.entre, dorm ? 1 : morde ? 0.72 : n === 'ladrar' ? 0.35 : n === 'gruñir' ? 0.28 : n === 'echado' && a.calor && !pelea ? 0.22 + 0.2 * Math.sin(this.t * 0.35) : Math.max(sol, this.jad * 0.18), dorm ? 1.4 : 7, dt);
+    if (this.cie < 0) { if ((this.parp -= dt) <= 0) { this.cie = 0; this.dos = R() < 0.18; } } else { this.cie += dt; if (this.cie > 0.24) { this.cie = -1; this.parp = this.dos ? 0.08 : rnd(1.6, 5.6); this.dos = false; } }
+    this.ceja = va(this.ceja, dorm || pelea ? 0 : ss(0.02, 0.22, this.ojo[1]) * (dh < 6 ? 1 : 0.3) + Math.abs(this.lad) * 1.6, 6, dt);
+    // las orejas: cada una por su lado hacia el ruido; un tic de vez en cuando
+    if (this.ruido && this.t - this.ruido.t > 1.6) this.ruido = null; if ((this.tic -= dt) <= 0) { this.tic = rnd(2.5, 9); this.ticL = R() < 0.5 ? 'l' : 'r'; this.ticT = 0; } this.ticT += dt; const suyo = SUYO.test(n);
+    { let gl = 0, gr = 0, al = 0; if (!suyo && !dorm) { const b = pelea ? { x: mx, z: mz } : this.ruido; if (b) { const f = Math.atan2(Math.sin(Math.atan2(b.x - a.x, b.z - a.z) - a.giro), Math.cos(Math.atan2(b.x - a.x, b.z - a.z) - a.giro)); al = 0.17; gl = f > 0 ? lim(-0.5, 0.35, f * 0.55 - 0.2) : -0.25; gr = f < 0 ? lim(-0.35, 0.5, f * 0.55 + 0.2) : 0.25; if (Math.abs(f) < 0.5) { gl = -0.3; gr = 0.3; } } else if (corre) al = -0.22; al += Math.abs(this.lad) * 0.45; } else if (dorm) al = -0.12;
+      const tk = this.ticT < 0.16 && !suyo ? Math.sin((this.ticT / 0.16) * Math.PI) * 0.4 : 0; this.ore.l[0] = va(this.ore.l[0], gl, 13, dt); this.ore.l[1] = va(this.ore.l[1], al + (this.ticL === 'l' ? tk : 0), 16, dt); this.ore.r[0] = va(this.ore.r[0], gr, 11, dt); this.ore.r[1] = va(this.ore.r[1], al + (this.ticL === 'r' ? tk : 0), 14, dt); }
+    // la cola: contento la mueve, alerta la para, con miedo la esconde
+    { const mal = !h.muerto && h.d && (h as any).vida < (h as any).vidaMax * 0.25, ale = pelea && malo < 9; let al = 0, am = 0.10, ve = 1.5; if (h.muerto) { al = -0.55; am = 0.02; } else if (ale) { al = mal ? -0.35 : 0.42; am = 0.05; ve = 5; } else if (mal) { al = -0.45; am = 0.04; } else if (dorm) { al = -0.2; am = 0.01; } else if (dh < 3.4 && !anda) { am = 0.34; ve = 2.3; al = 0.08; } else if (dh < 6) { am = 0.2; ve = 1.9; } this.cola[0] = va(this.cola[0], suyo ? 0 : al, 3.5, dt); this.cola[1] = va(this.cola[1], suyo ? 0 : am, 2.6, dt); this.cola[2] = va(this.cola[2], ve, 2, dt); this.fcola += dt * this.cola[2] * 6.2832; }
+    // ladea la cabeza: cuando el héroe habla, y de vez en cuando cuando te quedas mirándolo
+    { const T = G.__heroeHablo ?? -1; if (T !== this.hablo) { if (dh < 8 && !pelea && !anda) { this.ladT = -0.22; this.ladA = R() < 0.5 ? 1 : -1; this.ladC = rnd(9, 20); } this.hablo = T; } if (!anda && dh < 4 && !pelea && PARADO.test(n) && !tes) { if ((this.ladC -= dt) <= 0) { this.ladC = rnd(12, 28); this.ladT = 0; this.ladA = R() < 0.5 ? 1 : -1; } } this.ladT += dt; const T2 = this.ladT; let k = 0; if (this.ladA && T2 >= 0) { k = this.ladA * (T2 < 1.35 ? ss(0, 0.2, T2) : T2 < 2.5 && Math.abs(this.ladA) === 1 ? 1 - 1.85 * ss(1.35, 1.6, T2) : -0.85 * (1 - ss(2.5, 2.8, T2))); if (T2 > 2.8) this.ladA = 0; } if (anda || pelea || suyo) { k = 0; if (T2 > 0) this.ladA = 0; } this.lad = va(this.lad, k * 0.36, 14, dt); }
+    this.crin = va(this.crin, n === 'gruñir' || (pelea && malo < 6) || n === 'ladrar' ? 1 : 0, 4, dt); const u = (c.u as any).uCrin; if (u) u.value = this.crin * 0.024;
+    // el viento: le tira mordiscos. Y junto al fuego, si nadie molesta, se duerme
+    this.quieto = anda || pelea || tes || q.acc !== 'quieto' ? 0 : this.quieto + dt; this.miaT += dt; if (this.mia && (this.quieto === 0 || q.clip3 !== this.mia)) this.suelta(); if (tes || a.actua) return;
+    if (this.mia === 'morder_aire') { if (this.miaT > 3.15) this.suelta(); } else if (this.mia === 'dormido') { if ((this.ruido && this.t - this.ruido.t < 0.2 && R() < 0.5) || dh > 5.2) this.pide('echado', 0.55); } else if (this.mia === 'echado') { if (this.miaT > 1.4) { if (dh > 5.2) this.pide('levantarse', 0.15); else this.suelta(); } } else if (this.mia === 'levantarse') { if (this.miaT > 0.68) this.suelta(); }
+    else if (this.quieto > 1.2 && !q.clip3 && !q.pose3) {
+      if (n === 'echado' && a.calor && this.quieto > 34 && dh < 5) { this.pide('dormido', 1.5); return; }
+      const w = M?.vientoAhora ?? [0, 0], sop = Math.hypot(w[0], w[1]), por = !!M?.portales?.L?.some((p: any) => Math.hypot(p.x - a.x, p.z - a.z) < 3.4); if (sop > 1.45 || por) this.pega -= dt * (por ? 3 : 1); if (this.pega <= 0 && (n === 'quieto' || n === 'contento') && c.md.clips.has('morder_aire')) { this.pega = rnd(28, 75); this.pide('morder_aire', 0.2); }
+    }
+  }
+  /** Un ruido cerca (mundo.ts avisa con cada sonido que pasa en el mundo). */
+  oye(x: number, z: number, vol: number) { const d = Math.hypot(x - this.a.x, z - this.a.z); if (d < 0.8 || d > 15 * Math.min(1.3, vol + 0.3)) return; if (this.ruido && this.t - this.ruido.t < 0.5) return; this.ruido = { x, z, t: this.t }; }
+  private gira(L: Float32Array, n: string, ax: number, ay: number, az: number) { /* giro propio del hueso: primero sobre y, después x, después z */ const i = this.a.c.md.ix.get(n); if (i === undefined) return; const k = i * 4, sx = Math.sin(ax / 2), cx = Math.cos(ax / 2), sy = Math.sin(ay / 2), cy = Math.cos(ay / 2), sz = Math.sin(az / 2), cz = Math.cos(az / 2), x = cy * sx * cz + sy * cx * sz, y = sy * cx * cz - cy * sx * sz, z = cy * cx * sz - sy * sx * cz, w = cy * cx * cz + sy * sx * sz, a = L[k], b = L[k + 1], c = L[k + 2], d = L[k + 3]; L[k] = d * x + a * w + b * z - c * y; L[k + 1] = d * y - a * z + b * w + c * x; L[k + 2] = d * z + a * y - b * x + c * w; L[k + 3] = d * w - a * x - b * y - c * z; }
+  private capa(L: Float32Array, k: Clip, t: number, huesos: string[], w: number) { const md = this.a.c.md, N = md.huesos.length, f = ((t / k.dur) % 1) * (k.cuadros - 1), a = Math.floor(f), e = f - a, b = Math.min(k.cuadros - 1, a + 1); for (const n of huesos) { const i = md.ix.get(n); if (i === undefined) continue; const o = i * 4, q = [0, 0, 0, 0]; let s = 0; for (let r = 0; r < 4; r++) { q[r] = k.q[(a * N + i) * 4 + r] * (1 - e) + k.q[(b * N + i) * 4 + r] * e; s += q[r] * q[r]; } s = Math.sqrt(s) || 1; let p = 0; for (let r = 0; r < 4; r++) { q[r] /= s; p += q[r] * L[o + r]; } if (p < 0) for (let r = 0; r < 4; r++) q[r] = -q[r]; let l = 0; for (let r = 0; r < 4; r++) { q[r] = L[o + r] + (q[r] - L[o + r]) * w; l += q[r] * q[r]; } l = Math.sqrt(l) || 1; for (let r = 0; r < 4; r++) L[o + r] = q[r] / l; } }
+  private pone(L: Float32Array) {
+    const md = this.a.c.md; if (!md.ix.has('parpado_l')) return; const cj = md.clips.get('jadea'); if (this.jad > 0.01 && cj) this.capa(L, cj, this.tj, JADEA, this.jad);
+    { const i = md.ix.get('quijada_lengua_3'); if (i !== undefined) this.gira(L, 'quijada_lengua_1', 0.26 * ss(0.8, 0.97, Math.abs(L[i * 4])), 0, 0); } // (enrollada adentro se le asomaba entre los labios)
+    const p = this.cie < 0 ? 0 : this.cie < 0.07 ? this.cie / 0.07 : this.cie < 0.1 ? 1 : 1 - (this.cie - 0.1) / 0.14, ci = Math.max(ss(0, 1, p), this.entre, 0.17 - 0.15 * Math.min(1, Math.abs(this.lad) * 4 + this.crin + (this.ruido ? 1 : 0))); for (const l of ['l', 'r']) { this.gira(L, 'parpado_' + l, ci * 1.21, 0, 0); this.gira(L, 'parpado_' + l + 'b', -ci * 0.30, 0, 0); this.gira(L, 'ojo_' + l, -this.ojo[1], this.ojo[0], 0); this.gira(L, 'ceja_' + l, -this.ceja * 0.13 + ci * 0.03, 0, 0); }
+    /* (al alertarse sube la base y la lengüeta sigue caída: así son las de él) */ const ol = this.ore.l, or = this.ore.r; this.gira(L, 'cuelga_oreja_l_1', 0, ol[0], ol[1]); this.gira(L, 'cuelga_oreja_r_1', 0, or[0], -or[1]); this.gira(L, 'cuelga_oreja_l_2', 0, 0, -ol[1] * 0.9 - 0.08); this.gira(L, 'cuelga_oreja_r_2', 0, 0, or[1] * 0.9 + 0.08); if (Math.abs(this.lad) > 0.002) { this.gira(L, 'cuello_2', 0, 0, this.lad * 0.25); this.gira(L, 'cabeza', -Math.abs(this.lad) * 0.18, 0, this.lad); }
+    const s = this.cola[1]; this.gira(L, 'cola_1', this.cola[0], Math.sin(this.fcola) * s, 0); this.gira(L, 'cola_2', 0, Math.sin(this.fcola - 0.5) * s * 0.8, 0); this.gira(L, 'cola_3', 0, Math.sin(this.fcola - 1) * s * 0.7, 0);
+    if (this.jad > 0.1) { const r = Math.sin((this.tj / 1.2) * 3 * 6.2832) * 0.02 * this.jad; this.gira(L, 'cabeza', r, 0, 0); }
+  }
+}
+const V = new WeakMap<Actor, Vida>(); let ultima: Vida | null = null;
+/** actores.ts, una vez por cuadro de Thor. */
+export function vidaThor(a: Actor, j: Juego, dt: number) { if (G.__thorSinVida || G.__thorViejo) return; let v = V.get(a); if (!v) { V.set(a, (v = new Vida(a))); G.__oyeThor = (x: number, z: number, vol: number) => ultima?.oye(x, z, vol); G.__vidaThor = () => ultima; } ultima = v; v.paso(j, dt); }

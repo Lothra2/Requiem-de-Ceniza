@@ -164,12 +164,15 @@ Rick, jugando: «Lavit corre como raro, no tiene movimiento en ropas» y «el ca
 ## Las armas puestas (31 dic 2026)
 
 Lo que equipa es lo que lleva en la mano, en 3D, y es la misma cosa que su ícono de la bolsa: la misma silueta, los mismos materiales (el fuste toma el `mango`, la piedra la `gema`) y la misma piedra. Va por código, con dado propio por el `uid` del
-objeto: dos iguales en la ficha no son iguales en la mano. Hoy la tiene la arcanista con las cinco familias de lanzador (báculo, gran báculo, varita, cetro y orbe) y 37 con nombre propio. `__armas3dViejas` vuelve a la vara cosida de antes.
+objeto: dos iguales en la ficha no son iguales en la mano. La tienen los tres héroes con las 30 familias del arsenal, las bases de siempre, los escudos y unas 140 con nombre propio. `__armas3dViejas` vuelve a lo cosido de antes.
 
 | Archivo | Qué tiene |
 |---|---|
 | `armas3d.ts` | Los números de afuera (`FAMILIAS`, `EMPUNAN`, `SUELTO`, `MATE`, `GEMA`, `LUZ_EL`), la receta (`recetaDe`: qué se ve de un objeto), la forja (`Forja`, en decímetros, sobre `Cantero`), la malla y `ArmaPuesta` (la mano, los brazos, lo que cuelga y lo que gira, el orbe que flota) |
 | `armas3d_varas.ts` | Las formas de los lanzadores: una cabeza por dibujo del ícono (0 las bases de siempre, 1 a 5 las del arsenal) y `PROPIAS`, las que tienen nombre |
+| `armas3d_manos.ts` | Lo del monje y Lavit: cestos, garras, katares, dagas, frascos y ballestas. Y las piezas que usa todo lo demás (`filo`, `mangoDe`, `guarda`, `joya`, `pincho`) |
+| `armas3d_filos.ts`, `armas3d_astas.ts` | Lo que corta y lo que pesa; lo largo, los arcos y los escudos |
+| `armas3d_golpes.ts`, `armas3d_golpe.ts` | Los 13 golpes por familia (los escribe `cuerpos/clips_armas.py`, no tocar a mano) y cómo se ponen encima de cada héroe |
 | `armas3d_glsl.ts` | La materia (veta, cuero, forja, piedra que se mira hacia adentro, vidrio, hueso) y lo que corre por ella según su elemento. `materia.ts` lo mete solo donde hay `ARMA` |
 | `armas3d_viva.ts` | Lo que le hace al mundo: el color de la luz de la heroína, las llamas, lo que suelta, la estela, el estallido y que no le tape la cara |
 
@@ -182,11 +185,24 @@ objeto: dos iguales en la ficha no son iguales en la mano. Hoy la tiene la arcan
 - **La estela es su materia**, no una cinta: llamas, escarcha, gotas. Una línea entera parecía un láser. Entre dos cuadros se vuelve a armar el brazo (`camino`), así el tajo es un arco también a treinta por segundo.
 - **Cambiar de arma no traba**: hay un molde invisible con la materia de las armas en la escena (`moldeArma`), que se arma en la pantalla de carga y no se suelta. Sin él la tarjeta tiraba el programa y lo volvía a armar en cada cambio.
 
+**Los golpes de cada familia** (31 dic, el monje, Lavit y la arcanista con lo que no es de lanzador):
+- **Un golpe es un camino del puño** (dónde va, a dónde apunta, hacia dónde mira el filo) más lo que hacen la cadera y el pecho, en `clips_armas.py`: tajos, mazazos, punzadas, lanzas, barridos, pesados, bordón, frascos, jabalinas, zarpas, katares, arco y ballesta. Cada uno trae tres golpes seguidos: el monje los da enteros (`combo3`) y los demás, uno
+  por vez. Pesan 85 KB entre todos y no engordan el archivo de ningún héroe.
+- **Las piernas y la ropa son las del héroe**: el golpe manda de la cadera a la mano y las rodillas se doblan solas para que el pie quede donde su movimiento lo tenía. Cae en el mismo evento (`golpe`, `golpe_2`, `golpe_3`) que antes: ni el daño ni los tiempos cambiaron. `peso` (0 a 1) dice cuánto tarda en cargarse y en volver.
+- **La muñeca no se quiebra**: en una estocada el arma va casi a lo largo del brazo, como se agarra de verdad. Cuánto va acostada en el puño viaja con el golpe (`ta`) y se busca solo, el agarre que menos fuerza hace. Pedirle a una mano que apunte sin eso la doblaba 150 grados.
+- **Cómo se lleva** es una fila de `LLEVA` por clase de arma, para quieto, caminando y corriendo: lo pesado al hombro, el asta parada, el arco en la izquierda. El monje tiene las suyas (en guardia, y el palo en las dos manos).
+- **Dos manos**: `par: true` hace la izquierda en espejo con su propio hueso (el 8). El tajo sale de la que va más rápido. El escudo va en el hueso 9, siempre parado aunque el brazo cuelgue.
+- **La cuerda** del arco y de la ballesta es una sola pieza que se estira (`ata`, `f.cuerda`): se tensa con la mano, suelta en el golpe y tiembla. **Lo de adentro del frasco** cuelga del centro de la panza, así queda siempre abajo y se menea al andar.
+- **Un poder no se da con un palo en la mano**: al monje le pasa a la espalda en un décimo de segundo y vuelve. Lavit saca su ballesta de siempre para tirar un virote si lleva otra cosa, y los frascos los tira con la izquierda.
+- **Mirarlo sin navegador**: `clips_armas.py hoja x.jpg` dibuja los golpes con palitos y avisa cuánto se dobla cada muñeca.
+
 **Para sumar una familia** (espadas, arcos, hachas): (1) una fila en `FAMILIAS` con cuántas manos usa, `hace`, desde dónde sube lo vivo (`vena`) y, si es de una mano, su `porte` y con qué clips pega. (2) Sus formas en un archivo nuevo, al estilo de `armas3d_varas.ts`: `f.de(material)`
 elige de qué está hecho, después se tornea, se barre, se talla o se cuelga, y al final se dice `f.punta`, `f.cuello` y `f.ancho`. (3) Nada más: la receta sale del objeto, y la luz, la llama y la estela van solas. En el muñeco del inventario no hay mundo, así que la llama la pone la misma vara (`sola`, clase `llama` en `armas3d_glsl.ts`).
 **Para sumar un héroe**: una fila en `EMPUNAN` con el centro del puño en el marco de `hand_r` (`palma`, en metros), hacia dónde sale el arma del puño cerrado (`eje`), el hueso que mueve su arma y el de su luz, y los dedos de la izquierda abiertos si va a llevar algo que flota. Lo que no tiene
-fila o familia sigue con lo que trae cosido.
+fila o familia sigue con lo que trae cosido. En los nuevos hace falta además `dedos` (de qué movimiento saca el puño cerrado), `pie` (con las piernas de cuáles pega) y, si su brazo derecho está ocupado en alguno, `espejo`.
 
-**Pruebas**: `armas.cjs movil|pc` (equipa cuatro, pega, conjura, inventario, cambio de tierra, manos vacías y la bandera). En la consola, `__armas3d.recetaDe(objeto, 'arcanista')` dice qué va a llevar. Otras banderas: `__sinArmaViva` (sin elemento en el mundo), `__varaEnLaCara` (sin apartarla).
+**Pruebas**: `armas.cjs movil|pc [monje|alquimista]` (equipa cuatro, pega, conjura, inventario, cambio de tierra, manos vacías y la bandera). En la consola, `__armas3d.recetaDe(objeto, 'arcanista')` dice qué va a llevar. Otras banderas: `__sinArmaViva` (sin elemento en el mundo), `__varaEnLaCara` (sin apartarla).
 
-**Lo flojo**: nadie lo vio en un iPhone ni en un PC con tarjeta, y no tiene sonido propio al moverse. El ícono de las legendarias en la bolsa sigue siendo el de su base teñido: la mano ya tiene su silueta y el dibujo todavía no (se puede sacar de la misma forma, con el retrato de `retrato3d.ts`). Con el arma detrás de ella (mirando a la izquierda de la pantalla) la cabeza de la vara asoma por encima de la suya, como con la de antes.
+**Lo flojo**: nadie lo vio en un iPhone ni en un PC con tarjeta, y no tiene sonido propio al moverse. El ícono de las legendarias en la bolsa sigue siendo el de su base teñido: la mano ya tiene su silueta y el dibujo todavía no (se puede sacar de la misma forma, con el retrato de `retrato3d.ts`). Con el arma detrás de ella (mirando a la izquierda de la pantalla) la cabeza de la vara asoma por encima de la suya, como con la de antes. De lo nuevo: en guardia el monje cruza los puños delante del
+pecho y las garras o el katar humildes casi no se leen hasta que pega (con los de rango sí). Al correr, la hoja del katar le roza el pecho unos 7 cm, y al terminar un golpe de dos manos el pomo toca la barriga (hasta 12 cm, medido contra cápsulas, un par de cuadros). Los libros, orbes y talismanes de la izquierda siguen siendo los cosidos. El monje pega tres veces en menos de medio segundo
+también con un martillo: el peso se nota en la cadera y en la vuelta, no en el ritmo. En las pruebas, desequipar es `delete equipo.izq`: con `null` el panel del inventario no se dibuja.

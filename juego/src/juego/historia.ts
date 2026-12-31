@@ -153,6 +153,7 @@ export function marcarRestos(z: Zona) {
 }
 /** Lo que se lee en unos restos (y queda anotado para el Códice). */
 export function leerRestos(d: DatosHeroe, o: ObjZ): { titulo: [string, string]; texto: [string, string] } {
+  if (o.dato?.propio) return o.dato.propio; // (lo que trae su texto puesto: mundo3d/estudia3d.ts)
   const acto = o.dato?.acto ?? 1, i = o.dato?.i ?? 0, ls = RESTOS_ACTO[acto] ?? RESTOS_ACTO[1];
   const h = hist(d), k = `${acto}:${i}`; (h.restos ??= []); if (!h.restos.includes(k)) h.restos.push(k);
   return { titulo: tituloRestos(acto, i), texto: ls[i % ls.length] };

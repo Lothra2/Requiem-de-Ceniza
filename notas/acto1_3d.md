@@ -313,5 +313,59 @@ Pedido repetido de Rick: «mobs inteligentes». La cabeza vive en `juego/mente3d
 - **Hablan** bandidos, saqueadores, guardias y cultistas: una frase cada nueve segundos en toda la tierra, propia de cada una (`F` en `mente3d.ts`, español e inglés, con la forma en femenino para ella).
 - **Por turnos**: cada uno piensa unas diez veces por segundo y nunca todos en el mismo cuadro. El camino se busca a lo ancho en una ventana de 97 casillas, sin pedir memoria. Todo plan tiene su tope de tiempo y, si no avanza en segundo y medio, se suelta.
 - **Un cuerpo nuevo** es un renglón en `CABEZAS`. Un gesto nuevo, una función en `HUMANO` o `BESTIA` de `mente_ve3d.ts` (`g` gira un hueso, `a` lleva un brazo a un rumbo, `baja` lo agacha con los pies en su sitio).
-- **Medido** (`sim.mjs`, los tres héroes, seis semillas, siete tierras, 8,4 horas por lado): muertes por hora de 0,8 a 0,6, pociones por hora de 64 a 66, daño recibido 3 % menos (la peor, la Galería de los Dormidos: 11 % más de daño y ninguna muerte). La lógica con 40 despiertos, de 0,3 a 0,33 ms por cuadro. El bot en tres minutos ve entre 8 y 14.
+- **Medido** (`sim.mjs`, los tres héroes, seis semillas, diez tierras, 11,9 horas por lado): muertes por hora de 1,3 a 0,8, pociones por hora de 78 a 82, daño recibido igual (la que más sube, los Escarabajos: 13 % y ninguna muerte). La lógica con 40 despiertos, de 0,31 a 0,34 ms por cuadro. Trabados por minuto, los mismos o menos. El bot en tres minutos ve entre 8 y 14.
 - **Probar**: `mente.cjs movil|pc [tierra]` sobre la página armada (provoca cada una, la contesta, mira el gesto en el cuerpo y mide la lógica con 40 despiertos). `mente_escenas.js` arma las situaciones, también en el banco. `__mente3.cuenta` dice cuántas veces salió cada una y `bot.cjs` lo imprime.
+
+## El que te estudia (31 de diciembre de 2026)
+
+Rick, por la silueta negra que cruzaba la pantalla: «o la eliminas o haz algo mejor con ella que sí sea AAA». Ya no sale en ninguno de los dos actos (`__sombraCruzaVieja` la devuelve). En su lugar hay uno por mazmorra que te está aprendiendo.
+`src/mundo3d/estudia3d.ts`, `__sinEstudia` lo apaga. En pueblos y a cielo abierto no existe, y con un jefe despierto o alguien hablando se saca de en medio.
+
+- **Qué hace**, de menos a más: se asoma por el borde de un pilar o una columna, a 9 a 16 celdas, y si lo encaras, le caminas encima, le tiras o te acercas, se mete detrás y se va caminando (si lo corres lo alcanzas). Te sigue por donde ya pasaste, deja sus pies descalzos al lado de tus botas,
+  da un paso de más cuando te paras y apaga las velas que dejas atrás. Si llevas 11 s quieto entra desde lo oscuro, copia tu postura con un segundo de atraso y se sienta. Si abriste un cofre, está mirando adentro cuando vuelves. Con enemigos encima y menos de 38 % de vida entra por la espalda: su
+  respiración y los pasos que se apuran avisan más de un segundo, pega fuerte y nunca es él quien remata. Si te das vuelta a tiempo se queda a mitad de camino con el brazo arriba, el mundo calla y se frena, y los demás también lo miran a él.
+- **Si lo arrinconas pelea.** Aguanta poco y se corre del poder que más te vio usar (con los demás casi nunca acierta). A menos de 42 % de vida intenta irse una vez, y vuelve con la herida y goteando. Al caer no revienta: se arrodilla y se acuesta. Deja un objeto raro para tu clase y algo suyo, que se
+  lee en el registro y después tocando su cuerpo.
+- **El que dejas vivo tres tierras vuelve con nombre** (Ansel): la tira que le amarraba la quijada le cuelga del cuello, habla, te dice en qué tierras te vio y pelea de frente, con barra de jefe. Deja un único, un raro y el clavo. Una sola vez por héroe.
+- **Cuánto se lo ve**: a lo sumo cinco salidas por mazmorra, la primera entre los 26 y los 44 s y después cada 42 a 72 s (peleando el reloj va más lento, y ahí solo se asoma a mirar). Nunca aparece ni se va a la vista: nace detrás de algo que lo tapa entero o fuera de la pantalla, y se quita recién cuando ya no se lo ve.
+- **En la partida** solo entra `estudia: { s, t, p, h, n }` en el héroe (cuál es, las tierras donde quedó vivo, cuántas veces te vio cada poder, las heridas que le hiciste y si Ansel ya se acostó).
+
+**Lo que sirve para todos** (la paridad):
+- `tapa3d.ts`, qué tapa a quién en lo que se ve: achica la hondura del último cuadro, la pide sin esperar a la tarjeta y se le pregunta por puntos del mundo. Con eso cualquiera se puede esconder de verdad detrás de cualquier cosa.
+- `escondites3d.ts`, los pilares: los mapas dibujados nunca tapan lo que se pisa, y medido así no quedaba dónde asomarse (0 a 3 celdas tapadas de cada 200). Cada mazmorra suma de 5 a 20 pilares con su propia piedra donde sobra lugar (seis celdas libres por lado, lejos de salidas, mecanismos y jefes).
+  Tapan también los tiros. Algunos tienen rayas de a cinco: alguien cuenta las noches. `__sinPilares3d` los quita.
+- `pisadas3d.ts`, las huellas en piso de piedra: el pie descalzo con sus dedos y la bota, que se secan de los dedos al talón. En la arena siguen siendo las del desierto.
+- **Copiar una postura**: todos los cuerpos de gente llevan los huesos del mismo maniquí con los mismos ejes, así que un giro local vale en cualquiera. Por eso él se pone tu postura hueso por hueso (`Eco`) y por eso su cuerpo se armó sin Blender, con la carne del desollado y movimientos de otros ocho
+  (`herramientas/acto3d/cuerpos/estudia.mjs`, medio segundo). `gracia.frena` es el freno del tiempo sin golpe ni sangre.
+
+**Pruebas**: `estudia.cjs movil|pc [partes]` sobre la página armada (provoca cada conducta y vigila en cada cuadro que pise donde se pisa, que no salte y que no nazca ni se esfume a la vista). `estudia_lab.cjs` es el banco para él: el reloj en la mano, pero dejando respirar al navegador, porque la tarjeta
+contesta unos cuadros después. `__estudia3.fuerza('asoma' | 'sigue' | 'sienta' | 'cofre' | 'entra' | 'vuelve')` lo provoca a mano.
+
+**Textos nuevos, para que Rick los lea** (todos en `estudia_textos.ts`):
+
+| Dónde cae | Lo que llevaba encima | En inglés |
+|---|---|---|
+| La Guarida del Hambre: los Túneles Roídos | Una cuchara de palo. Gastada hasta el mango. Cavó con ella. Cavó hacia arriba. | A Wooden Spoon. Worn down to the handle. He dug with it. He dug upward. |
+| La Guarida del Hambre: el Nido de la Madre | Un rosario de semillas. Tiene un nudo por cada noche que llevaba despierto. Se le acabó el hilo. | A Rosary of Seeds. One knot for every night he had been awake. He ran out of thread. |
+| Cueva del Pastor | Un cencerro relleno de lana. Fue pastor. No quería que lo oyeras venir, y tampoco quiso soltarlo. | A Sheep Bell Stuffed with Wool. He was a shepherd. He did not want you to hear him coming, and he would not let it go either. |
+| Mina de Velmora: las Galerías | Una lámpara de minero. Tiene aceite y mecha nueva. La llevó apagada todo el camino. | A Miner's Lamp. It has oil and a fresh wick. He carried it dark the whole way. |
+| Mina de Velmora: el Pozo Profundo | Un jornal sin cobrar. La fecha es de hace tres inviernos. Nadie le avisó que ya podía dejar de bajar. | An Unclaimed Wage. It is dated three winters ago. No one told him he could stop going down. |
+| La Cripta de los Olvidados | Dos monedas de Santa Oria. Se las habían puesto en los ojos. Se las quitó para mirarte. | Two Coins from Santa Oria. They had been laid on his eyes. He took them off to look at you. |
+| Abadía: la Nave del Silencio | Un voto de silencio. Firmado y con lacre. La tira en la quijada no era para callarlo. Se la dejó puesta él. | A Vow of Silence. Signed and sealed. The strip around his jaw was not there to hush him. He chose to keep it on. |
+| Abadía: el Claustro Profanado | Una hoja de canto. Tiene una sola palabra, muchas veces, tachada todas las veces. Abajo dice: «Yo también la oí». | A Leaf of Song. It holds a single word, many times over, struck out every time. At the bottom: "I heard it too." |
+| Catacumbas: los Osarios | Un hueso con su nombre. Lo dejaba en su nicho cuando salía a buscarte, para saber a dónde volver. | A Bone with His Name. He left it in his niche whenever he went out to find you, so he would know where to come back to. |
+| El Pozo de la Brasa | Sus manos. Quemadas hasta la muñeca. Las metió en la brasa, a ver si a él también le prendía. | His Hands. Burned to the wrist. He put them into the ember, to see if it would light in him too. |
+| La Cueva de los Escarabajos | Una sandalia de niño. Llena de arena de hace cien años. Nadie le dijo que ya podía soltarla. | A Child's Sandal. Full of sand a hundred years old. No one told him he could let it go. |
+| El Pozo de los Nombres | Una esquirla de la pared. Tiene tu nombre. Lo leyó antes de verte la cara. Te estaba esperando. | A Sliver of the Wall. It bears your name. He read it before he ever saw your face. He was waiting for you. |
+| El Pozo: los Nombres Borrados | Una tablilla lisa. Tuvo un nombre. Por eso estaba aprendiendo el tuyo. | A Blank Tablet. It held a name once. That is why he was learning yours. |
+| El Templo del Sol Caído | Un espejo de bronce. Ensayaba frente a él tu manera de pararte. Le había tapado la parte de la cara. | A Bronze Mirror. He practiced the way you stand in front of it. He had covered the part where his face would be. |
+| Tumbas: la Galería de los Dormidos | Canela en un pañuelo. A los demás los hace dormir. A él ya no. | Cinnamon in a Cloth. It puts the others to sleep. It no longer worked on him. |
+| La Cámara del Rey sin Sombra | Un retazo de tu sombra. Doblado con cuidado, como ropa ajena. No le quedaba. | A Scrap of Your Shadow. Folded with care, like someone else's clothes. It did not fit him. |
+
+El que vuelve se llama **Ansel, el que Dormía a tu Lado** (Ansel, Who Slept Beside You):
+- Al volver: «Ya camino como tú. Ya me siento como tú. ¿Qué me falta?» (I walk like you now. I sit like you now. What am I missing?)
+- Después: «Te vi en una tierra. Te vi en otra. En la tercera casi te toco.» (I saw you in one land. I saw you in another. In the third I almost touched you.)
+- A mitad de la pelea: «Ese también me lo sé.» (I know that one too.). Si te gana: «Acuéstate. Yo sigo.» (Lie down. I will go on from here.). Al caer: «Ah. Era eso. A ti te esperan.» (Ah. So that was it. Someone is waiting for you.)
+- Lo que deja: Un clavo largo, doblado. Doblado desde adentro. Lo llevaba colgado del cuello, como quien guarda una llave. (A Long Nail, Bent. Bent from the inside. He wore it around his neck, the way one keeps a key.)
+
+Los avisos: «El que te estudia» es su nombre mientras no tiene uno. «Ese poder ya te lo vio. Lo está esperando. Prueba con otro.» «Se fue herido. Se va a acordar.» «El que te estudiaba se acostó. Llevaba algo encima.»

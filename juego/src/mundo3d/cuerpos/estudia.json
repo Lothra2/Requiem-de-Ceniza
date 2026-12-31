@@ -1,0 +1,23 @@
+{
+ "id": "estudia",
+ "nota": "El que te estudia (estudia3d.ts). Lo arma herramientas/acto3d/cuerpos/estudia.mjs con la carne del desollado y movimientos de otros. No se le corta nada: se acuesta. `asoma_l` y `asoma_r`: la mano de ese lado en el filo de lo que lo tapa.",
+ "talla": 1,
+ "alto": 1.94,
+ "peso": 0.9,
+ "cortes": false,
+ "grupos": { "1": "la quijada amarrada", "2": "la tira suelta en el cuello", "3": "lo que le queda de la mortaja" },
+ "variantes": [
+  { "n": "callado", "grupos": [1, 3], "peso": 1 },
+  { "n": "nombrado", "grupos": [2, 3], "peso": 0 }
+ ],
+ "luces": {},
+ "acciones": {
+  "quieto": { "clip": "quieto", "mezcla": 0.35 },
+  "espera": [],
+  "alerta": { "clip": "alerta", "mezcla": 0.08 },
+  "atacar": [{ "clip": "atacar_1", "mezcla": 0.05, "prob": 3 }, { "clip": "atacar_2", "mezcla": 0.06, "prob": 2 }],
+  "herido": { "clip": "herido_f", "mezcla": 0.03 },
+  "morir": [{ "clip": "morir_1", "mezcla": 0.12 }]
+ },
+ "mira": { "huesos": { "spine_03": 0.1, "neck_01": 0.34, "Head": 0.56 } }
+}

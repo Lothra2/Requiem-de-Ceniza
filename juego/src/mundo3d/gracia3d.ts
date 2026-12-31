@@ -28,6 +28,8 @@ export class Gracia3D {
   }
   /** La cámara se arrima a mirar algo un momento, sin frenar el juego. Si el héroe camina, se devuelve. */
   mira(j: Juego, x: number, y: number, z: number, zoom: number, dur: number) { if (this.t >= 0 || G.__sinGracia || G.__sinArrimo) return; this.t = 0; this.k = 0; this.suave = true; this.hold = dur; this.fin = dur + 0.7; this.P.set(x, y, z); this.zoom = zoom; this.hx = j.heroe.x; this.hy = j.heroe.y; this.az = 0; this.el = 30; this.fov = 6; for (const [a, b, f] of [[-11, 24, 16], [11, 24, 16], [0, 27, 12]]) if (this.libre(a, b, f)) { this.az = a; this.el = b; this.fov = f; break; } }
+  /** El mundo se frena y la cámara se arrima, sin golpe ni sangre: algo se quedó a mitad de camino porque lo miraste (estudia3d.ts). `hold`: segundos de verdad. */
+  frena(x: number, y: number, z: number, zoom: number, hold: number) { if (G.__sinGracia || (this.t >= 0 && !this.suave)) return; this.t = 0; this.k = 0; this.suave = false; this.n++; this.hold = hold; this.fin = hold + 0.5; this.P.set(x, y, z); this.zoom = zoom; this.az = 0; this.el = 30; this.fov = 8; for (const [a, b, f] of [[-15, 20, 24], [15, 20, 24], [0, 25, 16]]) if (this.libre(a, b, f)) { this.az = a; this.el = b; this.fov = f; break; } }
   /** ¿Se ve la pelea desde ahí? Se camina del cuerpo hacia la cámara: un muro, una roca o un árbol en el medio la taparía. */
   private libre(az: number, el: number, fov: number): boolean {
     const M = this.M, z = M.z, ra = ((45 + az) * Math.PI) / 180, re = (el * Math.PI) / 180, X = Math.sin(ra) * Math.cos(re), Y = Math.sin(re), Z = Math.cos(ra) * Math.cos(re), D = 170 / (PPC * this.zoom * Math.tan((fov * Math.PI) / 360));

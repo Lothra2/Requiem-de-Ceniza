@@ -5,7 +5,7 @@ import { cpSync, readFileSync, readdirSync, statSync, writeFileSync, rmSync, exi
 import { createHash } from 'node:crypto';
 import { defineConfig, type Plugin } from 'vite';
 process.env.PRUEBA = '1';
-const { default: base } = (await import('./vite.config')) as { default: any }, aqui = (r: string) => fileURLToPath(new URL(r, import.meta.url)), SALE = 'dist-acto1';
+const { default: base } = (await import('./vite.config')) as { default: any }, aqui = (r: string) => fileURLToPath(new URL(r, import.meta.url)), SALE = process.env.SALE3D || 'dist-acto1'; /* (SALE3D: otra carpeta, para que dos armados a la vez no se pisen) */
 const VERSION = JSON.parse(base.define.__VERSION__) as string;
 const pagina = (): Plugin => ({ name: 'acto1', apply: 'build', closeBundle() {
   const d = aqui('./' + SALE); let h = readFileSync(d + '/acto1.html', 'utf8'); const una = (a: string, b: string) => { if (h.split(a).length !== 2) throw new Error('la página no trae una sola vez «' + a + '»'); h = h.replace(a, () => b); };

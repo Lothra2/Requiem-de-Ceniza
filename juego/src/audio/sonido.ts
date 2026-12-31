@@ -1566,6 +1566,21 @@ const EFECTOS: Record<string, Fx> = {
     campanaFM(o, t + 0.05, 1480 * p, 0.7, 0.035); campanaFM(o, t + 0.2, 1245 * p, 0.6, 0.03);
     return 0.8;
   },
+  // ---------------- el que te estudia (31 dic 2026, mundo3d/estudia3d.ts): todo bajito y ubicado en su sitio. Se lo oye antes de verlo
+  /** El pie descalzo en la piedra: la planta que se apoya (blanda, mojada) y el talón que apenas arrastra. */
+  est_pie(o, t, p) { const g = gan(0, o); env(g.gain, t, 0.004, 0.34, 0.075); ruido(t, t + 0.11, filt('lowpass', 520 * p, 0.8, g), ROSA); golpeSordo(o, t, 118 * p, 64, 0.2, 0.05); const r = gan(0, o); env(r.gain, t + 0.05, 0.03, 0.05, 0.09); ruido(t + 0.05, t + 0.2, filt('bandpass', 1900 * p, 1.1, r), ROSA); return 0.24; },
+  /** Una piedrita que rueda: cinco toques cada vez más seguidos y más chicos. */
+  est_piedrita(o, t, p) { let q = t; for (let i = 0; i < 6; i++) { chasquido(o, q, al(2100, 3300) * p, 9, 0.17 * 0.74 ** i, 0.012); q += 0.17 * 0.68 ** i + al(0, 0.02); } return 0.7; },
+  /** El roce: lienzo seco y hombro contra la piedra. */
+  est_roce(o, t, p) { const g = gan(0, o); env(g.gain, t, 0.16, 0.13, 0.3); ruido(t, t + 0.5, filt('bandpass', 1150 * p, 0.7, g), ROSA); const h = gan(0, o); env(h.gain, t + 0.1, 0.1, 0.05, 0.2); ruido(t + 0.1, t + 0.42, filt('bandpass', 3100 * p, 1.4, h), BLANCO); return 0.55; },
+  /** Su respiración con la boca amarrada: toma aire por la nariz, largo y tembloroso, y lo suelta contra el lienzo. Es el aviso de que viene: un segundo entero. */
+  est_aliento(o, t, p) { const g = gan(0, o); g.gain.setValueAtTime(EPS, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.5); g.gain.exponentialRampToValueAtTime(0.03, t + 0.62); g.gain.exponentialRampToValueAtTime(0.42, t + 0.8); g.gain.exponentialRampToValueAtTime(EPS, t + 1.35); const a = filt('bandpass', 760 * p, 1.7, g), b = filt('bandpass', 1650 * p, 2.6, g); a.frequency.setValueAtTime(620 * p, t); a.frequency.linearRampToValueAtTime(980 * p, t + 0.5); a.frequency.linearRampToValueAtTime(430 * p, t + 1.2); ruido(t, t + 1.4, a, ROSA); ruido(t, t + 1.4, b, BLANCO); const v = gan(0, o); env(v.gain, t + 0.68, 0.08, 0.1, 0.5); osc('triangle', 74 * p, t + 0.68, t + 1.3, v); return 1.4; },
+  /** Dos dedos que apagan una mecha: el siseo corto y la hebra de humo. */
+  est_pellizca(o, t, p) { const g = gan(0, o); env(g.gain, t, 0.004, 0.24, 0.1); ruido(t, t + 0.14, filt('highpass', 3600 * p, 0.8, g), BLANCO); const h = gan(0, o); env(h.gain, t + 0.05, 0.05, 0.045, 0.4); ruido(t + 0.05, t + 0.55, filt('bandpass', 2300 * p, 0.8, h), ROSA); return 0.55; },
+  /** Lo miraste a tiempo: el mundo calla (Sonido.corte) y queda un golpe hondo, el de un corazón que no es el suyo, dos veces. */
+  est_clavado(o, t, p) { golpeSordo(o, t, 66 * p, 30, 0.9, 0.42); golpeSordo(o, t + 0.62, 58 * p, 34, 0.55, 0.2); golpeSordo(o, t + 0.82, 52 * p, 32, 0.4, 0.2); const g = gan(0, o); env(g.gain, t, 0.5, 0.05, 0.9); osc('sine', 1318 * p, t, t + 1.5, g); osc('sine', 1325 * p, t, t + 1.5, g); return 1.6; },
+  /** Se acuesta: las rodillas en la piedra, el cuerpo que se deja ir y un suspiro largo. */
+  est_duerme(o, t, p) { golpeSordo(o, t, 120 * p, 52, 0.4, 0.1); golpeSordo(o, t + 0.16, 104 * p, 50, 0.3, 0.1); const g = gan(0, o); env(g.gain, t + 0.9, 0.5, 0.16, 1.5); const a = filt('bandpass', 700 * p, 1.4, g); a.frequency.setValueAtTime(860 * p, t + 0.9); a.frequency.linearRampToValueAtTime(330 * p, t + 2.8); ruido(t + 0.9, t + 3, a, ROSA); golpeSordo(o, t + 1.75, 92 * p, 44, 0.34, 0.16); return 3; },
   // ---------------- monstruos con firma y mods que se leen (13 dic 2026): cada aviso suena distinto, corto y legible en plena pelea
   /** El necrófago come: cinco mordiscos húmedos (el desgarro, el hueso que cruje) con un gruñido grave que traga. 1,5 s. */
   necro_come(o, t, p) {

@@ -37,6 +37,18 @@ contesta estas cinco al cerrar, en una línea cada una, y quien aprueba las revi
 | Fluid Simulation | la onda de cada pisada, la bruma que se abre a tu paso, la sangre que se va con el agua |
 | Behavior Tree | los cazacabezas que te cazan por el ruido, y todos los enemigos que piensan |
 
+**Que lo haga pensar.** Rick, 31 dic: «Lo de las palabras en el mundo 2 me fascinó mucho, me hizo pensar un poco, es lo que quiero». Habla de los Nombres Borrados y del Pozo. Desde ahora es regla:
+- Cada tierra tiene al menos una cosa que se resuelve **pensando**, no matando ni barriendo el mapa. Se aprende mirando: sin flechas ni carteles que la expliquen, y con todo lo que hace falta a la vista.
+- Cada acto tiene una tierra donde esa es la idea entera, como la Borradora en el 2.
+- Lo que se resuelve cuenta algo de la historia, y equivocarse trae consecuencias pero nunca cierra el camino.
+- **Un hilo de palabras cruza los siete actos** y se junta al final. Se diseña en la Ronda 1, entero y de una vez, y se siembra también en los actos 1 y 2. Es secreto: no se escribe acá ni se le cuenta a Rick.
+
+**Mundos grandes y sin desconexión.** Rick, 31 dic: «agrégalas al acto 1 por si le faltan, no quiero nada de desconexión», «mundos grandes explorables, historia, conexión». Una tierra nueva no es más chica que la más parecida del acto 2, y de cada una se sale sabiendo algo que sirve en otra.
+
+**El acto 1, al nivel del 2.** Se hizo antes de tener las doce escritas. Buscando en el código el 31 ya tiene lo regado con distancia natural, resortes, fuego por calor, agua con ondas, cuervos en bandada y espantapájaros que deciden. Le falta, seguro: árboles que crecen por reglas (el Bosque y el Páramo), el
+barro que guarda cada huella (el desierto la guarda) y lo tallado que la luz rasante enciende. Un ayudante en alto juega las 14 tierras con las cinco preguntas y las doce en la mano y deja una tabla. Se agrega **primero lo que ya existe en el 2 y solo hay que llevar**. Los árboles se hacen una vez, para la Selva, y
+sirven a los dos. No se rehace una tierra que Rick ya aprobó: se le suma.
+
 **Los menús, con la historia:**
 - **Inventario**: la losa es del altar de Santa Oria, donde los primeros hermanos partieron la brasa. Lo que apoyas ahí toca esa piedra.
 - **Personaje y habilidades**: la luz de las velas y la sangre de los canales salen de la Marca. Cada poder que aprendes la aviva.
@@ -59,6 +71,7 @@ Se pone la primera al lado de lo publicado y se mide lo que costó cada una con 
 
 ### Paso 2. El orden, por lo que más se nota con menos gasto
 1. **Los enemigos que piensan y el que te estudia** (abajo). Es puro código, no hay que esculpir nada, y se siente en cada pelea de los dos actos que ya están.
+   Junto con eso, **el acto 1 al nivel del 2**: las doce técnicas donde falten («Qué es AAA», arriba).
 2. **Las armas en los otros dos héroes** (3F), **el puntero** (3E), **Thor como en sus fotos** (3C) y la caminada de guardia.
 3. **El inventario**, y después los demás menús de adentro (sección 2) y lo que falte del de afuera (1C).
 4. **La Ronda 1, tanda 1**: el agua viva, el Muelle, la Selva y la cazadora. Rick la juega antes de seguir.

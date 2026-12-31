@@ -8,20 +8,59 @@ Cuando este paso esté listo que siga con más héroes y acto 4, y así sucesiva
 Hay una tarea programada cada viernes a las 3:01 am de Vietnam que manda a seguir este plan donde haya quedado (y una sola vez, el viernes 1 de enero a las 3:31, por si la primera no entró). Cuando todo esté hecho, se apaga.
 
 ## Dónde estamos
-- Publicado en las dos direcciones: `69be535` (actos 1 y 2 enteros, la arcanista, Rick el monje y Lavit el alquimista, menú de sangre, se juega sin internet, y en el iPad y el iPhone se camina con una mano y se pega con la otra). La rama suma solo notas y este plan. Nada a medias.
+- Publicado en las dos direcciones el 31 de diciembre, con todo lo de abajo y los arreglos de «El arranque». Antes, `69be535` (actos 1 y 2 enteros, la arcanista, Rick el monje y Lavit el alquimista, menú de sangre, se juega sin internet, y en el iPad y el iPhone se camina con una mano y se pega con la otra). La rama suma solo notas y este plan. Nada a medias.
 - La ronda anterior salió entre las 00:15 y las 20:57 UTC del 28 de diciembre: el acto 1 y el 2 con dos héroes, 74 commits. Con lo que gastó, lo sensato es contar con **una ronda (un acto y dos héroes) por semana de créditos**, y si sobra se empieza la otra.
 - La receta de todo está escrita y manda: `acto1_3d.md` (el motor, cómo se prueba y se publica), `acto1_3d_mapas.md` (mapas), `acto1_3d_cuerpos.md` (escultura), `acto1_3d_heroes.md` (héroes y ropero), `acto2_3d.md` (el contrato de un acto entero, que es el molde).
 
-## El arranque del viernes 1 de enero, repasado el 31 de diciembre
-Publicado hoy: `fd5ea45`. De lo que sigue en estas notas ya está HECHO: el nombre en llamas y el de la sangre (1 y 1B), la corrida de Lavit y del monje con la ropa viva (3A y 3B), los cofres, el oro y sus sonidos (3D) y jugar sin internet.
-Además salieron de yapa el golpe de gracia, la Noche de Sangre, Thor que busca tesoros, el juego que sabe la hora, el que te mata te recuerda, la luz que va delante del héroe y la palanca que manda el rumbo del dedo.
+## El arranque del viernes 1 de enero (repasado con Rick el 31 de diciembre)
+Lo que manda, en sus palabras: «no quiero gastar tokens innecesarios, quiero usarlos más eficientemente», «si no estás seguro de entregar la calidad que seguimos buscando, para en tu prueba inicial y sigamos como antes», «recuerda mobs inteligentes».
 
-El orden:
-1. **Primero lo que se ve en la mano**: las armas que llevas de verdad (3F), Thor como en sus fotos (3C), el puntero (3E) y la caminada de guardia (lo que quedó de 3B).
-2. **Los menús de adentro**, empezando por el inventario (sección 2), y lo que falte del de afuera (1C).
-3. **A la vez, la Ronda 1**: los planos en gris del acto 3, el agua viva, los enemigos de la selva y el cuerpo de la cazadora. La tanda 1 (el agua, el Muelle, la Selva y la cazadora) se publica y Rick la juega.
+Ya HECHO de lo que sigue en estas notas: el nombre en llamas y el de la sangre (1 y 1B), la corrida de Lavit y del monje con la ropa viva (3A y 3B), los cofres, el oro y sus sonidos (3D), jugar sin internet, y de yapa el golpe de gracia, la Noche de Sangre, Thor que
+busca tesoros, el juego que sabe la hora, el que te mata te recuerda, la luz que va delante del héroe y la palanca que manda el rumbo del dedo.
 
-Antes de repartir trabajo: `df -h /`. El 31 quedaban 2,2 GB libres y un acto entero pide más. Lo que más pesa son las capturas viejas del juego de pixel en `/tmp/requiem-pruebas` (11 GB): se borran solo si Rick dijo que sí, y nunca `sonidos` ni `portada_ia`.
+### Paso 1. La prueba inicial, y ahí se decide
+Dos piezas cortas con la forma nueva de trabajar (encargo chico, ayudante limpio, ver «Créditos»), y nada más hasta tener el resultado:
+- **Una que se ve**, en max: las armas puestas de UN héroe, la arcanista (3F).
+- **Una mecánica**, en alto: el plano en gris del Muelle, jugado de punta a punta por el bot.
+
+Se pone la primera al lado de lo publicado y se mide lo que costó cada una con `maquina/gasto.py`. **Si no queda igual o mejor, o si hay duda, se para ahí**, se vuelve a la forma de antes (max en todo) y se le dice a Rick en una línea. Si queda, se sigue así.
+
+### Paso 2. El orden, por lo que más se nota con menos gasto
+1. **Los enemigos que piensan y el que te estudia** (abajo). Es puro código, no hay que esculpir nada, y se siente en cada pelea de los dos actos que ya están.
+2. **Las armas en los otros dos héroes** (3F), **el puntero** (3E), **Thor como en sus fotos** (3C) y la caminada de guardia.
+3. **El inventario**, y después los demás menús de adentro (sección 2) y lo que falte del de afuera (1C).
+4. **La Ronda 1, tanda 1**: el agua viva, el Muelle, la Selva y la cazadora. Rick la juega antes de seguir.
+
+Cada número se publica solo. Si los créditos se acaban, lo que esté en el link está completo.
+
+### Los enemigos que piensan
+Hoy ya entran por turnos, los rápidos abren por el flanco, los de tiro se reacomodan, los cobardes huyen una vez, la escolta llega por oleadas, despiertan por lo que ven y oyen y algunos esperan escondidos (`juego/mov_vivo.ts`, `acecho3d.ts`, `juego/reparto.ts`). Lo que falta para que se
+sientan inteligentes va en un módulo propio (`juego/mente3d.ts`, `__sinMente` lo apaga). **Sin subir vida ni daño**: la dificultad sale de lo que hacen.
+- **Te buscan.** Si te pierden van a donde te vieron por última vez, miran alrededor y siguen tus huellas un rato. Un ruido (un frasco que revienta, una puerta) hace venir a mirar a uno, no a todos.
+- **Avisan.** Uno corre a buscar a los demás. Si lo alcanzas antes, no viene nadie.
+- **Pelean por oficio.** El del escudo tapa al que lanza, el de tiro busca lo alto y se corre si le llegas, el rápido te corta la salida, el que cura se esconde detrás.
+- **Usan el mapa.** Te esperan en la esquina y en la puerta, te empujan hacia las púas, vuelcan el brasero cuando pasas, rodean por el otro pasillo. No pisan la trampa que ya vieron saltar.
+- **Te aprenden.** Si repites el mismo poder, la manada siguiente se abre, se agacha o entra cuando estás recargando. Con un gesto que se vea, para que sea justo, y a lo sumo dos mañas por tierra.
+- **Tienen ánimo.** Si cae el que manda, unos corren y otros se enfurecen. Con tu vida baja se envalentonan. Los muertos dudan delante del fuego.
+
+Cada cuerpo nuevo, del acto 3 en adelante, trae dos mañas propias desde el plano. **Se aprueba** con la misma manada en video antes y ahora, que se note sin que nadie lo explique, las muertes por hora del simulador sin subir más de una décima parte, y sin costo que se mida en el teléfono (piensan por
+turnos, unas diez veces por segundo).
+
+### El que te estudia (en vez de la sombra que cruza)
+Rick, 31 dic: «en el mundo 2 hay como una sombra que aparece en medio de la pantalla, pasa de vez en cuando, o la eliminas o haz algo mejor con ella que sí sea AAA». Era el susto de `juego/miedo.ts` pintado de negro liso (`espantos3d.ts`, `que: 'pasa'`): el doble de alto que el héroe, en medio de la
+pantalla y cruzando paredes. En el acto 2 ya no sale (`__sombraCruzaVieja` la devuelve). En el acto 1 sigue hasta que esto la reemplace en todas:
+- Uno por mazmorra, con cuerpo de verdad de los que ya están esculpidos, que vive donde no llega la luz. **Nunca cruza el medio de la pantalla ni atraviesa paredes**: camina por donde se camina y lo tapan los muros.
+- Se asoma por el borde de una columna, le brillan los ojos un segundo y se esconde si lo miras o le acercas la luz. Te sigue de lejos, deja sus huellas junto a las tuyas y apaga una antorcha por donde ya pasaste.
+- Cuando peleas con poca vida entra por la espalda, con aviso (sus pasos). Si lo arrinconas, pelea y suelta algo suyo. Si lo dejas vivo tres tierras, vuelve con nombre.
+- **Se aprueba** en una tumba oscura, en un pozo con luz y en el acto 1, en PC y teléfono: siempre un cuerpo con su luz, nunca un recorte.
+
+### Lo que se deja de hacer para no gastar de más
+- Cuatro ayudantes a la vez como mucho, y ninguno sigue con otra cosa cuando termina la suya.
+- La batería entera, una vez por tanda. En un retoque, solo la prueba de lo que cambió.
+- Una lámina chica por vuelta, no diez grandes. Los registros, con `tail` y `cut`.
+- La barra de tareas, corta: lo terminado de rondas viejas se borra (la lista entera entra en la conversación a cada rato y se paga).
+- El coordinador no rehace lo que hizo un ayudante ni lee sus registros: lee su cierre y mira la lámina.
+- `df -h /` antes de repartir. El 31 quedaban 2,2 GB libres. Rick dijo que sí a borrar las capturas viejas del juego de pixel de `/tmp/requiem-pruebas`, nunca `sonidos`, `portada_ia` ni el arte (`clases_arte`, `hud_concepto*`, `arcanista_b`, `baculo_b`).
 
 ## Cómo se trabaja para que rinda
 1. **Tandas que se publican solas.** Cada ronda va en tres tandas y cada una queda jugable y publicada. Si los créditos se acaban entre dos, lo que hay en el link está completo. Nunca una tierra abierta a medias: la salida a lo que falta la cierra la historia (el río crecido, el paso con nieve).
@@ -29,7 +68,7 @@ Antes de repartir trabajo: `df -h /`. El 31 quedaban 2,2 GB libres y un acto ent
 3. **Cada tierra se prueba en gris antes de decorarla**: el plano jugado de punta a punta por el bot, con peleas y jefe, sin adornos. Si así no da ganas de seguir, se cambia la idea ahí, que cuesta poco.
 4. **La fila de cada tierra lleva tres respuestas** antes de dibujarla: qué decide el que juega, qué le cuesta y por qué volvería. Sin eso no se empieza.
 5. **Prueba quien no la hizo.** El que construyó una tierra o un héroe no la aprueba: la juega otro de punta a punta y contesta PASA o NO PASA con lo que encontró. (Los puntos 2, 3, 4 y 5 salen de mirar el método de Game Architect, el enlace que mandó Rick. El complemento no se instala: es para juegos chicos desde cero y trae sus propias reglas.)
-6. **Créditos**: a lo sumo seis ayudantes a la vez (opus, esfuerzo max), cada uno con un encargo corto, su archivo propio y las notas que tiene que leer, no el historial. Nada de repetir baterías enteras por un retoque: la prueba del trozo que cambió y la batería una vez por tanda. Commit y push al cerrar cada cosa.
+6. **Créditos**: a lo sumo cuatro ayudantes a la vez (opus, esfuerzo max), cada uno con un encargo corto, su archivo propio y las notas que tiene que leer, no el historial. Nada de repetir baterías enteras por un retoque: la prueba del trozo que cambió y la batería una vez por tanda. Commit y push al cerrar cada cosa.
    **En qué se fueron los de la ronda del acto 2** (medido el 31 de diciembre en los registros, 27 al 28, con los pesos de siempre entre leer, escribir y contestar. El límite del plan de Rick no publica los suyos, así que es una estimación): 27 ayudantes gastaron cuatro quintos y el
    coordinador uno. Siete de cada diez partes se fueron en **releer conversaciones largas**: cada ayudante hizo unos 350 pasos arrastrando medio millón de fichas de historial en cada uno. Pensar y escribir (lo que sube con el esfuerzo max) fue poco más de una de cada diez.
    Entonces: **encargos cortos con la mesa limpia**. Un ayudante por cosa chica (un cuerpo, un ropero, una tierra en gris, una batería), que arranca con su nota y no con el historial, cierra a los 100 o 150 pasos, deja escrito lo que aprendió y commit, y el que sigue es otro. Nada de seguir usando
@@ -38,13 +77,8 @@ Antes de repartir trabajo: `df -h /`. El 31 quedaban 2,2 GB libres y un acto ent
    en gris, cablear misiones, correr pruebas, publicar). **La vara no cambia**: las mismas láminas y pruebas, y aprueba otro que no la hizo. La primera pieza de cada tipo hecha así se pone al lado de lo publicado: si queda por debajo se rehace, y ese tipo de trabajo vuelve a max.
 7. La barra de tareas al día todo el tiempo, y un mensaje corto a Rick en el chat al publicar cada tanda, con el link y qué probar.
 
-## Tanda 0, lo primero del viernes: el nombre en llamas, los menús de adentro y lo que Rick vio jugando
-Rick, 29 dic: «Mejora también los menús dentro del juego. El de afuera quedó espectacular, le falta fuego a donde dice Réquiem de Ceniza. El fueguito ese le da un toque importante. Haz lo que quede increíble». Es lo primero que se publica.
-
-**El arranque, todos a la vez**: el coordinador con el fuego del nombre y la mesa común de los menús. Dos ayudantes con los menús. Uno con la corrida de Lavit y la tela viva de todos (3A y 3B). Uno con Thor, los cofres, el oro y sus sonidos (3C y 3D). Uno con el de la
-sangre (1B) y después el cuerpo de la cazadora. El templario y los enemigos de la selva entran cuando se libere el primero. Se publica por partes, apenas esté cada una.
-**El orden, por lo que Rick más ve**: primero cómo se mueven los tres héroes y su ropa (se ve cada segundo de juego), junto con el nombre en llamas. Después el de la sangre y la entrada del menú. Después Thor, los cofres, el oro y el puntero. Después los menús de adentro, empezando por el inventario.
-**Los créditos**: esta tanda creció mucho y es media ronda ella sola. El acto 3 avanza en paralelo con sus mapas en gris y sus cuerpos, pero si no alcanza se termina el viernes siguiente. Mejor la mitad perfecta que todo a medias, y a Rick se le dijo.
+## Los menús y lo que Rick vio jugando
+El orden de todo esto lo da «El arranque del viernes», arriba. Rick, 29 dic: «Mejora también los menús dentro del juego. El de afuera quedó espectacular. Haz lo que quede increíble».
 
 ### 1 y 1B. El nombre en llamas y el de la sangre: HECHOS el 29 de diciembre
 Rick pidió adelantarlos y se hicieron ese día (ver «El de la máscara clavada», «La entrada» y «El nombre en llamas» en `acto1_3d.md`). No se rehacen: se espera lo que diga Rick. Lo que no entró y vale la pena si le gustó: que las chispas del nombre caigan y se apaguen en la sangre, que con la pausa abierta el nombre arda bajito detrás, y la marca de los dedos en el

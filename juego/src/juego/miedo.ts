@@ -49,7 +49,8 @@ export function miedoPaso(j: Juego, dt: number) {
   m.ojos = m.ojos.filter((o) => o.t < o.vida && o.apaga < 0.6);
   // la sombra que cruza el borde: una vez cada mucho
   m.proxSombra -= dt;
-  if (!m.sombra && m.proxSombra <= 0 && oscuro) { m.proxSombra = 150 + R() * 150; m.sombra = { t: 0, lado: R() < 0.5 ? -1 : 1, y: 0.3 + R() * 0.4, v: R() < 0.7 ? 'cruza' : 'asoma' }; Sonido.susurro(-m.sombra.lado * 0.9, 0.1); Sonido.efecto('golpe_susto', { pan: -m.sombra.lado * 0.6, vol: 0.8 }); }
+  // (31 dic 2026, Rick: «una sombra que aparece en medio de la pantalla». En las tumbas de Sahrim hay luz y quedaba como un recorte negro que se desliza. Ahí no sale más hasta que la reemplace el que te estudia, ver notas/plan_3d.md. `__sombraCruzaVieja` la devuelve)
+  if (!m.sombra && m.proxSombra <= 0 && oscuro && (def.acto !== 2 || (window as any).__sombraCruzaVieja)) { m.proxSombra = 150 + R() * 150; m.sombra = { t: 0, lado: R() < 0.5 ? -1 : 1, y: 0.3 + R() * 0.4, v: R() < 0.7 ? 'cruza' : 'asoma' }; Sonido.susurro(-m.sombra.lado * 0.9, 0.1); Sonido.efecto('golpe_susto', { pan: -m.sombra.lado * 0.6, vol: 0.8 }); }
   if (m.sombra) { m.sombra.t += dt; if (m.sombra.t > 2.6) m.sombra = null; }
   // manos: una vez por visita en criptas y catacumbas, cerca de ti
   if (!m.manosHechas && /cripta|catacumbas|abadia|osario|criptas/.test(def.tema + z.id)) {

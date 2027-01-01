@@ -41,6 +41,8 @@ export function amaga(a: Actor, j: Juego): Amago | null {
 }
 
 /** El golpe que para con el escudo (la lógica no lo empuja): igual lo siente en el hombro, y saltan chispas de las tablas. */
+/** Al que le entran con el escudo la lógica lo pasa de un lugar al otro en un cuadro: el cuerpo se arrastra hasta ahí y va frenando. */
+export function desliza(a: Actor, e: Ent, j: Juego, dt: number, dx: number, dz: number, d: number): void { const q = a as any, s = (e as any).sacud; if (!G.__fe) return; if (d > 0.3 && d < 3 && e.tipo !== 'heroe' && s && j.t - s.t < 0.06) q.des = { x: -dx, z: -dz, t: 0 }; if (!q.des) return; q.des.t += dt; const u = q.des.t / 0.36, k = (1 - u) * (1 - u); if (u >= 1) { q.des = null; return; } a.x += q.des.x * k; a.z += q.des.z * k; }
 export function bloquea(a: Actor, E: any, j: Juego, sale: Suceso[], am: Amago | null): void {
   const e = a.e as any, s = e.sacud; if (e.acc !== 'herido') { E.paro = 9; return; } const nuevo = e.t < (E.paro ?? 9); E.paro = e.t; if (!nuevo || (s && j.t - s.t < 0.12) || G.__escudoQuieto) return; const g = a.giro + (am ? lim(am.g, -1, 1.4) : 0); E.c.golpea(-Math.sin(g), -Math.cos(g), 0.75, a.giro); sale.push({ tipo: 'gesto', x: a.x, y: a.y, z: a.z, f: 1, a, ev: 'bloquea' });
 }

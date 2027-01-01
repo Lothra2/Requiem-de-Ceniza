@@ -15,7 +15,7 @@ import { fichaDe, gestosDe, saleDe, type Gesto } from './fichas';
 import { EN_MANO_BITS, enLaMano, tiroDe } from './cazadora3d';
 import { empuna, type Receta } from './armas3d';
 import { caida, despierta } from './despierta3d'; import { enGuardia, frenteDeGuardia, ojoDeGuardia } from './guardia3d';
-import { cadenaDe, placas, prendeAura, sesga } from './templario3d';
+import { desliza, cadenaDe, placas, prendeAura, sesga } from './templario3d';
 
 const modelos = new Map<string, { m: Modelo | null; p: Promise<Modelo | null> }>();
 export let RAIZ_CUERPOS = import.meta.env.DEV ? '/acto1/cuerpos/' : new URL('../acto1/datos/cuerpos/', document.baseURI).href; export const fijarRaizCuerpos = (r: string) => { RAIZ_CUERPOS = r; };
@@ -65,7 +65,7 @@ export class Actor {
   /** Un paso. Devuelve lo que pasó (pisadas, golpes) para el polvo, el agua y el sonido. */
   paso(dt: number, j: Juego, t: Terreno, viento: [number, number], fino: boolean, sale: Suceso[]) {
     const e = this.e, c = this.c, m = e as Monstruo; const dx = e.x - this.rx, dz = e.y - this.rz, d = Math.hypot(dx, dz); this.rx = e.x; this.rz = e.y; const v = dt > 0 ? Math.min(14, d / dt) : 0; const salto = d > 3; this.v += (v - this.v) * Math.min(1, dt * 10); if (salto) { this.x = e.x; this.z = e.y; this.v = 0; }
-    this.x = e.x; this.z = e.y; if (this.id === 'thor') vidaThor(this, j, dt); else if (DE_TANDA2.test(this.id)) vidaTanda2(this, j, dt); // (parpadea, mira, jadea, mueve las orejas y la cola: thor_vivo.ts)
+    this.x = e.x; this.z = e.y; desliza(this, e, j, dt, dx, dz, d); if (this.id === 'thor') vidaThor(this, j, dt); else if (DE_TANDA2.test(this.id)) vidaTanda2(this, j, dt); // (parpadea, mira, jadea, mueve las orejas y la cola: thor_vivo.ts)
     if (e.muerto && !this.muerto) this.muere(j, t, sale); if (this.muerto) { this.tMuerto += dt; if (!e.muerto) this.revive(); }
     if (this.actua) { const A = this.actua; this.giro = A.giro; c.ladeo = c.inclina = 0; if (c.arriba.c.n !== A.clip) c.pon(A.clip, 0); c.arriba.vel = 0; c.arriba.t = Math.min(c.arriba.c.dur - 1e-3, Math.max(0, A.t)); this.acc = 'quieto'; } else if (!this.muerto) {
       // hacia dónde mira: camina hacia donde va, pega hacia su blanco, ronda sin darle la espalda, y lo suyo (el muerto, la fogata, el rito) de frente

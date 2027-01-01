@@ -16,7 +16,7 @@ export const comunes = {
   /** lo alto que se corta delante del que juega: desde qué altura, qué tan cerca de uno (x + z) y si se corta */ uCorta: { value: new T.Vector3(1e6, 0, 0) }, uRuido: { value: null as T.Texture | null }, uSC: { value: null as T.Texture | null }, uSN: { value: null as T.Texture | null }, /** la ventana: el héroe (punto del mundo dibujado x, y; hondura) y qué tan abierta */ uVentana: { value: new T.Vector4(0, 0, 0, 0) }, /** medio ancho y medio alto de la ventana, en puntos del dibujo */ uVentanaR: { value: new T.Vector2(46, 60) }, /** cuánto musgo cría la roca (nada bajo tierra) */ uMusgo: { value: 1 }, /** la cámara de cine: su lugar, y 1 si está a ras del piso */ uOjo: { value: new T.Vector4(0, 0, 0, 0) }, uPisa: { value: Array.from({ length: 12 }, () => new T.Vector4(0, -99, 0, 0)) },
   /** el desierto (desierto3d.ts): qué huecos son arena (bits), cuánto corre, cuánto destella y si hay huellas; hacia dónde sopla; y la lámina de las huellas */ uArena: { value: new T.Vector4(0, 0, 0, 0) }, uRumbo: { value: new T.Vector2(1, 0) }, uHuella: { value: null as T.Texture | null },
   /** el agua de la tierra (agua3d.ts): a cuánto está, hasta dónde mojó, hasta dónde llega el verdín viejo y si va subiendo; y en qué rectángulo */ uAguaN: { value: new T.Vector4(-99, -99, -99, 0) }, uAguaR: { value: new T.Vector4(0, 0, 0, 0) }, /** las rayas de cal que deja el agua en la roca (inundadas_luz.ts): a qué tres alturas, y cuánto se ven */ uRayas: { value: new T.Vector4(0, 0, 0, 0) },
-  /** el aura del templario (poderes_templario3d_b.ts): dónde (x, z), hasta dónde, y cuánto calma el aire; y hacia dónde lo empuja */ uAura: { value: new T.Vector4(0, 0, 0, 0) }, uAuraV: { value: new T.Vector4(0, 0, 0, 0) }, /** su vigilia le limpia la ropa: desde dónde y hasta dónde va (0, nada) */ uLimpia: { value: new T.Vector4(0, 0, 0, 0) },
+  /** el aura del templario (poderes_templario3d_b.ts): dónde (x, z), hasta dónde, y cuánto calma el aire; y hacia dónde lo empuja */ uAura: { value: new T.Vector4(0, 0, 0, 0) }, uAuraV: { value: new T.Vector4(0, 0, 0, 0) }, /** la campanada que pasa (poderes_templario3d_c.ts): desde dónde (x, z), por dónde va y con qué fuerza */ uOlaV: { value: new T.Vector4(0, 0, 0, 0) }, /** su vigilia le limpia la ropa: desde dónde y hasta dónde va (0, nada) */ uLimpia: { value: new T.Vector4(0, 0, 0, 0) },
 };
 
 export const RUIDO_GLSL = /* glsl */ `
@@ -29,8 +29,9 @@ float fb3(vec3 p) { return rn3(p) * .6 + rn3(p * 2.1 + 5.3) * .28 + rn3(p * 4.3 
 `;
 /** El viento en un lugar: una ráfaga que cruza el campo (uViento: rumbo x, rumbo z, fuerza, racha). */
 export const VIENTO_GLSL = /* glsl */ `
-uniform vec4 uViento, uAura, uAuraV;
-vec2 vientoEn(vec2 p, float t) { vec2 d = normalize(uViento.xy); float o = rn(p * .055 - d * t * .9) , r = rn(p * .21 - d * t * 2.3 + 11.), au = uAura.z > 0. ? 1. - smoothstep(uAura.z - 1.1, uAura.z + .2, length(p - uAura.xy)) : 0.; return uAuraV.xy * au * (.75 + .5 * r) + (1. - au * uAura.w) * (d * (uViento.z * (.35 + 1.3 * o * o) + uViento.w * r) + vec2(-d.y, d.x) * (r - .5) * .35 * (uViento.z + uViento.w)); }
+uniform vec4 uViento, uAura, uAuraV, uOlaV;
+vec2 olaV(vec2 p) { if (uOlaV.w <= 0.) return vec2(0.); vec2 g = p - uOlaV.xy; float r = length(g), x = (r - uOlaV.z) * .85; return g / (r + .05) * uOlaV.w * (exp(-x * x) - .55 * exp(-(x + 1.9) * (x + 1.9))); }
+vec2 vientoEn(vec2 p, float t) { vec2 d = normalize(uViento.xy); float o = rn(p * .055 - d * t * .9) , r = rn(p * .21 - d * t * 2.3 + 11.), au = uAura.z > 0. ? 1. - smoothstep(uAura.z - 1.1, uAura.z + .2, length(p - uAura.xy)) : 0.; return olaV(p) + uAuraV.xy * au * (.75 + .5 * r) + (1. - au * uAura.w) * (d * (uViento.z * (.35 + 1.3 * o * o) + uViento.w * r) + vec2(-d.y, d.x) * (r - .5) * .35 * (uViento.z + uViento.w)); }
 `;
 
 /** Lo que moja el agua de la tierra: x, mojado (se seca de arriba abajo); y, el verdín que cría lo que pasa meses abajo; z, la raya clara que deja arriba. */

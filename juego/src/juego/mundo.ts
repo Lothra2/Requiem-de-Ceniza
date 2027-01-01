@@ -1461,6 +1461,7 @@ export function usarHabilidad(j: Juego, id: string, tx: number, ty: number, obj:
   h.dur = anim === 'atacar' ? durAtaque(h) : durLanzar(h);
   // el golpe cae en el cuadro de impacto de la animación de la clase
   h.golpeEn = h.dur * golpeEnClase(h.d.clase, anim);
+  if (id === 'sentencia_final' && h.d.clase === 'templario' && (globalThis as any).__templeSuena?.has(id) && !(globalThis as any).__sentenciaVieja) { h.dur += 0.9 - h.golpeEn; h.golpeEn = 0.9; } // (en 3D la campana se ve venir: el mismo daño al mismo, nueve décimas después. mundo3d/poderes_templario3d.ts)
   // combo de la clase (el monje pega tres veces en su ataque): solo en golpes directos cuerpo a cuerpo de un impacto
   const gs = melee && anim === 'atacar' && !hb.explota && (Math.round(val(hb.n, basico ? 1 : Math.max(1, nivelHab(h.d, id, h.c)))) || 1) === 1 ? golpesClase(h.d.clase, anim) : undefined;
   (h as any).combo3 = gs ? { i: 0, t: gs.map((f) => f * h.dur), remate: false } : null;

@@ -1,0 +1,87 @@
+// La materia de la fe del templario (1 ene 2027). El guion de cada poder está en poderes_templario3d_c.ts.
+//  · Cosas: lo que tiene cuerpo. Las láminas de la égida (vidrio de la orden: de noche arden por el borde, de día van emplomadas), el mazo de bronce con su luz adentro, lo que brota donde él reza y los sillares de la muralla.
+//  · Rayos: el sol por una rendija. No es un láser: no tiene centro ni resplandor, tiene las bandas que la rendija deja pasar y se ve por el polvo que flota adentro. Cada trecho se apaga cuando le toca.
+//  · Cielo: el hueco en las nubes, o la grieta del techo. Afuera se nubla, adentro entra el día. Un solo pase sobre el cuadro, con cinco texturas.
+import * as T from 'three';
+import { calidad } from './luz';
+import { comunes } from './materia';
+import { COMUN, Copias, pintorDe, QIX, QUAD, uFino, type V3 } from './poderes_alquimista3d_b';
+import { GIRA, malla, MIRA, ORO, suelta, Tanda, uDia, uni } from './vitral3d';
+
+const lim = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), suave = (a: number, b: number, x: number) => { const t = lim((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const MEZCLA = { transparent: true, depthTest: true, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor } as const;
+
+// ------------------------------------------------------------------ lo que tiene cuerpo
+const V_COSA = /* glsl */ `precision highp float; uniform mat4 viewMatrix, projectionMatrix; in vec3 position, normal; in vec2 uv; in vec4 iP, iQ, iE, iC, iD; out vec3 vN, vW, vL; out vec2 vU; flat out vec4 vC, vD; flat out vec2 vS; ${GIRA} void main() { vL = position; vW = iP.xyz + gira(iQ, position * iE.xyz); vN = gira(iQ, normal / max(abs(iE.xyz), vec3(1e-3))); vU = uv; vC = iC; vD = iD; vS = vec2(iP.w, iE.w); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`;
+const F_COSA = /* glsl */ `${COMUN} ${ORO} uniform vec4 uCam; uniform vec3 uLunaD, uLunaC; uniform float uDia; in vec3 vN, vW, vL; in vec2 vU; flat in vec4 vC, vD; flat in vec2 vS; layout(location = 0) out vec4 o;
+void main() { vec3 V = uCam.w > .5 ? normalize(uCam.xyz - vW) : uCam.xyz, N = normalize(vN); if (dot(N, V) < 0.) N = -N; float fr = pow(1. - dot(N, V), 2.), x = vU.x, y = vU.y, S = vS.y, so = max(dot(N, uLunaD), 0.), br = pow(max(0., dot(N, normalize(V + uLunaD))), 24.); int cl = int(vS.x + .5); vec3 c, cd, luz = uLunaC * so * .9 + mix(vec3(.30, .33, .40), vec3(.62, .60, .56), uDia); float a, ad;
+  if (cl == 0) { /* la lámina: vD.x destello, y cuánto está rajada, z cuánto se ve */ float n = ru(vec3(x * 1.3, y * 3.1, S * 9.)).r, ve = ru(vec3(x * 5.5, y * .9 + S * 4., 3.)).g, bo = max(smoothstep(.70, .95, abs(x)), smoothstep(.90, .99, y)), al = smoothstep(vD.y * 1.8, vD.y * 1.8 - .4, length(vec2(x * .6, y - .62))), ra = max(smoothstep(.060, .014, abs(ru(vec3(x * 1.9 + S * 5., y * 2.6, 1.)).r - .5)), .8 * smoothstep(.045, .012, abs(ru(vec3(x * 3.4, y * 4.2 + S * 5., 4.)).g - .5))) * al * step(.02, vD.y);
+    c = vC.rgb * (.16 + .34 * n + .24 * ve * y + .30 * fr + .55 * vD.x); { float pl = smoothstep(.62, .78, max(abs(x), y * .92)) * (1. - smoothstep(.86, .97, max(abs(x), y * .92))), fi = smoothstep(.86, .97, max(abs(x), y * .92)); c = mix(c, vec3(.012, .010, .012), pl * .85) + vec3(1.05, .70, .32) * fi * (.34 + .5 * vD.x) * (.35 + .65 * y); } c += vec3(1.25, .92, .5) * ra * .7; a = clamp(.58 + .14 * n + .16 * bo + .3 * ra, 0., .9);
+    cd = mix(vC.rgb * .34, vC.rgb * 1.05 + .03, clamp(y * .7 + .4 * n, 0., 1.)) * (.45 + .62 * so + .3 * ve) + vec3(1.2, .9, .5) * (vD.x * .5 + br * .8); cd = mix(cd, vec3(.018, .012, .010), max(bo, ra)); ad = clamp(.74 + .24 * max(bo, ra), 0., .98); a *= vD.z; ad *= vD.z; c *= vD.z; }
+  else if (cl == 1) { /* el mazo: vD.x cuánto se deshizo, y cuánta luz tiene adentro, z el golpe que acaba de dar */ bool man = y > 1.5; float n = ru(vL * 5. + S).r, gr = ru(vL * 15.).g; if (ru(vW * 2.1 + S).b < vD.x * 1.15 - .05) discard; float f = fract(x * 8.) * 2. - 1., ta = man ? 0. : max(max(step(abs(f), .22) * step(abs(y - .5), .23), step(abs(y - .58), .05) * step(abs(f), .78)), smoothstep(.022, .008, abs(abs(y - .5) - .315))), aro = man ? step(.42, fract((y - 2.) * 4.)) * step(fract((y - 2.) * 4.), .56) : smoothstep(.07, .11, abs(abs(y - .5) - .42) + .05);
+    vec3 al = man ? mix(vec3(.10, .056, .030), vec3(.19, .11, .058), n) : mix(vec3(.30, .135, .038), vec3(.66, .36, .12), clamp(n * .7 + .35 * gr, 0., 1.)); if (man) al = mix(al, vec3(.55, .30, .10), aro); al *= 1. - .6 * ta; c = al * luz * 1.25 + al * vec3(1.5, .85, .38) * fr * .7 + vec3(1., .78, .45) * br * (man ? .15 : .7) + vec3(1.30, .80, .32) * ta * vD.y + vec3(1.1, .62, .2) * vD.z * (man ? .1 : .45); c += oro(.85) * smoothstep(.10, .0, ru(vW * 2.1 + S).b - (vD.x * 1.15 - .05)) * step(.02, vD.x); a = 1.; cd = c * mix(1., .30, smoothstep(.30, .75, fr)) * .78; ad = 1.; }
+  else if (cl == 2) { /* lo que brota: x -1 la hoja, 1 el pétalo; vD.y cuánto se volvió ceniza, x recién nacido */ vec3 al = x > .5 ? mix(vec3(.95, .58, .10), vec3(.90, .86, .74), smoothstep(.2, .45, y)) : mix(vec3(.050, .135, .030), vec3(.27, .47, .10), y); al = mix(al, vec3(.165, .150, .140) * (.7 + .5 * y), vD.y); if (ru(vW * 8. + S).r < vD.z * 1.2 - .1) discard; c = al * (luz * .9 + (x > .5 ? vec3(.62, .56, .40) : vec3(.44, .46, .24)) * (1. - uDia) * (1. - .7 * vD.y) + vec3(.9, .8, .4) * vD.x * .6); a = 1.; cd = c; ad = 1.; }
+  else { /* el sillar: vD.y cuánto se rajó, z cuánto se ve */ vec2 e = abs(vU * 2. - 1.); float bo = smoothstep(.74, .95, max(e.x, e.y)), n = ru(vW * 2.6 + S).r, ra = smoothstep(.07, .015, abs(ru(vW * 1.6 + S).g - .5)) * vD.y; c = vec3(.86, .56, .26) * (.22 + .46 * n + .16 * fr) * (1. - .88 * bo) + vec3(1.25, .86, .42) * ra * .8; a = clamp(.62 + .16 * n + .2 * bo, 0., .92); cd = mix(vec3(.72, .52, .28) * (.55 + .6 * so + .3 * n), vec3(.03, .02, .012), max(bo * .92, ra)); ad = .70 + .24 * bo; a *= vD.z; ad *= vD.z; c *= vD.z; }
+  a = mix(a, ad, uDia); o = vec4(mix(c, cd * ad, uDia), a); if (a < .01) discard; }`;
+const junta = (L: T.BufferGeometry[]) => { const o = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const q = L.flatMap((g) => Array.from(g.getAttribute(k).array as Float32Array)); o.setAttribute(k, new T.Float32BufferAttribute(q, k === 'uv' ? 2 : 3)); } return o; };
+/** Una lámina: teja de vidrio, comba, en punta. Nace en el 0 y llega a 1. */
+function geoLamina() { const g = new T.PlaneGeometry(1, 1, 4, 7), p = g.getAttribute('position'), u = g.getAttribute('uv'); for (let i = 0; i < p.count; i++) { const x = u.getX(i) * 2 - 1, y = u.getY(i), w = y < 0.4 ? 0.62 + 0.3 * suave(0, 0.4, y) : 0.92 * Math.pow(Math.max(0, 1 - Math.pow((y - 0.4) / 0.6, 2.1)), 0.8); p.setXYZ(i, x * w * 0.5, y, (1 - x * x) * 0.17 * w - 0.13 * y * y); u.setXY(i, x, y); } g.computeVertexNormals(); return g; }
+/** El mazo: la cabeza de ocho caras (a lo largo de X), el mango hacia abajo. */
+function geoMazo() {
+  const cara = new T.LatheGeometry([[0.001, -0.5], [0.255, -0.5], [0.30, -0.455], [0.30, -0.40], [0.225, -0.345], [0.205, -0.15], [0.245, -0.08], [0.245, 0.08], [0.205, 0.15], [0.225, 0.345], [0.30, 0.40], [0.30, 0.455], [0.255, 0.5], [0.001, 0.5]].map(([r, y]) => new T.Vector2(r, y)), 8).toNonIndexed(), p = cara.getAttribute('position'), u = cara.getAttribute('uv'); for (let i = 0; i < p.count; i++) u.setXY(i, Math.min(0.9999, u.getX(i)), p.getY(i) + 0.5); cara.rotateZ(Math.PI / 2); cara.computeVertexNormals();
+  const mango = (r0: number, r1: number, y0: number, y1: number, n: number) => { const g = new T.CylinderGeometry(r0, r1, y1 - y0, n).toNonIndexed(), q = g.getAttribute('uv'), P = g.getAttribute('position'); for (let i = 0; i < q.count; i++) q.setXY(i, q.getX(i), 2 + lim((P.getY(i) + (y1 - y0) / 2) / (y1 - y0), 0.01, 0.99)); g.translate(0, (y0 + y1) / 2, 0); g.computeVertexNormals(); return g; }; return junta([cara, mango(0.052, 0.044, -1.28, 0.33, 7), mango(0.05, 0.085, -1.40, -1.27, 7)]);
+}
+/** Tres hojas, un tallo y una flor de cinco pétalos: dieciocho triángulos. */
+function geoBrote() {
+  const P: number[] = [], N: number[] = [], U: number[] = [], tri = (a: V3, b: V3, c: V3, k: number, ua: number, ub: number, uc: number) => { const A = new T.Vector3(...a), n = new T.Vector3(...b).sub(A).cross(new T.Vector3(...c).sub(A)).normalize(); if (n.y < 0) n.negate(); P.push(...a, ...b, ...c); for (const q of [ua, ub, uc]) { N.push(n.x, n.y * 0.6 + 0.4, n.z); U.push(k, q); } };
+  for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4, x = Math.cos(a), z = Math.sin(a), m = (s: number): V3 => [x * 0.15 - z * 0.07 * s, 0.27, z * 0.15 + x * 0.07 * s]; tri([0, 0, 0], m(1), m(-1), -1, 0, 0.6, 0.6); tri(m(1), m(-1), [x * 0.33, 0.37, z * 0.33], -1, 0.6, 0.6, 1); } tri([-0.022, 0, 0], [0.022, 0, 0], [0, 0.74, 0], -1, 0, 0, 0.5); tri([0, 0, -0.022], [0, 0, 0.022], [0, 0.74, 0], -1, 0, 0, 0.5);
+  for (let i = 0; i < 5; i++) { const a = i * 1.2566, x = Math.cos(a), z = Math.sin(a), m = (s: number): V3 => [x * 0.12 - z * 0.085 * s, 0.775, z * 0.12 + x * 0.085 * s]; tri([0, 0.74, 0], m(1), m(-1), 1, 0, 0.7, 0.7); tri(m(1), m(-1), [x * 0.235, 0.80, z * 0.235], 1, 0.7, 0.7, 1); }
+  const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); o.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); return o;
+}
+export class Cosas {
+  laminas: Tanda; mazos: Tanda; brotes: Tanda; sillares: Tanda; mallas: T.Mesh[]; private ms: T.RawShaderMaterial[]; private L: Tanda[];
+  constructor(ru: T.Texture) {
+    const u = pintorDe().u as any, uniforms = { uT: comunes.uT, uRu: { value: ru }, uCa: { value: null }, uPix: u.uPix, uFino, uCam: u.uCam, uLunaD: u.uLunaD, uLunaC: u.uLunaC, uDia }, hace = (depthWrite: boolean) => new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: V_COSA, fragmentShader: F_COSA, uniforms, side: T.DoubleSide, depthWrite, ...MEZCLA }), vidrio = hace(false), duro = hace(true); this.ms = [vidrio, duro];
+    this.laminas = new Tanda(geoLamina(), 0, 26, vidrio); this.mazos = new Tanda(geoMazo(), 1, 12, duro); this.brotes = new Tanda(geoBrote(), 2, calidad.movil ? 40 : 90, duro); this.sillares = new Tanda(new T.BoxGeometry(1, 1, 1), 3, 30, vidrio); this.L = [this.laminas, this.mazos, this.brotes, this.sillares]; this.mallas = this.L.map((q) => q.malla); this.mazos.malla.renderOrder = this.brotes.malla.renderOrder = 2;
+  }
+  empieza() { for (const q of this.L) q.empieza(); } termina() { for (const q of this.L) q.termina(); }
+  tira() { for (const q of this.mallas) { q.parent?.remove(q); q.geometry.dispose(); } for (const m of this.ms) m.dispose(); }
+}
+
+// ------------------------------------------------------------------ el sol por una rendija
+/** Celdas por segundo: lo que corre la saeta (`vel` en clases.ts). Cada trecho del rayo cuenta su edad desde que ella pasó. */ export const CORRE = 13;
+const V_RAYO = /* glsl */ `precision highp float; uniform mat4 viewMatrix, projectionMatrix; in vec3 position; in vec4 rA, rB, rC; out vec3 vU, vW; flat out vec4 vC;
+void main() { float s = position.x * .5 + .5, v = position.y * 1.34, w = mix(rA.w, rB.w, s); vec4 a = viewMatrix * vec4(rA.xyz, 1.), b = viewMatrix * vec4(rB.xyz, 1.), p = mix(a, b, s); vec2 d = b.xy - a.xy; float l = length(d); d = l > 1e-4 ? d / l : vec2(0., 1.); p.xy += vec2(-d.y, d.x) * v * w; vU = vec3(s, v, length(rB.xyz - rA.xyz)); vW = mix(rA.xyz, rB.xyz, s) + vec3(0., v * w, 0.); vC = rC; gl_Position = projectionMatrix * p; }`;
+const F_RAYO = /* glsl */ `${COMUN} uniform float uDia; in vec3 vU, vW; flat in vec4 vC; layout(location = 0) out vec4 o;
+/* vC: qué es (0 el rayo, 1 la rendija), cuánto hace que nació, semilla, cuánto dura cada trecho (en la rendija: cuánto está abierta) */
+void main() { float s = vU.x, v = vU.y, S = vC.z * 17.;
+  if (vC.x > .5) { /* la rendija: el aire rajado, con el sol detrás */ float q = 2. * s - 1., w = pow(max(0., 1. - q * q), .8) * (.45 + .75 * ru(vec3(s * 7., S, 1.)).r) * vC.w, d = abs(v - (ru(vec3(s * 4.2, S, 6.)).g - .5) * .55) / max(w, .001); if (d > 1.5 || vC.w < .02) discard; float ad = smoothstep(.72, .5, d), ne = smoothstep(1.5, .95, d) * (1. - ad); o = vec4(vec3(1.35, 1.02, .58) * ad * mix(1., .9, uDia), ad * .9 + ne * mix(.55, .9, uDia)); return; }
+  float edad = vC.y - s * vU.z / ${CORRE.toFixed(1)}, e = clamp(edad / vC.w, 0., 1.); if (edad < 0. || e >= 1.) discard; float ci = 1. - .72 * smoothstep(.25, 1., e), b = .55 * ru(vec3(v * 1.9 + S, S, .3)).r + .45 * ru(vec3(v * 4.6 + S * .6, S, 2.)).g, bor = smoothstep(ci, ci * .78, abs(v)), po = ru(vec3(vW.xz * 1.3 + vec2(S, uT * .10), vW.y * 1.5 - uT * .20)).r * .6 + ru(vW * 3.4 + uT * vec3(.1, -.16, .05)).g * .4;
+  float I = bor * (.46 + 1.0 * smoothstep(.28, .78, b)) * mix(.45 + .9 * smoothstep(.34, .72, po), 2.1 * smoothstep(.52, .78, po), smoothstep(.2, .8, e)) * (1. - .38 * s) * (1. - smoothstep(.55, 1., e)) * smoothstep(0., .03, edad + .004) * smoothstep(0., .5, s * vU.z + .1);
+  vec3 c = vec3(1.10, .78, .40) * min(I * 1.55, 1.25); float a = clamp(.42 * I, 0., .6); if (uDia > .01) { /* de día no brilla más que la arena: se ve por el polvo que alumbra y por la raya de sombra a cada lado */ float ad = clamp(.66 * I, 0., .78), ne = smoothstep(1.34, 1.02, abs(v) / max(ci, .1)) * smoothstep(ci * .80, ci, abs(v)) * .74 * (1. - smoothstep(.45, 1., e)) * smoothstep(0., .5, s * vU.z); c = mix(c, vec3(1.16, .86, .42) * ad, uDia); a = mix(a, max(ad, ne), uDia); } if (max(c.r, a) < .01) discard; o = vec4(c, a); }`;
+export interface RayoSol { a: T.Vector3; b: T.Vector3; /** medio ancho al nacer y al llegar */ w0: number; w1: number; t: number; /** lo que dura cada trecho */ dur: number; sem: number; vive: boolean }
+export class Rayos {
+  L: RayoSol[] = []; malla: T.Mesh; private c = new Copias(calidad.movil ? 14 : 28, ['rA', 'rB', 'rC']); grietas: { a: T.Vector3; b: T.Vector3; w: number; ab: number; sem: number }[] = [];
+  constructor(ru: T.Texture) { const u = pintorDe().u as any; this.c.g.setAttribute('position', QUAD()); this.c.g.setIndex(QIX()); this.malla = malla(this.c.g, V_RAYO, F_RAYO, { uT: comunes.uT, uRu: { value: ru }, uCa: { value: null }, uPix: u.uPix, uFino, uDia }, 5); }
+  mueve(dt: number) {
+    const [A, B, C] = this.c.A.map((q) => q.array as Float32Array); let n = 0, k = 0; const pon = (a: T.Vector3, b: T.Vector3, w0: number, w1: number, q: number[]) => { if (n >= this.c.tope) return; const o = n++ * 4; A.set([a.x, a.y, a.z, w0], o); B.set([b.x, b.y, b.z, w1], o); C.set(q, o); };
+    for (const r of this.L) { r.t += dt; if (!r.vive && r.t > r.a.distanceTo(r.b) / CORRE + r.dur) continue; this.L[k++] = r; pon(r.a, r.b, r.w0, r.w1, [0, r.t, r.sem, r.dur]); } this.L.length = k; for (const g of this.grietas) pon(g.a, g.b, g.w, g.w, [1, 0, g.sem, g.ab]); this.grietas.length = 0; this.c.n = n; this.c.sube(this.malla);
+  }
+  tira() { suelta(this.malla); }
+}
+
+// ------------------------------------------------------------------ el cielo que se abre
+const V_CIELO = /* glsl */ `precision highp float; in vec3 position; void main() { gl_Position = vec4(position.xy, 0., 1.); }`;
+const F_CIELO = /* glsl */ `${COMUN} ${MIRA} uniform vec4 uC, uK; uniform float uA; layout(location = 0) out vec4 o;
+/* uC: dónde se abre (x, z), hasta dónde, y la altura del piso; uK: cuánto se nubla afuera, cuánto entra el día, si hay techo, semilla; uA: cuánto se abrió */
+const vec3 D = vec3(.322, .920, -.228);
+float boca(vec2 q) { float n = ru(vec3(q * .30 + uK.w, uT * .06)).r * .62 + ru(vec3(q * .80 - uK.w, uT * .10)).g * .38; if (uK.z < .5) return uC.z * 1.10 * uA - length(q) + (n - .5) * 3.4 * min(1., uA * 3.);
+  vec2 r = vec2(q.x * .82 + q.y * .57, q.y * .82 - q.x * .57); float zig = (ru(vec3(r.x * .55 + uK.w, uK.w, 1.)).r - .5) * 3.4 + (ru(vec3(r.x * 1.9, uK.w, 5.)).g - .5) * 1.1, an = (.55 + 1.5 * ru(vec3(r.x * .9, 2., uK.w)).b) * max(0., 1. - abs(r.x) / (uC.z * 1.5)) * 2.1 * uA; return (an - abs(r.y + zig)) * 1.7; }
+void main() { ivec2 px = ivec2(gl_FragCoord.xy); float d = texelFetch(uD, px, 0).r; if (d >= 1.) { o = vec4(0., 0., 0., uK.x); return; } vec3 P = lugar(px, d); vec2 q = P.xz - uC.xy - D.xz / D.y * (P.y - uC.w); float b = boca(q), m = smoothstep(-.5, .7, b) * step(.01, uA); vec3 al = texelFetch(uG0, px, 0).rgb; al *= al; vec3 N = normalize(texelFetch(uG1, px, 0).xyz * 2. - 1.); float ti = texelFetch(uG2, px, 0).a * 255., nl = ti > 70. && ti < 100. ? .8 : max(0., dot(N, D)) * .88 + .12;
+  vec3 c = al * vec3(1.16, .86, .52) * nl * m * uK.y * mix(.95, .30, uDia) * (ti > 140. ? .62 : 1.) + al * vec3(1., .56, .22) * exp(-b * b * 2.2) * uK.y * .32 * nl; o = vec4(c, uK.x * (1. - m)); if (max(c.r, o.a) < .008) discard; }`;
+export class Cielo {
+  malla: T.Mesh; private u: Record<string, { value: any }>;
+  constructor(ru: T.Texture) { const g = new T.BufferGeometry(); g.setAttribute('position', QUAD()); g.setIndex(QIX()); this.u = uni(ru, { uC: { value: new T.Vector4() }, uK: { value: new T.Vector4() }, uA: { value: 0 } }) as any; this.malla = malla(g, V_CIELO, F_CIELO, this.u, -5, { depthTest: false }); }
+  pon(x: number, z: number, r: number, y: number, nubla: number, entra: number, techo: number, sem: number, ab: number) { this.u.uC.value.set(x, z, r, y); this.u.uK.value.set(nubla, entra, techo, sem); this.u.uA.value = ab; this.malla.visible = ab > 0.001 || nubla > 0.004; }
+  tira() { suelta(this.malla); }
+}

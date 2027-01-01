@@ -1,0 +1,19 @@
+# Encargo: La Ciudad Hundida, las Calles (`a3_hundida1`), el plano en gris
+
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`; en `notas/plan_3d.md` «Qué es AAA para Rick», «Cómo tiene que verse» y la fila de las Calles en la Ronda 1; en `notas/acto3_3d.md` «Las Cavernas Inundadas» hasta «La sala» (la vara: una sola ley, clara, que nunca se dice) y «El agua viva»; en `notas/acto1_3d_mapas.md` cómo se dibuja un plano. Definición en `juego/src/mundo/actos.ts` (`a3_hundida1`, sus textos de entrada, la bitácora de Ama en `:653`, `f_hundida`) y en `mundo/acto3_zonas.ts:52`: ids, salidas, entradas y textos no se tocan.
+
+**La idea: la ciudad se hunde otra vez.** «La ciudad se hundió en una noche. Vimos las torres entrar al agua, despacio, con los tambores sonando.» Esa noche no terminó: **se repite**. Cada tres o cuatro minutos empiezan los tambores de abajo, se prenden las ventanas, la gente de esa noche sale a la calle, hecha de luz y de agua, y hace exactamente lo mismo que la última vez. Después el río entra y sube hasta los techos. Y vuelve la calma.
+
+**Lo que hace pensar, que es la tierra entera** (es la semilla, mejórala y dila en una frase):
+- **Ellos ya saben el camino.** El que mira qué hizo cada uno aprende la ciudad: la mujer con el niño conoce una puerta detrás del horno, el guardia suelta la llave cuando corre, el sacerdote cierra la compuerta en el séptimo golpe, el ladrón sabe por dónde se sube a los techos. Seguir a uno hasta el final es un atajo, un cofre o una historia.
+- **Lo que tú cambias, se queda.** Si trabas la compuerta con algo, la próxima noche el agua entra más despacio por ese barrio. Si abres la puerta que nadie pudo abrir, la próxima vez la mujer pasa, y del otro lado te deja algo. Son cinco o seis cosas, y cada una le cambia el final a alguien. Nadie te las cuenta.
+- **Dos ciudades en el mismo mapa**: con el agua arriba se anda por las azoteas, las cornisas y las canoas. Con el agua abajo, por las calles, los patios y los zaguanes. Cada una mira a la otra.
+- No hay carrera contra el reloj que te castigue: el agua te levanta y te deja en un techo, nunca te encierra ni te mata.
+
+**El mapa**: grande, el más grande de los cerrados del acto, y se siente ciudad: una calzada ancha, tres barrios (los tejedores, los tamborileros, los que vivían del río), una plaza con el tambor que late solo abajo, un mercado, un canal, y al fondo el Palacio, que se ve desde cualquier techo. Cinco o seis rincones, dos secretos (van solo en el código, con «no contárselo a Rick»), lugares con nombre en español e inglés, atajos que quedan.
+**Además, lo de `notas/secreto_hilo.md` que toca al acto 3** (léelo: es un secreto de la historia, no se le cuenta a Rick ni se nombra en los commits): deja elegido y reservado el sitio, a la vista, en una pared de la ciudad. Lo siembra quien la vista.
+**Conexión**: el barco de Ama estaba ahí esa noche: desde el techo más alto, en el instante justo, se lo ve pasar. Los ahogados del acto son ellos. La Novia del Palacio sale esa noche, vestida, y camina sola hacia el agua.
+
+**La ficha**, antes de dibujar: qué decide el que juega, qué le cuesta y por qué volvería.
+**Lo que entregas**: `mapas/a3_hundida1.ts`, `guion_hundida.ts` (la noche, la marea, los de esa noche con sus caminos, lo que cambia), las medidas en su archivo, en gris, con `gris: true` en `mapas/acto3.ts`, con cuerpos prestados. Usa `Marea` y `Crecida` (`nivel_agua.ts`) y el cruce de alturas de la Selva. En el teléfono, a lo sumo ocho de ellos a la vez.
+Un bot que la recorre en las dos aguas, otro que sigue a cada uno, y otro que no entiende nada y llega igual: nadie encerrado, todo se alcanza, cuánto tarda cada uno. Lámina del plano con cada agua y otra con seis momentos, en `/tmp/w/acto3d/hundida1/`. Puerto 5339. Notas: «Las Calles» en `notas/acto3_3d.md`, con lo que le toca al que la vista.

@@ -1,0 +1,18 @@
+# Encargo: La Ciudad Hundida, el Palacio Ahogado (`a3_hundida2`), el plano en gris
+
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`; en `notas/plan_3d.md` «Qué es AAA para Rick» y la fila del Palacio en la Ronda 1; en `notas/acto3_3d.md` «Las Cavernas Inundadas» hasta «La sala» (la vara), «El agua viva» (el espejo) y «Las Calles» si ya está; en `notas/acto1_3d_mapas.md` cómo se dibuja un plano. Definición en `actos.ts` (`a3_hundida2`, su misión `m3_idolo`, y lo que dice Nahue en `:554`) y `acto3_zonas.ts:63`: ids, salidas, entradas y textos no se tocan.
+
+**La idea: una boda que no termina.** «Me casé con el agua para que la ciudad no se hundiera. El agua me mintió.» Las salas están servidas, las sillas puestas, la música suena muy lejos. En el piso hay agua quieta, un dedo, como un espejo. Arriba está todo roto. **Abajo, en el reflejo, la fiesta sigue.**
+
+**Lo que hace pensar, que es la tierra entera** (es la semilla, mejórala y dila en una frase): **lo que falta en el cuarto está en el reflejo.**
+- Una pared lisa que en el agua tiene una puerta: se camina hacia donde estaría, y se abre. Una mesa vacía que en el agua tiene una copa. Un invitado que arriba es un charco y abajo está de pie, mirándote.
+- **El agua se rompe si la pisas fuerte.** Correr y pegar la agita y el reflejo se deshace: en lo que tarda en calmarse no se ve nada. El que se queda quieto ve todo. Con enemigos que solo se ven abajo, pelear a las patadas es pelear a ciegas.
+- Mentira y verdad: el reflejo muestra lo que fue, no lo que es. Una vez, una sola, también miente (todos mienten el día de la boda), y el que llegó hasta ahí ya tiene con qué darse cuenta.
+- **Nahue**: en su sala está sentada en el trono, arriba, y es un vestido vacío. Abajo baila. Solo le duele cuando su cuerpo y su reflejo están en el mismo sitio, y eso pasa cuando el agua está quieta y ella se olvida. Ella lo sabe y hace olas. La lógica del jefe (`hechicera_sangre` con nombre propio) se queda: lo nuevo es el guion de la sala. Y lo que va a pedir al final no es piedad.
+
+**El mapa**: no muy grande y hermoso, un palacio de verdad: la escalinata, el salón de los invitados, la cocina, el cuarto donde la vistieron, la galería de los ídolos (falta uno, el que tiene Jorun, y se ve el hueco), el jardín de adentro, las habitaciones del rey, el salón del trono. Cada sala con su historia contada dos veces, arriba y abajo. Cinco rincones, dos secretos (van solo en el código, con «no contárselo a Rick»), lugares con nombre en español e inglés, un atajo que vuelve a la escalinata.
+**La ficha**, antes de dibujar: qué decide el que juega, qué le cuesta y por qué volvería.
+
+**El espejo es la técnica nueva**: otra escena dibujada al revés, no un filtro. `AguaViva` ya refleja en pantalla lo que se ve: acá el reflejo tiene cosas que arriba no están. Mide antes de construir encima: en un iPhone tiene que caber (una segunda pasada a media resolución, solo de la sala donde estás, con lo que se ve abajo y nada más) y hay que demostrarlo con `limites.cjs` y milisegundos. Si no cabe, di cómo se hace de otra manera antes de seguir. Que sea pieza común: la va a usar todo el juego.
+
+**Lo que entregas**: `mapas/a3_hundida2.ts`, `guion_palacio.ts`, `espejismo3d.ts` (el reflejo con lo suyo), las medidas en su archivo, en gris, con `gris: true`, con cuerpos prestados. Un bot que lo recorre quieto y otro a las patadas: nadie encerrado, todo se alcanza, cuánto tarda y cuánto sangra cada uno. Láminas del plano y de seis momentos, con el reflejo, en `/tmp/w/acto3d/hundida2/`. Puerto 5340. Notas: «El Palacio Ahogado» en `notas/acto3_3d.md`.

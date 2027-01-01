@@ -55,7 +55,7 @@ export class Guion3D {
   P: Plano | null; cosas: Cosa[] = []; /** las piezas con fuego que todavía no se prendieron */ apagados = new Set<number>(); moviles: Movil[] = []; private por = new Map<string, Cosa>(); private j: Juego | null = null;
   constructor(public M: Mundo3D) { this.P = planoDe(M.z); if (!this.P) return; for (const m of this.P.mecs) { const f = HACE[m.tipo]; if (!f) { console.warn('mecanismo sin hacer: ' + m.tipo); continue; } const c = f(this, m); this.cosas.push(c); this.por.set(m.id, c); } }
   engancha() { if (!this.cosas.length) return; this.M.estado.alQuemar = (x, z, r, f) => { for (const c of this.cosas) c.quema?.(x, z, r, f); }; this.M.poder.alRomper = (x, z, r, f) => { for (const c of this.cosas) c.golpe?.(x, z, r, f); }; }
-  entra(p: Pintor) { for (const m of this.moviles) if (!p.lanzan.includes(m.L)) p.lanzan.push(m.L); }
+  entra(p: Pintor) { for (const m of this.moviles) if ((m.L as any).gs.index?.count !== 0 && !p.lanzan.includes(m.L)) p.lanzan.push(m.L); /* (lo que no tira sombra, los peces por ejemplo, no se pregunta) */ }
   tira() { for (const m of this.moviles) m.tira(); }
   movil(m: Molde): Movil { const q = new Movil(this.M, m); this.moviles.push(q); return q; }
   private cayo = 0;

@@ -90,7 +90,11 @@ export const BULTOS: [number, number, number, number][] = [
   [MASTIL[0], MASTIL[1], 0.8, 0.8], [CASA_TLALLI.a, CASA_TLALLI.b, CASA_TLALLI.an / 2, CASA_TLALLI.l / 2], [CASA_IXEL.a, CASA_IXEL.b, CASA_IXEL.an / 2, CASA_IXEL.l / 2], [FRAGUA.a, FRAGUA.b, FRAGUA.an / 2, FRAGUA.l / 2], [27.6, -5, 1, 0.8],
   [-13.6, 19.4, 4, 2.2], [7.5, 20, 3.6, 2.2], /* las casas de la orilla baja, sobre el agua: no tapan el camino */ [-13.2, -1.9, 1.6, 0.9], [-39.4, 0.4, 1.6, 0.9], [-47.6, 1.9, 1.8, 0.9], /* los puestos, contra la baranda de arriba */ [8.4, -20, 3, 1], [4.6, -23.4, 1.4, 2], /* el jardín */ [-80, 6.4, 1.6, 1.2],
 ];
-export const bulto = (a: number, b: number) => Math.hypot(a, b) < TAMBOR.r || BULTOS.some((q) => Math.abs(a - q[0]) < q[2] && Math.abs(b - q[1]) < q[3]);
+/** El pueblo de antes, donde se ve cuando el río baja (lo que queda a menos de 6 celdas de la orilla de uno lo tapa la orilla): las casas [a, b, cuánto se inclina su fila] y los escalones de piedra que bajan a la poza. */
+export const CASAS_HONDAS: P3[] = [[-54, -7, 0.05], [58.8, 1.4, -0.06], [54.2, 9.2, -0.08]], ESCALONES = { a: 10, an: 7 };
+/** Lo que no se atraviesa y solo se encuentra con el agua baja. */
+const HONDOS: [number, number, number, number][] = [...CASAS_HONDAS.map(([a, b]) => [a, b, 2.8, 1.7] as [number, number, number, number]), [ESCALONES.a, -12.6, ESCALONES.an / 2 + 0.2, 1.7]];
+export const bulto = (a: number, b: number) => Math.hypot(a, b) < TAMBOR.r || [...BULTOS, ...HONDOS].some((q) => Math.abs(a - q[0]) < q[2] && Math.abs(b - q[1]) < q[3]);
 /** Los faroles: [a, b]. Los últimos, los de la selva, cada vez más separados. */
 export const FAROLES: P2[] = [[-59, 7.6], [-49, 7.4], [-41, 7.2], [-31.4, 2.4], [-19, 7], [-11.8, -3], [8.6, 4.6], [-8.4, 5], [2.4, -17.6], [-22, -17], [-49.4, -24.4], [-24, -33.4], [-3, -27.4], [-18, 23.4], [18.6, 23], [38.6, -7.4], [35, 3.4], [49.4, -11.4], [57, -9.2], [67.6, -10.6]];
 /** Las canoas: de dónde sale, hacia dónde va. `muelle`: esa punta es una rampa de tablas; si no, la orilla del islote. */

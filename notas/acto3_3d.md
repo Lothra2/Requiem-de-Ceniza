@@ -2,7 +2,7 @@
 
 Solo se abre con `window.__acto3 = true` puesto **antes** de cargar la página (`BANDERAS=__acto3` en `banco.cjs`, `palanca.cjs` y `acto.cjs`). Sin la bandera el juego no se entera: ni la tierra está en `PLANOS` ni cambia el aviso del río. Las tierras se anotan en `mapas/acto3.ts`.
 
-## El Muelle de Kesh (`a3_muelle`), plano en gris (31 dic 2026)
+## El Muelle de Kesh (`a3_muelle`), vestido (1 ene 2027)
 
 **La idea: el pueblo respira con el río.** 170 x 160 celdas. Todo se mide como se ve en pantalla, desde el centro de la plaza: `a` celdas a la derecha, `b` celdas hacia abajo (`cel(a, b)` y `pant(x, y)` en `muelle_forma.ts`). El río corre por `a`, de derecha a izquierda.
 
@@ -10,7 +10,10 @@ Solo se abre con `window.__acto3 = true` puesto **antes** de cargar la página (
 |---|---|
 | `mundo3d/muelle_forma.ts` | **todas** las medidas: niveles, tablas (`TABLAS`), tierra (`suelo`), lecho, bultos, faroles, canoas. Mover algo es tocar acá |
 | `mundo3d/mapas/a3_muelle.ts` | el plano: celdas, salida, lugares, gente, cofres |
-| `mundo3d/guion_muelle.ts` | el agua, lo que flota, las canoas, y la obra en bultos grises (`obra`) |
+| `mundo3d/guion_muelle.ts` | el agua, el latido del tambor (`PULSO`), lo que flota, las canoas |
+| `mundo3d/muelle_obras.ts` | las manos de ellos: `Ribera` (el cantero del pueblo: `tabla`, `palo`, `trapo`, `red`, `pez`, `nasa`, `farol`...), las tablas una por una (`entabla`), la plaza, el `Tambor`, los puentes que se mecen (`Puente`, `cede`), el `casco` a tracas, el barco, la fragua y su rueda, y `Titere` (una cosa de pocas piezas que se mueve a mano en una sola malla) |
+| `mundo3d/muelle_lugares.ts` | cada lugar con lo suyo, los faroles, el pueblo hundido (`bajos`), la ceiba (`ceibaKesh`), el monte que se pide (`monteDe`) y lo alto que tapa (`tapan`) |
+| `mundo3d/muelle_vida.ts` | las garzas, los peces, el humo, el hierro que silba, la rueda, el perro, y el halo del farol del barco |
 | `mundo3d/nivel_agua.ts` | pieza común: `Asoma` (la del Pozo de los Nombres) y `Crecida` (sube y baja sin dejar a nadie encerrado). Sirve para las Inundadas y la Ciudad Hundida |
 
 **El nivel.** Alto 0,45 (al llegar), medio −1,5 (`m3_ixel` entregada), bajo −3,4 (`m3_madre` entregada). Se pisa con hasta 0,5 de agua encima, al 60 % del paso. Para probar: `__rio = 'alto' | 'medio' | 'bajo'`, o `__muelle3.nivel('medio', true)` (sin el `true` corre el agua de verdad, 6 a 12 s). A quien se
@@ -39,14 +42,51 @@ node juego/herramientas/acto3d/muelle_plano.mjs /tmp/x.json                    #
 URL=http://127.0.0.1:<puerto>/ node juego/herramientas/acto3d/muelle_bot.cjs <alto|medio|bajo> /tmp/x.json     # camina de verdad: ida y vuelta a cada quien, las dos vueltas, las canoas, el agua que cambia con él encima
 ```
 
-**Lo que le toca al que lo decore.**
-- No tocar `TABLAS` ni `suelo` sin volver a correr las dos pruebas. Lo que se ponga encima de las tablas toma su altura solo (`p.extra.sobre`), pero **lo que va sobre la balsa y el barco se cuelga de su `Movil`** (en `obra`), porque sube y baja.
-- `obra` se cambia entera, pieza por pieza, por lo tallado. Los `BULTOS` son lo que no se atraviesa. Al quitar los grises, bajar `A.sat` y `p.extra.gris` de `a3_muelle.ts` (sin `gris` planta el monte de siempre: antes hay que hacer la vegetación de la Selva).
-- El agua ya es la viva (abajo, «El agua viva»). Sus colores están en `RIO` (`guion_muelle.ts`): hoy se ven apagados porque el tema en gris baja el color a un tercio (`A.sat`). Las casas de la orilla baja y los puestos están contra el agua para no tapar el camino: no moverlos al frente.
-- Luz de amanecer con niebla, y que el farol del barco se lea desde la plaza (hoy no se ve: queda a 65 celdas).
+**Cómo quedó vestido.** Madera gris de vivir en el agua, tabla por tabla, ninguna derecha, y de tanto en tanto una nueva. Lo que se repite en todo el pueblo: **la raya de la última crecida** (`RAYA`, 3,05 de alto) está a la misma altura en cada poste, cada casa, cada farol y en el tambor. Cada lugar tiene una idea:
+
+| lugar | qué se ve |
+|---|---|
+| El barco de Oyá | casco de tres maderas con sus remiendos clavados, el ojo de la proa abierto, la vela recogida a las apuradas, siete cabos (cuatro tirantes y tres cortados, los que cuenta el marinero), y al lado de la planchada el baúl amarrado, la estera y la jaula abierta: lista para irse, con musgo encima. Se mece (`VAIVEN`) y el que va arriba se mece con él |
+| El farol del palo | cuelga a 7 celdas de la cubierta. Cuando queda fuera de la vista su halo asoma por el borde del lado donde está (`Halo`), más borroso cuanto más lejos: desde la plaza se ve río abajo entre la niebla |
+| La Plaza del Pulso | aros de tablas alrededor del tambor, como las ondas de un golpe. El tambor es un tronco tallado (agua abajo, trenza arriba) con el cuero de las manos de todos y las cuatro marcas de los postes de la Selva. Late solo: largo, corto, largo, corto y una pausa (4,9 s). Con cada golpe el cuero se hunde, su marca salta, el agua se abre en un aro alrededor de la plaza y los faroles bajan un punto. Nadie lo explica |
+| El Muelle Largo | la mitad hundida se ve por debajo del agua, entre dos hileras de palos con trapos y calabazas. Tres puestos: pescado, redes, y lo que trae el río (se guarda por si viene el dueño) |
+| La Ceiba y la terraza de Ixel | los papeles escritos en sogas por toda la subida, los escalones de tronco, las raíces que bajan por la falda, y arriba el río entero dibujado en una hoja clavada al tronco |
+| La casa de Tlalli | el alero con manojos colgados, las tinajas, y dos canteros tejidos con cinco remedios |
+| La vara de la vieja | nueve rayas, la tercera en rojo: con el agua alta el río toca la tercera |
+| La fragua flotante | la corriente mueve una rueda y la rueda le baja el hierro: se calienta, entra al río, silba, echa vapor y sale negro, cada 11 s |
+| El Peñón | un árbol seco con un barquito por cada barco que no volvió. Uno está sin pintar |
+| La Orilla Baja | las casas de los que no tienen barco: el techo es el barco que tuvieron, boca abajo, con el ojo pintado cerrado. La ropa tendida, la red que se remienda, la olla para las dos casas, la flota de corteza del niño |
+| La Puerta de la Selva | dos raíces que se juntan arriba, los faroles cada vez más separados, el último apagado con la pértiga apoyada, y nueve pares de sandalias: el que entra, entra descalzo para no sonar. Tres ya crían musgo |
+| Con el agua media | el muelle viejo en tocones, las amarras con sus sogas, la canoa enterrada, los techos del pueblo de antes hasta el alero, y el primer escalón de piedra |
+| Con la baja | las casas enteras con la puerta en el barro, los cuatro escalones de piedra que no son de ellos y siguen bajando en la poza, y lo que la gente perdió, regado y chato para poder pasar por encima |
+
+**La luz** (`LUZ_MUELLE` en `a3_muelle.ts`): amanecer, el sol bajo de costado y un punto de frente, sombra azul, niebla baja. `A.niebla.abre` (nuevo en `luz.ts`, sirve para cualquier tierra) abre la niebla a esas celdas del héroe. Al bajar el río la niebla se adelgaza sola.
+
+**Lo que cuesta** (banco, ocho sitios, tarjeta de mentira, media de ocho cuadros; miles de triángulos y llamadas con sombras):
+
+| | el Muelle | el Oasis |
+|---|---|---|
+| teléfono | 314 mil, 166 (el peor cuadro 439 mil, 284) | 331 mil, 143 (608 mil, 243) |
+| PC | 1.156 mil, 520 (1.463 mil, 668) | |
+
+Menos triángulos que el Oasis y un 16 % más de llamadas: son las cosas que se mueven solas (barco, balsa, puentes, rueda, garzas, peces). El guion cuesta de 0,3 a 0,8 ms por cuadro en el banco. `limites.cjs movil` con `ZONAS=a3_muelle`: todo cabe.
+
+**Lo probado vestido** (1 ene): `muelle_plano.mjs` (3 178, 3 731 y 4 478 celdas, nadie encerrado al cambiar el agua) y `muelle_bot.cjs` en los tres niveles, sin trabas. El héroe en 34 sitios al azar: contraste medio de 48 puntos sobre 255 contra lo que tiene detrás, el menor 29 (en la cubierta, al lado del farol). Detrás de las casas, la fragua y los puestos se abre la ventana. Lo que vive, contado con `banco.cjs`: el tambor a tiempo, el perro que va y viene y se saluda con Thor, las garzas que se mudan de palo, los peces que se abren, el hierro cada 11 s.
+
+**Lo que se aprendió.**
+- `M.tapaMas(x, y, z)` no pregunta si ahí hay algo: pregunta si algo **tapa al que está parado ahí**. Hay que andar del héroe a la cámara (`tapan`).
+- Lo que queda a menos de 6 celdas de la orilla de uno, con el agua baja, **no se ve nunca**: lo tapa la orilla. El pueblo hundido va del lado de allá o del lado del islote (`CASAS_HONDAS`, `ESCALONES`).
+- La niebla con mucho sol adentro (`luna` 0,2 con `den` 0,05) deja el agua blanca. Con 0,026 y 0,1 el río es verde té y las tablas hundidas se leen. Lo que vive bajo el agua nace más claro (el verdín y lo mojado lo apagan).
+- La pintura de paja repite: cada manojo lleva su propio `corre`, o el techo parece una canasta.
+- Lo menudo no tira sombra en el teléfono (`menudo`), y `p.extra.selva.lado` pide el monte en trozos más grandes: menos llamadas.
+- `muelle_mira.cjs` saca varios sitios en una lámina y dice cuánto se lee el héroe y cuánto cuesta (`AZAR=30` prueba sitios al azar, `REC` recorta a tamaño real).
+
+**Lo que le toca al que siga.**
+- No tocar `TABLAS` ni `suelo` sin volver a correr las dos pruebas. Lo que se ponga encima de las tablas toma su altura solo (`p.extra.sobre`), pero **lo que va sobre la balsa y el barco va en su molde** (`balsa`, `barco`), porque sube y baja. Los `BULTOS` y `HONDOS` son lo que no se atraviesa. Las casas de la orilla baja y los puestos están contra el agua para no tapar el camino.
 - Cuerpos prestados: Oyá (yusra), Tlalli (lys), Jorun (brannoc), Ixel (odran), en `SUPLENTE` de `actores.ts`. Los nueve vecinos llevan en `de` quién es cada uno.
 - Lo que dice `m3s_idolo` («el río cerrado», «el río está abierto») habla de cruzar el río: hoy no mueve el nivel. Decidirlo antes de escribir más.
 - La llegada desde el Oasis tiene que usar la entrada `barco`. El viaje, la muerte y el portal, `centro` y `portal`.
+- **Falta.** Los cuerpos propios (cada vecino hace lo suyo con los gestos de su cuerpo prestado: el pescador, el marinero y el cargador solo esperan o caminan). Verla en un iPhone y en una tarjeta de verdad, y que alguien oiga el tambor, el hierro y el crujido del barco (son sonidos que ya estaban, con otro tono). La vista abierta desde lo alto de la ceiba no se retrató con el pueblo vestido: el banco no abre la vista.
 
 ## La Selva de Yhuantl (`a3_selva`), vestida (1 ene 2027)
 
@@ -81,7 +121,7 @@ sus bordes según por dónde va el héroe. Lo usan él y los cazadores que salen
 - Cada tambor es un tronco con dos bocas: por la ancha canta largo, por la angosta corto. Se le pega con el golpe de siempre parado de ese lado, o se toca la boca (sirve igual con el dedo). Cuatro golpes seguidos son un toque. Con uno tuyo corren **sin mirar dónde pisan**.
 - Aprenderlo no pide oído: cuando suena un toque, en los postes de esa figura las cuatro marcas tiemblan una por una, y la llama del tambor se estira largo o corto.
 - El mismo toque dos veces antes de 45 s no se lo creen: vienen a ver quién es. «Viene el grande» lo trae de verdad. Cuatro golpes sin sentido traen a una cuadrilla.
-- **El Gran Tambor** pide el latido de la plaza del Muelle: L C, L C. **Al que decore el Muelle**: ese latido ya suena ahí (dos golpes y una pausa, `guion_muelle.ts`), tiene que oírse fuerte y débil, y conviene tallarlo en el tambor de la plaza con las mismas marcas de los postes. Con cualquier otra cosa la reja de raíces se abre
+- **El Gran Tambor** pide el latido de la plaza del Muelle: L C, L C. Ese latido suena ahí, fuerte y débil, y está tallado en el tambor de la plaza con las mismas marcas de los postes (`Tambor`, `PULSO` en `muelle_obras.ts`). Con cualquier otra cosa la reja de raíces se abre
   igual, pero para que salgan los cinco guardias. Viniendo del Manglar cede sola.
 
 **Las trampas** (cinco lazos, cinco fosos, dos troncos) agarran al héroe, a las bestias, al que te persigue y al que corre por un toque tuyo. Ellos, si están tranquilos, las esquivan. El lazo te cuelga 3 s y se corta pegando.
@@ -144,7 +184,7 @@ La selva entera se planta en 0,6 a 1,3 s en esta máquina. El sitio más caro de
 
 **Lo probado vestida** (1 ene): el bot pasa entero (31 sitios, 1 939 celdas, nadie encerrado de 260, los cuatro toques, las trampas, la reja mal y bien), las mismas 21 637 y 948 celdas, el héroe se ve en 130 sitios al azar en PC y en teléfono (`arboles.cjs`, `SOLO=ve`, apuntado a `a3_selva`), y `limites.cjs movil` cabe en la Selva y en las 14 del acto 1.
 
-**Falta.** Un tambor grabado con dos voces claras (sigue siendo `jefe_tambor` a dos tonos y nadie lo ha oído), y la voz de los monos y de los bambúes (son `silbido` y `madera` con otro tono). Los cuerpos propios: cazacabezas (colgar de un pie, dormir en hamaca, tocar), jabalí y diablillo siguen prestados. El latido en la plaza del Muelle. Verla en un iPhone y en una tarjeta de verdad.
+**Falta.** Un tambor grabado con dos voces claras (sigue siendo `jefe_tambor` a dos tonos y nadie lo ha oído), y la voz de los monos y de los bambúes (son `silbido` y `madera` con otro tono). Los cuerpos propios: cazacabezas (colgar de un pie, dormir en hamaca, tocar), jabalí y diablillo siguen prestados. Verla en un iPhone y en una tarjeta de verdad.
 
 ## El agua viva (1 ene 2027)
 

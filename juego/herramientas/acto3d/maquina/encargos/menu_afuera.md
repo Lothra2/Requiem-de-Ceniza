@@ -1,6 +1,6 @@
 # Encargo: el menú de afuera, el último escalón
 
-Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`; en `notas/plan_3d.md` «Qué es AAA para Rick», «1C. El menú de afuera, un escalón más» y «La vara de los menús, afuera y adentro»; en `notas/acto1_3d.md` lo del menú de sangre (`grep -n "altar\|menú" notas/acto1_3d.md`); y **`notas/secreto_hilo.md`** (es un secreto de la historia: no se le cuenta a Rick, no se nombra en los commits ni en las notas que él lee).
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md` y `ojos.md`; en `notas/plan_3d.md` «Qué es AAA para Rick», «1C. El menú de afuera, un escalón más» y «La vara de los menús, afuera y adentro»; en `notas/acto1_3d.md` lo del menú de sangre (`grep -n "altar\|menú" notas/acto1_3d.md`); y **`notas/secreto_hilo.md`** (es un secreto de la historia: no se le cuenta a Rick, no se nombra en los commits ni en las notas que él lee).
 
 Lo que hay le gusta a Rick («quedó espectacular»): el altar, el nombre en llamas, el de la máscara. **No se rehace nada de eso.** Archivos: `altar3d.ts`, `menu3d.ts`, `coro3d.ts`, `elige3d.ts`, `fogata3d.ts`, `entrada3d.ts`. Mira una vez cómo está hoy en PC y en iPhone antes de tocar.
 

@@ -1,6 +1,6 @@
 # Encargo: La Ciudad Hundida, el Palacio Ahogado (`a3_hundida2`), el plano en gris
 
-Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`; en `notas/plan_3d.md` «Qué es AAA para Rick» y la fila del Palacio en la Ronda 1; en `notas/acto3_3d.md` «Las Cavernas Inundadas» hasta «La sala» (la vara), «El agua viva» (el espejo) y «Las Calles» si ya está; en `notas/acto1_3d_mapas.md` cómo se dibuja un plano. Definición en `actos.ts` (`a3_hundida2`, su misión `m3_idolo`, y lo que dice Nahue en `:554`) y `acto3_zonas.ts:63`: ids, salidas, entradas y textos no se tocan.
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md` y `ojos.md`; en `notas/plan_3d.md` «Qué es AAA para Rick» y la fila del Palacio en la Ronda 1; en `notas/acto3_3d.md` «Las Cavernas Inundadas» hasta «La sala» (la vara), «El agua viva» (el espejo) y «Las Calles» si ya está; en `notas/acto1_3d_mapas.md` cómo se dibuja un plano. Definición en `actos.ts` (`a3_hundida2`, su misión `m3_idolo`, y lo que dice Nahue en `:554`) y `acto3_zonas.ts:63`: ids, salidas, entradas y textos no se tocan.
 
 **La idea: una boda que no termina.** «Me casé con el agua para que la ciudad no se hundiera. El agua me mintió.» Las salas están servidas, las sillas puestas, la música suena muy lejos. En el piso hay agua quieta, un dedo, como un espejo. Arriba está todo roto. **Abajo, en el reflejo, la fiesta sigue.**
 

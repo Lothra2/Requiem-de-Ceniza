@@ -1,6 +1,6 @@
 # Encargo: el Templo de Yhuantl, los Escalones y el Vientre (`a3_templo1` y `a3_templo2`), en gris
 
-Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`; en `notas/plan_3d.md` «Qué es AAA para Rick» y las filas del Templo en la Ronda 1; en `notas/acto3_3d.md` «Las Cavernas Inundadas» hasta «La sala» (la vara); en `notas/jefes.md` «Jefes con pelea propia: la Madre Ciénaga»; en `notas/acto1_3d_mapas.md` cómo se dibuja un plano. Definición en `actos.ts` (`a3_templo1`, `a3_templo2`, `m3_escalones`, `m3_madre`, y los textos de `:503`, `:504`, `:518` y `:532`) y `acto3_zonas.ts:73` y `:83`: ids, salidas, entradas y textos no se tocan.
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md` y `ojos.md`; en `notas/plan_3d.md` «Qué es AAA para Rick» y las filas del Templo en la Ronda 1; en `notas/acto3_3d.md` «Las Cavernas Inundadas» hasta «La sala» (la vara); en `notas/jefes.md` «Jefes con pelea propia: la Madre Ciénaga»; en `notas/acto1_3d_mapas.md` cómo se dibuja un plano. Definición en `actos.ts` (`a3_templo1`, `a3_templo2`, `m3_escalones`, `m3_madre`, y los textos de `:503`, `:504`, `:518` y `:532`) y `acto3_zonas.ts:73` y `:83`: ids, salidas, entradas y textos no se tocan.
 
 ## Los Escalones Hundidos: cuéntalos
 «Cuenta los escalones. Son tantos como los años que llevo esperándote.» Lo dice la Marca al entrar, y es la única pista.

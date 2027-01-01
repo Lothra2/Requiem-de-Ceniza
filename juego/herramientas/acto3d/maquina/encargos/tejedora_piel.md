@@ -1,6 +1,6 @@
 # Encargo: la Tejedora y su gente, que no sean de plastilina
 
-Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`; en `notas/plan_3d.md` «Qué es AAA para Rick»; en `notas/acto3_3d.md` «El Nido de la Araña» (la sala, la gente de Oyá, y «La tela colgada y las copias, rehechas»); en `notas/acto1_3d_cuerpos.md` cómo se esculpe un jefe (la Madre del Pozo, su hermana, y la Abadesa son la vara). Mira una vez `/tmp/w/acto3d/mio/v_sala_2.png` y `/tmp/w/acto3d/mio/v_ciego3_2.png`. Son personajes de un juego, en pantalla.
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md` y `ojos.md`; en `notas/plan_3d.md` «Qué es AAA para Rick»; en `notas/acto3_3d.md` «El Nido de la Araña» (la sala, la gente de Oyá, y «La tela colgada y las copias, rehechas»); en `notas/acto1_3d_cuerpos.md` cómo se esculpe un jefe (la Madre del Pozo, su hermana, y la Abadesa son la vara). Mira una vez `/tmp/w/acto3d/mio/v_sala_2.png` y `/tmp/w/acto3d/mio/v_ciego3_2.png`. Son personajes de un juego, en pantalla.
 
 Alguien que no sabe nada miró el Nido. Entendió la historia entera sin leer un texto y le puso 8 de ganas de seguir. Y dijo esto de ella, que es el clímax: «la araña es lo peor: lisa, lila, de plastilina, sin pelo ni peso, y las patas no apoyan, parece flotar. Las manos humanas son buena idea pero se ven flacas y pegadas. La boca es un enredo rosado». Y de su gente: «los de la barca son maniquíes grises sin cara, de plástico», «los comensales son manchas blancas».
 

@@ -932,7 +932,7 @@ el más lejos. Con enemigos, la arcanista del acto 3, tres corridas quieto, cinc
 | pelea a ciegas | 13 a 17 % | 37 a 54 % | |
 | mata | 22 | 51 a 61 | 1 |
 
-El guion cuesta de 0,1 a 0,2 ms por cuadro. En la página de verdad, caminando, en PC y en modo teléfono: la mirada de la llegada, la puerta que se abre al llegar, la copa, la caída, salir a las Calles y volver con lo abierto guardado, sin un error.
+El guion cuesta de 0,1 a 0,2 ms por cuadro. En la página de verdad, caminando, en PC y en modo teléfono: la mirada de la llegada, la puerta que se abre al llegar, la copa, la caída, salir a las Calles y volver con lo abierto guardado, sin un error. Y en PC, lo que ella pide al final, con la misión cumplida (la pelea entera, en la página, no la jugó nadie: solo los bots).
 
 **En lo compartido**, una línea en cada uno: `p.extra.parejo` (el piso que no ondula, `terreno_plano.ts`), `ciego3d` (a quien no se ve no se lo marca con el puntero, `puntero3d.ts`) y `enPaz3d` (a quien no le hace nada a nadie, Thor y los demás no le saltan encima, `juego/mundo.ts`).
 

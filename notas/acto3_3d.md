@@ -725,7 +725,7 @@ El peor sitio de todos queda por encima del peor del Bosque en claridad y en des
 
 **Flojo.** En el simulador no llega a ser la que más aprieta. Nadie lo jugó con las manos, ni en un iPhone, ni lo oyó. El contraste en el Espejo, arriba. En el simulador, al templario el Manglar casi no lo despeina: jugado con el guion gasta lo mismo que los otros. De la calzada, lo que más se ve es el agua negra y el surco: la hierba y los peces son chicos a la distancia del juego. Los textos nuevos (la calzada y las cuatro cuentas de Oyá) esperan que Rick los lea.
 
-## Las Calles de la Ciudad Hundida (`a3_hundida1`), en gris y cerrada (1 ene 2027)
+## Las Calles de la Ciudad Hundida (`a3_hundida1`), vestida y todavía cerrada (1 ene 2027)
 
 **La idea: la noche en que la ciudad se hundió se repite, y se juega entera con una ley: a cada uno lo paró una cosa, y la cosa sigue ahí.** Una cuerda, una tranca, una llave que se cae, un hueco. El que sigue a uno hasta el final ve qué lo paró. Lo que se quita de en medio queda quitado, y la próxima noche ese sigue de largo.
 Y el que sigue le abre el paso a otro. No se explica nunca en pantalla.
@@ -764,9 +764,9 @@ de la Torre. Hay dos secretos, están en el código con su aviso. **La cara sur 
 | `mundo3d/hundida_forma.ts` | **todas** las medidas: `SUELOS`, `CASAS`, `DOBLES`, `ESCALERAS`, `TAPIAS`, `FLOTAN`, `TOLDOS`, `CIERRAN`, `COSAS`, `FAROLES`, `SITIOS`, `RESERVADO`. Mover algo es tocar acá |
 | `mundo3d/hundida_noche.ts` | la noche, sin nada de dibujo: el reloj, los siete golpes y el camino de cada uno (`plan`). Un camino se escribe una vez y dice dónde se para hasta que le quiten lo suyo (`para`) |
 | `mundo3d/hundida_puesto.ts` | quién anda, los cofres y los nombres de los lugares |
-| `mundo3d/mapas/a3_hundida1.ts` | el plano y la luz. Lleva `gris = true` |
+| `mundo3d/mapas/a3_hundida1.ts` | el plano y los suelos. Lleva `gris = true` (cerrada: solo con `__acto3`) |
 | `mundo3d/guion_hundida.ts` | la marea, el agua que levanta, arriba y abajo, los de esa noche en pantalla, la tregua, lo que se toca y lo que se guarda (`hundida3d`, opcional) |
-| `mundo3d/hundida_gris.ts` | las obras en gris. Quien la vista cambia esto |
+| `mundo3d/hundida_gris.ts` | las obras en gris (con `__hundidaGris`). Las de verdad, abajo |
 
 **Probarlo.** Casi todo corre sin navegador:
 ```
@@ -792,16 +792,54 @@ A mano, con `__acto3` puesto antes de abrir: `__hundida3.ya('noche', 30)` lleva 
 - **Lo que cuesta.** De 220 a 480 llamadas en PC con 0,5 a 1,1 millones de triángulos (el Bosque, 600 y 1,4), y de 190 a 280 en el teléfono con 0,4 a 0,7. Ningún programa nuevo de la tarjeta. El guion, 0,1 a 0,2 ms por cuadro; mientras el agua se mueve, 4 ms cada medio segundo (en la nube, cargada).
 - **En la página de verdad** (PC): la mirada de la llegada, los golpes, la crecida que lo levanta a uno y lo deja en el techo, el barco desde la Torre, salir al Manglar y volver por el Palacio con lo quitado guardado, sin un error. En modo teléfono, lo mismo hasta salir al Manglar; la vuelta no se pudo ver (la nube se quedó sin memoria y cerró el navegador).
 
-**Lo que le toca a quien la vista.**
-- Leer `RESERVADO` antes de tocar la plaza.
-- Las casas son cajas: cada una lleva su cara al sur y al este, que son las que se ven. Las puertas, ventanas y toldos salen de `huecos` y `TOLDOS`. El barrio del río no prende las ventanas esa noche (`oscura`), y desde los techos se tiene que notar.
-- Los de esa noche, con cuerpo propio o con los de la gente del acto, hechos de agua con una luz adentro: hoy son prestados y se ven a puntos. Sus gestos están dichos en `Gesto` (golpea, tira, busca, aguanta, torno, prende, toca, de_rodillas, abraza, vuelta) y hoy se hacen sacudiendo el cuerpo. Con el agua se apagan de abajo arriba.
-- La crecida: que se vea venir por la calzada antes de que suba pareja, y el héroe que nada. El humo de los faroles, el golpe del tambor que mueve el agua de los charcos.
-- El Palacio desde cualquier techo: la cámara no llega (ve unas 42 x 47 celdas), así que tiene que ser su luz. Un reflejo largo y dorado en cada canal que apunte hacia él.
-- El nombre de cada barrio en lo que cuelga: telas a medio hacer, parches de tambor, redes y remos.
-- A qué suena cada golpe en cada barrio, y las voces de abajo del agua. Todo lo de hoy es prestado.
+**Flojo del gris, que sigue.** El hilo del tambor (tocar junto con él) no lo probó nadie con las manos. El que entiende y el que no, medidos solo con la arcanista. Nadie que no leyó esto miró una noche entera y dijo qué entendió.
 
-**Flojo.** Las escaleras y los toldos se leen como piedra y tela, no como «por acá». El hilo del tambor (tocar junto con él) no lo probó nadie con las manos. El que entiende y el que no, medidos solo con la arcanista. Desde los techos del este no se ve el Palacio. Y nadie que no leyó esto miró una noche entera y dijo qué entendió.
+### Vestida (1 ene 2027)
+
+**La imagen que manda: la ciudad se acuerda.** Hay dos ciudades en las mismas paredes. La que quedó (piedra comida hasta la marca del agua, algas, conchitas, ventanas ciegas, la calle con barro y ramas) y la de esa noche (cal nueva, pintada, prendida, barrida). Con cada golpe sale del tambor un frente de tinta que corre por fachadas, calles y azoteas, y entre golpe y
+golpe las ventanas se van prendiendo de a una. Con el séptimo está entera y les tiran flores desde los techos. Ahí entra el río, le lava la pintura de abajo hacia arriba, y con la baja lo que quedaba en los techos vuelve al tambor como tinta al frasco. `__hundidaGris = true` antes de cargar deja el gris entero.
+
+**El recuerdo, para cualquier tierra** (`recuerdo_glsl.ts`). Es una cuenta sobre el sitio del mundo, sin una sola textura: la pared, el piso, lo que cuelga y la luz preguntan `recuerdo(p)` y les contesta el mismo borde en el mismo sitio. Para usarlo:
+1. `RECUERDO.uMemo.value.set(x, z, hasta dónde llegó, 1)` en cada cuadro y `olvida()` al irse. **Ponerlo antes de armar la lámina de luz**: cuándo le toca a cada sitio se cuenta desde ahí.
+2. Las piezas de siempre se destiñen solas donde no llegó. El suelo también.
+3. Lo que tenga un antes y un después de verdad usa estas clases de pieza: `CAL` (muro o azotea: dos pinturas enteras), `PAÑO` (trapo roto o tela con su dibujo, y con 4 es red), `SOLO` (está nada más cuando se acuerda), `RESTO` (nada más cuando no), `VIDRIO` (ventana ciega o prendida, con gente que pasa o con peces si tiene el agua encima), `CUERO` (tiembla con el golpe), `FIJO` (no cambia nunca).
+4. `uMemoA.x` es hasta qué altura lo lavó el agua, `.y` el golpe (1 y baja), `.z` en cuántas celdas pasa de pálido a lleno, `.w` a qué altura está el agua ahora. `uMemoB`: la ola, cuánto treparon los cangrejos, el golpe en lo prendido, y a qué altura está la marca.
+
+**El encaje es uno solo** (`encaje_glsl.ts`, `encaje(q, roto)`): `q.x` a lo largo del borde, `q.y` de la punta hacia adentro. Lo usan la ola y el piso. El vestido de la Novia tiene que salir de ahí.
+
+| archivo | qué tiene |
+|---|---|
+| `recuerdo_glsl.ts`, `encaje_glsl.ts` | la técnica, las clases y los dibujos de cada barrio (`motivo`, seis, hechos para acá) |
+| `hundida_luz.ts` | el aire, las nubes que le corren a la luna, y la lámina que anda con el héroe: luna, ámbar de las ventanas, oro del Palacio y la claridad del recuerdo, cada cosa con su hora. Mover el oro es `ORO` |
+| `hundida_talla.ts` | el muro que se engorda y dobla la esquina, el pretil que se abre donde se pasa (`bordes`), los remates, ventanas, puertas, escaleras, tinajas, tambores, paños. Solo se hacen las caras que la cámara ve |
+| `hundida_azoteas.ts` | las dieciséis vidas. Dónde va cada una lo reparte `rincones()` en `hundida_forma.ts`: contra el pretil de atrás, lejos de los caminos de la noche, los cofres, las canoas y los toldos. Lo alto cierra su celda |
+| `hundida_cuelga.ts` | lo que cuelga en cada barrio, los `ENSERES` de la calle, el mercado, la plaza, el atrio, el jardín de flores de tela y lo que el agua dejó tirado |
+| `hundida_obras.ts` | pone todo, mueve lo que se mueve, y `memoria(n, y)`: dónde va la tinta en cualquier segundo de la vuelta. `LLEGA` son los siete radios |
+| `hundida_vida.ts`, `hundida_suena.ts` | cangrejos, peces, garzas, gatos, lo que trae el río, el farol que se va. Y a qué suena (`hornear/sonido/hundida3d.py`, banco `hu3`) |
+
+**Lo que se entiende sin leer.** La marca del agua está a 4,2 en toda la ciudad: abajo piedra, arriba cal. Los cangrejos trepan desde que ella sale y se juntan en los pretiles, que es donde no moja. La ola entra por la calzada con la punta en encaje y trae siempre las mismas nueve cosas al mismo sitio. Los faroles cuelgan cada uno más alto que el anterior: por eso el agua los apaga de a uno, con su humo.
+Las canoas tiran de la soga mientras suben. Arriba el agua es clara, las ventanas siguen prendidas y los ahogados tienen luz en la cara.
+
+**A qué suena.** El mismo golpe lo contesta cada barrio: los palos de los telares, los tambores de las casas, las conchas del mercado, el jade del atrio. Donde vivían los del río no contesta nadie.
+
+**Lo medido.** PC, los trece lugares con las tres aguas: de 321 a 541 llamadas y de 1,0 a 1,8 millones de triángulos. En el mismo sitio y con la misma gente, el gris da 417 y 1,11 y vestida 421 y 1,34: casi todo lo que se ve ahí son los cuerpos. Teléfono: de 203 a 299 llamadas con 0,5 a 0,7 millones en la misma cuenta, y por cuadro corriente 137 llamadas y 320 mil (`claridad.cjs movil`).
+Todo lo quieto de la ciudad entera pesa unos 420 mil triángulos con los cangrejos. En el procesador, de 0,2 a 0,35 ms por cuadro. Ningún programa pasa de 16 texturas ni de 8 varyings (`limites.cjs movil`). En la página de verdad, la vuelta entera, salir al Manglar y volver con lo quitado guardado, sin un error.
+Los cinco bots del gris, enteros, con los muebles puestos: BIEN en los cinco, los mismos 45 sitios y los mismos tiempos. La prueba sin navegador, TODO BIEN.
+
+| teléfono, seis lugares | claridad | contraste | despega |
+|---|---|---|---|
+| arcanista | 107 · 109 · 106 | 43 · 56 · 65 | 30 · 24 · 36 |
+| monje | 83 · 88 · 90 | 46 · 62 · 67 | 31 · 26 · 37 |
+| cazadora | 100 · 100 · 101 | 48 · 60 · 64 | 24 · 20 · 25 |
+| templario | 150 · 153 · 154 | 92 · 71 · 83 | 40 · 32 · 31 |
+
+**Lo que se aprendió.** Un aro pintado en el piso se lee como aviso de un golpe: en las azoteas no hay ninguno (los tres del suelo de la plaza son piedra, rotos, y con motivo). Una luz que solo se ve cuando algo pasa hay que calcularla del reloj y no de un aviso, porque las pruebas saltan de un segundo a otro. Lo que cruza de techo a techo mide medio paso: más ancho tapa. Lo rojo sobre cal se
+reconoce a la primera (los cangrejos eran pardos y no se veían).
+
+(Cada número, tres veces: la calma, la noche entera, el agua arriba.)
+
+**Flojo.** Nadie la vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie. Los doce de esa noche siguen prestados y a puntos (los rehace `gente_noche.md`), y se ven en todas las tomas de la noche. El que nada no tiene un movimiento suyo. Las garzas duermen y no se despiertan. En PC los lugares con más gente pasan del gasto del Bosque: si hace falta bajarlo, lo primero es
+quitarle la sombra a las vidas de las azoteas (`Obrador.cierra`). El medio de las azoteas grandes va casi vacío a propósito, porque ahí se pelea. Falta la prueba con alguien que no sepa nada: las cuatro tomas limpias son `limpia_1` a `limpia_4` en `/tmp/w/acto3d/hundida1b/`.
 
 ## El agua viva (1 ene 2027)
 

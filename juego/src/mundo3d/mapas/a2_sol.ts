@@ -14,7 +14,7 @@ export const TEMA: Tema3D = {
   forma: 'obra', capas: capasCon({ 0: 'losa_sol', 1: 'arena_losa', 2: 'arena', 3: 'grava_seca', 4: 'lapis', 5: 'losa_sahrim', 7: 'roca_sahrim', 9: 'venda', 10: 'tablones', 11: 'arenisca', 12: 'signos_sol', 13: 'bronce_sol', 14: 'adobe' }),
   pisos: [[[0, 1], [2, 0.3, 1]], [[5, 1], [2, 0.5, 1]], [[2, 1], [5, 0.5, 1]], [[3, 1], [2, 0.6, 1]], [[4, 1], [2, 0.35, 1]]], sube: 9, hondo: 11, deshace: 0.7, charcos: 0, libro: 'sol', mojado: 0,
   muro: { alto: 9, cada: 7, paños: ['sol_reyes', 'sol_nicho', 'sol_ojo', 'sol_nicho', 'sol_liso'], remate: 'noche', capa: 11, labrado: 11, fondo: 11, tinte: [176, 152, 116], zocalo: 0.7, pretil: 0.7 },
-  amb: (A) => { adentroDe(A, { luna: 0.1, c: [1.05, 0.86, 0.62], cielo: 0.42, niebla: 0.016, nc: [0.075, 0.052, 0.028] }); A.niebla.alto = 4; A.bajo.set(-7, -13, 0); },
+  amb: (A) => { adentroDe(A, { obra: true, luna: 0.1, c: [1.05, 0.86, 0.62], cielo: 0.42, niebla: 0.016, nc: [0.075, 0.052, 0.028] }); A.niebla.alto = 4; A.bajo.set(-7, -13, 0); },
 };
 
 // ------------------------------------------------------------------ lo del rayo

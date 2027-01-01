@@ -42,8 +42,8 @@ def pica(f, s, ang=.5, hondo=.05):
     F1, F2, ID, DX, DY = vor(P, Q, f, s, PX, PY, .9, 1); an = (ID - .5) * ang * 2 + .7; u = DX * np.cos(an) + DY * np.sin(an); v = -DX * np.sin(an) + DY * np.cos(an); r = np.abs(((v * 9 + ID * 7) % 1) - .5) * 2; return -ss(.55, .05, r) * ss(.62, .25, F1) * hondo * (.4 + ID)
 
 def tierra_cueva():
-    b = fb(.5, 401, 5); H = b * .3 + fb(3, 403, 3) * .07; F1, F2, ID, DX, DY = vor(P, Q, .5, 405, PX, PY, .9, 1); an = ID * 6.283; v = -DX * np.sin(an) + DY * np.cos(an); ro = ss(.75, .1, np.abs(((v * 5.5 + fb(1, 407, 2) * .6) % 1) - .5) * 2) * ss(.55, .2, F1) * (ID > .42); H -= ro * .075
-    c = rampa(b * .55 + fb(5, 409, 3) * .42 - ro * .22, ['#0f0c0b', '#191311', '#261c17', '#35281f', '#463528', '#594534', '#6c5641']); tot = 0
+    b = fb(.5, 401, 5); H = b * .3 + fb(3, 403, 3) * .07; F1, F2, ID, DX, DY = vor(P, Q, .5, 405, PX, PY, .9, 1); an = ID * 6.283; v = -DX * np.sin(an) + DY * np.cos(an); ro = ss(.75, .1, np.abs(((v * 5.5 + fb(1, 407, 2) * .6) % 1) - .5) * 2) * ss(.5, .14, F1) * ss(.84, .97, ID) * (.35 + .65 * fb(3, 406, 2)); H -= ro * .05   # (2 ene 2027: iba en más de la mitad de las celdas y se leía como el mismo sello por todo el piso)
+    hu = ss(.5, .74, fb(.75, 408, 4)); H -= hu * .05; c = rampa(b * .5 + fb(5, 409, 3) * .36 + fb(14, 410, 2) * .12 - ro * .12 - hu * .16, ['#0f0c0b', '#191311', '#261c17', '#35281f', '#463528', '#594534', '#6c5641']); tot = 0
     for f, s, u, al in ((1, 411, .95, .16), (2, 413, .88, .09), (4.5, 415, .84, .045)):
         G1, G2, GI, GX, GY = vor(P, Q, f, s, PX, PY, .85, 1); rr = .2 + .2 * ((GI * 7) % 1); m = (GI > u) * ss(rr, rr * .8, G1 + (fb(6, s, 2) - .5) * .12); H = np.maximum(H, (b * .3 + al * np.sqrt(np.clip(1 - (G1 / rr) ** 2, 0, 1))) * m + H * (1 - m)); c = mz(c, rampa(((GI * 31) % 1) * .6 + .2 + fb(7, s + 1, 2) * .3, ['#1a1818', '#262322', '#34302d', '#443f3a', '#565049']), m[..., None]); tot = np.maximum(tot, m)
     return H, c, .62 - tot * .1 + b * .2
@@ -51,8 +51,40 @@ def hueso():
     b = fb(.5, 421, 4); base = b * .22 + fb(3, 423, 3) * .05; H = base.copy(); id_ = np.zeros((N, N)); ti = np.zeros((N, N)); den = np.clip(ss(.3, .6, fb(1, 425, 3)) * .8 + .25, 0, 1); capsulas(9000, 427, .25, .7, .045, .075, H, id_, ti, den, N, base); capsulas(1300, 429, .6, 1.35, .07, .115, H, id_, ti, den, N, base)
     G1, G2, GI, GX, GY = vor(P, Q, 1, 431, PX, PY, .9, 1); r = .26 + .06 * ((GI * 7) % 1); m = (GI > .8) * (G1 < r); cr = base + .1 + np.sqrt(np.clip(r * r - G1 * G1, 0, 1)) * .9; an = GI * 40; wx = (GX + GY) / 2; wz = (GY - GX) / 2; u = wx * np.cos(an) + wz * np.sin(an); v = -wx * np.sin(an) + wz * np.cos(an); ojo = np.minimum(np.hypot(u - .1, v - .055), np.hypot(u - .1, v + .055)) < .042; nar = np.hypot(u - .15, v) < .022; hh = np.where(ojo | nar, cr - .08, cr); m2 = m & (hh > H - .05); H = np.where(m2, hh, H); id_ = np.where(m2, .5 + GI * .4, id_); ti = np.where(m2, 1, ti)
     s = rampa(b * .6 + fb(5, 433, 3) * .35, ['#0f0d0b', '#1a1512', '#271f19', '#352b22', '#43372b']); k = np.clip((H - base) * 3.2, 0, 1); c = rampa(id_ * .5 + k * .42 + fb(6, 435, 2) * .16 - .04, ['#2b231a', '#463a2b', '#64553f', '#837255', '#a08e6d', '#b9a988']); c = np.where((m2 & (ojo | nar))[..., None], np.array([16, 13, 11.]), c); return H, np.where(ti[..., None] > 0, c, s), np.where(ti > 0, .72, .9)
-def seda():
+def seda_rayas():   # la de antes del 2 de enero de 2027: hebras tiradas al azar, parecían rayones en un vidrio
     b = fb(.5, 441, 4); H = b * .3; A = np.zeros((N, N)); den = np.clip(ss(.4, .68, fb(1, 443, 4)), .05, 1); hebras(9000, 445, .8, 3.6, H, A, den, N, 1); hebras(700, 447, 2.0, 7.0, H, A, np.ones((N, N)), N, 2); F1, F2, ID, DX, DY = vor(P, Q, 1.5, 449, PX, PY, .9, 1); no = ss(.3, .1, F1) * (ID > .75); H += A * .07 + no * .07; A = np.clip(A + no * .6, 0, 1); s = rampa(b * .6 + fb(5, 451, 3) * .3, ['#0e0b0c', '#181314', '#241c1b', '#322824']); w = rampa(A * .8 + fb(3, 453, 3) * .3 - .08, ['#3c3838', '#59544f', '#78726a', '#979085', '#b4ad9f', '#c9c3b4']); return H, mz(s, w, np.clip(A * 1.15 - .08, 0, 1)[..., None]), .85 - A * .25
+def _hilo(A, X, Z, v):
+    """una hebra por sus puntos del mundo (x, z): un punto de ancho, con su canto blando, sin salirse de la baldosa (se repite)"""
+    p_ = (X - Z) / PX * N; q_ = (X + Z) / PY * N; d = np.maximum(np.abs(np.diff(p_)), np.abs(np.diff(q_))); k = np.concatenate([[0], np.cumsum(np.maximum(d, 1e-4))]); t = np.arange(0, k[-1], .34); a = np.interp(t, k, p_); b = np.interp(t, k, q_); v = np.interp(t, k, v) if np.ndim(v) else np.full(len(t), v)
+    for da, db in ((0, 0), (1, 0), (0, 1), (1, 1)):
+        ia = np.floor(a).astype(int); ib = np.floor(b).astype(int); fa = a - ia; fb_ = b - ib; w = (fa if da else 1 - fa) * (fb_ if db else 1 - fb_); np.maximum.at(A, ((ib + db) % N, (ia + da) % N), v * np.minimum(1, w * 1.5))
+def seda():
+    """tela de verdad: cada una con su centro, sus radios tirantes, su espiral de travesaños que ceden, sus roturas y los vientos que la amarran al piso. Debajo, el velo viejo. En una de cada tres el centro es un embudo por donde ella baja"""
+    R = np.random.default_rng(451); b = fb(.5, 441, 4); A = np.zeros((N, N)); velo = np.zeros((N, N)); pozo = np.zeros((N, N)); bul = np.zeros((N, N)); C = []
+    for k in range(4000):
+        x, z = R.uniform(0, 64), R.uniform(0, 64); p0, q0 = (x - z) % PX, (x + z) % PY; r = R.uniform(2.6, 4.7) if len(C) < 11 else R.uniform(1.3, 2.4)
+        if all(np.hypot(min(abs(p0 - c[0]), PX - abs(p0 - c[0])), min(abs(q0 - c[1]), PY - abs(q0 - c[1]))) > (r + c[2]) * (.98 if len(C) < 11 else .8) for c in C): C.append((p0, q0, r))
+        if len(C) >= 27: break
+    for n_, (p0, q0, r) in enumerate(C):
+        x0, z0 = (p0 + q0) / 2, (q0 - p0) / 2; n = int(R.integers(9, 15)); an = np.sort((np.arange(n) + R.uniform(-.28, .28, n)) / n * 2 * np.pi); L = r * R.uniform(.62, 1.12, n); cur = R.uniform(-.09, .09, n); T_ = np.linspace(0, 1, 24); emb = n_ % 3 == 0; r0 = .42 if emb else .1
+        en = lambda i, t: (x0 + np.cos(an[i % n] + cur[i % n] * np.sin(np.pi * t)) * L[i % n] * t, z0 + np.sin(an[i % n] + cur[i % n] * np.sin(np.pi * t)) * L[i % n] * t)
+        for i in range(n):
+            e = R.uniform(1.05, 1.5); t = np.linspace(r0 / L[i], e, 30); x, z = en(i, t); _hilo(A, x, z, np.interp(t, [0, 1, 1.02, e], [1, .8, .62, .2]) * R.uniform(.72, 1))
+        k = r0 + .1; rota = R.uniform(0, 1, n) < .2; paso = R.uniform(.15, .2)
+        while k < r:
+            for i in range(n):
+                i2 = (i + 1) % n; f = k / L[i]; g = k * (1 + .05 * R.uniform(-1, 1)) / L[i2]
+                if f > .97 or g > .97 or (rota[i] and k > r * .45) or R.uniform() < .05 + .12 * (k / r) ** 2: continue
+                xa, za = en(i, f); xb, zb = en(i2, g); s_ = R.uniform(.07, .2); xm = (xa + xb) / 2 + (x0 - (xa + xb) / 2) * s_; zm = (za + zb) / 2 + (z0 - (za + zb) / 2) * s_; t = np.linspace(0, 1, 9); _hilo(A, (1 - t) ** 2 * xa + 2 * t * (1 - t) * xm + t * t * xb, (1 - t) ** 2 * za + 2 * t * (1 - t) * zm + t * t * zb, R.uniform(.46, .8))
+            k += paso; paso *= 1.05
+        dp = (P - p0 + PX / 2) % PX - PX / 2; dq = (Q - q0 + PY / 2) % PY - PY / 2; d = np.hypot(dp, dq) / np.sqrt(2); velo = np.maximum(velo, ss(r * 1.1, r * .12, d) * (.62 if emb else .46))
+        if emb: pozo = np.maximum(pozo, ss(.46, .2, d)); velo = np.maximum(velo, ss(.85, .46, d) * .95)
+        for _ in range(int(R.integers(0, 3))):   # lo que cayo en ella: un bulto envuelto
+            w = R.uniform(0, 6.28); l = r * R.uniform(.35, .8); px_, qx_ = p0 + (np.cos(w) - np.sin(w)) * l, q0 + (np.cos(w) + np.sin(w)) * l; a_ = R.uniform(0, 3.1); dp = (P - px_ + PX / 2) % PX - PX / 2; dq = (Q - qx_ + PY / 2) % PY - PY / 2; X1 = (dp + dq) / 2; Z1 = (dq - dp) / 2; u = X1 * np.cos(a_) + Z1 * np.sin(a_); v_ = -X1 * np.sin(a_) + Z1 * np.cos(a_); bul = np.maximum(bul, np.sqrt(np.clip(1 - (u / R.uniform(.26, .44)) ** 2 - (v_ / .17) ** 2, 0, 1)))
+    for _ in range(46):   # los vientos sueltos, que van de una a otra y ceden
+        x, z, w, l = R.uniform(0, 64), R.uniform(0, 64), R.uniform(0, 6.28), R.uniform(2.5, 8); t = np.linspace(0, 1, 40); c_ = R.uniform(-.14, .14) * l; _hilo(A, x + np.cos(w) * l * t - np.sin(w) * c_ * np.sin(np.pi * t), z + np.sin(w) * l * t + np.cos(w) * c_ * np.sin(np.pi * t), R.uniform(.25, .6) * np.sin(np.pi * (.08 + .84 * t)) ** .5)
+    fi = ruido(P, Q * .35, 9, 455, PX, PY * .35) * .5 + fb(6, 457, 3) * .5; ve = np.clip(velo * (.25 + 1.15 * fi) + (ss(.52, .78, fb(1, 443, 4)) * .34) * (.3 + fi), 0, .92) * (1 - pozo); ma = np.clip(np.maximum(A, bul * 1.0), 0, 1) * (1 - pozo * .9); H = b * .3 + ve * .05 + A * .05 + bul * .2 - pozo * .34
+    s = rampa(b * .6 + fb(5, 451, 3) * .3, ['#0e0b0c', '#181314', '#241c1b', '#322824']) * (1 - pozo * .82)[..., None]; w = rampa(ma * .7 + fb(3, 453, 3) * .24, ['#4a4644', '#68625d', '#857e75', '#a19a8e', '#bab3a5', '#cdc7b8']); c = mz(s, rampa(ve * .8 + fi * .2, ['#1e1a1b', '#2f2a2a', '#45403e', '#5d5753', '#767069']), np.clip(ve * 1.1, 0, .86)[..., None]); c = mz(c, w, np.clip(ma * 1.1 - .05, 0, 1)[..., None]); return H, c, .86 - ma * .3 - ve * .12
 def roca_cueva():
     w = (fb(.5, 461, 4) - .5) * 2.2; F1, F2, ID, DX, DY = vor(P + (fb(1, 463, 3) - .5) * .9, Q + w, .5, 465, PX, PY, .85, 1); G1, G2, GI, GX, GY = vor(P + (fb(2, 467, 3) - .5) * .6, Q + w * 1.4, 1, 469, PX, PY, .9, 1); e = F2 - F1; g = G2 - G1; bl = ss(.02, .2, e) * .6 + ss(.02, .16, g) * .25; hoy = np.sqrt(np.clip(1 - (G1 / .5) ** 2, 0, 1)) * (GI > .5); cara = (DX * np.cos(ID * 21) + DY * np.sin(ID * 21)) * .8 + (GX * np.cos(GI * 33) + GY * np.sin(GI * 33)) * .3; cor = ruido(P * 1, Q * .06, 3, 471, PX, PY); H = bl * .5 + ID * .4 + cara * .5 - hoy * .17 + fb(3, 473, 4) * .2 + fb(10, 475, 2) * .05 + cor * .08; t = ID * .2 + fb(2, 477, 4) * .5 + bl * .26 - .14 - hoy * .1 + (cor - .5) * .14; c = rampa(t, ['#0d0d0f', '#161617', '#222120', '#312e2b', '#433e38', '#574f46', '#6d6356']); mo = ss(.6, .85, cor) * ss(.45, .7, fb(.5, 479, 3)); return H, c * (1 - .38 * mo)[..., None], .78 - mo * .42
 def tierra_mina():

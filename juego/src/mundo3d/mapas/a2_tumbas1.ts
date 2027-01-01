@@ -12,7 +12,7 @@ export const TEMA: Tema3D = {
   pisos: [[[0, 1], [2, 0.3, 1]], [[1, 1], [2, 0.35, 1]], [[2, 1], [0, 0.3, 1]], [[3, 1], [0, 0.3, 1]], [[4, 1], [0, 0.3, 1]], [[5, 1], [2, 0.25, 1]]],
   sube: 8, hondo: 9, deshace: 0.4, charcos: 0, libro: 'tumbas1', mojado: 0.02, vara: 0.42,
   muro: { alto: 10, cada: 5.2, paños: ['liso'], remate: 'noche', capa: 11, labrado: 12, fondo: 13, tinte: [186, 160, 122], zocalo: 0.9, pretil: 0.7, teas: 0 },
-  amb: (A) => { adentroDe(A, { luna: 0.17, c: [0.4, 0.55, 1.3], cielo: 0.27, niebla: 0.013, nc: [0.03, 0.033, 0.056], exp: 1.32 }); },
+  amb: (A) => { adentroDe(A, { obra: true, luna: 0.17, c: [0.4, 0.55, 1.3], cielo: 0.27, niebla: 0.013, nc: [0.03, 0.033, 0.056], exp: 1.32 }); },
 };
 
 /** Una nave: sus celdas y qué pebeteros la cuidan. */

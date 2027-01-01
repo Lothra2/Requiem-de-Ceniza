@@ -11,7 +11,7 @@ const G = globalThis as any, lim = (a: number, b: number, v: number) => Math.max
 export const enGris = () => !!G.__manglarGris;
 type C3 = [number, number, number];
 /** De qué es cada luz fija. */
-export const TINTA: Record<'nacar' | 'farol' | 'fuego' | 'hundida' | 'hueso' | 'jade', C3> = { nacar: [1, 0.93, 0.8], farol: [1, 0.55, 0.21], fuego: [1, 0.42, 0.13], hundida: [0.14, 0.66, 0.66], hueso: [0.86, 0.92, 0.82], jade: [0.12, 0.52, 0.4] };
+export const TINTA: Record<'nacar' | 'farol' | 'fuego' | 'hundida' | 'hueso' | 'jade' | 'barro', C3> = { nacar: [1, 0.93, 0.8], farol: [1, 0.55, 0.21], fuego: [1, 0.42, 0.13], hundida: [0.14, 0.66, 0.66], hueso: [0.86, 0.92, 0.82], jade: [0.12, 0.52, 0.4], barro: [1, 0.8, 0.6] };
 /** (a, b) en la pantalla, hasta dónde llega, de qué es, cuánto. Estas no se apagan con nadie. */
 export const FOCOS: [number, number, number, keyof typeof TINTA, number][] = [
   // por dónde se entra: el último farol de la calzada. De ahí para allá, ellas
@@ -33,14 +33,14 @@ const ORI = -10, NS = 296, n = 96, /** cuánto alumbran sobre el piso */ VIVA: C
 /** Lo que alumbra siempre (tres colores) y cuánto alumbran ellas en cada celda. */
 let F: Float32Array | null = null, D: Float32Array | null = null;
 function pinta(C: Coro) {
-  const M = mapa(), N = NS * NS; F = new Float32Array(N * 3); D = new Float32Array(N); const B: Record<number, [C3, number]> = { [QUE.isla]: [[0.5, 0.74, 0.62], 0.075], [QUE.raiz]: [[0.74, 0.78, 0.6], 0.1], [QUE.fango]: [TINTA.nacar, 0.15], [QUE.vado]: [TINTA.jade, 0.16], [QUE.barco]: [TINTA.hueso, 0.13], [QUE.tabla]: [TINTA.hueso, 0.13], [QUE.calzada]: [[0.66, 0.74, 0.62], 0.1], [QUE.espejo]: [TINTA.jade, 0.06], [QUE.choza]: [[0.5, 0.7, 0.6], 0.06] };
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = y * W + x, q = M.traga[o] ? [TINTA.nacar, 0.2] as [C3, number] : B[M.que[o]] ?? [TINTA.jade, 0.03], e = ((y - ORI) * NS + x - ORI) * 3; for (let c = 0; c < 3; c++) F[e + c] = q[0][c] * q[1]; }
+  const M = mapa(), N = NS * NS; F = new Float32Array(N * 3); D = new Float32Array(N); const B: Record<number, [C3, number]> = { [QUE.isla]: [[0.5, 0.74, 0.62], 0.075], [QUE.raiz]: [[0.74, 0.78, 0.6], 0.1], [QUE.fango]: [TINTA.barro, 0.19], [QUE.vado]: [TINTA.jade, 0.16], [QUE.barco]: [TINTA.hueso, 0.13], [QUE.tabla]: [TINTA.hueso, 0.13], [QUE.calzada]: [[0.66, 0.74, 0.62], 0.1], [QUE.espejo]: [TINTA.jade, 0.06], [QUE.choza]: [[0.5, 0.7, 0.6], 0.06] };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = y * W + x, q = M.traga[o] ? [TINTA.barro, 0.25] as [C3, number] : B[M.que[o]] ?? [TINTA.jade, 0.03], e = ((y - ORI) * NS + x - ORI) * 3; for (let c = 0; c < 3; c++) F[e + c] = q[0][c] * q[1]; }
   // (el nácar no termina en raya: se va de a poco hacia el agua)
   for (let k = 0; k < 2; k++) { const A = F.slice(); for (let y = 1; y < NS - 1; y++) for (let x = 1; x < NS - 1; x++) for (let c = 0; c < 3; c++) { const o = (y * NS + x) * 3 + c; F[o] = (A[o] * 4 + (A[o - 3] + A[o + 3] + A[o - NS * 3] + A[o + NS * 3]) * 2) / 12; } }
   const echa = (X: number, Y: number, r: number, f: (k: number, o: number) => void) => { for (let y = Math.max(0, Math.floor(Y - r - ORI)); y <= Math.min(NS - 1, Math.ceil(Y + r - ORI)); y++) for (let x = Math.max(0, Math.floor(X - r - ORI)); x <= Math.min(NS - 1, Math.ceil(X + r - ORI)); x++) { const d = Math.hypot(x + ORI + 0.5 - X, y + ORI + 0.5 - Y) / r; if (d < 1) f((1 - d * d) ** 2, y * NS + x); } };
   for (const [a, b, r, q, k] of FOCOS) { const [x, y] = cel(a, b), c = TINTA[q]; echa(x, y, r, (f, o) => { for (let e = 0; e < 3; e++) F![o * 3 + e] += c[e] * k * f; }); }
   for (const [a, b] of [...SENTADOS, ...MARINEROS.map((q) => [q.a, q.b])]) { const [x, y] = cel(a, b); echa(x, y, 3.4, (f, o) => { for (let e = 0; e < 3; e++) F![o * 3 + e] += TINTA.nacar[e] * 0.2 * f; }); } /* (a los que se sientan les queda una claridad que no es de nadie) */
-  for (let i = 0; i < C.n; i++) echa(C.x[i], C.y[i], 3.9, (f, o) => { D![o] += f * 0.3; }); for (const [a, b] of MANGLES) { const [x, y] = cel(a, b); echa(x, y, 6.4, (f, o) => { D![o] += f * 0.3; }); } for (let o = 0; o < N; o++) { const x = o % NS, y = Math.floor(o / NS); D[o] = 0.9 * (1 - Math.exp(-D[o] * 1.25)) * (0.5 + 0.86 * ru(x * 0.085 + 3, y * 0.085)); } /* (a charcos: unas ranas tienen más luciérnagas que otras) */
+  for (let i = 0; i < C.n; i++) echa(C.x[i], C.y[i], 3.9, (f, o) => { D![o] += f * 0.3; }); for (const [a, b] of MANGLES) { const [x, y] = cel(a, b); echa(x, y, 6.4, (f, o) => { D![o] += f * 0.3; }); } for (let o = 0; o < N; o++) { const x = o % NS, y = Math.floor(o / NS); D[o] = 0.9 * (1 - Math.exp(-D[o] * 1.25)) * (0.5 + 0.86 * ru(x * 0.085 + 3, y * 0.085)); } /* (a charcos: unas ranas tienen más luciérnagas que otras) */ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = y * W + x; if (M.traga[o] || M.que[o] === QUE.fango) D[(y - ORI) * NS + x - ORI] *= 0.12; } /* (en el barro liso no cae ni la luz de ellas: las dos no se mezclan) */
 }
 const REB = { c: new T.Color(4.3, 4.3, 4.3), cuerpo: new T.Color(0.6, 0.72, 0.62), calma: new T.Vector2(0.1, 0.5), t: null as T.Texture | null, m: new T.Vector4(0, 0, 1 / n, 2) }, CUEVA = new T.Vector4(0, 0.5, 2.5, 0), FILO = new T.Color(0.95, 1.16, 0.9);
 /** El aire: casi negro, verde y mojado. El relámpago es lo único que alumbra todo. */

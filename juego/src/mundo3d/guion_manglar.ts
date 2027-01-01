@@ -7,9 +7,10 @@ import { crearMonstruo, danar, msg, type Ent, type Juego, type Monstruo } from '
 import { llama as despierta } from './acecho3d';
 import { AguaViva } from './agua3d';
 import { HACE, type Cosa, type Guion3D } from './guion3d';
-import { AGUA, altoDe, BARCO, cel, COSTRA, DEL_BARCO, enBarco, ESCALA, ESCALON, ESPEJO, FIRMES, H, HONDO, MANGLES, mapa, MARINEROS, MOJA, pant, PUESTOS, ranas, RONDA, SOBRE, TRAGAN, TRAGO, TURNO, W, type Mapa, type Marinero, type P2 } from './manglar_forma';
+import { AGUA, altoDe, BARCO, cel, CHOZAS, COSTRA, DEL_BARCO, enBarco, ESCALA, ESCALON, ESPEJO, FIRMES, H, HONDO, MANGLES, mapa, MARINEROS, MOJA, pant, PUESTOS, ranas, RONDA, SOBRE, TRAGAN, TRAGO, TURNO, W, type Mapa, type Marinero, type P2 } from './manglar_forma';
 import { armaObra, type Obra } from './manglar_gris';
 import { vistela } from './manglar_lugares';
+import { TAPAN } from './manglar_talla';
 import { SuenaManglar } from './manglar_suena';
 import { Estudioso, VidaManglar } from './manglar_vida';
 import { Concierto } from './manglar_coro';
@@ -147,7 +148,8 @@ function manglar(g: Guion3D, m: Mec): Cosa {
   const bar = (q: readonly number[]): P2 => { const c = Math.cos(BARCO.g), s = Math.sin(BARCO.g); return [BARCO.a + q[0] * c - q[1] * s, BARCO.b + q[0] * s + q[1] * c]; };
   G.__manglar3 = { get S() { return S; }, get vida() { return vida; }, get cama() { return cama; }, eco, repite: (t: Par, x: number, y: number) => repite(j0(), t, x, y), ma, obra, ag, P, A, coro, F, lleva, E, LE, firme, pone, abreMeta, levanta, jefe: () => jefeDe(j0()), ya: (q: 'baja' | 'alta') => { S.alta = q === 'alta'; S.y = S.meta = AGUA[q]; S.t = TURNO[q]; ag.nivel = S.y; pone(); abreMeta(); }, tañe: () => tañe(j0()), saca: (id: string) => saca(id, j0()), fan: () => fan, cel, pant, enBarco };
   (S as any).saca = saca; (S as any).tañe = tañe;
-  (M as any).tapaMas = (x: number, y: number, w: number) => { if (S.arriba) return false; const k = (4.7 - y) * 1.22, i = ce(x + k, w + k); return k > 0 && A.arco[i] > -90; };
+  /** Los troncos, las chozas y los arcos que se cruzan entre uno y la vista. */ const TR = GRIS ? [] : MANGLES.map((q) => [...cel(q[0], q[1]), q[2]]), CH = GRIS ? [] : CHOZAS.map((q) => [...cel(q[0], q[1]), q[3], q[4]]), delante = (x: number, y: number, w: number) => TR.some(([X, Z, r]) => { const a = (X - x + Z - w) / 2, b = (X - x - Z + w) / 2; return a > 0.5 && Math.abs(b) < r * 0.72 + 0.5 && y + a * 0.816 < 9.5; }) || CH.some(([X, Z, an, ho]) => { const a = (X - x + Z - w) / 2, b = (X - x - Z + w) / 2; return a > 0.5 && Math.abs(b) < an * 0.36 && y + (a - ho * 0.3) * 0.816 < 6.9; }) || TAPAN.some(([X, Y, Z, r]) => { const a = (X - x + Z - w) / 2, b = (X - x - Z + w) / 2; return a > 0.5 && Math.abs(b) < r && Math.abs(Y - y - a * 0.816) < r + 0.5; });
+  (M as any).tapaMas = (x: number, y: number, w: number) => { if (!GRIS && delante(x, y, w)) return true; if (S.arriba) return false; const k = (4.7 - y) * 1.22, i = ce(x + k, w + k); return k > 0 && A.arco[i] > -90; };
   M.extra.push({ paso() { /* nada */ }, tira() { G.__mirador3d = 0; G.__callaManglar = 0; G.__callaSelva = selva0; M.tablas = null; M.ambiente.lluvia = ll0; comunes.uCorta.value.z = 0; const h = j0()?.heroe as any; if (h) h.vado = 1; MA = null; ESC = null; } } as any);
   /** Cuando ella está encima no se callan solo las ranas: se apaga la tierra entera, hasta la lluvia (audio/entorno.ts). Los bichos sueltos del ambiente no suenan acá nunca: los que cantan son los de verdad. */ const selva0 = G.__callaSelva; const silencio = (dt: number, h: { x: number; y: number }) => { const d = E.on && E.muda <= 0 ? dis(h, E.x, E.y) : 99, q = lim(0, 1, (12 - d) / 6); mudo += lim(-dt * 0.5, dt * 1.4, q - mudo); G.__callaManglar = mudo; G.__callaSelva = true; };
   const vida = GRIS ? null : new VidaManglar(g, ag), cama = GRIS ? null : new SuenaManglar(); M.extra.push({ paso() { /* nada */ }, tira() { cama?.tira(); } } as any); let can = 0, tC = 0;

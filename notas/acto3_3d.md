@@ -479,7 +479,7 @@ cd juego/herramientas/acto3d/cuerpos && $PY -O tejedora_gente.py ver | exportar 
 Ninguna hebra mide menos de un punto del dibujo. El borde lo hace `colgadura` (`nido_lugares.ts`): agarrada en unos puntos arriba y en otros abajo, entre punto y punto un arco, y las tirantes salen juntas de cada punto y se abren (`uv` en `pano`). Para probar un dibujo así sin esperar turno: la misma cuenta en numpy (`juego/herramientas/acto3d/seda.py <png> [puntos por celda]`) sale en dos segundos.
 Las cuatro que te copian se confundían. Ahora cada una va por un lado: el bulto, la que va por la cintura y no tiene cabeza (se sigue tejiendo mientras te mueves), la entera, blanca y sin cara, y la última, que **ya agarró tus colores** (`color`, `falta` y `hasta` en `tejido`).
 
-## El Manglar Negro (`a3_pantano`), en gris y cerrado (1 ene 2027)
+## El Manglar Negro (`a3_pantano`), vestido y todavía cerrado (1 ene 2027)
 
 **La idea: te llaman por tu nombre, y se juega entera con una ley: todo silencio tiene dueño.** La voz la pone donde quiere, el silencio lo lleva puesto. Donde las ranas cantan y hay luciérnagas no hay nadie, y lo que se pisa sostiene. Donde se callan, hay alguien. No se explica nunca en pantalla. Se aprende con el propio cuerpo:
 en el Claro de las Ranas se callan a tu paso y vuelven si te quedas quieto, y entonces se ve otro hueco, que no es el tuyo y camina.
@@ -525,7 +525,7 @@ a otra levanta dos del agua. A los 9 s, si no se eligió, salen todos. **Cada ma
 flotan tres troncos. Son atajos, ninguno hace falta. De un solo lado se abren la escala del barco (a Los que Contestaron) y la estacada (del Nido de las Garzas a la calzada). Las dos bocas del fondo se reconocen de lejos: el Templo es piedra que sube, con fuego; la Ciudad, una punta torcida con luz fría debajo del agua. Las tres hojas
 de la bitácora de Ama están en el barco (cabina, mástil y proa) y salen en orden con `leerLibro`. Desde el castillo de popa la vista se abre. Hay dos secretos, están en el código con su aviso.
 
-**El que te estudia** acá aprende de ella: si ya te seguía (`estudia`), a veces repite tu nombre un segundo después, desde otro lado. Ese sí está donde suena, y a su alrededor no canta ninguna. Falta su cuerpo.
+**El que te estudia** acá aprende de ella: si ya te seguía (`estudia`), a veces repite tu nombre un segundo después, desde otro lado. Ese sí está donde suena, y a su alrededor no canta ninguna. Ya se lo ve (abajo, «Vestida»).
 
 **Probarlo.**
 ```
@@ -542,45 +542,65 @@ no le cantan las ranas tarda 37 s y le cuesta 1,4 vidas y 2 pociones; **el que a
 semillas). Ninguno muere. El guion cuesta 0,09 ms por cuadro. En el teléfono, 9 texturas el programa que más pide (los de esta tierra, 1 o ninguna), 460 mil triángulos y 303 llamadas en el claro de las ranas, que es el sitio más caro.
 
 **Lo que no se probó.** Nadie lo oyó: el susurro se miró por números (las formas de la boca caen donde tienen que caer) y quedaron ocho nombres en WAV en `/tmp/w/acto3d/manglar/`. No se vio en un iPhone. En la página de verdad se entra, corre la lección y se sale a la Selva sin errores (con `__ir`: caminando por la calzada no se probó). Solo se jugó con la arcanista: a los que pelean de cerca el barro les va a doler más.
-Cuando se abra, `muestra.ts` tiene que decir otra cosa en las bocas del Templo y de la Ciudad (hoy contestan con el río negro del Manglar).
 
-**Para quien lo vista.**
-- **Primero la luz**, y aquí es una idea: la luz del manglar son ellas. Cada hueco es oscuridad de verdad. Hoy la sombra del hueco es un disco (`VS`/`FS` en `manglar_coro.ts`): con una lámina como la de las Inundadas las luciérnagas podrían alumbrar el piso y apagarse con él.
-- El barro liso tiene que dar ganas de ir: es lo más bonito del mapa. En gris la costra (`TRAGAN`) parece una hoja de loto enorme, y no queda mal como idea. Lo que no puede tener nunca es una rana.
-- Las ranas de verdad: en gris son 1 100 copias quietas. Que se les infle la garganta, que salten cuando pasas corriendo y que se callen las de cerca primero. El coro necesita su cama de sonido: hoy son ranas sueltas (`s_rana`) por sitio, y el ambiente de la zona sigue sonando debajo cuando todo calla. **Lo que más asusta es que se calle
-  entero**, y eso todavía no pasa.
-- El agua tiene que ser negra. Ella no se tiene que reflejar y las otras sí: hoy el reflejo sale de lo que se ve en pantalla y las refleja a todas (en la sala la delatan las ranas, las luciérnagas y los anillos que faltan). «No la mires a ella. Mira el agua», dice el marinero de la silla.
-- Su cuerpo ya está (`la_que_llama`). Falta un gesto para cuando la agarran y otro para cuando se hunde. Los que se sientan son bultos: merecen cara, y los tres que todavía están, ojos.
-- El techo (`comunes.uCorta`) está a 7,5 celdas. Los mangles grandes están en `MANGLES`: el que se agregue va ahí, para que no se lo atraviese.
+### Vestida (1 ene 2027)
 
-### Se abren (1 ene 2027)
+Sigue cerrada (`gris = true`). `__manglarGris = true` antes de cargar deja el gris entero: la luz, las obras, las ranas quietas y las letras de antes. Nada de las medidas, las mareas, las voces ni los secretos se movió: lo único nuevo en el plano son doce cosas chicas que no se atraviesan (`SOLIDOS`) y que en el barro liso no hay ni una rana.
 
-Se entra por la Garganta de la Selva. Sin piedra de viaje adentro, como las otras cuevas laterales (`piedraViaje` no está en `actos.ts`): se vuelve por la de la Selva.
+**La luz son ellas.** Hay dos y no se confunden: la amarilla verdosa, que late en oleadas, está donde canta alguien, encima de lo feo que sostiene. La de nácar, pareja y quieta, está en el barro liso, que es lo más lindo del mapa y donde no canta nadie. Cada hueco apaga las dos cosas a la vez: las luciérnagas, una por una hacia donde camina (tiemblan antes de irse), y el piso debajo.
 
-**Por qué se trababan los bots.** Ni los cuerpos nuevos ni el tamaño: el agua dejaba de ser de uno.
-- **La piedra no aguantaba el agua si ya estaba ahí.** Cantar la corta con la alta puesta no reiniciaba el reloj de la campana, que la bajaba con uno encima del tronco. Ahora la piedra que suena siempre aguanta (`llama`).
-- **La escena de la nave movía el agua por encima de quien ya la había llamado.** Ahora, si cantó una piedra durante la escena (`S.canto`), él toca y el agua no le hace caso.
-- **Bocaferro despierto te perdía y se quedaba dormido donde fuera**, y desde ahí pedía la alta. Cuando ya nadie lo mira vuelve a su sitio.
-- **El arco cerraba el camino a quien venía de lo bajo.** Con más de dos celdas de agua por debajo no pasa nadie, así que el lomo está siempre abierto.
-- **Thor se quedaba atrás** mirando a un ahogado que no alcanzaba (`mundo.ts`: buscaba blanco cerca de él y no cerca del héroe). Le pasaba en cualquier tierra.
-- Y del bot: se colgaba esperando sin dejar correr el reloj, y en la sala nunca llegó a cantar la larga. **Lo que se había medido de «la baja» en la sala era con la alta.**
+| archivo | qué tiene |
+|---|---|
+| `mundo3d/manglar_luz.ts` | `Lamina`: una lámina de 96 x 96 celdas que anda con el héroe y se rehace en cada cuadro (lo fijo de `FOCOS` y del barro, más lo de ellas por lo que dejan los huecos). Usa el rebote en color de las Inundadas (`uRebM.w` en 2): ni una luz ni una textura más. **Mover una luz es su renglón en `FOCOS`** |
+| `mundo3d/manglar_coro.ts` | `VLv`: cada luciérnaga se apaga a su hora y se refleja en el agua (la misma lista dibujada otra vez, pegada a la cara del agua). Los mangles grandes prenden y apagan enteros, todos juntos |
+| `mundo3d/manglar_ranas.ts` | `Ranas`: las que entran en la pantalla, vivas, en tres dibujos. Se les infla la garganta cuando cantan, se achatan cuando se callan. A uno que corre le saltan, a ella no |
+| `mundo3d/manglar_letras.ts` | `LetrasVivas`: el nombre hecho de agua, letra por letra, con gotas que suben y otras que cuelgan. Un texto largo va en dos renglones. Si está sobre el agua, el agua lo repite |
+| `mundo3d/manglar_talla.ts` | la raíz (`raizV`), el mangle que busca el agua con las patas (`mangle`: ninguna cae donde se pisa), lo que se camina (`caminos`), el barro liso con sus flores (`barro`), la ropa que mueve el viento (`ropa`), juncos y raíces que respiran (`orillas`), tabla y paja |
+| `mundo3d/manglar_lugares.ts` | los dieciocho lugares y el barco, en el orden del mapa (`vistela`), y lo que se mueve |
+| `mundo3d/manglar_gente.ts` | Los que Contestaron: el cuerpo de verdad del hombre de la ciénaga, sentado a la fuerza (`SIENTA`) y pasado a piedra al cargar (`enPiedra`). Los tres que todavía están tienen ojos, respiran y te siguen |
+| `mundo3d/manglar_vida.ts` | garzas que duermen y levantan vuelo, el pez, el barro que respira, el que te estudia, y los que solo se ven lo que dura un relámpago |
+| `mundo3d/manglar_suena.ts` | la cama del coro (se corta de golpe, vuelve de a poco) y la lluvia según en qué pega: agua, hoja, tabla, barro. Se hace al entrar, de a tres milésimas por cuadro. `__sinCamaManglar` |
+| `agua3d.ts` | `uQuieta` (dónde el agua no se mueve y devuelve lo que mira) y `uSinR` (quién no se refleja). Apagadas en todas las demás tierras |
 
-**La sala, medida de nuevo.** El banco poblaba la cueva con el héroe del acto 1, y Bocaferro salía con menos de la mitad de la vida que en la página (34 mil contra 82 mil). Con `&acto=3` en el banco sale como en el juego: **quien mida otra tierra del acto 3 en el banco tiene que ponerlo.** Los números son otros desde ahí: `PEGA_A` y `ENTRA` (arriba de `guion_inundadas.ts`), de la alta a la baja, cuánto pega él con los suyos (0,85, 0,9 y 0,5) y cuánto le entra (0,74, 0,95 y 1,4, y 1,8 estrellado). La dureza de la tierra y de cada héroe, en `nivel3d.ts`. El agua que uno llama en la sala dura: tarda 21 s en pedir la suya. Y desde la otra orilla o lo alto de un tajo ya no se le pega gratis: a los 2,5 s cruza o trepa.
+**El Espejo.** El agua de esa sala está quieta del todo mientras ella vive, y devuelve a los que están parados en ella. A ella no, ni ahí ni cuando la deja ver un relámpago en el resto del mapa. Ahora son tres señales para elegir y cualquiera alcanza: la que no se refleja, la que no tiene luciérnagas, la que no tiene quien cante.
 
-| la sala (dos corridas cada una, desde el primer golpe, sin esquivar) | la arcanista | el monje | Lavit | la cazadora |
-|---|---|---|---|---|
-| con la baja | 31 s, 1,3 vidas de daño, 1,5 pociones | 30 s, 0,95, 1 | 32 s, 1,6, 2,5 | 23 s, 0,9, 1 |
-| con la alta | 34 a 40 s, 2 a 3, 2,5 a 4,5 | 33 s, 2,45, 3,5 | 44 s, 4,75, 7 | 64 s, 3,2, 3 |
+**Lo que la ley dice sin una palabra** (y el que juega sin sonido lo ve igual): a uno que corre las ranas le saltan de los pies, a ella se le congelan. Las garzas que duermen paradas en una pata son blancas y quietas, se parecen demasiado, y a su alrededor canta todo el mundo. De los dieciséis que se sientan, tres dan vuelta la cabeza para mirarte, más de lo que da un cuello. En el Caserío de los Sordos ella aprendió a escribir: en las paredes hay cuatro nombres, y uno es el del héroe. Las Casas de Espaldas tienen las ventanas clavadas y manos de barro del lado de afuera. El relámpago, uno de cada dos, deja ver parados en lo hondo a los que siempre están.
+**El que te estudia** aprendió de ella: una sola vez en la vida de un héroe (`manglar_eco` en `visto3d`), y solo si ya lo seguía de antes, es él quien dice el nombre, un segundo después y de otro lado. Se lo ve parado ahí, y cuando uno va ya no está.
+**Las dos bocas del fondo** hablan de lo suyo (`muestra.ts`): la escalera de la torre tiene el agua adentro, las raíces no sueltan la puerta del Templo. Mientras el Manglar siga cerrado, el rastreador sigue culpando al río negro.
 
-A Lavit se le bajó después un poco el daño (de 0,7 a 0,64). Nadie murió en esa tanda. La cueva sin contar la sala (`sim.mjs`, tres corridas, pociones cada cien bajas): 15, 4,8, 20,5 y 13,9, contra 2,8, 4,3, 10,5 y 10,8 de la Selva. El simulador no sabe del agua (los ahogados están todos de pie), así que ahí aprieta de más.
+**Lo medido, vestida** (`claridad.cjs`, diez sitios, PC; entre paréntesis el peor). Arriba, parado. Abajo, adentro del hueco que uno deja corriendo, que es lo más negro que se puede estar:
 
-**Los bots, enteros.** `recorre` 3 de 3 (910 a 1 051 s), `marea` 60 de 60, `entiende` por las tres puertas con los cuatro héroes (`HEROE=`, y `JEFE=` vacío para el pozo, `despensa` o `ventana`): 12 de 12 llegan y le ganan, en 111 a 305 s. `noentiende` llega en 391 s sin pegarle a ninguna piedra.
+| | claridad | contraste | despega |
+|---|---|---|---|
+| cazadora | 88 (81) | 55 (42) | 19 (14) |
+| monje | 88 (75) | 56 (41) | 27 (19) |
+| arcanista | 106 (87) | 58 (46) | 25 (21) |
+| alquimista | 113 (105) | 51 (40) | 27 (20) |
+| cazadora, teléfono | 93 (83) | 51 (41) | 21 (15) |
+| en el hueco: cazadora | 85 (81) | 47 (44) | 21 (18) |
+| en el hueco: monje | 84 (78) | 49 (45) | 29 (24) |
+| en el hueco: arcanista | 101 (98) | 49 (46) | 25 (21) |
+| en el hueco: alquimista | 110 (106) | 53 (44) | 28 (22) |
 
-**Que se lea** (alguien que no sabía nada miró la boca y Los que Cantan). Las piedras que suenan parecían chorros de luz: ahora tienen su veta, el lomo en sombra y una repisa de roca de la que cuelgan. El agua en sombra es verde y el hueco negro. El canto de la cornisa es claro arriba y oscuro debajo del filo, como el borde de un piso. `__inundadasBrilla` antes de cargar lo deja como antes.
+El peor sitio de los cuatro queda igual o por encima del peor del Bosque en las tres columnas. En el teléfono, de 83 a 125 llamadas y de 170 a 246 mil triángulos en los cuatro sitios más cargados (el gris pedía 303 y 460 mil). En PC, de 161 a 422 llamadas y de 342 a 894 mil triángulos. Las obras enteras son 390 mil triángulos quietos en PC y 214 mil en el teléfono, y se tallan en cerca de un segundo al cargar. Por cuadro, la lámina, las ranas, las luciérnagas y lo que vive cuestan medio milisegundo entre todos, en esta máquina cargada. `limites.cjs movil`: todo cabe (16 texturas el programa de luz de siempre, los de esta tierra 1).
 
-**En la página armada.** `CASOS=inundadas` o `ixel` de `yhuantl.cjs` (entrar a pie desde una partida con el encargo a medias, mover el agua a golpes, guardar ahí, ganarle, las dos decisiones y el río que baja), y `CASOS=azar AZAR_EN=a3_inundadas PASOS=150` en modo teléfono con los cuatro héroes, sin un error. La partida guardada adentro abre en el Muelle, como todas. `limites.cjs movil`: 16 texturas el programa que más pide. Sin internet: la lista compartida no cambia, y lo propio de la cueva son 2,2 MB (Bocaferro, el trol y `in.bin`).
+**Los bots del gris, vestida**: recorre todo sin encerrarse (37 tramos, ningún error). El que escucha llega hasta ella en 140 s sin pisar el barro (en gris, 134), el que le cree en 228 s y cinco veces en el barro (236). En la sala, el que mira a quién no le cantan: 37 s, 0,9 vidas y 1 poción (39, 1,4 y 2). El que adivina: 87 s, 1,6 vidas y 2 pociones (104, 2,9 y 4). Agarrarla callado, 14 s (14). Se pisan las mismas celdas (26 222 con la baja, 25 260 con la alta) y se llega a los mismos sitios.
 
-**Flojo.** Nadie la jugó en un iPhone ni la oyó. **Falta en PC la segunda decisión** (que la hunda) en la página armada: al abrir la partida de nuevo y hablar con Ixel salió el panel de siempre con las dos opciones, en vez de la mesa de hablar, y la prueba no pudo elegir (dos de dos). En modo teléfono pasan las dos, y en PC la primera. Mirar por qué la mesa no llega en PC al reabrir. En lo alto y seco, la cazadora tarda el doble con la alta que con la baja. La Ventana y la despensa se le hacen largas a quien pelea con la alta: conviene llamar la larga al entrar.
+**Pruebas.**
+```
+URL=... node juego/herramientas/acto3d/manglar_mira.cjs /tmp/x.png pc|movil dieciocho|leccion|espejo|"nombre:a,b:ms:js;..."     # NOMBRE=Ana  CERCA=450x250  LIMPIA=1  SUELTAS=1  ENEM=1
+URL=... JS="__banco.cada=()=>{__manglar3.S.v=7;__manglar3.S.tuyo=10}" node juego/herramientas/acto3d/claridad.cjs - pc a3_pantano monje "claro:139.8,221.3"     # adentro del hueco
+```
+
+**Lo que se aprendió.**
+- La luz primero, y antes que la luz la idea: con dos luces que no se mezclan (`D` se apaga en el barro liso) el camino bueno y la trampa se leen sin un cartel. Cuando la de ellas se derramaba en el barro, el barro parecía pasto.
+- Un cuerpo del juego, sentado con doce giros y pasado a piedra, vale más que cualquier bulto tallado, y quieto no cuesta nada.
+- Lo que cuelga de una letra se saca de su base, no de copias corridas de la letra: corridas parecían un reflejo mal puesto.
+- El nombre se pone por delante de los troncos sin moverse en la pantalla (`uDel`), así se lee entero. Lo demás lo sigue tapando.
+- Todo lo alto que se agregue va en `TAPAN` o en `MANGLES`: si no, la ventana no se abre y el héroe se pierde atrás.
+- `arma.mjs` y `ve.py` (en el taller, no en el repositorio) miran las piezas sin navegador. Con la fila llena ahorran una hora.
+
+**Falta.** Nadie lo vio en un iPhone ni en una tarjeta de verdad, y nadie lo oyó: la cama del coro, las cuatro lluvias y el susurro están medidos (volumen y bandas) y en WAV en el taller. Su gesto para cuando la agarran y cuando se hunde en la sala. Que la mano de los que se sientan agarre algo suyo. El vuelo de las garzas de cerca es simple. Las hojas de los mangles son pocas y planas: casi siempre las corta el techo, pero en los bordes se nota. La campana, la escala y la estacada se mueven, y el farol de la calzada no se hamaca.
 
 ## El agua viva (1 ene 2027)
 

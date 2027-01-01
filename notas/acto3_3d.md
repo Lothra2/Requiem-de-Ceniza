@@ -413,6 +413,44 @@ galopar, el pisotón, la liana, la caída). Andando, los pies no patinan nada (0
 
 **Mirarlos sin abrir el juego.** `cuerpos_hoja.cjs salida.jpg hoja.json` posa los cuerpos que se le pidan dentro de la tierra de verdad, de cerca y al tamaño del juego, en una sola lámina (también caídos como muñeco y con el nivel del teléfono). Láminas en `/tmp/w/acto3d/cuerpos3/`.
 
+## Los cuerpos de la tanda 2 (1 ene 2027)
+
+Los de las Cavernas Inundadas y el Manglar Negro. `__tanda2Prestada` vuelve a los de antes (el ogro, el zombi, el cultista). La lógica no cambia: los movimientos se estiran a lo que ella diga.
+
+| cuerpo | la idea, en una línea | taller (`herramientas/acto3d/cuerpos/`) | variantes |
+|---|---|---|---|
+| `trol_pantano` | barro rojo cuarteado y musgo encima de unos huesos enormes, que se le ven donde el barro se cayó (las costillas, el cúbito, las espinas del lomo). Encorvado como un bisonte, los brazos hasta el piso | `trol.py`, `trol_clips.py` | `rio`, `manglar`, `mangle` (durmió tanto que le nació uno), `nasa` (con el remo atravesado), `colmillon` (campeón) |
+| `bocaferro` | él mismo con cien años más en la cueva: le goteó cal hasta criarle piedras como las que cantan (es una más, que camina), una quijada de hierro remachada y la campana de vísperas en una cadena que le creció adentro | los mismos, con `bocaferro` | uno solo |
+| `ahogado` | lo que le faltaba: `dormir_entra` (se le va el agua, tiembla, las rodillas, de cara), `dormir`, `dormir_sale` (primero la cabeza, después el lomo, al final los pies) y `mirar_arriba` | `ahogado.py` | las de siempre |
+| `hombre_cienaga` | gente que contestó cuando la llamaron: la mano derecha y media cara enteras, del color del barro cocido, y lo demás se le está yendo. La boca llena | `hombre_cienaga.py`, `hombre_clips.py` | `pescador`, `mujer` (el rebozo vacío), `viejo` (el bastón adentro), `mujer_parda`, `lirios` (campeón) |
+| `bruja` | hermosa de lejos: cuello de garza, un manto de plumas que parece un vestido, la cara serena y una boca de otro, cosida torcida, de donde sale la lengua | `bruja.py`, `bruja_clips.py` | `ceniza`, `parda`, `llama` (La que Llama: blanca, con un collar de bocas de barro; la escoge el motor para la que tiene nombre) |
+
+**La campana pesa de verdad** (`campana3d.ts`). La cadena, la campana y el badajo son tres péndulos corridos en el juego encima del movimiento que traiga el cuerpo: llega tarde, da contra su pecho, se arrastra por el piso cuando él cae sentado, y suena cuando el badajo toca el bronce. La corona va a 5,2 celdas del piso. Cada pisada
+le da un empujón al badajo, así que suena bajito a cada paso con su nota (0,4), tapada si está bajo el agua. Las campanadas que mueven el agua las sigue dando el guion. Medido con su andar: hasta 26° de vaivén a su paso de siempre. Con el cuello bailando entraba en compás con el paso y volaba a 57°, por eso
+Bocaferro endereza el cuello al andar. `__campanaQuieta` la deja como la trae el clip.
+
+**El sacudón** (`sacudon`, 2,2 s de aviso): se agacha, se para entero (es la única vez que se endereza: pasa de 8,5 a unas 11 celdas de alto), tira el cuerpo a un lado y la campana vuela y suena (0,44 s), del otro lado la segunda (1,22 s), se queda con los brazos abiertos y la boca al techo, y cae con los dos puños cuando el agua
+ya viene. El guion toca las campanadas en esos dos momentos, y cada una se ve: un destello del bronce, la onda que sale de la campana y gotas que caen del techo.
+
+**Lo demás de Bocaferro.** Escucha ladeando la cabeza y sin respirar, se rasca donde la cadena le creció, embiste con la cabeza escarbando antes con el puño, se estrella (`chocar`: la cabeza frena y el cuerpo sigue, cae sentado) y antes de seguir se para (`pararse`). Bebe metiendo la batea y se le va la mitad por las junturas. Trepa el
+pozo poniendo los puños en el canto. Al morir agarra la cadena, se le parte, la campana cae, rueda (caída calculada, horneada en el clip) y suena por última vez mientras él estira la mano. Lo que queda parece una piedra más de la cueva.
+
+**Cómo se mueven los otros.** El hombre de la ciénaga sale del agua sin una onda (primero los ojos, que se quedan mirando), camina cuidándose la mano buena contra el pecho, se acomoda la cara que se le cae, saluda al que lo llamó, abraza, se derrite y revienta. Al morir se le cierra la boca por fin y lo último afuera es la mano. La bruja se
+para en una pata y solo mueve la cabeza, de un tirón, camina dejando la cabeza quieta mientras el cuerpo la alcanza, recoge el cuello y pica, suelta la lengua como un látigo, llama con las alas abiertas, duerme con la cabeza en el manto y cae como una garza herida, el cuello de último.
+
+**Enganches nuevos para cualquier cuerpo** (`actores.ts`):
+- `e.hace3d = { c, t0 }`: el guion pide un movimiento por su nombre desde el segundo `t0`. Corre mientras esté quieto y se borra solo. Si es un bucle, sigue hasta que se lo quiten (`mirar_arriba`).
+- `chocar` y `pararse`: si el cuerpo los trae, el que se estrella cae sentado y antes de seguir se levanta.
+- `dormir_entra`: cómo se acuesta el que se echa con `echado3d`.
+- `cuerpos_tanda2.ts` (`vidaTanda2`): las pisadas de los grandes laten y salpican. En `cuerpos_hoja.cjs`, `antes` corre una línea antes de posar.
+
+**Lo que pesa** (triángulos por variante): trol 10,7 a 11,1 mil y 3,0 mil en el teléfono, 793 KB. Bocaferro 21,3 y 5,4 mil, 929 KB. Hombre 8,1 y 2,5 mil, 690 KB. Bruja 8,7 a 9,3 y 2,4 mil, 750 KB. Ahogado 907 KB.
+
+**Lo probado** (1 ene). En el banco, con la lógica de verdad: 40 s de pelea contra tres de cada uno sin errores (también con `movil=1`), el sacudón, el choque y el pararse, la muerte, la escena de la nave entera (bebe, corre, trepa de -3,8 a 0,4 sin saltos) y los ahogados al bajar y subir el agua. Andando y corriendo los pies no patinan (0 mm).
+
+**Flojo.** Nadie los oyó ni los vio en un iPhone. La bruja y el hombre de la ciénaga se miraron en las Inundadas, porque el Manglar todavía no existe. Con la luz verde de la cueva el musgo y el barro gris se acercan. El hombre no tiene carga propia (en la embestida corre). La lengua y las manos atraviesan a veces las plumas. La pelea
+de los bots de las Inundadas no se volvió a medir con los cuerpos nuevos. Láminas en `/tmp/w/acto3d/cuerpos2/`.
+
 ## La gente del Muelle (1 ene 2027)
 
 Oyá, Tlalli, Jorun e Ixel tienen cuerpo propio (los cuatro llevaban uno prestado, `__muellePrestado` vuelve a eso). Salen del taller de la gente (`gente*.py`, `al2_cara.py`, `al2_ropa.py`, `vecinos.py`), sin tocar nada común.

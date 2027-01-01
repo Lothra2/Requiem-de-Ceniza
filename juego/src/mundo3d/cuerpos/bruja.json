@@ -1,0 +1,225 @@
+{
+ "id": "bruja",
+ "talla": 1.0,
+ "alto": 2.34,
+ "peso": 0.9,
+ "giraMax": 7,
+ "cortes": false,
+ "nota": "La bruja del manglar. La blanca, con el collar de bocas, es La que Llama (peso 0: el motor la escoge para la que tiene nombre). La lengua son cinco huesos que los clips guardan con pistas.",
+ "variantes": [
+  {
+   "n": "ceniza",
+   "grupos": [1],
+   "peso": 3
+  },
+  {
+   "n": "parda",
+   "grupos": [2],
+   "peso": 2,
+   "talla": 0.97
+  },
+  {
+   "n": "llama",
+   "grupos": [3, 4],
+   "peso": 0,
+   "talla": 1.08,
+   "nota": "La que Llama"
+  }
+ ],
+ "eligeVariante": "al azar por peso; la blanca si tiene nombre",
+ "cadenas": [
+  {
+   "huesos": ["pelo_mata_1", "pelo_mata_2"],
+   "rigidez": 20,
+   "peso": 0.5,
+   "viento": 0.5,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["pelo_capa0_1", "pelo_capa0_2"],
+   "rigidez": 20,
+   "peso": 0.5,
+   "viento": 1.0,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["pelo_capa1_1", "pelo_capa1_2"],
+   "rigidez": 20,
+   "peso": 0.5,
+   "viento": 1.0,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["pelo_capa2_1", "pelo_capa2_2"],
+   "rigidez": 20,
+   "peso": 0.5,
+   "viento": 1.0,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["pelo_capa3_1", "pelo_capa3_2"],
+   "rigidez": 20,
+   "peso": 0.5,
+   "viento": 1.0,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["pelo_capa4_1", "pelo_capa4_2"],
+   "rigidez": 20,
+   "peso": 0.5,
+   "viento": 1.0,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["pelo_falda0_1", "pelo_falda0_2"],
+   "rigidez": 22,
+   "peso": 0.5,
+   "viento": 0.9,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["pelo_falda1_1", "pelo_falda1_2"],
+   "rigidez": 22,
+   "peso": 0.5,
+   "viento": 0.9,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["pelo_falda2_1", "pelo_falda2_2"],
+   "rigidez": 22,
+   "peso": 0.5,
+   "viento": 0.9,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["pelo_falda3_1", "pelo_falda3_2"],
+   "rigidez": 22,
+   "peso": 0.5,
+   "viento": 0.9,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["pelo_falda4_1", "pelo_falda4_2"],
+   "rigidez": 22,
+   "peso": 0.5,
+   "viento": 0.9,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["pelo_falda5_1", "pelo_falda5_2"],
+   "rigidez": 22,
+   "peso": 0.5,
+   "viento": 0.9,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["pelo_cresta_1", "pelo_cresta_2"],
+   "rigidez": 24,
+   "peso": 0.3,
+   "viento": 0.8,
+   "freno": 0.3
+  }
+ ],
+ "luces": [],
+ "mira": {
+  "huesos": {
+   "neck_01": 0.12,
+   "neck_02": 0.14,
+   "neck_03": 0.14,
+   "Head": 0.5
+  },
+  "giroMax": 80,
+  "alzaMax": 30
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.14
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.25,
+    "cada": [6, 14],
+    "nota": "habla con la voz de otro"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.06
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.07,
+    "nota": "el picotazo"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.07,
+    "nota": "la lengua"
+   }
+  ],
+  "lanzar": {
+   "clip": "lanzar",
+   "mezcla": 0.07
+  },
+  "llamar": {
+   "clip": "llamar",
+   "mezcla": 0.1
+  },
+  "dormir": {
+   "clip": "dormir",
+   "mezcla": 0.5,
+   "sale": "dormir_sale"
+  },
+  "dormir_sale": {
+   "clip": "dormir_sale",
+   "mezcla": 0.06
+  },
+  "man_charcos": {
+   "clip": "man_charcos",
+   "mezcla": 0.08
+  },
+  "man_abanico": {
+   "clip": "man_abanico",
+   "mezcla": 0.08
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.04
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.04
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.15
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.06,
+    "queda": true
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.234,
+   "natural": 1.53,
+   "hasta": 3.2
+  },
+  {
+   "clip": "correr",
+   "zancada": 4.489,
+   "natural": 7.48,
+   "desde": 3.2
+  }
+ ],
+ "mezclaMarchas": 0.14
+}

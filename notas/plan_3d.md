@@ -112,6 +112,12 @@ Rick, 31 dic: «incluye al final la revisión con la técnica para el nivel 1, n
 | Huellas en piso de piedra (`pisadas3d.ts`) | sí, las de él | sí, las de él |
 | Pasar por arriba y por abajo del mismo sitio (`cruce`, `guion_selva.ts`, 1 ene) | **falta**: servirían los puentes de la mina y del claustro | **falta**: las murallas de las Ruinas |
 | Algo que se resuelve pensando | por revisar, tierra por tierra | sí, los Nombres Borrados y el Pozo |
+| Telaraña de verdad (`seda_glsl.ts`, clase 12: tirantes, travesaños y velo; 2 ene) | **falta**: rincones de la Cripta, las minas y el Pozo | **falta**: los Escarabajos y las Tumbas |
+| Hilos y sogas que obedecen de punta a punta (`nido_hilos.ts`, 2 ene) | **falta**: la soga de la campana de Santa Oria y las del Pozo | por revisar |
+| Lo que cuelga se pierde en lo oscuro y no termina cortado en el aire (`hebra`, 2 ene) | por revisar: cadenas y sogas altas | por revisar |
+| El agua que sube y baja, y que se pisa a cualquier altura (`nivel_agua.ts`, 1 ene) | no va: su agua es el arroyo | por revisar: el Oasis |
+| El momento del impacto en los poderes (núcleo blanco, borde oscuro, el otro vuela, deja huella; 2 ene, `templario_fe_2`) | revisar poder por poder en la arcanista, el monje, Lavit y la cazadora, con una prueba a ciegas | igual |
+| La prueba a ciegas: alguien que no sabe nada mira cuatro tomas y dice qué pasa | **falta**: ninguna tierra del acto 1 la tuvo | **falta** |
 
 (El acto 1 salió de buscar en el código el 31 de diciembre y no de jugarlo. El 2, de lo aprobado el 28. Lo confirma quien haga la pasada.)
 

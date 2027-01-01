@@ -5,10 +5,11 @@ import { capasCon } from '../temas3d';
 import { Plano, PISO, BORDE, type P2 } from './plano';
 import { cel, deBarco, DEL_BARCO, ESCALA, ESPEJO, ESTACADA, H, mapa, MARINEROS, pant, QUE, TRAGAN, W } from '../manglar_forma';
 import { anotaManglar, sobre } from '../guion_manglar';
+import { aire, enGris } from '../manglar_luz';
 
 /** En gris, con lo que ya había: turba y musgo en lo firme, barro liso y claro por donde llama la voz, corteza en las raíces, tablas en el barco. La tormenta encima: poca luz, fría, y la de las luciérnagas. */
 export const TEMA: Tema3D = { forma: 'campo', capas: capasCon({ 0: 'turba', 1: 'tierra_cueva', 3: 'musgo_sombra', 4: 'losa_cripta' }), pisos: [[[0, 1], [3, 0.95, 1]], [[1, 1], [0, 0.35, 1]], [[8, 1], [3, 0.5, 1]], [[10, 1], [0, 0.25, 1]], [[0, 1], [1, 0.3, 1]]], sube: 1.2, hondo: 2.2, deshace: 2, charcos: 0.5, libro: 'selva', mojado: 0.9,
-  amb: (A) => { A.lunaD.set(0.5, 0.8, -0.34).normalize(); A.lunaC.setRGB(0.72, 0.95, 1.12); A.cielo.setRGB(0.2, 0.3, 0.33); A.suelo.setRGB(0.07, 0.09, 0.075); A.relleno.setRGB(0.4, 0.52, 0.52); A.niebla.den = 0.011; A.niebla.alto = 5; A.niebla.ruido = 0.5; A.niebla.c.setRGB(0.03, 0.046, 0.05); A.niebla.luna = 0.2; A.vin = 0.5; A.espejo = 0.45; } };
+  amb: (A) => { if (!enGris()) { aire(A); return; } A.lunaD.set(0.5, 0.8, -0.34).normalize(); A.lunaC.setRGB(0.72, 0.95, 1.12); A.cielo.setRGB(0.2, 0.3, 0.33); A.suelo.setRGB(0.07, 0.09, 0.075); A.relleno.setRGB(0.4, 0.52, 0.52); A.niebla.den = 0.011; A.niebla.alto = 5; A.niebla.ruido = 0.5; A.niebla.c.setRGB(0.03, 0.046, 0.05); A.niebla.luna = 0.2; A.vin = 0.5; A.espejo = 0.45; } };
 /** La calzada de la Selva se abre sola cuando esto se quite. Mientras se viste, solo con `__acto3`. */
 export const gris = true;
 const N = (es: string, en: string): [string, string] => [es, en];

@@ -34,7 +34,7 @@ const CLASES: Record<string, () => Promise<Hace>> = {
   monje: () => import('./poderes_monje3d').then((m) => m.poderesMonje),
   alquimista: () => import('./poderes_alquimista3d').then((m) => m.poderesAlquimista),
   ...(!(globalThis as any).__sinCazadora3d && !(globalThis as any).__cazadoraPoderesViejos ? { cazadora: () => Promise.all([import('./poderes_cazadora3d'), (globalThis as any).__lanzaVieja ? null : import('./poderes_cazadora3d_b'), import('./poderes_cazadora3d_c')]).then(([m]) => m.poderesCazadora) } : {}),
-  ...((globalThis as any).__templario3d && !(globalThis as any).__templarioPoderesViejos ? { templario: () => import('./poderes_templario3d').then((m) => m.poderesTemplario) } : {}),
+  ...((globalThis as any).__templario3d && !(globalThis as any).__templarioPoderesViejos ? { templario: () => Promise.all([import('./poderes_templario3d'), (globalThis as any).__aurasViejas ? null : import('./poderes_templario3d_b')]).then(([m]) => m.poderesTemplario) } : {}),
 };
 const hechos = new Map<string, Hace>();
 /** Trae el módulo de la clase (al armar la tierra, con la pantalla del viaje puesta). */

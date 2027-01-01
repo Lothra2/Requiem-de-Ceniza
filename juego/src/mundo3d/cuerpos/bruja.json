@@ -4,119 +4,136 @@
  "alto": 2.34,
  "peso": 0.9,
  "giraMax": 7,
+ "tipo": 172,
  "cortes": false,
- "nota": "La bruja del manglar. La blanca, con el collar de bocas, es La que Llama (peso 0: el motor la escoge para la que tiene nombre). La lengua son cinco huesos que los clips guardan con pistas.",
+ "nota": "La bruja del manglar. La blanca, con el collar de bocas, es La que Llama (peso 0: el motor la escoge para la que tiene nombre). La lengua son cinco huesos que los clips guardan con pistas. El vestido, las mangas y el pelo vienen acomodados en cada clip (bruja_tela.py) y el resorte los persigue.",
  "variantes": [
   {
    "n": "ceniza",
-   "grupos": [1],
-   "peso": 3
+   "grupos": [1, 5],
+   "peso": 3,
+   "talla": 0.93
   },
   {
    "n": "parda",
-   "grupos": [2],
+   "grupos": [2, 5],
    "peso": 2,
-   "talla": 0.97
+   "talla": 0.89
   },
   {
    "n": "llama",
    "grupos": [3, 4],
    "peso": 0,
    "talla": 1.08,
-   "nota": "La que Llama"
+   "unica": true,
+   "nota": "La que Llama. unica: todas iguales, sin tinte ni talla al azar (las del Espejo)"
   }
  ],
  "eligeVariante": "al azar por peso; la blanca si tiene nombre",
  "cadenas": [
   {
-   "huesos": ["pelo_mata_1", "pelo_mata_2"],
-   "rigidez": 20,
+   "huesos": ["tela_falda0_1", "tela_falda0_2"],
+   "rigidez": 34,
+   "peso": 0.5,
+   "viento": 0.7,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["tela_falda1_1", "tela_falda1_2"],
+   "rigidez": 34,
+   "peso": 0.5,
+   "viento": 0.7,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["tela_falda2_1", "tela_falda2_2"],
+   "rigidez": 34,
+   "peso": 0.5,
+   "viento": 0.7,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["tela_falda3_1", "tela_falda3_2"],
+   "rigidez": 34,
+   "peso": 0.5,
+   "viento": 0.7,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["tela_falda4_1", "tela_falda4_2"],
+   "rigidez": 34,
+   "peso": 0.5,
+   "viento": 0.7,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["tela_falda5_1", "tela_falda5_2"],
+   "rigidez": 34,
+   "peso": 0.5,
+   "viento": 0.7,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["tela_falda6_1", "tela_falda6_2"],
+   "rigidez": 34,
+   "peso": 0.5,
+   "viento": 0.7,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["tela_falda7_1", "tela_falda7_2"],
+   "rigidez": 34,
+   "peso": 0.5,
+   "viento": 0.7,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["tela_manga_l_1", "tela_manga_l_2"],
+   "rigidez": 26,
+   "peso": 0.5,
+   "viento": 0.9,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["tela_manga_r_1", "tela_manga_r_2"],
+   "rigidez": 26,
+   "peso": 0.5,
+   "viento": 0.9,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["tela_axila_l_1", "tela_axila_l_2"],
+   "rigidez": 26,
+   "peso": 0.5,
+   "viento": 0.9,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["tela_axila_r_1", "tela_axila_r_2"],
+   "rigidez": 26,
+   "peso": 0.5,
+   "viento": 0.9,
+   "freno": 0.3
+  },
+  {
+   "huesos": ["pelo_mata_1", "pelo_mata_2", "pelo_mata_3"],
+   "rigidez": 95,
    "peso": 0.5,
    "viento": 0.5,
    "freno": 0.3
   },
   {
-   "huesos": ["pelo_capa0_1", "pelo_capa0_2"],
-   "rigidez": 20,
+   "huesos": ["pelo_velo_1", "pelo_velo_2", "pelo_velo_3"],
+   "rigidez": 95,
    "peso": 0.5,
-   "viento": 1.0,
+   "viento": 0.5,
    "freno": 0.3
   },
   {
-   "huesos": ["pelo_capa1_1", "pelo_capa1_2"],
-   "rigidez": 20,
+   "huesos": ["pelo_lado_1", "pelo_lado_2", "pelo_lado_3"],
+   "rigidez": 95,
    "peso": 0.5,
-   "viento": 1.0,
-   "freno": 0.3
-  },
-  {
-   "huesos": ["pelo_capa2_1", "pelo_capa2_2"],
-   "rigidez": 20,
-   "peso": 0.5,
-   "viento": 1.0,
-   "freno": 0.3
-  },
-  {
-   "huesos": ["pelo_capa3_1", "pelo_capa3_2"],
-   "rigidez": 20,
-   "peso": 0.5,
-   "viento": 1.0,
-   "freno": 0.3
-  },
-  {
-   "huesos": ["pelo_capa4_1", "pelo_capa4_2"],
-   "rigidez": 20,
-   "peso": 0.5,
-   "viento": 1.0,
-   "freno": 0.3
-  },
-  {
-   "huesos": ["pelo_falda0_1", "pelo_falda0_2"],
-   "rigidez": 22,
-   "peso": 0.5,
-   "viento": 0.9,
-   "freno": 0.3
-  },
-  {
-   "huesos": ["pelo_falda1_1", "pelo_falda1_2"],
-   "rigidez": 22,
-   "peso": 0.5,
-   "viento": 0.9,
-   "freno": 0.3
-  },
-  {
-   "huesos": ["pelo_falda2_1", "pelo_falda2_2"],
-   "rigidez": 22,
-   "peso": 0.5,
-   "viento": 0.9,
-   "freno": 0.3
-  },
-  {
-   "huesos": ["pelo_falda3_1", "pelo_falda3_2"],
-   "rigidez": 22,
-   "peso": 0.5,
-   "viento": 0.9,
-   "freno": 0.3
-  },
-  {
-   "huesos": ["pelo_falda4_1", "pelo_falda4_2"],
-   "rigidez": 22,
-   "peso": 0.5,
-   "viento": 0.9,
-   "freno": 0.3
-  },
-  {
-   "huesos": ["pelo_falda5_1", "pelo_falda5_2"],
-   "rigidez": 22,
-   "peso": 0.5,
-   "viento": 0.9,
-   "freno": 0.3
-  },
-  {
-   "huesos": ["pelo_cresta_1", "pelo_cresta_2"],
-   "rigidez": 24,
-   "peso": 0.3,
-   "viento": 0.8,
+   "viento": 0.5,
    "freno": 0.3
   }
  ],

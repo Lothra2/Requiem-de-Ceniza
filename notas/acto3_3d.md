@@ -214,7 +214,7 @@ Antes el sol salía de mil copas puestas al azar y manchaba todo igual, como tel
 
 La claridad de los cuatro queda por encima del promedio del Bosque en los doce lugares. El contraste todavía se queda corto en la tierra roja al sol con los de ropa clara o naranja (el alquimista en Los Postes 32 contra 39 y en el Gran Tambor 35, la arcanista en Los Postes y el Campamento, el monje en Los Postes por color): ellos brillan tanto como el piso. El cuadro entero pasó de 61 a 67 de claridad y lo negro de 3 % a 2 %. En 24 sitios al azar la cazadora da 119 (el peor 100).
 **Que no titile** (`titila.cjs`, cuánto cambia la luz del piso por cuadro): en Los Postes, de 5,8 a 1,4, y los puntos que saltan de 10,6 % a 2,7 %. En Los Colgados sigue en 2,9: es el fuego del tambor.
-**Lo que cuesta.** La Flor, de 834 llamadas a 362. El peor de los doce, 439 (el Bosque, 522). En el teléfono, de 125 a 222.
+**Lo que cuesta.** La Flor, de 834 llamadas a 362. El peor de los doce, 439 (el Bosque, 522). En el teléfono, de 125 a 222. Plantar la selva entera, 0,78 s (con el dosel de antes, 0,66). En el juego de verdad (`acto1.html`) el vistazo de la Ceiba abre la vista, sube, y con un paso vuelve en medio segundo.
 **Lo pendiente que se corrió.** `arboles.cjs` con `SOLO=mapa`: el Bosque y el Páramo son el mismo mapa. `selva_cruza.cjs`, semilla 7: con idioma 111 s, 9 de pelea y ninguna poción. Sin él, 77 s, 8 de pelea y 1 poción. `selva_bot.cjs` camina todo (260 probados, nadie encerrado) y el idioma bien abre la reja.
 
 **Pruebas.**

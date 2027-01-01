@@ -100,6 +100,7 @@ export function entorno(j: Juego, dt: number, k = 1) {
     { let m = 0, bx = 0, by = 0; const ve = (x: number, y: number, s: number) => { const d = Math.hypot(x - h.x, y - h.y), v = s / (1 + (d * d) / 9); if (d < 10 && v > m) { m = v; bx = x - h.x; by = y - h.y; } }; for (const s of z.salidas as any[]) ve(s.x, s.y, 0.6); const p = j.portal; if (p) { if (z.tipo === 'pueblo') { if (z.entradas.portal) ve(z.entradas.portal[0] + 0.5, z.entradas.portal[1] - 1, 0.95); } else if ((j as any).portalZona === z.id) ve(p.x, p.y, 0.95); } if (m > 0.02) l.push({ k: 'portal', id: 'portal', v: m * 1.1 * k, pan: lado(bx, by), corte: 5200 }); }
     for (const e of EXTRA.values()) for (const f of e) if (f.v > 0.004) l.push({ ...f, v: f.v * baja });
     if ((globalThis as any).__callaSelva) for (const f of l) if (f.id === 'selva') f.v *= 0.28;
+    { const c = (globalThis as any).__callaManglar as number | undefined; if (c) for (const f of l) f.v *= 1 - c * (/lluvia/.test(f.id) ? 0.74 : 0.95); } /* (guion_manglar.ts: cuando ella está encima se calla todo, hasta la lluvia) */
     Sonido.fondo(l);
   }
   if (!listo || k < 0.9 || h.muerto) return;

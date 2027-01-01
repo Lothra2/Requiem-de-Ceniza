@@ -7,8 +7,9 @@ import * as muelle from './a3_muelle';
 import * as selva from './a3_selva';
 import * as inundadas from './a3_inundadas';
 import * as nido from './a3_nido';
+import * as pantano from './a3_pantano';
 
 interface Fila { TEMA: Tema3D; plano: (def: DefZona, semilla: number) => Plano; /** en obra: solo con `__acto3` */ gris?: boolean }
-const G = globalThis as any, T: Record<string, Fila> = { a3_muelle: muelle, a3_selva: selva, a3_inundadas: inundadas, a3_nido: nido };
+const G = globalThis as any, T: Record<string, Fila> = { a3_muelle: muelle, a3_selva: selva, a3_inundadas: inundadas, a3_nido: nido, a3_pantano: pantano };
 export const PLANOS3: Record<string, (def: DefZona, semilla: number) => Plano> = {};
 if (!G.__sinActo3) for (const id in T) if (!T[id].gris || G.__acto3) { TEMAS[id] = T[id].TEMA; PLANOS3[id] = T[id].plano; }

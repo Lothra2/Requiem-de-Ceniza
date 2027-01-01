@@ -430,6 +430,79 @@ paso. En el teléfono cabe todo (16 texturas el programa que más pide), de 99 a
 **Flojo.** Cortar y quemar tardan casi lo mismo en el camino entero: quemar ahorra unos 20 s en Los que Reman y menos en los demás, porque lo que más tarda es caminar. El que se cuelga se salta doce lugares y los siete marineros (es su precio, pero nadie se lo dice). Al lado de la baranda de un radio alto, un enemigo de la cornisa de abajo que
 quede a dos celdas puede pegar (el juego no mira alturas). Medido sin esquivar: nadie probó a esquivar los golpes de la figura, que avisan 0,6 s. El templario no se probó. Nadie la jugó con las manos ni la oyó, y no se vio en un iPhone.
 
+## El Manglar Negro (`a3_pantano`), en gris y cerrado (1 ene 2027)
+
+**La idea: te llaman por tu nombre, y se juega entera con una ley: todo silencio tiene dueño.** La voz la pone donde quiere, el silencio lo lleva puesto. Donde las ranas cantan y hay luciérnagas no hay nadie, y lo que se pisa sostiene. Donde se callan, hay alguien. No se explica nunca en pantalla. Se aprende con el propio cuerpo:
+en el Claro de las Ranas se callan a tu paso y vuelven si te quedas quieto, y entonces se ve otro hueco, que no es el tuyo y camina.
+
+| lo que se calla | quién es |
+|---|---|
+| un hueco que va contigo: 10 celdas corriendo, 3 andando, nada si te quedas quieto | tú. Por ese hueco te encuentra ella |
+| uno que cruza solo, por encima del agua | ella. El relámpago a veces la deja ver, parada en una pata |
+| uno quieto en medio de un camino lindo | los suyos, debajo del barro |
+| uno quieto con alguien que habla y **no sabe tu nombre** | un marinero de Oyá que todavía está |
+| ninguno, y tu nombre escrito en el aire | nadie. Es la voz, sola |
+
+En la Selva te delata tu ruido. Acá, el silencio que dejas.
+
+**La ficha.** Qué decide: si corre o anda, y si cree o escucha. Qué le cuesta: andando es lento y la niebla cierra detrás, corriendo lo oyen, y quedarse quieto para oír el manglar entero es quedarse quieto. Por qué volvería: ahora la voz le sirve al revés, el silencio se puede seguir hasta agarrarla, y a los marineros se les puede
+devolver la boca.
+
+**La voz es una flecha al revés.** Llama siempre desde encima del agua, del otro lado de un camino ancho y claro. Ese camino **no lleva a ninguna parte**: termina en barro que traga. El que sigue es la raíz fea, del lado contrario. Son siete, y usa voces que ya se oyeron (`LLAMADOS`, `manglar_voz.ts`). Cada una se equivoca en algo que está en
+las líneas de verdad de esa persona: Ysolde nunca te dice por tu nombre (te dice «tu carta»), Tomás es mudo, Oyá te mandó a taparte los oídos y seguir caminando y aquí te pide que no te muevas, y las ovejas de Edrin volvieron solas (el que no volvió fue él). La última es la tuya. Auren no está: en el acto 3 todavía no se lo conoce.
+
+| archivo | qué tiene |
+|---|---|
+| `mundo3d/manglar_forma.ts` | **todas** las medidas: `ISLAS`, `SENDAS`, `TRAGAN`, `TRONCOS`, `BARCO`, `CHOZAS`, `MANGLES`, `SENTADOS`, `MARINEROS`, `PUESTOS`, `RONDA`, y dónde se sienta cada rana (`ranas`). Mover algo es tocar acá |
+| `mundo3d/mapas/a3_pantano.ts` | el plano: lugares, cofres, quién anda, luz. Lleva `gris = true` |
+| `mundo3d/guion_manglar.ts` | quién calla a las ranas, por dónde anda ella, la voz, el barro, la marea, los marineros, la campana y la sala |
+| `mundo3d/manglar_voz.ts` | lo que dice y con la voz de quién, el nombre en el aire (`Letras`) y el susurro |
+| `mundo3d/manglar_coro.ts` | `Concierto`: las ranas, las luciérnagas que se apagan, la sombra de cada hueco y la niebla de atrás |
+| `mundo3d/manglar_gris.ts` | las obras en gris. Quien lo vista cambia esto |
+
+**El nombre se dice de verdad.** `susurroDe` hace el susurro letra por letra: susurrar es soplar con la boca en forma de vocal, así que cualquier nombre que le pongan al héroe sale sin grabarlo (español y las reglas de siempre para `ch`, `ll`, `gue`, `x`). Se hace una vez, en menos de una décima de segundo, y sale de ese lado. Las letras
+son las góticas de la casa, están en el mundo (las tapa lo que tengan delante) y se juntan de la niebla. Si la boca queda fuera de la pantalla, se escribe en el borde, hacia allá.
+
+**Ella** (`S.e`). Anda por `RONDA` sin que se la vea. Si corres unos 3 s seguidos te oye, viene a unas 15 celdas y llama desde el lado contrario al suyo. Si te callas, va a donde te oyó por última vez y llama ahí: se oye tu nombre en otra parte. **Se la puede agarrar**: el que llega andando hasta el hueco la encuentra parada. Un golpe y se le
+rompe una boca del collar: 75 s sin voz, y al Espejo llega con un 7 % menos de vida por cada una (hasta tres). Es de la familia de `mente3d.ts`: cada llamada suena en su boca (`menteRuido`), y los hombres de la ciénaga van a donde suena, como fueron aquella vez.
+
+**El barro** traga a la rodilla en 3 s, frena a 0,38 y ahí ellos nadan (1,8 veces su paso). Se sale siempre caminando. **Los tres marineros** están en La Nasa Rota, entre Los que Contestaron (es el único sin rana) y en La Silla de Pescar. Se les saca el barro tocándolos, dicen lo suyo, y al rato las ranas vuelven a cantar
+encima: ya no hay nadie. **La campana del barco** hace callar a la voz 26 s, y contestan «¿Capitana?» los que todavía son alguien, cada uno desde donde está. También la oyen los de abajo.
+
+**El Espejo.** La pelea es la de siempre, y cada tanto (12 s, o un quinto de su vida) se hunde y llama desde cuatro sitios. Tres son marineros con su cara y una es ella: la que no tiene ranas ni luciérnagas cerca. Pegarle a ella la aturde 3,4 s y la deja muda 11: no llama a nadie, se hunden los que había, y le duele un tercio más. Pegarle
+a otra levanta dos del agua. A los 9 s, si no se eligió, salen todos. **Cada marinero al que se le sacó el barro es una boca menos.** El agua de esa sala no se mueve mientras ella está.
+
+**El mapa.** Dos redes que se cruzan: el barro liso (siete ramales que mueren) y las raíces, a 2 de alto. La Raíz Madre pasa por encima del barro de Oyá: desde arriba se ve quién espera abajo. La marea sube 0,85 con los tambores del Muelle (46 s baja, 30 s alta, 7 s de aviso): con la baja se pisan cuatro raíces hundidas y con la alta
+flotan tres troncos. Son atajos, ninguno hace falta. De un solo lado se abren la escala del barco (a Los que Contestaron) y la estacada (del Nido de las Garzas a la calzada). Las dos bocas del fondo se reconocen de lejos: el Templo es piedra que sube, con fuego; la Ciudad, una punta torcida con luz fría debajo del agua. Las tres hojas
+de la bitácora de Ama están en el barco (cabina, mástil y proa) y salen en orden con `leerLibro`. Desde el castillo de popa la vista se abre. Hay dos secretos, están en el código con su aviso.
+
+**El que te estudia** acá aprende de ella: si ya te seguía (`estudia`), a veces repite tu nombre un segundo después, desde otro lado. Ese sí está donde suena, y a su alrededor no canta ninguna. Falta su cuerpo.
+
+**Probarlo.**
+```
+turno.sh sim node juego/herramientas/acto3d/manglar_plano.mjs /tmp/x.json [a3_selva]        # sin navegador: lo que se pisa con cada marea, a qué no se llega, cuánto mide creerle y cuánto no
+python3 juego/herramientas/acto3d/manglar_lamina.py /tmp/x.json /tmp/plano.png
+URL=... node juego/herramientas/acto3d/manglar_bot.cjs <recorre|cree|oye|jefe|agarra> /tmp/x.json   # SEM=7 JEFE=mira|adivina SACADOS=s1,s2 CUANTAS=80 HONDO=1
+```
+A mano, con `__acto3` puesto antes de abrir: `__manglar3.ya('alta')`, `.tañe()`, `.saca('s1')`, `.E` (ella), `.coro.H` (los huecos), `.F` (la sala). `__mareaQuieta`, `__sinVoz`, `__sinElla`, `__sinSusurro`, `__sinNieblaManglar`.
+
+**Lo medido** (1 ene). Se pisan 26 335 celdas entre las dos mareas (la Selva, contada igual, 22 206): 26 127 con la baja y 25 173 con la alta, en un solo pedazo. 141 enemigos, 30 de ellos debajo del barro. El bot llega a los 33 sitios, abre los dos atajos y cruza por arriba y por abajo del arco. Parado en 100 sitios al azar y cambiando el agua,
+los 100 quedan en piso firme y con salida a pie. Creerle a la voz mide 551 celdas y seguir a las ranas 328. Con enemigos, la arcanista del acto 3 (nivel 42), hasta dar con ella: **el que le cree** 236 y 238 s (y 231 y 234 en la vuelta anterior), cinco veces en el barro, 62 s peleando y entre media y tres cuartos de vida. **El que
+escucha** 134 a 139 s en cinco corridas, ni una vez en el barro, 24 s peleando y sin sangrar. Llega igual el que no entiende, y a nadie se lo encierra. Callado y siguiendo el hueco, agarrarla tomó 14 s. En la sala (sin esquivar, seis combates con el peso de ahora) dura de 29 a 36 s y cuesta de 0,5 a 2,1 vidas, 2 pociones de promedio, sin
+muertes. Con esa arcanista se hunde solo una o dos veces: le falta vida, o que llame antes. El guion cuesta 0,09 ms por cuadro. En el teléfono, 9 texturas el programa que más pide (los de esta tierra, 1 o ninguna), 460 mil triángulos y 303 llamadas en el claro de las ranas, que es el sitio más caro.
+
+**Lo que no se probó.** Nadie lo oyó: el susurro se miró por números (las formas de la boca caen donde tienen que caer) y quedaron ocho nombres en WAV en `/tmp/w/acto3d/manglar/`. No se vio en un iPhone. La entrada caminando desde la Selva es la boca de siempre y no se corrió. Solo se jugó con la arcanista: a los que pelean de cerca el barro les va a doler más.
+Cuando se abra, `muestra.ts` tiene que decir otra cosa en las bocas del Templo y de la Ciudad (hoy contestan con el río negro del Manglar).
+
+**Para quien lo vista.**
+- **Primero la luz**, y aquí es una idea: la luz del manglar son ellas. Cada hueco es oscuridad de verdad. Hoy la sombra del hueco es un disco (`VS`/`FS` en `manglar_coro.ts`): con una lámina como la de las Inundadas las luciérnagas podrían alumbrar el piso y apagarse con él.
+- El barro liso tiene que dar ganas de ir: es lo más bonito del mapa. En gris la costra (`TRAGAN`) parece una hoja de loto enorme, y no queda mal como idea. Lo que no puede tener nunca es una rana.
+- Las ranas de verdad: en gris son 1 100 copias quietas. Que se les infle la garganta, que salten cuando pasas corriendo y que se callen las de cerca primero. El coro necesita su cama de sonido: hoy son ranas sueltas (`s_rana`) por sitio, y el ambiente de la zona sigue sonando debajo cuando todo calla. **Lo que más asusta es que se calle
+  entero**, y eso todavía no pasa.
+- El agua tiene que ser negra. Ella no se tiene que reflejar y las otras sí: hoy el reflejo sale de lo que se ve en pantalla y las refleja a todas (en la sala la delatan las ranas, las luciérnagas y los anillos que faltan). «No la mires a ella. Mira el agua», dice el marinero de la silla.
+- Su cuerpo ya está (`la_que_llama`). Falta un gesto para cuando la agarran y otro para cuando se hunde. Los que se sientan son bultos: merecen cara, y los tres que todavía están, ojos.
+- El techo (`comunes.uCorta`) está a 7,5 celdas. Los mangles grandes están en `MANGLES`: el que se agregue va ahí, para que no se lo atraviese.
+
 ## El agua viva (1 ene 2027)
 
 Una sola agua para todo el juego: `mundo3d/agua3d.ts`. Río, ojo, pozo, laguna o arroyo son `AguaViva` con otros números, y los charcos del suelo leen las mismas ondas. `__aguaVieja = true` antes de cargar deja la de antes en todas partes.

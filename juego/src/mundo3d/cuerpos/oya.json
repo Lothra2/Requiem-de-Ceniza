@@ -1,0 +1,174 @@
+{
+ "id": "oya",
+ "talla": 1.0,
+ "alto": 1.8,
+ "peso": 0.85,
+ "nota": "La capitana Oyá. Lleva siempre la soga de sondear en la izquierda. `sondear` es su oficio: se para a medio metro del borde, de cara al agua, y el plomo baja hasta 2,4 m por debajo de sus pies (el agua lo tapa en los tres niveles del río). Con el grupo 1 lleva el farol de la barca en la derecha (clip `farol`): es para el final del acto 2.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.56
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     8,
+     16
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "sondear",
+   "mezcla": 0.45,
+   "nota": "tira: suelta el plomo; agua: entra; jala: las cuatro brazadas (cada 0,7 s); sale: asoma"
+  },
+  "farol": {
+   "clip": "farol",
+   "mezcla": 0.35,
+   "nota": "de noche, en la barca (con el grupo 1)"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.973,
+   "natural": 2.7
+  }
+ ],
+ "variantes": [
+  {
+   "nombre": "con la soga",
+   "grupos": []
+  },
+  {
+   "nombre": "con el farol de la barca",
+   "grupos": [
+    1
+   ]
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "pelo_manojo_1",
+    "pelo_manojo_2"
+   ],
+   "rigidez": 40,
+   "peso": 1.1,
+   "viento": 0.14,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "pelo_sien_1",
+    "pelo_sien_2"
+   ],
+   "rigidez": 34,
+   "peso": 0.9,
+   "viento": 0.22,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "tela_faldon_a_1",
+    "tela_faldon_a_2",
+    "tela_faldon_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_b_1",
+    "tela_faldon_b_2",
+    "tela_faldon_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_c_1",
+    "tela_faldon_c_2",
+    "tela_faldon_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_d_1",
+    "tela_faldon_d_2",
+    "tela_faldon_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_e_1",
+    "tela_faldon_e_2",
+    "tela_faldon_e_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_f_1",
+    "tela_faldon_f_2",
+    "tela_faldon_f_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

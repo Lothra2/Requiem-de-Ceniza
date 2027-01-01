@@ -343,3 +343,25 @@ galopar, el pisotón, la liana, la caída). Andando, los pies no patinan nada (0
 **Flojo.** El color de las pieles es uno solo por cuerpo (lo que cambia entre dos cazacabezas es la máscara, las plumas y el arma). Las uñas y los dedos del que cuelga de la liana no cierran sobre ella (la mano es la misma del reposo). El brujo apoya los sonidos que ya había (`rio_huesos`, `llamada`): nadie los ha oído. Nada de esto se vio en un iPhone.
 
 **Mirarlos sin abrir el juego.** `cuerpos_hoja.cjs salida.jpg hoja.json` posa los cuerpos que se le pidan dentro de la tierra de verdad, de cerca y al tamaño del juego, en una sola lámina (también caídos como muñeco y con el nivel del teléfono). Láminas en `/tmp/w/acto3d/cuerpos3/`.
+
+## La gente del Muelle (1 ene 2027)
+
+Oyá, Tlalli, Jorun e Ixel tienen cuerpo propio (los cuatro llevaban uno prestado, `__muellePrestado` vuelve a eso). Salen del taller de la gente (`gente*.py`, `al2_cara.py`, `al2_ropa.py`, `vecinos.py`), sin tocar nada común.
+
+| quién | la idea | su oficio (clip) | al hablar |
+|---|---|---|---|
+| `oya.py` | el abrigo de su madre le queda grande: los puños dados vuelta, la raya de sal hasta donde lo mojó el río, y en la espalda el ojo cerrado, bordado, como en las casas de los barcos que no volvieron. Al cuello, el ojo abierto de su proa | `sondear` (13 s): balancea el plomo, lo tira, tantea el fondo, mira río arriba, lo sube en cuatro brazadas, le mira el barro, y que no | la soga sigue en la izquierda; se sube la manga, que siempre se le baja (`quieto_2`) |
+| `tlalli.py` | el canasto colgado de la frente (mecapal) con el monte asomando: en negro es una mata con pies. Manos verdes, un ojo de nube cruzado por una raya de savia | `cortar` (11,6 s): corta una hoja, la huele, la echa por encima del hombro; a la segunda le dice que no y la deja | `escuchar` es la oreja contra tu pecho: se golpea el ritmo del corazón en el suyo |
+| `jorun.py` | el delantal mojado hecho de remiendos de todo lo que arregló, el gorro de lana de allá, la barba del rojo al blanco, los brazos quemados, y de la cadera lo que no pudo arreglar | `martillar` (4,9 s): el pulso del tambor del pueblo, largo, corto, largo, corto, y la pausa en que le da la vuelta al hierro | `saludar` es la carcajada; `quieto_2`, el que se da vuelta porque todavía siente al ídolo mirándolo |
+| `ixel.py` | los anteojos, la coronilla quemada, las hojas secándose en un cordel que le cruza el cuerpo, los dedos negros, la mancha en la cara que nadie le dice, y la campana envuelta en trapo para que no suene | `escribir` (12 s): tres renglones, moja, mira el río, escribe, sopla | se tapa la boca de costado y mira a los lados; si se asusta, tapa la hoja y no a él |
+
+**Dónde están** (`pon` en `a3_muelle.ts`): Oyá a un paso del borde, de cara al agua (el plomo entra por ahí en los tres niveles del río); Jorun detrás del yunque de la balsa, con `v: 1` (las tenazas con el hierro, que se quedan en el yunque; la variante 0 no las lleva, para verlo en otro
+lado); Tlalli pegada a su cantero; Ixel donde estaba. Lo que suena y salta con cada momento del clip: `gestos_muelle.ts`. En el final del acto 2, Oyá es ella: `farol` (clip) y el grupo 1 (el farol en la mano), y la luz de la toma sale de ahí.
+
+**Lo que costó y no se repite:**
+- **Una soga que mide lo que tenga que medir**: una malla de dos anillos, cada uno atado entero a un hueso (el puño y el plomo). Se estira sola y sin chicle porque nada en ella tiene dibujo a lo largo.
+- **Los puños de una manga van con `tag=1`** (la manga) y el color se decide por dónde están. Con otra marca, `pesos='mangas'` los toma por tronco y al doblar el codo se abren en embudo.
+- Lo que se borda en una espalda se proyecta derecho (`atras` en `oya.py`): con `pega` cada punto sigue al campo y un ojo sale en V.
+- Rayas que se lean de cerca: la tela entera abajo y las rayas como otra pieza encima, cortadas con `corta` y corridas 2 mm (`camisa_rayas`). Pintadas por punto quedan borrosas.
+- `menton_sale` va en metros (0,0035), no de 0 a 1. Alguien muy encorvado reparte lo que levanta la cabeza entre `neck_01` y `Head`.
+- `cuerpos_hoja.cjs` tiene `"solo": 1`: saca a la gente de la tierra para que no se meta en la foto.

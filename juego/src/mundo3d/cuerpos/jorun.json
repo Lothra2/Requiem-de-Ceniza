@@ -1,0 +1,153 @@
+{
+ "id": "jorun",
+ "talla": 1.0,
+ "alto": 1.95,
+ "peso": 1.25,
+ "nota": "Jorun el remendón. Trabaja de pie delante del yunque de la balsa (a 0,57 m de él, 0,65 de alto), que es parte de la tierra: las tenazas con el hierro al rojo se quedan ahí encima. `martillar` lleva el pulso del tambor: largo, corto, largo, corto, y una pausa (4,9 s). `saludar` es la carcajada.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.5
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     8,
+     16
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "martillar",
+   "mezcla": 0.45,
+   "nota": "golpe: los cuatro del pulso"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 3.128,
+   "natural": 2.56
+  }
+ ],
+ "variantes": [
+  {
+   "nombre": "sin las tenazas",
+   "grupos": []
+  },
+  {
+   "nombre": "en su yunque",
+   "grupos": [
+    1
+   ]
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_sarten_1"
+   ],
+   "rigidez": 40,
+   "peso": 1.6,
+   "viento": 0.05,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "cuelga_ancla_1"
+   ],
+   "rigidez": 40,
+   "peso": 1.6,
+   "viento": 0.05,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "pelo_trenza_1",
+    "pelo_trenza_2"
+   ],
+   "rigidez": 42,
+   "peso": 1.1,
+   "viento": 0.12,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "tela_delantal_a_1",
+    "tela_delantal_a_2",
+    "tela_delantal_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_delantal_b_1",
+    "tela_delantal_b_2",
+    "tela_delantal_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_delantal_c_1",
+    "tela_delantal_c_2",
+    "tela_delantal_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_delantal_d_1",
+    "tela_delantal_d_2",
+    "tela_delantal_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

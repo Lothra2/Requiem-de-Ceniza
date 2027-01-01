@@ -1,0 +1,247 @@
+{
+ "id": "tlalli",
+ "talla": 1.0,
+ "alto": 1.62,
+ "peso": 0.45,
+ "nota": "Tlalli la yerbera. Camina y habla con el canasto colgado de la frente. `escuchar` es la oreja contra tu pecho (se golpea el ritmo en el suyo). `cortar` es su oficio, de pie: la mata va a medio metro delante de ella, a 0,45 m del piso.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.2,
+   "Head": 0.4
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     6,
+     12
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "cortar",
+   "mezcla": 0.45,
+   "nota": "corta: la hoja; huele; echa: al canasto; no: la segunda se queda"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.374,
+   "natural": 1.6
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "pelo_lado_l_1",
+    "pelo_lado_l_2"
+   ],
+   "rigidez": 34,
+   "peso": 0.9,
+   "viento": 0.22,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "pelo_lado_r_1",
+    "pelo_lado_r_2"
+   ],
+   "rigidez": 34,
+   "peso": 0.9,
+   "viento": 0.22,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "pelo_mata_a_1",
+    "pelo_mata_a_2"
+   ],
+   "rigidez": 46,
+   "peso": 0.1,
+   "viento": 0.42,
+   "freno": 0.3
+  },
+  {
+   "huesos": [
+    "pelo_mata_b_1",
+    "pelo_mata_b_2"
+   ],
+   "rigidez": 46,
+   "peso": 0.1,
+   "viento": 0.42,
+   "freno": 0.3
+  },
+  {
+   "huesos": [
+    "pelo_mata_c_1",
+    "pelo_mata_c_2"
+   ],
+   "rigidez": 46,
+   "peso": 0.1,
+   "viento": 0.42,
+   "freno": 0.3
+  },
+  {
+   "huesos": [
+    "tela_huipil_bajo_a_1",
+    "tela_huipil_bajo_a_2",
+    "tela_huipil_bajo_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_huipil_bajo_b_1",
+    "tela_huipil_bajo_b_2",
+    "tela_huipil_bajo_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_huipil_bajo_c_1",
+    "tela_huipil_bajo_c_2",
+    "tela_huipil_bajo_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_huipil_bajo_d_1",
+    "tela_huipil_bajo_d_2",
+    "tela_huipil_bajo_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_huipil_bajo_e_1",
+    "tela_huipil_bajo_e_2",
+    "tela_huipil_bajo_e_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_huipil_bajo_f_1",
+    "tela_huipil_bajo_f_2",
+    "tela_huipil_bajo_f_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_enredo_a_1",
+    "tela_enredo_a_2",
+    "tela_enredo_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_enredo_b_1",
+    "tela_enredo_b_2",
+    "tela_enredo_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_enredo_c_1",
+    "tela_enredo_c_2",
+    "tela_enredo_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_enredo_d_1",
+    "tela_enredo_d_2",
+    "tela_enredo_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_enredo_e_1",
+    "tela_enredo_e_2",
+    "tela_enredo_e_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

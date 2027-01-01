@@ -8,7 +8,7 @@ import { panelHoja, botonHoja, tituloFicha, opcionesHeroePropio, usarOlvido, mar
 import { esOlvido, esCirio, reinicioViejo, prepararVitDon, sumarVitDon } from '../juego/reinicio';
 import { tituloDe, nombreConTitulo } from '../juego/titulos';
 import { ocultaMision, preguntaDe, preguntar, sinPiedra } from '../juego/piedra';
-import { hablaVino } from '../juego/piedra_final';
+import { hablaVino, vieneDe } from '../juego/piedra_final';
 import { filaContigo, pieVino, textoLevantate } from './piedra_ui';
 import { iconoPintado } from './iconos_hab';
 import { ctx, W, H, E, RES, pulso, ESCALA, hudForja } from '../nucleo/lienzo';
@@ -605,6 +605,7 @@ let equipoGrande = false;
 /** Dónde queda cada panel en pantalla real (para clics fuera y para la barra). */
 (window as any).__rectPanel = (lado: 'izq' | 'der') => { const [x, y, w, h] = rectPanel(lado), rc = ctx.canvas.getBoundingClientRect(), k = rc.width / W; return [rc.left + x * k, rc.top + y * k, w * k, h * k]; };
 export function rectPanel(lado: 'izq' | 'der'): [number, number, number, number] {
+  { const q = lado === 'izq' ? (ui.izq === 'dialogo' ? (globalThis as any).__charla3d : ui.izq === 'viaje' ? (globalThis as any).__viaje3d : ui.izq === 'misiones' ? (globalThis as any).__misiones3d : null) : null, r = q?.rect(); if (r) return r; } // (hablar, viajar y las misiones, nuevos: mundo3d/charla3d.ts, viaje3d.ts y misiones3d.ts)
   { const r = lado === 'izq' && (ui.izq === 'pers' || ui.izq === 'hoja') && (globalThis as any).__per3d?.rect(); if (r) return r; } // (el personaje nuevo, mundo3d/personaje3d.ts)
   { const r = lado === 'izq' && (ui.izq === 'tienda' || ui.izq === 'cofre') && (globalThis as any).__trato3d?.rect(); if (r) return r; } // (el paño del que vende y el baúl por dentro, mundo3d/trato3d.ts)
   { const r = lado === 'der' && (ui.der === 'inv' ? (globalThis as any).__inv3d?.rect() : ui.der === 'habs' || ui.der === 'elegirHab' ? (globalThis as any).__hab3d?.rect() : null); if (r) return r; } // (el inventario nuevo, mundo3d/inventario3d.ts)
@@ -622,6 +623,7 @@ export function dibujarPaneles(j: Juego, t: number) {
   ui.encima = null;
   const ex = E.x, ey = E.y, clic = E.clicIzq;
   // (tanda 2 de la revisión de Fable) en el teléfono el inventario, la tienda y el baúl van a pantalla entera, en vistas
+  if (ui.izq !== 'dialogo') (globalThis as any).__charla3d?.panel(j, t); (globalThis as any).__viaje3d?.manda(j); (globalThis as any).__misiones3d?.manda(j);
   (globalThis as any).__trato3d?.antes(j); (globalThis as any).__per3d?.manda(); const entera = pantallaEntera(); // (el personaje nuevo, en el teléfono y el iPad, es la pantalla entera)
   if (entera) panelesMovil(j, t); else escMovil = 0;
   if (!entera) for (const lado of ['izq', 'der'] as const) {
@@ -629,6 +631,7 @@ export function dibujarPaneles(j: Juego, t: number) {
     if ((p === 'habs' && (globalThis as any).__hab3d?.panel(j, t)) || (p === 'elegirHab' && (globalThis as any).__hab3d?.elegir(j))) continue; // (las habilidades nuevas, mundo3d/habilidades3d.ts. `__habilidadesViejas` las de siempre)
     if ((p === 'pers' || p === 'hoja') && (globalThis as any).__per3d?.panel(j, t)) continue; // (el personaje y la hoja de vida nuevos, mundo3d/personaje3d.ts. `__personajeViejo` los de siempre)
     if ((p === 'tienda' || p === 'cofre') && (globalThis as any).__trato3d?.panel(j, t)) continue; // (el trato nuevo. `__tiendaVieja` la tienda y el baúl de siempre)
+    if ((p === 'dialogo' && (globalThis as any).__charla3d?.panel(j, t)) || (p === 'viaje' && (globalThis as any).__viaje3d?.panel(j, t)) || (p === 'misiones' && (globalThis as any).__misiones3d?.panel(j, t))) continue; // (`__charlaVieja`, `__viajeViejo` y `__misionesViejas` los de siempre)
     if (p === 'inv' && (globalThis as any).__inv3d?.panel(j, t)) continue; // (el inventario nuevo. `__inventarioViejo` este de siempre)
     const [x0, y0, , ] = rectPanel(lado), k = escPanel();
     // el panel se dibuja en su tamaño de siempre y se escala; la entrada se pasa al mismo espacio
@@ -1955,20 +1958,17 @@ function siguienteZona(desde: string, hasta: string): string | null {
   return null;
 }
 const puebloDe = (acto: number) => PUEBLO_DE[acto] ?? Object.keys(ZONAS).find((k) => ZONAS[k].acto === acto && ZONAS[k].tipo === 'pueblo') ?? '';
+/** Se puede seguir: la que está en curso, o la que ya te pueden dar en este acto. */
+const puedeSeguir = (d: DatosHeroe, m: Mision) => { const e = d.misiones[m.id] ?? 0; return !ocultaMision(d, m.id) && (e === 1 || e === 2 || (!e && m.acto === d.acto && (m.requiere ?? []).every((r) => (d.misiones[r] ?? 0) >= 3))); };
+/** La que muestra el HUD: la que elegiste en los encargos (`sigue`, campo opcional de la partida, mundo3d/misiones3d.ts) y, si no, la principal del acto, como siempre. */
+function misionSeguida(d: DatosHeroe): Mision | undefined { return MISIONES.find((q) => q.id === (d as any).sigue && puedeSeguir(d, q)) ?? MISIONES.find((q) => q.acto === d.acto && !q.lateral && (d.misiones[q.id] ?? 0) >= 1 && (d.misiones[q.id] ?? 0) < 3) ?? MISIONES.find((q) => q.acto === d.acto && !q.lateral && !(d.misiones[q.id] ?? 0) && (q.requiere ?? []).every((r) => (d.misiones[r] ?? 0) >= 3)); }
 /** La misión principal en curso del acto, qué hay que hacer y por qué zona seguir para llegar. Sirve al HUD de PC y al táctil. */
 export function rumboMision(j: Juego): { nombre: string; objetivo: string; paso: string | null; vuelve: boolean } | null {
-  const d = j.heroe.d;
-  let m = MISIONES.find((q) => q.acto === d.acto && !q.lateral && (d.misiones[q.id] ?? 0) >= 1 && (d.misiones[q.id] ?? 0) < 3);
+  const d = j.heroe.d, m = misionSeguida(d); if (!m) return null; const e = d.misiones[m.id] ?? 0;
   let destino = '', objetivo = '', vuelve = false;
-  if (m) {
-    const e = d.misiones[m.id];
-    if (e === 2) { vuelve = true; destino = puebloDe(m.acto); objetivo = `${T('Vuelve con', 'Return to')} ${TT(NPCS[quienDa(m, d)]?.nombre ?? ['', ''])} · ${TT(ZONAS[destino]?.nombre ?? ['', ''])}`; }
-    else { destino = m.objetivo.zona; objetivo = objetivoTxt(m, d); }
-  } else {
-    m = MISIONES.find((q) => q.acto === d.acto && !q.lateral && !(d.misiones[q.id] ?? 0) && (q.requiere ?? []).every((r) => (d.misiones[r] ?? 0) >= 3));
-    if (!m) return null;
-    destino = puebloDe(m.acto); objetivo = `${T('Habla con', 'Speak with')} ${TT(NPCS[quienDa(m, d)]?.nombre ?? ['', ''])} · ${TT(ZONAS[destino]?.nombre ?? ['', ''])}`;
-  }
+  if (e === 2) { vuelve = true; destino = puebloDe(m.acto); objetivo = `${T('Vuelve con', 'Return to')} ${TT(NPCS[quienDa(m, d)]?.nombre ?? ['', ''])} · ${TT(ZONAS[destino]?.nombre ?? ['', ''])}`; }
+  else if (e) { destino = m.objetivo.zona; objetivo = objetivoTxt(m, d); }
+  else { destino = puebloDe(m.acto); objetivo = `${T('Habla con', 'Speak with')} ${TT(NPCS[quienDa(m, d)]?.nombre ?? ['', ''])} · ${TT(ZONAS[destino]?.nombre ?? ['', ''])}`; }
   const sig = siguienteZona(j.zona.id, destino);
   const ce = pasoCerrado(destino) ?? (sig ? pasoCerrado(sig) : null), paso = ce ? TT(ce) : sig ? `${T('Sigue por', 'Head to')}: ${TT(ZONAS[sig].nombre)}` : null;
   return { nombre: TT(m.nombre), objetivo, paso, vuelve };
@@ -2385,3 +2385,17 @@ void lineasD2;
 export const logicaInv = { rejillaObjetos, clicEquipo, equiparRapido, casillaPara, ordenarBolsa, armarFicha, ranuraCasa, ponerThor, panelThor, comparacion, lineaCantidad, lugarBolsa, lugarEn, gemaDe, precioCompra, precioVenta, precioApuesta, comprar, venderMano, costoReparar, repararTodo, /** dibuja (o solo hace) algo de siempre con su esquina en (x, y) y a la escala `k` */ conOrigen: (x: number, y: number, k: number, f: () => void) => { const ex = E.x, ey = E.y; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); E.x = (ex - x) / k; E.y = (ey - y) / k; origenPanel = [x, y, k]; try { f(); } finally { ctx.restore(); E.x = ex; E.y = ey; origenPanel = [0, 0, 1]; } }, /** a qué escala se levanta lo que va en el dedo */ escalaMano: (k: number) => { escMovil = k; } };
 /** Lo mismo para las habilidades nuevas (mundo3d/habilidades3d.ts): aprender, poner y las cuentas de cada poder, las de siempre. */
 export const logicaHab = { aprender, ponerEnPoder, ponerAtajo, valoresHab, lineasHab, TIPO_HAB, SIN_NUMERO, posArbol };
+/** Lo que se puede contestar ahora, en el mismo orden y con lo mismo que hace cada botón del panel de siempre, y de qué es cada cosa (un encargo, su oficio, irse): para la charla en 3D (mundo3d/charla3d.ts). */
+export interface Respuesta { s: string; fn: () => void; clase: 'charla' | 'mision' | 'firma' | 'decide' | 'oficio' | 'vuelve' | 'adios'; oficio?: string; apagada?: boolean }
+function respuestas(j: Juego): { nombre: string; mision: string | null; vino: string | null; lista: Respuesta[] } | null {
+  const n = NPCS[ui.npc ?? '']; if (!n) { ui.izq = null; return null; } const d = j.heroe.d, u = ui as any, eleccion = MISIONES.find((m) => m.id === u.eleccion && m.eleccion), oferta = MISIONES.find((m) => m.id === u.oferta), L: { s: string; f: () => void; color?: string }[] = [], op = (s: string, f: () => void, color?: string) => { L.push({ s, f, color }); }, vino = u.vino === n.id, merc = n.id === 'hald' && u.mercMenu;
+  if (eleccion?.eleccion && !vino && !merc) { if (n.id === 'hald') menuMerc(j, n, op); eleccion.eleccion.opciones.forEach((o, i) => op(TT(o.texto), () => entregar(j, eleccion, i), 'decide')); } else opcionesDialogo(j, n, d, 0, 0, op, undefined, oferta);
+  const d2 = new Map(opcionesD2(j, n.id).map((q) => [q.txt, /favor/i.test(q.txt) ? 'favor' : 'saber'])), hp = new Set(opcionesHeroePropio(j, n.id).map((q) => q.txt)), of: string[] = [], me: string[] = []; oficiosDialogo(j, n, (s) => of.push(s)); if (n.id === 'hald') { const m0 = u.mercMenu; menuMerc(j, n, (s) => me.push(s)); u.mercMenu = m0; } const act = activaDe(n.id, d), es = (s: string, es: string, en: string) => s === T(es, en);
+  const lista = L.map(({ s, f, color }): Respuesta => { const r: Respuesta = { s, fn: f, clase: 'charla' }; if (color === 'decide') r.clase = 'decide'; else if (es(s, 'Adiós', 'Farewell')) r.clase = 'adios'; else if (es(s, 'Aceptar el encargo', 'Accept the task')) r.clase = 'firma'; else if (es(s, 'Ahora no', 'Not now') || es(s, 'Volver', 'Back') || es(s, 'Hablar de otra cosa', 'Talk of something else')) r.clase = 'vuelve'; else if (of.includes(s)) { r.clase = 'oficio'; r.oficio = n.oficio; } else if (d2.has(s)) { r.clase = 'oficio'; r.oficio = d2.get(s); } else if (hp.has(s)) { r.clase = 'oficio'; r.oficio = 'olvido'; } else if (me.includes(s)) { r.clase = 'oficio'; r.oficio = 'merc'; } else if (es(s, 'Misiones', 'Quests') || (act && s.includes(TT(act.nombre)))) r.clase = 'mision'; r.apagada = color === '#8a7a60'; return r; });
+  const v = vino ? vieneDe(n.id) : null; return { nombre: TT(n.nombre), mision: eleccion || oferta ? TT((eleccion ?? oferta)!.nombre) : null, vino: v ? `${T('Va contigo', 'With you')}: ${TT(v.que)}` : null, lista };
+}
+/** Lo de la charla, el viaje y las misiones para los paneles en 3D. */
+/** Los encargos de un acto, en su orden (la historia primero), y cómo está cada uno: lo mismo que dice el panel de siempre. */
+function encargosDe(j: Juego, acto: number): { m: Mision; e: number; estado: string; eligio: string | null; sigue: boolean; puede: boolean }[] { const d = j.heroe.d, si = misionSeguida(d); return MISIONES.filter((m) => m.acto === acto && !ocultaMision(d, m.id)).sort((a, b) => Number(!!a.lateral) - Number(!!b.lateral)).map((m) => { const e = d.misiones[m.id] ?? 0, quien = TT(NPCS[quienDa(m, d)]?.nombre ?? ['', '']), el = eleccionDe(d, m.id); return { m, e, estado: e === 3 ? T('Terminada', 'Completed') : e === 2 ? `${T('Vuelve con', 'Return to')} ${quien}` : e === 1 ? objetivoTxt(m, d) : `${T('Habla con', 'Speak with')} ${quien}`, eligio: e === 3 && el !== undefined && m.eleccion ? TT(m.eleccion.opciones[el].texto) : null, sigue: si?.id === m.id, puede: puedeSeguir(d, m) }; }); }
+const actosDeEncargos = (d: DatosHeroe) => Math.max(d.acto, ...MISIONES.filter((m) => (d.misiones[m.id] ?? 0) > 0).map((m) => m.acto));
+export const logicaCharla = { respuestas, cerrar: cerrarPaneles, objetivoTxt, rumboMision, encargosDe, actosDeEncargos };

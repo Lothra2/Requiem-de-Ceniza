@@ -2,7 +2,7 @@
 
     $PY lys.py armar | clips | tira   (ver gente.py)"""
 import math, numpy as np
-import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M
+import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV
 from gente import C, cu, f, UNE, QUITA, u_, qmat, qmul, qinv, qrot, qeje, qnor, sm, mez, rn, ondas, campo_de, junta, curva, pega, cerco, hondo, CENIZA, c3
 from gente_gestos import onda, X_, Y_, Z_, H2, at, lugar, punto_mano
 n3 = lambda *a: np.array(a, float)
@@ -27,7 +27,7 @@ PALMA = (.012, .078, .004)
 def marco_mortero(p): i = p.post.i['hand_l']; Rm = qmat(p.Qp[i]); return p.Tp[i] + Rm @ (n3(*PALMA) * p.km * p.e), np.stack([Rm[:, 1], Rm[:, 0], -Rm[:, 2]], 1)                   # apoyado en la palma: arriba es lo que mira la palma
 def armar():
     p = persona(); p.cuelgan = {}; p.trenzas = {}
-    p.cara(PIEL, meta=(1100, 400), ancho=.93, largo=.95, craneo=.98, ceno=.55, ceno_baja=-.35, hundido=.72, ojo=1.20, parpado=.16, nariz=.86, nariz_ancho=.84, nariz_sale=.80, punta=.82, pomulo=1.0, cachete=.72, quijada=.80, menton=.80, oreja=.75, cuello=.80, labio=1.25, boca=.90, comisura=-.1, ojera=.75, rubor=1.15, ceniza=.32, pecas=.55, iris=(.30, .40, .28), ceja=PELO_H * 1.4, ceja_g=.62, ceja_alza=.5)
+    A2.cara(p, PIEL, alto_ojo=.0046, bajo_ojo=-.0080, pestanas=.7, meta=(1100, 400), ancho=.93, largo=.95, craneo=.98, ceno=.55, ceno_baja=-.35, hundido=.72, ojo=1.20, nariz=.86, nariz_ancho=.84, nariz_sale=.80, punta=.82, pomulo=1.0, cachete=.72, quijada=.80, menton=.80, oreja=.75, cuello=.80, labio=1.25, boca=.90, comisura=-.1, ojera=.75, rubor=1.15, extra=CV.ensucia(ceniza=.32), pecas=.55, iris=(.30, .40, .28), ceja=dict(col=PELO_H * 1.4, g=.62, alza=.5))
     [p.mano(l, meta=330, gordo=.90, seca=.12, manga=-.150, ceniza=.35, pinta=lambda K, V, N, a, cv: mez(K, HIERBA, .35 * sm(.02, .10, a) * sm(-.1, .5, rn(V, 24, 3310, 2)))) for l in 'lr']
     # ---- el corpiño con las mangas arremangadas
     def corpino(c):
@@ -101,4 +101,4 @@ def clips(p, solo=None):
     return O
 FICHA = dict(talla=1.0, alto=1.67, peso=.8, nota='Hermana Lys. El mortero va siempre en su brazo izquierdo. `moler` es de pie; `curar` va de rodillas: el herido le queda adelante, con el brazo a 0,43 m de sus rodillas y la cabeza a su izquierda (al1_herido está hecho para ponerse ahí). En `quieto_2` mira a su izquierda y atrás: párala de modo que la abadía le quede para ese lado.', mira=dict(huesos=dict(neck_01=.34, Head=.56)),
     acciones=dict(quieto=dict(clip='quieto', mezcla=.35), espera=[dict(clip='quieto_2', mezcla=.40, cada=[10, 22])], hablar=dict(clip='hablar', mezcla=.35), escuchar=dict(clip='escuchar', mezcla=.40), saludar=dict(clip='saludar', mezcla=.25), asustarse=dict(clip='asustarse', mezcla=.07), oficio=dict(clip='moler', mezcla=.40, nota='muele suena en redondo; huele y pizca, al final'), curar=dict(clip='curar', mezcla=.55, nota='de rodillas junto a un herido')), marchas=[dict(clip='caminar')])
-if __name__ == '__main__': G.taller(armar, clips, FICHA)
+if __name__ == '__main__': G.taller(armar, CV.con_vida(clips), FICHA)

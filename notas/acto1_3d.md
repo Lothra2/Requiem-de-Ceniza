@@ -643,3 +643,80 @@ llevan la Marca. `__tiendaVieja` vuelve a la tienda y al baúl de antes.
   El laboratorio es `trato_lab.html` (`PAG=trato_lab inv_lab.cjs`, con `lab.gestos` y `lab.tira` para las monedas y la tapa cuadro a cuadro). `limites.cjs movil menus` cuenta las texturas de la tienda y del baúl. `inventario.cjs` corre con `__tiendaVieja`, porque prueba los de antes.
 - **Flojo**: nadie lo vio en un iPhone ni en un PC con tarjeta. Los que venden no tienen voz grabada. Las fotos de lo que traen entran en el primer segundo, la primera vez que se ven. En el teléfono el baúl se abre pero no hay lugar para tu cara. La ceja se mueve unos dos
   puntos: se nota más el cabeceo. Las líneas de los cinco, en español y en inglés, esperan que Rick las lea.
+
+## Hablar, viajar y las misiones (1 de enero)
+**La charla.** Con quien hablas está delante, del pecho para arriba y vivo, detrás de un pedazo del altar. Entre los dos hay una vela y es lo que lo alumbra. Lo que dice se cava en la piedra a su ritmo (sale al rojo y se enfría) y un toque lo apura. Tus
+respuestas son tiras de pergamino: la de un encargo lleva el lacre de Odrán, la del oficio su dibujo a tinta y la de irse está quemada. El mundo sigue detrás, desenfocado menos alrededor de ustedes dos, y el HUD se va. **El viaje** es un candelabro de
+hierro de siete brazos: se toca la vela de un acto, abajo quedan sus sitios en placas de bronce, y al tocar uno la llama se va por el brazo y prende ahí. **Los encargos** son pergaminos clavados en una tabla: el que sigues tiene el clavo al rojo, el cumplido
+el lacre partido, y los de los otros actos asoman por detrás. `__charlaVieja`, `__viajeViejo` y `__misionesViejas` vuelven a los paneles de hierro.
+
+| qué | dónde |
+|---|---|
+| la charla: qué hace cada toque, lo que se cava, las tiras, lo que se firma y se cumple, el mundo desenfocado | `mundo3d/charla3d.ts` (`window.__charla3d`) |
+| la cara viva: ojos, párpados, quijada, cejas y comisuras encima de su clip | `charla_rostro.ts` (`Rostro`) |
+| cómo habla cada uno, qué le cuesta y qué siente con lo que dice | `charla_gente.ts` (`PERSONA`, `siente`) |
+| dónde va cada cosa en PC, teléfono y iPad, y el pedazo de altar | `charla_plano.ts` |
+| el pergamino: color, bulto, tinta, lacre entero y partido, clavo, rollo y tu firma | `pergamino.ts` (`Hoja`) |
+| el candelabro, la llama que corre, los sitios | `viaje3d.ts` (`window.__viaje3d`) |
+| el grabado de cada sitio | `viaje_placas.ts` (`GRABADO`) |
+| los encargos clavados | `misiones3d.ts` (`window.__misiones3d`) |
+| lo común de una losa a la izquierda (armar, abrir, la X, pintar) y la puerta por la que el HUD y la cámara se enteran | `losa_lado.ts`, `panel_izq.ts` |
+| lo que da un encargo, en palabras | `premio3d.ts` |
+| los diez sonidos | `charla_suena.ts`, `hornear/sonido/charla3d.py` (escribe `acto1/sonido/cha.bin` y `cha_banco.json`), `__charlaSonidoViejo` |
+| la lógica, la de siempre | `logicaCharla`, al final de `ui/juego_ui.ts` |
+
+- **Las respuestas son las de siempre**: `respuestas` corre `opcionesDialogo` con una lista en vez de botones y dice de qué es cada una (encargo, oficio, volver, irse). Una opción nueva en el panel viejo sale sola en el nuevo.
+- **La gente del Refugio tiene la cara de la de Sahrim** (`al2_cara.py`): párpados y quijada que se mueven, ojos redondos y un nivel de cerca. `cara_vida.py` les puso el parpadeo y la boca a todos sus clips, así que también se ve en el mundo. Son unos 110 KB más por
+  cuerpo. Quien se esculpa con `A2.cara` sale en la charla sin tocar nada.
+- **La cara no pide nada a la tarjeta.** El busto no muestra los pies, y sus huesos se prestan para los ojos, las cejas y las comisuras (`PRESTA`): se cambian los pesos de esos puntos una vez, al traerlo, y cada cuadro solo se escriben diez matrices. Los ojos van primero y
+  quedan clavados en lo que miran aunque el clip mueva la cabeza; la cabeza los sigue más despacio y nunca del todo; un cambio grande de mirada trae un parpadeo; y los párpados bajan con los ojos.
+- **Qué siente** sale de lo que dice, frase por frase (`siente`): lo que duele le baja la vista y le alza las cejas por dentro, lo que se calla le hace mirar la vela (y la llama se achica), lo que arde le junta las cejas. Lo escrito entre comillas se habla y lo de afuera no mueve
+  la boca. Tomás no habla: lo dice con las manos.
+- **Dos pasadas para ver el mundo por detrás**: el lienzo de la tarjeta no tiene transparencia. La primera dice cuánto mundo queda (y le pone la sombra de la losa) y se pega multiplicando; la segunda se suma. Sin leer nada de vuelta.
+- **Lo que cuesta en el teléfono**: mientras hablan, el mundo se dibuja un cuadro sí y uno no (`aLaMitad`, `__charlaEntera` lo deja entero), y con eso paga la cara. Las losas del viaje y de los encargos no se arman hasta abrirlas y se sueltan a los 25 s de cerradas
+  (unos 27 MB cada una), y la de la charla solo está donde hay con quién hablar.
+- **Las palabras de a una**: `sube` manda a la tarjeta solo la faja que cambió, no la lámina entera.
+- **Lo que pasa antes de abrir**: `hablarCon` acepta y entrega antes de que el panel exista, así que la charla guarda cada cuarto de segundo una foto de las misiones y compara. De ahí salen la firma, el lacre que se parte y lo que te dieron.
+- **Seguir un encargo** escribe `sigue` en la partida (campo opcional). Lo lee `misionSeguida` y es lo que muestra el HUD. Al cumplirlo vuelve solo a la principal del acto.
+- **Un sitio nuevo** es un renglón en `GRABADO` (unos trazos en un cuadro de 48 x 34). Sin renglón sale con el de su acto.
+- **Trampas**: la postura en que escuchan no es la de reposo (Ysolde está sentada): el encuadre se mide en la postura. Lo que se apoya donde no hay piedra no se dibuja: las tiras van siempre sobre la losa.
+
+**Pruebas**: `charla.cjs pc|movil|ipad [gente,mision,viaje,sigue,igual,lee,costo]` sobre la página armada, con clics y toques de verdad. `lamina` saca la foto con el mundo detrás (`QUE=charla|viaje|misiones QUIEN=odran ZONA=a2_oasis`). El laboratorio es `charla_lab.html` con
+`PAG=charla_lab inv_lab.cjs` (`?que=viaje`, `lab.habla('odran')`, `lab.reloj()`).
+
+## La tienda y el baúl (1 de enero)
+«El trato»: la tienda es el paño del que vende, y él está del otro lado, vivo, a la luz de una vela entre los dos. Cada uno extiende el suyo: Brannoc, un cuero de fragua con quemaduras y su marca a fuego (detrás, la boca de su fragua, que arde azul
+porque arde fría). Lys, una sábana limpia doblada mil veces, con romero y una mancha que no salió. Ysolde, terciopelo negro con un ojo bordado, y lo que apuesta son cartas dibujadas a tinta. Barzin y Nahla, lana de Sahrim, cada uno con su telar.
+El baúl es el cofre de hierro por dentro: la tapa se levanta hacia ti, y del otro lado estás tú, asomado, con la luz de adentro en la cara. En su faja de hierro están rayados los nombres de todos tus héroes, porque es uno solo para todos los que
+llevan la Marca. `__tiendaVieja` vuelve a la tienda y al baúl de antes.
+
+| qué | dónde |
+|---|---|
+| qué hace cada clic y cada toque, comprar, vender, reparar, apostar, guardar, cuándo se arma | `mundo3d/trato3d.ts` (`window.__trato3d`) |
+| dónde va cada cosa en PC, teléfono y iPad | `trato_plano.ts` |
+| los paños, lo que hay detrás de cada uno, y el cofre por dentro | `trato_panos.ts` (`PANOS`, `BAUL`) |
+| cómo se pinta un paño: una lámina en el procesador con cuánto sube, de qué es y de qué color | `trato_lamina.ts`, y su materia en `trato_glsl.ts` (`que` 5 de `mesa_piedra.ts`) |
+| los que venden: qué luz trae su lugar, lo que dicen, y cómo regatean con la cara | `trato_gente.ts` (`MERCADERES`, `Tendero`) |
+| cómo se acomoda lo que traen, las tablillas del precio, las cartas | `trato_bienes.ts` |
+| las monedas que caen y la tapa del cofre | `trato_monedas.ts` (`Mesa.encima`) |
+| la lógica y los precios, los de siempre | `logicaInv` en `ui/juego_ui.ts` (ahora también `comprar`, `venderMano`, `costoReparar` y `repararTodo`) |
+
+- **Comprar es a propósito**: el primer clic abre la ficha al lado, y el segundo encima (o el botón) compra. También arrastrando la cosa hasta la bolsa: cae en la casilla donde se suelta. El clic derecho compra y vende de una, como siempre. En el táctil,
+  tocar abre la ficha con «Comprar», y arrastrar se lo lleva. Lo legendario, lo único y lo de conjunto piden un segundo toque para venderse (`frena`), se vendan como se vendan.
+- **El baúl**: clic derecho, arrastrar, el botón de la ficha o un golpe corto del dedo para el otro lado (`antes`). Las reglas son las de la misma rejilla de siempre (`rejillaObjetos`), sin dibujarla.
+- **Él**: sigue con los ojos lo que miras, escucha cuando le ofreces algo, levanta una ceja si es caro (más de la mitad de tu oro), niega si es basura o no te alcanza, se inclina cuando es bueno y asiente cuando compras. La ceja son los puntos de su cara que
+  están en esa franja (`cejas`, en metros): suben con ella, sin tocar el cuerpo del mundo. No tiene voz grabada: lo que dice se lee al pie de él.
+- **Otro mercader** (los del acto 3): su renglón en `MERCADERES` (cuánto mide hasta la coronilla, su luz, sus seis líneas), su paño en `PANOS` (una lista de pedazos: la pared, la mesa, la tela, el mostrador) y nada más. Mientras no lo tenga sale con su cuerpo y una lona remendada.
+- **El paño del teléfono es más alto que la pantalla**: la losa se pinta entera una vez (`extra`) y se saca de a franjas (`Mesa.franja`), así el dibujo del paño se corre junto con las cosas. En la losa las cosas van donde están. Lo que se corre es la ventana.
+- **Las monedas y la tapa** van en `Mesa.encima`, con las mismas luces que la piedra, después del cuerpo y antes de las llamas. No tocan las 16 texturas de la losa. El programa de la losa es el del inventario, y pide las mismas 16 justas.
+- **Nada usa el azar del juego** (`azar` en `trato_lamina.ts`): con la misma semilla, el panel de antes y este dejan la misma partida.
+- **Trampas**: el cuerpo entero del que vende está ahí aunque se le vea medio, y su sombra caía sobre el paño: `uZs` la corta en el mostrador. El frente del cofre tiene que quedar delante de él (`heroeH`). Lo que va en la mano desde el paño no es `ui.mano` (la bolsa se lo quedaría
+  gratis): es `of`, y recién se vuelve tuyo en `comprar`.
+- **En el teléfono la pared de atrás va en penumbra** (`Lamina.penumbra`, con cuánto en `PENUMBRA` de `trato3d.ts`): la vela queda pegada a la pared y la cabeza de Brannoc se perdía contra ella (la pared a 85 de claridad contra 110 de su cara, y en PC a 40).
+- **Medido** (en la nube, sin tarjeta): abrir la tienda, de 49 a 102 ms en PC, 135 en el teléfono a 3x y 182 en el iPad. El baúl, de 88 a 125 ms (la primera vez de la sesión, 375). El código de un cuadro, 0,73 ms. La losa pesa 11,7 MB a 720, 20 a 1080, 21 en
+  el teléfono y 20 en el iPad, y se suelta a los 20 s de irse. Los programas piden 16 texturas como mucho.
+- **Pruebas**: `trato.cjs pc|movil|ipad [compra,costo,vende,repara,apuesta,baul,golpe,feo|azar|lamina]` contra la página armada (`URL`), con ratón o dedo de verdad: comprar, vender, lo legendario que pide dos toques, reparar, apostar, guardar y sacar, el golpe corto, el
+  baúl y la bolsa llenos, sin oro y el paño vacío. `azar` hace los mismos gestos al azar en el panel de antes y en este (`AZAR=200 SEM=7`) y compara el oro, la bolsa, el baúl, el paño y el cinturón después de cada uno (con las semillas 7 y 21, iguales los 200). `lamina` con `QUIEN=brannoc|lys|ysolde|barzin|nahla|baul`.
+  El laboratorio es `trato_lab.html` (`PAG=trato_lab inv_lab.cjs`, con `lab.gestos` y `lab.tira` para las monedas y la tapa cuadro a cuadro). `limites.cjs movil menus` cuenta las texturas de la tienda y del baúl. `inventario.cjs` corre con `__tiendaVieja`, porque prueba los de antes.
+- **Flojo**: nadie lo vio en un iPhone ni en un PC con tarjeta. Los que venden no tienen voz grabada. Las fotos de lo que traen entran en el primer segundo, la primera vez que se ven. En el teléfono el baúl se abre pero no hay lugar para tu cara. La ceja se mueve unos dos
+  puntos: se nota más el cabeceo. Las líneas de los cinco, en español y en inglés, esperan que Rick las lea.

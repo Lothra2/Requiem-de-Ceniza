@@ -2,7 +2,7 @@
 
     $PY tomas.py armar | clips | tira   (ver gente.py)"""
 import math, numpy as np
-import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M
+import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV
 from gente import C, cu, f, UNE, QUITA, u_, qmat, qmul, qinv, qrot, qeje, qnor, sm, mez, rn, ondas, campo_de, junta, curva, pega, cerco, hondo, CENIZA, c3
 from gente_gestos import onda, X_, Y_, Z_, H2, at, lugar, punto_mano
 n3 = lambda *a: np.array(a, float)
@@ -19,7 +19,7 @@ def tabla():
     raya([(.62, -.70), (.60, -.30), (.62, .06)], np.array([.034, .026, .017])); raya([(.62, .08), (.63, .26)], np.array([.019, .016])); raya([(.60, -.10), (.40, .10)], .007); raya([(.64, -.10), (.84, .12)], .007); return O
 def armar():
     p = persona(); p.cuelgan = {}
-    p.cara(PIEL, meta=(1050, 400), ancho=1.02, largo=.86, craneo=1.0, craneo_alto=.95, frente=1.0, ceno=.38, ceno_baja=-.45, hundido=.62, ojos_x=.0335, ojo=1.34, parpado=.10, nariz=.70, nariz_ancho=.82, nariz_sale=.50, punta=.80, pomulo=.72, cachete=.90, hueco=.10, quijada=.76, menton=.76, oreja=1.22, cuello=.62, labio=1.0, boca=.80, comisura=.25, ojera=1.10, rubor=1.10, ceniza=.40, pecas=.70, iris=(.30, .42, .52), ceja=PELO_H * 1.6, ceja_g=.75, ceja_alza=1.0, tizne=.55)
+    A2.cara(p, PIEL, alto_ojo=.0054, bajo_ojo=-.0086, surco=.0, filtro=.5, pliegue=.55, meta=(1050, 400), ancho=1.02, largo=.86, craneo=1.0, craneo_alto=.95, frente=1.0, ceno=.38, ceno_baja=-.45, hundido=.62, ojos_x=.0335, ojo=1.34, nariz=.70, nariz_ancho=.82, nariz_sale=.50, punta=.80, pomulo=.55, cachete=1.0, hueco=0, quijada=.76, menton=.76, oreja=1.22, cuello=.62, labio=1.0, boca=.80, comisura=.05, ojera=.55, rubor=1.10, pecas=.70, iris=(.30, .42, .52), ceja=dict(col=PELO_H * 1.6, g=.75, alza=1.0), extra=CV.ensucia(tizne=.55, ceniza=.40))
     negro = lambda K, V, N, a, cv: mez(K, CARBON * 1.6, .85 * sm(.085, .150, a + .02 * rn(V, 40, 5010))); p.mano('r', meta=300, gordo=.86, seca=.12, manga=-.05, mugre=.5, pinta=negro); p.mano('l', meta=300, gordo=.86, seca=.12, manga=-.05, mugre=.4, pinta=lambda K, V, N, a, cv: mez(K, CARBON * 1.8, .55 * sm(.10, .16, a + .02 * rn(V, 40, 5011)))); e = p.e
     # ---- la camisa del padre: el cuello ancho caído de un hombro, las mangas arrolladas, y de ahí para abajo suelta hasta las rodillas
     def camisa(c): talle(c); [R.manga(c, s, (.064, .062, .066, .072), .93, .05, vuelta=.018) for s in (1, -1)]; c.tubo([c.w('spine_03', (math.sin(a) * .094, 1.446 + .040 * math.sin(a) - .030 * math.cos(a), -.020 + math.cos(a) * .092)) for a in np.linspace(0, 2 * math.pi, 19)], .012 * e, k=.010)
@@ -75,4 +75,4 @@ def clips(p, solo=None):
     return O
 FICHA = dict(talla=1.0, alto=1.28, peso=.45, nota='Tomás. La tabla va contra el pecho con el dibujo para adentro; en `mostrar` la da vuelta y te la enseña, en `dibujar` la pone en el piso delante de él (0,35 m). No habla: `hablar` es con las manos.', mira=dict(huesos=dict(neck_01=.34, Head=.56)),
     acciones=dict(quieto=dict(clip='quieto', mezcla=.30), espera=[dict(clip='quieto_2', mezcla=.30, cada=[7, 16])], hablar=dict(clip='hablar', mezcla=.30), escuchar=dict(clip='escuchar', mezcla=.35), saludar=dict(clip='saludar', mezcla=.20), asustarse=dict(clip='asustarse', mezcla=.07), oficio=dict(clip='dibujar', mezcla=.45, nota='raya el carbón; oidos, cuando se los tapa; sigue, cuando vuelve a dibujar'), mostrar=dict(clip='mostrar', mezcla=.25)), marchas=[dict(clip='caminar')])
-if __name__ == '__main__': G.taller(armar, clips, FICHA)
+if __name__ == '__main__': G.taller(armar, CV.con_vida(clips), FICHA)

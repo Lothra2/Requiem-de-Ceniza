@@ -4,7 +4,7 @@ su mano izquierda: cerrado contra el pecho cuando habla, abierto cuando lee.
 
     $PY odran.py armar | clips [clip,clip] | mira        (ver gente.py)"""
 import math, numpy as np
-import gente as G, gente_cara as CA, gente_ropa as R
+import gente as G, gente_cara as CA, gente_ropa as R, al2_cara as A2, cara_vida as CV
 from gente import *
 n3 = lambda *a: np.array(a, float)
 PIEL = c3(.610, .478, .395); PARDO, PARDO_C, PARDO_H = c3(.372, .296, .226), c3(.525, .432, .335), c3(.168, .124, .096); LANA, LANA_C, LANA_H = c3(.285, .292, .288), c3(.415, .420, .405), c3(.130, .134, .138); CANA, CANA_C, CANA_H = c3(.560, .550, .525), c3(.745, .735, .705), c3(.250, .240, .248)
@@ -61,7 +61,7 @@ def baculo():
 def armar():
     p = persona(); L = {}
     # ---- el cuerpo
-    hh, Rh, ke, loc = p.cara(PIEL, meta=(1050, 400), nariz=1.18, nariz_sale=1.30, giba=.9, cae=1.0, punta=1.1, pomulo=1.2, cachete=.15, hueco=.45, ceno=1.3, ceno_baja=.4, hundido=1.2, bolsa=.9, parpado=.45, oreja=1.25, labio=.7, comisura=.6, arruga=1.0, ojera=1.1, rubor=1.1, ceniza=.45)
+    hh, Rh, ke, loc = A2.cara(p, PIEL, alto_ojo=.0024, bajo_ojo=-.0070, meta=(1050, 400), nariz=1.18, nariz_sale=1.30, giba=.9, cae=1.0, punta=1.1, pomulo=1.2, cachete=.15, hueco=.45, ceno=1.3, ceno_baja=.4, hundido=1.2, bolsa=.9, oreja=1.25, labio=.7, comisura=.6, arruga=1.0, ojera=1.1, rubor=1.1, extra=CV.ensucia(ceniza=.45))
     for l in 'lr': p.mano(l, meta=300, gordo=1.02, seca=.9, manga=-.06)
     # ---- el hábito cosido
     c = p.masa(); talle(c); [R.manga(c, s, (.066, .062, .066, .076), .97, .085) for s in (1, -1)]; V, N, T, tg = c.malla(.0050); V, N = R.pliegues(c, V, N, T, R.tramos_manga(c, .066, .0072, .038) + [(p.w('pelvis', (0, .98, -.01)), p.w('spine_03', (0, 1.42, -.01)), .19, .0065, .055, .4)]); W = p.carne_pesos(V, c); y0 = p.w('pelvis', (0, .985, 0))[1]; V, T, N, W, tg = C.recorta(V, T, V[:, 1] - y0, N, W, tg); N = u_(N); tg = np.round(tg[:, 0]).astype(int); K, n1, n2, cv = manto(V, N, T, PARDO, PARDO_C, PARDO_H, 1300, 7, .75, .6)
@@ -150,4 +150,4 @@ def clips(p, solo=None):
 FICHA = dict(talla=1.0, alto=1.72, peso=.9, nota='Maestre Odrán. El libro va siempre en su mano izquierda (cerrado contra el pecho, abierto en `leer`); el báculo queda plantado en su sitio aunque suelte la mano. Mira con el cuello y la cabeza, no con el tronco: las manos están agarradas.',
     mira=dict(huesos=dict(neck_01=.32, Head=.52)), luces=dict(luz_vela=dict(color=[2.5, 1.12, .34], alcance=7, tipo='vela', llama=.062, nota='la vela del báculo: la llama la dibuja el juego')),
     acciones=dict(quieto=dict(clip='quieto', mezcla=.35), espera=[dict(clip='quieto_2', mezcla=.35, cada=[9, 20])], hablar=dict(clip='hablar', mezcla=.40), escuchar=dict(clip='escuchar', mezcla=.45), saludar=dict(clip='saludar', mezcla=.30), asustarse=dict(clip='asustarse', mezcla=.08), oficio=dict(clip='leer', mezcla=.50, nota='de pie, a la luz de su vela: no pide taller')), marchas=[dict(clip='caminar')])
-if __name__ == '__main__': G.taller(armar, clips, FICHA)
+if __name__ == '__main__': G.taller(armar, CV.con_vida(clips), FICHA)

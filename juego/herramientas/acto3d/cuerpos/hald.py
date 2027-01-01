@@ -2,7 +2,7 @@
 
     $PY hald.py armar | clips | tira   (ver gente.py)"""
 import math, numpy as np
-import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M
+import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV
 from gente import C, cu, f, UNE, QUITA, u_, qmat, qmul, qinv, qrot, qeje, qnor, sm, mez, rn, ondas, campo_de, junta, curva, pega, cerco, hondo, CENIZA, c3
 from gente_gestos import onda, X_, Y_, Z_, H2, at, lugar, punto_mano
 n3 = lambda *a: np.array(a, float)
@@ -18,7 +18,7 @@ def espada():
     return E, F
 def armar():
     p = persona(); p.cuelgan = {}; e = p.e
-    p.cara(PIEL, meta=(1080, 390), ancho=1.02, largo=1.04, craneo_alto=.93, ceno=1.45, ceno_baja=.55, hundido=1.12, parpado=.40, bolsa=.55, nariz=1.12, nariz_ancho=1.10, nariz_sale=1.12, giba=.65, torcida=-.4, pomulo=1.25, cachete=.30, hueco=.28, quijada=1.12, menton=1.10, oreja=1.0, cuello=1.18, tendones=.6, nuez=.6, labio=.72, comisura=.65, arruga=.85, ojera=1.1, rubor=1.05, ceniza=.40, iris=(.44, .50, .56), rapado=(c3(.240, .235, .232), .86), ceja=CANA[0] * .75, ceja_g=1.15, cicatriz=((((.046, .052), (.036, .018), (.030, -.026), (.036, -.044)), .0026, .95), (((-.050, -.060), (-.034, -.078)), .0020, .8)))
+    A2.cara(p, PIEL, alto_ojo=.0024, bajo_ojo=-.0070, meta=(1080, 390), ancho=1.02, largo=1.04, craneo_alto=.93, ceno=1.45, ceno_baja=.55, hundido=1.12, bolsa=.55, nariz=1.12, nariz_ancho=1.10, nariz_sale=1.12, giba=.65, torcida=-.4, pomulo=1.25, cachete=.30, hueco=.28, quijada=1.12, menton=1.10, oreja=1.0, cuello=1.18, tendones=.6, nuez=.6, labio=.72, comisura=.65, arruga=.85, ojera=1.1, rubor=1.05, iris=(.44, .50, .56), rapado=(c3(.240, .235, .232), .86), ceja=dict(col=CANA[0] * .75, g=1.15, largo=1.15, ceno=.4), extra=CV.ensucia(ceniza=.40), cicatriz=((((.046, .052), (.036, .018), (.030, -.026), (.036, -.044)), .0026, .95), (((-.050, -.060), (-.034, -.078)), .0020, .8)))
     p.mano('l', meta=300, gordo=1.08, seca=.5, manga=-.03, guante=BOTA); p.mano('r', meta=300, gordo=1.08, seca=.5, manga=-.03, guante=BOTA)
     # ---- el jubón de cuero tachonado, los brazales, las calzas y las botas altas
     def jubon(c):
@@ -82,4 +82,4 @@ def clips(p, solo=None):
     return O
 FICHA = dict(talla=1.0, alto=1.86, peso=1.2, nota='Hald. La espada envainada queda plantada en el piso a su izquierda, la mano en el pomo; en `vigilar` la tiene delante con las dos manos; en `afilar` (rodilla en tierra) la vaina queda en el piso a su izquierda. La brasa de la hebilla brilla sola y da su luz (`luz_brasa`).', mira=dict(huesos=dict(neck_01=.34, Head=.56)),
     luces=dict(luz_brasa=dict(color=[1.9, .52, .10], alcance=3.6, tipo='brasa', nota='la brasa de los Cenicientos; sin llama')), acciones=dict(quieto=dict(clip='quieto', mezcla=.35), espera=[dict(clip='quieto_2', mezcla=.35, cada=[10, 22])], hablar=dict(clip='hablar', mezcla=.35), escuchar=dict(clip='escuchar', mezcla=.40), saludar=dict(clip='saludar', mezcla=.22), asustarse=dict(clip='asustarse', mezcla=.07), oficio=dict(clip='vigilar', mezcla=.45, nota='de cara al camino'), afilar=dict(clip='afilar', mezcla=.50, nota='afila, afila_2 y afila_3 suenan')), marchas=[dict(clip='caminar')])
-if __name__ == '__main__': G.taller(armar, clips, FICHA)
+if __name__ == '__main__': G.taller(armar, CV.con_vida(clips), FICHA)

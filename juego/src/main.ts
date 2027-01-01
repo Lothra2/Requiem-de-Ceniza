@@ -1459,7 +1459,7 @@ function paso(dt: number) {
       // (con el libro abierto, el HUD de abajo se dibuja pero no recibe el toque: el libro se lo come después)
       const libroEnc = libroAbierto(), clicLibro = E.clicIzq, ruedaLibro = E.rueda; if (libroEnc) { E.clicIzq = false; E.rueda = 0; }
       // (tanda 2 de la revisión de Fable) con el mapa grande abierto en el táctil el HUD no se dibuja encima (se cierra con su X o un toque)
-      const mapaSolo = ui.mapa && mapaSinHud();
+      const mapaSolo = (ui.mapa && mapaSinHud()) || !!(window as any).__charla3d?.sola(); // (mientras hablan, el HUD no está: mundo3d/charla3d.ts)
       try { medir('interfaz', () => { dibujarPaneles(jj, tiempo); if (!mapaSolo) dibujarHud(jj, tiempo); dibujarD2(jj, tiempo); if (!libroEnc && !mapaSolo) botonLibro(jj, tiempo); }); } finally { if (alzado) E.y += alzado; if (libroEnc) { E.clicIzq = clicLibro; E.rueda = ruedaLibro; } }
       // el Libro de Odrán va encima de todo y se come la entrada mientras está abierto (el mundo espera)
       if (dibujarLibro(jj.heroe.d)) { ui.sobreUI = true; dibujarCursor('senalar'); break; }

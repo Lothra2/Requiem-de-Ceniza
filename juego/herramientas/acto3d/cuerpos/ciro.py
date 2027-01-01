@@ -3,7 +3,7 @@ con su nudo, igual a la de los que aparecen en el bosque.
 
     $PY ciro.py armar | clips | tira   (ver gente.py)"""
 import math, numpy as np
-import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M
+import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV
 from gente import C, cu, f, UNE, QUITA, u_, qmat, qmul, qinv, qrot, qeje, qnor, sm, mez, rn, ondas, campo_de, junta, curva, pega, cerco, hondo, CENIZA, c3
 from gente_gestos import onda, X_, Y_, Z_, H2, at, lugar, punto_mano
 n3 = lambda *a: np.array(a, float)
@@ -47,8 +47,7 @@ def disciplina(p, o, A):
     p.mete('cuerdas', V, N, T, mez(CUERO_C * 1.15, SANGRE * .85, sm(1.0, 2.6, s)), (.60, 0, 0, 0), X / X.sum(1, keepdims=True), 9999, 11, piso=.6, liviana=.45); p.cuelgan['cuelga_d'] = dict(rigidez=26, peso=1.2, viento=.10, freno=.35)
 def armar():
     p = persona(); p.cuelgan = {}; e = p.e
-    hh, Rh, ke, loc = p.cara(PIEL, meta=(980, 380), piso=.60, ancho=.92, largo=1.05, craneo=.98, ceno=1.05, ceno_baja=.35, hundido=1.20, ojo=.94, parpado=.42, bolsa=.55, nariz=1.10, nariz_ancho=.84, nariz_sale=1.12, giba=.45, punta=.86, cae=.45, pomulo=1.22, cachete=.10, hueco=.62, quijada=.90, menton=.92, boca=1.0, labio=.62, comisura=.55, oreja=1.0, cuello=.84, tendones=.4, arruga=.55, ojera=1.5, rubor=.55, barba=.85, barba_c=(.20, .170, .150), iris=(.36, .34, .25), ceja=c3(.10, .08, .07), ceniza=.25, cicatriz=(([(.020, .052), (.030, .030), (.026, .016)], .0016, .7),))
-    CA.ojos(p, iris=(.400, .370, .250), blanco=(.600, .560, .480), alto=.80, ancho=.96, entorna=.18, mira=(.0052, .0004)); CA.cejas(p, c3(.090, .070, .060), g=1.35, alza=-.5, ceno=.75, arco=.8)
+    hh, Rh, ke, loc = A2.cara(p, PIEL, alto_ojo=.0024, bajo_ojo=-.0068, meta=(980, 380), piso=.60, ancho=.92, largo=1.05, craneo=.98, ceno=1.05, ceno_baja=.35, hundido=1.20, ojo=.94, bolsa=.55, nariz=1.10, nariz_ancho=.84, nariz_sale=1.12, giba=.45, punta=.86, cae=.45, pomulo=1.22, cachete=.10, hueco=.62, quijada=.90, menton=.92, boca=1.0, labio=.62, comisura=.55, oreja=1.0, cuello=.84, tendones=.4, arruga=.55, ojera=1.5, rubor=.55, barba=.85, barba_c=(.20, .170, .150), iris=c3(.400, .370, .250), ceja=dict(col=c3(.090, .070, .060), g=1.35, alza=-.5, ceno=.75, arco=.8), extra=CV.ensucia(ceniza=.25), cicatriz=(([(.020, .052), (.030, .030), (.026, .016)], .0016, .7),))
     for l in 'lr': p.mano(l, meta=290, gordo=.94, seca=.85, manga=-.05, mugre=.35, dedos=((5, 13, 19, 12), (1, 14, 20, 12), (-2, 15, 21, 13), (-6, 17, 22, 14), (0, 0, 0)), pinta=lambda K, V, N, a, cv: mez(K, ROJO, .60 * sm(.0, .45, rn(V, 34, 8050, 2)) * sm(.10, .06, np.abs(a - .075))))                   # las palmas quemadas por la soga
     # ---- la espalda, y el hábito de arpillera abierto encima
     def carne(c): R.talle(c, [('spine_01', 1.030, -.004, .112, 1.26), ('spine_02', 1.20, -.010, .116, 1.32), ('spine_03', 1.370, -.020, .118, 1.44)]); c.tubo([c.w(b, (0, y, z)) for b, y, z in (('spine_01', 1.05, -.083), ('spine_02', 1.20, -.088), ('spine_03', 1.35, -.092))], .0150 * e, k=.016); [c.huevo(c.w('spine_03', (.066, 1.300, -.074), s), n3(.036, .060, .022) * e, c.giro_w('spine_03') @ f.rot((0, 0, 1), -.30 * s), k=.022) for s in (1, -1)]; [c.tubo([c.w('spine_02', (x, 1.100 + .034 * i - .12 * x, -.0890 + 3.4 * x * x), s) for x in (.022, .055, .088)], .0085 * e, k=.010) for s in (1, -1) for i in range(5)]
@@ -110,4 +109,4 @@ def clips(p, solo=None):
     return O
 FICHA = dict(talla=1.0, alto=1.66, peso=.8, nota='El hermano Ciro. Esquiva la mirada: por eso el cuello sigue poco a la heroína (no subirlo). La soga con nudo (`cuelga_soga`) le cuelga atrás, a la izquierda: se le ve al darle la vuelta, y en `quieto_2` la esconde (evento `esconde`). En `rezar` la disciplina queda en el piso a su derecha.', mira=dict(huesos=dict(neck_01=.10, Head=.16)),
     acciones=dict(quieto=dict(clip='quieto', mezcla=.35), espera=[dict(clip='quieto_2', mezcla=.35, cada=[9, 18])], hablar=dict(clip='hablar', mezcla=.35), escuchar=dict(clip='escuchar', mezcla=.40), saludar=dict(clip='saludar', mezcla=.30), asustarse=dict(clip='asustarse', mezcla=.08), oficio=dict(clip='azotarse', mezcla=.55, nota='azote y azote2: el chasquido en la espalda'), azotarse=dict(clip='azotarse', mezcla=.55), rezar=dict(clip='rezar', mezcla=.60)), marchas=[dict(clip='caminar')])
-if __name__ == '__main__': G.taller(armar, clips, FICHA)
+if __name__ == '__main__': G.taller(armar, CV.con_vida(clips), FICHA)

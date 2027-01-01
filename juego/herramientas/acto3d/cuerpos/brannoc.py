@@ -2,7 +2,7 @@
 
     $PY brannoc.py armar | clips | tira   (ver gente.py)"""
 import math, numpy as np
-import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M
+import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV
 from gente import C, cu, f, UNE, QUITA, u_, qmat, qnor, sm, mez, rn, ondas, campo_de, junta, curva, pega, cerco, hondo, CENIZA, c3
 from gente_gestos import onda, X_, Y_, Z_, H2, at, lugar
 n3 = lambda *a: np.array(a, float)
@@ -37,7 +37,7 @@ def yunque():
     V, T = C.loft([b(.150, .105, .47), b(.150, .105, .515), b(.095, .060, .56), b(.085, .052, .64), b(.150, .066, .72), b(.185, .068, .75), b(.185, .068, .84)]); O.append((V, T, mez(HIERRO * .9, HIERRO_C * 1.15, sm(.80, .84, V[:, 1])), METAL, 30)); q = np.linspace(0, 1, 6); V, N, T, _ = C.tubo_malla(np.stack([.17 + .27 * q, .800 + .030 * q, 0 * q], 1), .056 * (1 - q) ** .6 + .006, 8); O.append((V, T, HIERRO, METAL, 50)); return [(v * [-1, 1, 1], t[:, ::-1], *z) for v, t, *z in O]
 def armar():
     p = persona(); p.anillos = []; p.cuelgan = {}
-    p.cara(PIEL, meta=(1050, 380), ancho=1.10, largo=1.02, craneo=1.02, craneo_alto=.92, ceno=1.65, ceno_baja=.75, hundido=1.15, parpado=.42, bolsa=.35, nariz=1.12, nariz_ancho=1.42, nariz_sale=1.05, giba=.85, torcida=.9, pomulo=1.30, cachete=.75, quijada=1.22, menton=1.25, oreja=.95, cuello=1.62, labio=.9, comisura=.5, arruga=.62, ojera=.9, rubor=1.5, ceniza=.15, iris=(.30, .36, .40), rapado=(c3(.400, .265, .205), .30), tizne=.50, ceja=ROJO_H * 1.2, ceja_g=1.5, quema=(((-.030, .060, .060), .014, .6),), cicatriz=(((( -.020, .052), (-.046, -.020)), .0022, .8),))
+    A2.cara(p, PIEL, alto_ojo=.0023, bajo_ojo=-.0070, meta=(1050, 380), ancho=1.10, largo=1.02, craneo=1.02, craneo_alto=.92, ceno=1.65, ceno_baja=.75, hundido=1.15, bolsa=.35, nariz=1.12, nariz_ancho=1.42, nariz_sale=1.05, giba=.85, torcida=.9, pomulo=1.30, cachete=.75, quijada=1.22, menton=1.25, oreja=.95, cuello=1.62, labio=.9, comisura=.5, arruga=.62, ojera=.9, rubor=1.5, iris=(.30, .36, .40), rapado=(c3(.400, .265, .205), .30), ceja=dict(col=ROJO_H * 1.2, g=1.5, largo=1.25, ceno=.6), extra=CV.ensucia(tizne=.50, ceniza=.15, quema=(((-.030, .060, .060), .014, .6),)), cicatriz=(((( -.020, .052), (-.046, -.020)), .0022, .8),))
     guante = lambda K, V, N, a, cv: np.where((a > -.150)[:, None], mez(mez(CUERO[0] * 1.2, CUERO[1] * 1.2, np.clip(.4 + .6 * rn(V, 30, 2220, 2), 0, 1)), CUERO[2], np.clip(.9 * sm(.48, .30, cv) + .5 * sm(.04, .14, a), 0, .9)), quemado(K, V, N, a, cv))
     def puno(c, s): brazo(c, s); L = c.largo('lowerarm', s); c.tubo([c.m('lowerarm', (math.cos(t) * .048, 1 - .150 / L * .92, math.sin(t) * .048), s) for t in np.linspace(0, 2 * math.pi, 13)], .0125 * p.e, k=.006)
     p.mano('l', meta=800, gordo=1.26, seca=.3, manga=lambda V: p.a_lo_largo(V, 'upperarm_l', 'lowerarm_l') - .13, brazo=puno, pinta=guante); p.mano('r', meta=800, gordo=1.18, seca=.4, manga=lambda V: p.a_lo_largo(V, 'upperarm_r', 'lowerarm_r') - .13, brazo=brazo, pinta=quemado, mugre=.5)
@@ -100,4 +100,4 @@ def clips(p, solo=None):
     return O
 FICHA = dict(talla=1.0, alto=1.95, peso=1.9, nota='Brannoc. Siempre con el martillo en la derecha y la tenaza con el hierro al rojo en la izquierda. `martillar` pega en un yunque que le queda adelante (la cara a 0,84 m del piso y a 0,64 m de sus pies): va aparte en el grupo 1, para prenderlo solo si el taller del mapa no trae uno ahí.', variantes=[dict(nombre='solo', grupos=[]), dict(nombre='con su yunque', grupos=[1])], taller=dict(que='yunque', z=.64, alto=.84), mira=dict(huesos=dict(neck_01=.34, Head=.56)),
     luces=dict(luz_hierro=dict(color=[2.7, .74, .14], alcance=4.5, tipo='hierro', nota='la pieza al rojo; brilla sola (mat.a), sin llama')), acciones=dict(quieto=dict(clip='quieto', mezcla=.35), espera=[dict(clip='quieto_2', mezcla=.35, cada=[8, 18])], hablar=dict(clip='hablar', mezcla=.35), escuchar=dict(clip='escuchar', mezcla=.40), saludar=dict(clip='saludar', mezcla=.25), asustarse=dict(clip='asustarse', mezcla=.07), oficio=dict(clip='martillar', mezcla=.45, nota='golpe, golpe_2 y golpe_3 suenan y sueltan chispas en el yunque')), marchas=[dict(clip='caminar')])
-if __name__ == '__main__': G.taller(armar, clips, FICHA)
+if __name__ == '__main__': G.taller(armar, CV.con_vida(clips), FICHA)

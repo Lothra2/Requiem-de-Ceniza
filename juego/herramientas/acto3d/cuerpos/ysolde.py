@@ -2,7 +2,7 @@
 
     $PY ysolde.py armar | clips | tira   (ver gente.py)"""
 import math, numpy as np
-import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M
+import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV
 from gente import C, cu, f, UNE, QUITA, u_, qmat, qmul, qinv, qrot, qeje, qnor, sm, mez, rn, ondas, campo_de, junta, curva, pega, cerco, hondo, CENIZA, c3
 from gente_gestos import onda, X_, Y_, Z_, H2, at, lugar, punto_mano
 n3 = lambda *a: np.array(a, float)
@@ -33,7 +33,7 @@ MAZO = (.026, .092, .006)
 def marco_mazo(p): i = p.post.i['hand_l']; Rm = qmat(p.Qp[i]); return p.Tp[i] + Rm @ (n3(*MAZO) * p.km * p.e), np.stack([-Rm[:, 2], Rm[:, 0], -Rm[:, 1]], 1)                       # el mazo acostado en la palma izquierda, la cara de arriba hacia donde mira la palma
 def armar():
     p = persona(); p.cuelgan = {}; col = (VERDE, c3(.55, .07, .09), c3(.12, .20, .60), ORO_C)
-    p.cara(PIEL, meta=(1100, 400), ancho=.94, largo=1.04, ceno=.85, ceno_baja=.10, hundido=1.0, ojo=1.16, parpado=.42, bolsa=.25, nariz=1.10, nariz_ancho=.92, nariz_sale=1.18, giba=.45, punta=.88, cae=.35, pomulo=1.30, cachete=.22, hueco=.30, quijada=.90, menton=.92, menton_sale=.003, oreja=.85, cuello=.82, tendones=.35, labio=1.35, boca=1.06, comisura=.55, ojera=1.35, rubor=.8, arruga=.22, ceniza=.30, iris=(.44, .32, .10), ceja=PELO[2] * 1.5, ceja_g=.95, ceja_alza=1.2, extra=lambda K, q, tg, N: mez(K, c3(.040, .032, .044), .80 * ((tg != 3) & (q[:, 2] > .055)) * sm(1.22, .92, np.hypot((np.abs(q[:, 0]) - .0335) / .0215, (q[:, 1] + .0005) / .0088))))
+    A2.cara(p, PIEL, alto_ojo=.0036, bajo_ojo=-.0074, pestanas=1.0, kohl=.85, meta=(1100, 400), ancho=.94, largo=1.04, ceno=.85, ceno_baja=.10, hundido=1.0, ojo=1.16, bolsa=.25, nariz=1.10, nariz_ancho=.92, nariz_sale=1.18, giba=.45, punta=.88, cae=.35, pomulo=1.30, cachete=.22, hueco=.30, quijada=.90, menton=.92, menton_sale=.003, oreja=.85, cuello=.82, tendones=.35, labio=1.35, boca=1.06, comisura=.55, ojera=1.35, rubor=.8, arruga=.22, iris=(.44, .32, .10), ceja=dict(col=PELO[2] * 1.5, g=.95, alza=1.2), extra=CV.ensucia(ceniza=.30))
     [p.mano(l, meta=330, gordo=.88, seca=.55, manga=-.060, ceniza=.25) for l in 'lr']; e = p.e
     for l, s in (('l', 1), ('r', -1)):                                                                 # un anillo por cada promesa
         F = p.manos[l]
@@ -110,4 +110,4 @@ def clips(p, solo=None):
     return O
 FICHA = dict(talla=1.0, alto=1.72, peso=.8, nota='Ysolde. Vive sentada en su almohadón, a su mesa baja: todos los clips son sentada menos `caminar`. La mesa, las cartas y el almohadón van en el grupo 1 (la mesa le queda a 0,66 m, 0,36 m de alto, 0,35 de radio): si se la hace caminar, usar la variante sin mesa.', variantes=[dict(nombre='a su mesa', grupos=[1]), dict(nombre='sin la mesa', grupos=[])], taller=dict(que='mesa', z=CZ, alto=MESA, sentada=True), mira=dict(huesos=dict(neck_01=.34, Head=.54)),
     luces=dict(luz_mesa=dict(color=[2.3, 1.02, .30], alcance=5.5, tipo='vela', llama=.045, grupo=1, nota='la vela de la mesa')), acciones=dict(quieto=dict(clip='quieto', mezcla=.35), espera=[dict(clip='quieto_2', mezcla=.40, cada=[9, 20])], hablar=dict(clip='hablar', mezcla=.35), escuchar=dict(clip='escuchar', mezcla=.45), saludar=dict(clip='saludar', mezcla=.30), asustarse=dict(clip='asustarse', mezcla=.08), oficio=dict(clip='cartas', mezcla=.45, nota='carta, carta_2 y carta_3 suenan al caer en la mesa; junta, al recogerlas')), marchas=[dict(clip='caminar')])
-if __name__ == '__main__': G.taller(armar, clips, FICHA)
+if __name__ == '__main__': G.taller(armar, CV.con_vida(clips), FICHA)

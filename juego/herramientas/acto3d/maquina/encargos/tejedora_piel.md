@@ -1,0 +1,17 @@
+# Encargo: la Tejedora y su gente, que no sean de plastilina
+
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`; en `notas/plan_3d.md` «Qué es AAA para Rick»; en `notas/acto3_3d.md` «El Nido de la Araña» (la sala, la gente de Oyá, y «La tela colgada y las copias, rehechas»); en `notas/acto1_3d_cuerpos.md` cómo se esculpe un jefe (la Madre del Pozo, su hermana, y la Abadesa son la vara). Mira una vez `/tmp/w/acto3d/mio/v_sala_2.png` y `/tmp/w/acto3d/mio/v_ciego3_2.png`. Son personajes de un juego, en pantalla.
+
+Alguien que no sabe nada miró el Nido. Entendió la historia entera sin leer un texto y le puso 8 de ganas de seguir. Y dijo esto de ella, que es el clímax: «la araña es lo peor: lisa, lila, de plastilina, sin pelo ni peso, y las patas no apoyan, parece flotar. Las manos humanas son buena idea pero se ven flacas y pegadas. La boca es un enredo rosado». Y de su gente: «los de la barca son maniquíes grises sin cara, de plástico», «los comensales son manchas blancas».
+
+1. **La Tejedora** (`tejedora_gente.py`, `nido_tejedora.ts`): la idea se queda entera (veinte dedos que tejen, la cara que no le salió, el delantal con lo de la gente). Le falta **materia y peso**:
+   - Piel de verdad: el vientre tirante y translúcido, con venas y con lo que lleva adentro moviéndose a contraluz de la brasa; el lomo con placas quebradas y pelo; manchas, costuras de seda vieja donde se remendó, mugre en los pliegues. Nada de un lila parejo: hueso sucio, gris ceniza, violeta solo en lo hondo.
+   - Pelo que corta la silueta: cerdas en las patas y el lomo, que se vean contra la luz del rosetón a la distancia del juego.
+   - Patas que **agarran**: cada una toma un hilo de verdad, el hilo cede donde apoya, y el cuerpo cuelga de ellas con su peso (se hunde, se mece, recupera). Cuando camina por la tela, una pata a la vez.
+   - Las manos: nudosas, con uñas, del tamaño que toca, naciendo de la pata y no pegadas.
+   - La cara: una cara humana a medio tejer, que se lea a la distancia del juego aunque sea lo primero que se ve mal. Que dé lástima antes que asco.
+2. **Su gente de seda**: los que reman, Sade, Kofi, los de la mesa, el del timón. Hoy son bolas y mangas. Que sean personas: los cuerpos que ya existen (los del Muelle y los marineros), puestos en su postura y convertidos en piedra como hizo el Manglar (`enPiedra`, `manglar_gente.ts`), pero con la seda encima (`seda_glsl.ts`, clase 12, los hilos siguiendo cada brazo) y la ropa que se adivina. Cada uno reconocible por lo que hace: el que rema tira del remo, la que cose tiene la aguja, el que sirve inclina el jarro. Caras lisas: ella no sabe hacer caras, y eso es lo que da miedo.
+3. **La mesa puesta**: las velas queman el mantel y las caras. Baja esa luz (`FOCOS`, `vela`) hasta que se lea quién está sentado.
+
+**Cuidado con**: 16 texturas por programa, 22 mil triángulos para ella en PC y su nivel de teléfono, la gente quieta va como pieza (sin huesos). La pelea no cambia un número.
+**Se aprueba** con: ella de frente, de tres cuartos y a contraluz al tamaño del juego en su sala con la arcanista al lado, seis momentos de ella moviéndose, la cara de cerca, y la barca, la mesa, la cuna y el timón a la distancia del juego. Deja cuatro tomas limpias sin texto (ella, la barca, la mesa, el timón): se las doy yo a alguien que no sabe nada, y pasa si nadie dice plástico. Láminas en `/tmp/w/acto3d/tejedora/`. Puerto 5343. Bandera `__tejedoraLisa`. Notas: «El Nido de la Araña».

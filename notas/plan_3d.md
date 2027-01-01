@@ -72,10 +72,10 @@ Dos piezas cortas con la forma nueva de trabajar (encargo chico, ayudante limpio
 Se pone la primera al lado de lo publicado y se mide lo que costó cada una con `maquina/gasto.py`. **Si no queda igual o mejor, o si hay duda, se para ahí**, se vuelve a la forma de antes (max en todo) y se le dice a Rick en una línea. Si queda, se sigue así.
 
 ### Paso 2. El orden, por lo que más se nota con menos gasto
-**Estado, 1 de enero, 19:15 de Vietnam.** Publicado (`ade902a6`): todo el número 1 y el 2 de abajo, el inventario, las habilidades, el personaje, subir de nivel, la caída, **la tienda, el baúl, la conversación, los viajes y las misiones**, la cazadora completa, y **la primera parte del acto 3 abierta**: la llegada en el barco de Oyá, el Muelle de Kesh con su gente y la Selva que te caza, con sus tres bocas cerradas por la historia hasta que sus tierras estén (`mapas/acto3.ts`, `gris: true`).
-Hecho y sin abrir todavía: el cuerpo del templario (detrás de `__templario3d`).
-En marcha: el Libro con el relicario y el Códice, las caras de la gente de cerca (Brannoc e Ysolde no aguantaban la conversación), el plano de las Inundadas, y el templario.
-Lo que sigue, con su encargo ya escrito en `juego/herramientas/acto3d/maquina/encargos/`: `vecinos_muelle`, `menu_afuera`, `templario_2` a `templario_poderes_c`, `nido_gris` y `manglar_gris`. Después, la paridad del acto 1.
+**Estado, 1 de enero, 21:00 de Vietnam.** Publicado (`6dae5522`): todo el número 1 y el 2 de abajo, **los menús de adentro enteros** (inventario, habilidades, personaje, tienda, baúl, conversación, viajes, misiones, el Libro de Odrán con el Códice, el relicario, subir de nivel y la caída), la cazadora completa, **la primera parte del acto 3** (la llegada en barco, el Muelle de Kesh con su gente, la Selva que te caza, con tres bocas cerradas por la historia hasta que sus tierras estén: `mapas/acto3.ts`, `gris: true`), los movimientos propios de Lavit y de Rick, y el que cae despierta en el piso.
+Hecho y sin abrir todavía: el cuerpo y los 52 movimientos del templario (detrás de `__templario3d`), y las Inundadas en gris, jugables con `__acto3`.
+En marcha: las caras de la gente de cerca, vestir las Inundadas, sus cuerpos (`cuerpos_tanda2`) y los poderes de espada del templario.
+Lo que sigue, con su encargo ya escrito en `juego/herramientas/acto3d/maquina/encargos/`: `templario_ropero`, `templario_poderes_b` y `_c`, `nido_gris`, `manglar_gris`, `vecinos_muelle`, `menu_afuera`, y de `clips_flojos` la arcanista (Lavit y Rick ya están). Después, la tanda 3 y la paridad del acto 1.
 1. **Los enemigos que piensan y el que te estudia** (abajo). Es puro código, no hay que esculpir nada, y se siente en cada pelea de los dos actos que ya están.
 2. **Las armas en los otros dos héroes** (3F), **el puntero** (3E), **Thor como en sus fotos** (3C) y la caminada de guardia.
 3. **El inventario**, y después los demás menús de adentro (sección 2) y lo que falte del de afuera (1C).

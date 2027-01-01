@@ -41,6 +41,7 @@ void main() {
     else if (cl == 8) { float bo = .6 + (n - .5) * .16; de = r < .56 ? 1. : smoothstep(bo + .34, bo - .05, r + (n - .5) * .5) * 1.6; te = r < .56 ? 0. : 1.02 - (r - .56) * 2.1 + (n - .5) * 1.1; }
     else if (cl == 11) { de = (.86 - r + (n - .5) * 1.5) * 1.7; te = 0.; }
     else if (cl == 5) { de = (.72 - r + (n - .5) * 1.75) * 1.5; te = 0.; }
+    else if (cl == 6 && uViejo < .5) { /* (el vapor es hilachas y no una bola: el borde se lo come el ruido) */ de = (.66 - r + (n - .5) * 2.1) * 1.5; te = 0.; }
     else { de = (.8 - r + (n - .5) * 1.25) * 1.9; te = 0.; }
     de = clamp(de, 0., 1.); if (de <= .01) continue; vec3 c; float op;
     if (cl == 0 || cl == 7 || cl == 9) { te = clamp(te + (tr - .5) * .09, 0., 1.); c = brasa(te) * (cl == 9 ? 1.15 : 1.); op = te < .2 ? .75 : 1.; float luz = uRayoOn * .12; if (te < .22) c += ((uViejo > .5 ? vec3(.035, .032, .034) : vec3(.035, .0325, .028)) + uLunaC * .012 + uRayoC * luz) * (.6 + p.y * .5); }

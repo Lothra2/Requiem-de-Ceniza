@@ -1,5 +1,6 @@
 // Las paredes de los Osarios: la misma obra (obra3d.ts), pero de huesos. Cada barrio apila los suyos a su manera: los monjes de pie en su nicho, los abades sentados con la boca abierta, los niños de a uno con su vela, los de la
 // peste tapados con cal. Los pilares llevan calaveras por capitel, el pretil es de fémures y la luz la sostiene un brazo que sale de la pared. El patio del Verdugo no tiene pared: tiene gradas, y están llenas.
+import { apagaCera } from './velas3d';
 import { calidad } from './luz';
 import type { Zona } from '../mundo/zona';
 import type { Plano } from './mapas/plano';
@@ -43,7 +44,7 @@ export function craneo(k: Cantero, c: V3, e = 0.5, giro = 0, luz = 1) {
 /** Un hueso largo de veinte triángulos. */
 export function canilla(k: Cantero, a: V3, b: V3, r = 0.07, luz = 1) { const g = [k.cl, k.ti, k.asp] as const, t = (128 + k.R() * 50) * luz; k.cl = 0; k.asp = 190; k.ti = [t, t * 0.88, t * 0.7]; k.tubo([a, b], r, 3); for (const p of [a, b]) { const e = r * 1.8, O: V3[] = [[e, 0, 0], [0, 0, e], [-e, 0, 0], [0, 0, -e]]; for (let i = 0; i < 4; i++) for (const s of [1, -1]) { const u = O[i], v = O[(i + 1) % 4], P: V3[] = [[p[0], p[1] + e * s, p[2]], [p[0] + u[0], p[1], p[2] + u[2]], [p[0] + v[0], p[1], p[2] + v[2]]]; if (s > 0 || Math.abs(a[1] - b[1]) > 0.3) k.cara(P, nor([u[0] + v[0], e * s, u[2] + v[2]])); } } [k.cl, k.ti, k.asp] = g; return k; }
 /** Una vela gastada, con su charco de cera; la llama la prende la obra. */
-export function velon(k: Cantero, u: number, y: number, z: number, h: number, r = 0.075, prende = true) { const g = [k.cl, k.ti, k.asp, k.pasa, k.sombra] as const; k.cl = 0; k.asp = 120; k.pasa = 110; k.sombra = false; const t = 176 + k.R() * 40; k.ti = [t, t * 0.88, t * 0.66]; k.torno(u, y, z, [[r * 1.7, 0], [r * 1.15, 0.05], [r, h * 0.6], [r * 0.9, h]], 5, { liso: true }); [k.cl, k.ti, k.asp, k.pasa, k.sombra] = g; if (prende) { const w = k.lleva([u, y + h + 0.05, z]); OB?.velas.push({ x: w[0], y: w[1], z: w[2], r: 0.085 + k.R() * 0.03 }); } return k; }
+export function velon(k: Cantero, u: number, y: number, z: number, h: number, r = 0.075, prende = true) { const g = [k.cl, k.ti, k.asp, k.pasa, k.sombra] as const; k.cl = 0; k.asp = 120; k.pasa = 110; k.sombra = false; const t = 176 + k.R() * 40; k.ti = [t, t * 0.88, t * 0.66]; const n0 = k.m.p.length / 3; k.torno(u, y, z, [[r * 1.7, 0], [r * 1.15, 0.05], [r, h * 0.5], [r * 0.95, h * 0.8], [r * 0.9, h]], 5, { liso: true }); apagaCera(k.m, n0, k.lleva([u, y + h, z])[1]); [k.cl, k.ti, k.asp, k.pasa, k.sombra] = g; if (prende) { const w = k.lleva([u, y + h + 0.05, z]); OB?.velas.push({ x: w[0], y: w[1], z: w[2], r: 0.085 + k.R() * 0.03 }); } return k; }
 
 // ------------------------------------------------------------------ los que están en la pared
 /** Un monje en su nicho, de pie: el hábito se sostiene mejor que él. */

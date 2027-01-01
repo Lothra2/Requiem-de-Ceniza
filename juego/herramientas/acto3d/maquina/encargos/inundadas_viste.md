@@ -1,0 +1,18 @@
+# Encargo: Las Cavernas Inundadas, vestidas
+
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`; en `notas/plan_3d.md` «Qué es AAA para Rick» y «Cómo tiene que verse» de la Ronda 1; en `notas/acto3_3d.md` «Las Cavernas Inundadas» entera, «El agua viva», y de la Selva «La luz de la Selva, compuesta» (la lección de hoy: **la luz compone el lugar**, no lo llena de manchas). Mira una vez `/tmp/w/acto3d/inundadas/plano_r.png` y `seis_momentos_r.png`.
+
+El plano en gris está aprobado y jugado, y la idea es de las mejores del juego: **el agua viene a lo que canta**. Las medidas, las alturas, los nombres, las piedras y los secretos no se mueven. Falta vestirla, y que se entienda sin una palabra.
+
+**Cómo tiene que verse.** Una cueva que fue puerto sin querer. Noche adentro: la luz sale del agua, de los hongos, de un solo hoyo en el techo de la nave y de lo poco que dejaron prendido. Cal blanca y mojada, negro verdoso, jade en lo hondo, hueso, y el bronce de una campana. **Hoy está oscura y las cornisas se confunden con la roca**: el camino se tiene que leer siempre, con cualquiera de las tres aguas, y el héroe se ve sin buscarlo.
+
+1. **Lo que enseña**, primero: las manos de la boca y los cuatro que cantan, tallados de verdad, con la luz rasante que los enciende. Son lo primero que se mira al llegar. Cada piedra que suena es una colada hermosa, con su punta goteando sobre su ojo de agua, y al pegarle vibra entera, echa un anillo y canta con voz de piedra, no de campana prestada. Las rayas de cal en todas las paredes, a las tres alturas: ahí está escrito hasta dónde llega el agua.
+2. **Los lugares**, cada uno reconocible sin cartel: la Garganta por Dentro (la misma soga y el mismo salto de la Selva, del otro lado), el Puerto que No Era (canoas de tres pueblos amarradas a estalagmitas, redes, faroles que alguien dejó), Los que Cantan, las Gradas de Cal (piscinas en escalera, translúcidas, con el agua que baja de una a otra), la Nave Honda (**la catedral**: el hoyo, la lluvia en un solo sitio, la única columna de luz, y el órgano de coladas), el Dormitorio (los ahogados en filas, cada uno con lo suyo al lado), la Despensa, el Pozo sin Subida, la Ventana de Arriba y Donde Suena.
+3. **Con cada agua es otro lugar**: la baja, barro que brilla, peces en los charcos, la cal con sus dientes al aire. La media, quieta como vidrio, con los de abajo mirando para arriba. La alta, reflejos en el techo que bailan y todo lo que flota chocando despacio. El paso de una a otra es el espectáculo: los hilos de agua que llegan antes, el aire que empuja las telas, los murciélagos que salen.
+4. **Vive**: peces ciegos, cangrejos que corren con la marea, murciélagos, luciérnagas de cueva con sus hilos, goteras que suenan distinto en piedra, agua y madera.
+5. **Los bordes**: el cordón de cal al sur y al este que contiene la alta. Lo que flota no atraviesa su muelle.
+
+**Cuidado con** los avisos de ataque y el teléfono: una sola agua grande, 16 texturas, y las llamadas por debajo de las del Bosque. Los cuerpos (Bocaferro, los trols y lo que le falta al ahogado) los esculpe otro: deja su sitio.
+
+**Se aprueba** con una lámina de los diez lugares a la distancia del juego, la Nave y el Puerto con las tres aguas lado a lado, cuatro en iPhone, y el claro con los cuatro héroes midiendo su claridad (`claridad.cjs`) contra el Bosque. El bot del gris (`inundadas_*`) vuelve a pasar entero. Y la prueba de la idea: que un ayudante que no leyó nada mire la boca y Los que Cantan en cuatro láminas y diga qué cree que pasa si le pega a la piedra.
+Archivos: `inundadas_obras.ts` y los que sumes. Sigue con `gris: true`: la abro yo. Puerto 5331, láminas en `/tmp/w/acto3d/inundadas2/`. Pon al día la sección de las notas.

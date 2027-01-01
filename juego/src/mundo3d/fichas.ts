@@ -1,6 +1,6 @@
 // La ficha de cada cuerpo (la escribe quien lo esculpe, `cuerpos/<id>.json`): variantes, luces, peso, marchas y qué clip es cada cosa. Acá se lee en cualquiera de sus formas: un nombre, un objeto o una lista mezclada.
 const FICHAS = import.meta.glob('./cuerpos/*.json', { eager: true, import: 'default' }) as Record<string, any>;
-export const fichaDe = (id: string): any => FICHAS['./cuerpos/' + (id === 'thor' && (globalThis as any).__thorViejo ? 'thor_viejo' : id) + '.json'] ?? {}; // (`__thorViejo`: el de antes del 31 de diciembre)
+export const fichaDe = (id: string): any => (id === 'cazadora' && !(globalThis as any).__cazadora3d ? undefined : FICHAS['./cuerpos/' + (id === 'thor' && (globalThis as any).__thorViejo ? 'thor_viejo' : id) + '.json']) ?? {}; // (`__thorViejo`: el de antes del 31 de diciembre)
 /** Un gesto: el clip, en cuánto se mezcla, cada cuántos segundos sale y cuántas veces seguidas (los bucles). */
 export interface Gesto { clip: string; mezcla: number; cada: [number, number]; veces: [number, number]; prob: number }
 const lee = (q: any): Gesto => (typeof q === 'string' ? { clip: q, mezcla: 0.3, cada: [7, 16], veces: [1, 2], prob: 1 } : { clip: q.clip, mezcla: q.mezcla ?? 0.3, cada: q.cada ?? [7, 16], veces: q.veces ?? [1, 2], prob: q.prob ?? 1 }), C = new Map<string, Gesto[]>();

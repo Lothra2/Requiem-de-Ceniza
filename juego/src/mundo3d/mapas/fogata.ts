@@ -5,6 +5,7 @@ import { Plano, PISO } from './plano';
 export const FOGATA: DefZona = { id: 'a0_fogata', nombre: ['La última fogata', 'The Last Campfire'], acto: 1, nivel: 1, tipo: 'pueblo', tema: 'paramo', tam: [12, 12], lluvia: false, salidas: [] } as any;
 /** Dónde está cada uno respecto del fuego: hacia el fondo, a la derecha, y hacia dónde mira (grados desde la cámara: positivo, hacia su izquierda del cuadro). */
 export const SITIOS: Record<string, { f: number; d: number; mira: number }> = { arcanista: { f: 1, d: -4.9, mira: -26 }, monje: { f: 2.6, d: -0.7, mira: -8 }, alquimista: { f: 0.6, d: 5, mira: 30 } };
+if ((globalThis as any).__cazadora3d) SITIOS.cazadora = { f: 3.4, d: 2.55, mira: 16 }; /* (entre el fuego y el vacío, mirando al bosque: ver heroes3d.ts) */
 /**
  * Un alto del páramo, afuera de todo: lo que quedó de una capilla de camino a la izquierda, el carromato a la derecha y, en medio, la loma que cae y deja ver a Santa Oria ardiendo del otro lado del valle. El fuego va en el
  * medio, y cada uno tiene su rincón con lo suyo: ella, contra el arco roto, con sus velas; Rick, delante del vacío, con la cruz de los que no bajaron; Lavit, junto a la mesa donde mezcla.

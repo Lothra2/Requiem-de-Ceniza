@@ -1,0 +1,311 @@
+{
+ "id": "cazadora",
+ "nota": "La cazadora. La escriben herramientas/acto3d/cuerpos/heroina_cazadora.py y heroina_cazadora_clips.py: no tocar a mano.",
+ "heroe": true,
+ "talla": 1.0,
+ "alto": 1.74,
+ "cortes": false,
+ "ropa": {
+  "grupos": [
+   "pelo",
+   "pelo_bajo",
+   "propio_torso",
+   "piel_torso",
+   "propio_piernas",
+   "propio_manos",
+   "piel_manos",
+   "propio_pies",
+   "propio_cinto",
+   "arma",
+   "arma_3",
+   "frasco"
+  ]
+ },
+ "poderes": {
+  "flecha_certera": "atacar_1",
+  "flecha_rastro": "atacar_1",
+  "flecha_ignea": "atacar_1",
+  "flecha_helada": "atacar_1",
+  "andanada": "atacar_1",
+  "flecha_racimo": "atacar_1",
+  "flecha_cometa": "atacar_1",
+  "lluvia_flechas": "atacar_1",
+  "estocada": "atacar_2",
+  "furia_tormenta": "atacar_2",
+  "jabalina_rayo": "atacar_3",
+  "furia_lanza": "atacar_3",
+  "cepo_dientes": "clavar",
+  "trampa_chispas": "clavar",
+  "mina_brasa": "clavar",
+  "coto_caza": "clavar",
+  "llamar_halcon": "al_cielo",
+  "espiritu_guardian": "al_cielo",
+  "picada": "al_cielo",
+  "cielo_halcones": "al_cielo",
+  "marca_presa": "lanzar",
+  "savia_bosque": "nova",
+  "caceria_salvaje": "nova"
+ },
+ "acciones": {
+  "espera": []
+ },
+ "luces": {
+  "luz_cuerno": {
+   "color": [
+    2.5,
+    1.2,
+    0.46
+   ],
+   "alcance": 7
+  }
+ },
+ "vara": {
+  "hueso": "arco",
+  "mano": "hand_l",
+  "largo": 0.72,
+  "punta": [
+   0,
+   0.05,
+   0.06
+  ],
+  "pie": [
+   0,
+   -0.72,
+   0
+  ],
+  "luz": "luz_cuerno"
+ },
+ "arco": {
+  "hueso": "arco",
+  "mano": "hand_l",
+  "palas": [
+   "arco_alto",
+   "arco_bajo"
+  ],
+  "cuerda": "cuerda",
+  "flecha": "flecha",
+  "tira": "hand_r",
+  "muesca": [
+   0.0,
+   0.664,
+   -0.147
+  ],
+  "descanso": [
+   0.024,
+   0.052,
+   0.01
+  ],
+  "largo_flecha": 0.745,
+  "abre": 0.44,
+  "dobla": 16.5,
+  "dedos": [
+   "dedo_r_1",
+   "dedo_r_2"
+  ],
+  "gancho": [
+   26.0,
+   66.0
+  ]
+ },
+ "enMano": {
+  "atacar_1": [
+   0.06,
+   0.452
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 9.322,
+   "natural": 2.98
+  },
+  {
+   "clip": "correr",
+   "zancada": 3.666,
+   "natural": 4.95
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_cuerno_1"
+   ],
+   "rigidez": 58,
+   "peso": 2.0,
+   "viento": 0.03,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "cuelga_flechas_a_1"
+   ],
+   "rigidez": 150,
+   "peso": 0.6,
+   "viento": 0.02,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "cuelga_flechas_b_1"
+   ],
+   "rigidez": 105,
+   "peso": 0.6,
+   "viento": 0.02,
+   "freno": 0.38
+  },
+  {
+   "huesos": [
+    "pelo_cola_1",
+    "pelo_cola_2",
+    "pelo_cola_3"
+   ],
+   "rigidez": 46,
+   "peso": 1.1,
+   "viento": 0.1,
+   "freno": 0.46
+  },
+  {
+   "huesos": [
+    "pelo_trenza_1",
+    "pelo_trenza_2",
+    "pelo_trenza_3"
+   ],
+   "rigidez": 74,
+   "peso": 1.1,
+   "viento": 0.1,
+   "freno": 0.46
+  },
+  {
+   "huesos": [
+    "tela_falda_a_1",
+    "tela_falda_a_2",
+    "tela_falda_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_b_1",
+    "tela_falda_b_2",
+    "tela_falda_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_c_1",
+    "tela_falda_c_2",
+    "tela_falda_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_d_1",
+    "tela_falda_d_2",
+    "tela_falda_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_e_1",
+    "tela_falda_e_2",
+    "tela_falda_e_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_f_1",
+    "tela_falda_f_2",
+    "tela_falda_f_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_g_1",
+    "tela_falda_g_2",
+    "tela_falda_g_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_h_1",
+    "tela_falda_h_2",
+    "tela_falda_h_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_a_1",
+    "tela_capa_a_2",
+    "tela_capa_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_b_1",
+    "tela_capa_b_2",
+    "tela_capa_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_c_1",
+    "tela_capa_c_2",
+    "tela_capa_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

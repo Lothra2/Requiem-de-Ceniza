@@ -235,7 +235,7 @@ URL=... node juego/herramientas/acto3d/selva_mueve.cjs ceiba /tmp/x pc "33;700;1
 
 **Falta.** Un tambor grabado con dos voces claras (sigue siendo `jefe_tambor` a dos tonos y nadie lo ha oído), y la voz de los monos y de los bambúes (son `silbido` y `madera` con otro tono). Los cuerpos ya son los suyos (abajo, «Los cuerpos de la Selva»): falta que uno toque el tambor con las manos y que duerman en las hamacas (se acuestan donde están). Verla en un iPhone y en una tarjeta de verdad.
 
-## Las Cavernas Inundadas (`a3_inundadas`), vestida y todavía cerrada (1 ene 2027)
+## Las Cavernas Inundadas (`a3_inundadas`), abierta (1 ene 2027)
 
 **La idea: la campana mueve el agua, y se juega entera con una ley: el agua viene a lo que canta.** Cada piedra que suena es una colada que cuelga de la pared sobre un ojo de agua. Se le pega y el agua va hasta su punta y ahí se queda. La larga canta grave y su punta está en el fondo: el agua baja. La corta canta agudo y su punta
 está arriba: el agua sube. La campana de Bocaferro es una piedra más, que camina: el agua la sigue a la altura a la que él la lleve. Por eso Ixel dice «sigue el sonido, pero no cantes». No se explica nunca en pantalla.
@@ -246,7 +246,7 @@ le obedece solo a uno.
 | archivo | qué tiene |
 |---|---|
 | `mundo3d/inundadas_forma.ts` | **todas** las medidas: `AGUA` (-4, 0 y 3,6), `TRAZOS` (la cueva, trazo por trazo), `ARCOS`, `FLOTAN`, `RESBALAN`, `PIEDRAS`, `CIERRAN`, `FIRMES`, `UNEN`. Mover algo es tocar acá |
-| `mundo3d/mapas/a3_inundadas.ts` | el plano: lugares, cofres, quién anda, luces. Lleva `gris = true` |
+| `mundo3d/mapas/a3_inundadas.ts` | el plano: lugares, cofres, quién anda, luces |
 | `mundo3d/guion_inundadas.ts` | la marea, el canto, la ronda de la campana, a quién lleva el agua, los ahogados, los atajos, la escena de la nave y la sala |
 | `mundo3d/inundadas_luz.ts` | **la luz, lo primero**: `FOCOS` (un renglón por luz), `HOYO` (la única columna), el aire y las rayas de cal |
 | `mundo3d/inundadas_talla.ts` | con qué se talla: la malla fina, la colada, la cortina, la poza, las losas pintadas, el canto de cal y el cordón |
@@ -325,7 +325,7 @@ el cuarto, con la boca tapada, está seco. Son mallas de un punto cada siete cen
 
 Es con la media. Con la alta la arcanista da 124 (101) y la cazadora 104 (79), con la baja 116 (98) y 96 (82). Lo único flojo es el alquimista, que despega menos que en el Bosque: su ropa clara se parece a la cal.
 **Lo que cuesta.** De 83 a 250 llamadas en PC (el Bosque, 600) y de 83 a 170 en el teléfono, con 0,2 a 0,6 millones de triángulos (el Bosque, 1,4). En el teléfono cabe todo: 16 texturas el programa que más pide, y no es de acá. Tallarla entera tarda de 0,8 a 1,5 s en la nube, según lo cargada que esté (plantar la Selva, 0,8).
-**Los bots del gris, sobre la vestida.** `marea`: 60 sitios, los 60 quedan en piso firme. `recorre`: camina todo, toca las piedras a golpes y abre los tres atajos en 920 s, pero a la alcoba de las gradas contesta que no hay camino (dos de dos). `entiende` **no termina**: a los 41 a 45 s queda parado en la zanja, bajo el arco (155, 108), porque `bocaferro` llama a `ve`, que contesta en el momento que no hay camino, y el reloj no avanza. Las dos cosas pasan igual con `__inundadasGris` (ahí `recorre` falla en cuatro sitios), y al cerrar el gris no pasaban: no es de la ropa, es del bot o de algo que entró el mismo día. La tierra armada está bien: `inundadas_une.cjs` prueba los 23 pares que cada agua une y los une todos, con la semilla del juego y con otras tres. Falta mirar los bots, y pasar `jefe`.
+Los bots del gris se trababan sobre la vestida: por qué, y qué se arregló, en «Se abren», abajo.
 
 **Pruebas.**
 ```
@@ -340,8 +340,7 @@ SAL=/tmp/wav python juego/hornear/sonido/inundadas3d.py                         
 - Lo muy alto de una sala se asoma por abajo de la pantalla en otra. `uCorta` lo deshace (se pone en `aguaEn`).
 - Una punta que se pierde en lo negro a la vista parece quemada: que se pierda fuera de la pantalla.
 
-**Falta.** Oírla con oídos de verdad y verla en un iPhone. Que alguien que no leyó nada mire la boca y Los que Cantan y diga qué pasa si le pega a la piedra. Los cuerpos (Bocaferro, hoy el ogro, los trols, y al ahogado `dormir` y `dormir_sale`, que hoy se arman con `acuesta`, en el guion). Para abrirla se quita `gris` de `mapas/a3_inundadas.ts` y
-la boca de la Selva se abre sola.
+**Falta.** Oírla con oídos de verdad y verla en un iPhone. Que alguien que no leyó nada mire la boca y Los que Cantan y diga qué pasa si le pega a la piedra. Los cuerpos (Bocaferro, hoy el ogro, los trols, y al ahogado `dormir` y `dormir_sale`, que hoy se arman con `acuesta`, en el guion). (Los cuerpos ya están: «Los cuerpos de la tanda 2».)
 **Flojo.** Un enemigo en lo alto y otro al pie de un tajo se pueden pegar si están a menos de dos celdas (el juego no mira alturas). La pelea está medida solo con la arcanista. El que entiende y sube por los que cantan se salta el puerto entero.
 
 ## El Nido de la Araña (`a3_nido`), en gris (1 ene 2027)
@@ -503,6 +502,31 @@ Cuando se abra, `muestra.ts` tiene que decir otra cosa en las bocas del Templo y
 - El agua tiene que ser negra. Ella no se tiene que reflejar y las otras sí: hoy el reflejo sale de lo que se ve en pantalla y las refleja a todas (en la sala la delatan las ranas, las luciérnagas y los anillos que faltan). «No la mires a ella. Mira el agua», dice el marinero de la silla.
 - Su cuerpo ya está (`la_que_llama`). Falta un gesto para cuando la agarran y otro para cuando se hunde. Los que se sientan son bultos: merecen cara, y los tres que todavía están, ojos.
 - El techo (`comunes.uCorta`) está a 7,5 celdas. Los mangles grandes están en `MANGLES`: el que se agregue va ahí, para que no se lo atraviese.
+
+### Se abren (1 ene 2027)
+
+Se entra por la Garganta de la Selva. Sin piedra de viaje adentro, como las otras cuevas laterales (`piedraViaje` no está en `actos.ts`): se vuelve por la de la Selva.
+
+**Por qué se trababan los bots.** Ni los cuerpos nuevos ni el tamaño: el agua dejaba de ser de uno.
+- **La piedra no aguantaba el agua si ya estaba ahí.** Cantar la corta con la alta puesta no reiniciaba el reloj de la campana, que la bajaba con uno encima del tronco. Ahora la piedra que suena siempre aguanta (`llama`).
+- **La escena de la nave movía el agua por encima de quien ya la había llamado.** Ahora, si cantó una piedra durante la escena (`S.canto`), él toca y el agua no le hace caso.
+- **Bocaferro despierto te perdía y se quedaba dormido donde fuera**, y desde ahí pedía la alta. Cuando ya nadie lo mira vuelve a su sitio.
+- **El arco cerraba el camino a quien venía de lo bajo.** Con más de dos celdas de agua por debajo no pasa nadie, así que el lomo está siempre abierto.
+- **Thor se quedaba atrás** mirando a un ahogado que no alcanzaba (`mundo.ts`: buscaba blanco cerca de él y no cerca del héroe). Le pasaba en cualquier tierra.
+- Y del bot: se colgaba esperando sin dejar correr el reloj, y en la sala nunca llegó a cantar la larga. **Lo que se había medido de «la baja» en la sala era con la alta.**
+
+**La sala, medida de nuevo.** El banco poblaba la cueva con el héroe del acto 1, y Bocaferro salía con menos de la mitad de la vida que en la página (34 mil contra 82 mil). Con `&acto=3` en el banco sale como en el juego: **quien mida otra tierra del acto 3 en el banco tiene que ponerlo.** Los números son otros desde ahí: `PEGA_A` y `ENTRA` (arriba de `guion_inundadas.ts`), de la alta a la baja, cuánto pega él con los suyos (0,85, 0,9 y 0,5) y cuánto le entra (0,74, 0,95 y 1,4, y 1,8 estrellado). La dureza de la tierra y de cada héroe, en `nivel3d.ts`. El agua que uno llama en la sala dura: tarda 21 s en pedir la suya. Y desde la otra orilla o lo alto de un tajo ya no se le pega gratis: a los 2,5 s cruza o trepa.
+
+| la sala (dos corridas cada una, desde el primer golpe, sin esquivar) | la arcanista | el monje | Lavit | la cazadora |
+|---|---|---|---|---|
+| con la baja | 31 s, 1,3 vidas de daño, 1,5 pociones | 30 s, 0,95, 1 | 32 s, 1,6, 2,5 | 23 s, 0,9, 1 |
+| con la alta | 34 a 40 s, 2 a 3, 2,5 a 4,5 | 33 s, 2,45, 3,5 | 44 s, 4,75, 7 | 64 s, 3,2, 3 |
+
+A Lavit se le bajó después un poco el daño (de 0,7 a 0,64). Nadie murió en esa tanda. La cueva sin contar la sala (`sim.mjs`, tres corridas, pociones cada cien bajas): 15, 4,8, 20,5 y 13,9, contra 2,8, 4,3, 10,5 y 10,8 de la Selva. El simulador no sabe del agua (los ahogados están todos de pie), así que ahí aprieta de más.
+
+**Los bots, enteros.** `recorre` 3 de 3 (910 a 1 051 s), `marea` 60 de 60, `entiende` por las tres puertas con los cuatro héroes (`HEROE=`, y `JEFE=` vacío para el pozo, `despensa` o `ventana`): 12 de 12 llegan y le ganan, en 111 a 305 s. `noentiende` llega en 391 s sin pegarle a ninguna piedra.
+
+**Que se lea** (alguien que no sabía nada miró la boca y Los que Cantan). Las piedras que suenan parecían chorros de luz: ahora tienen su veta, el lomo en sombra y una repisa de roca de la que cuelgan. El agua en sombra es verde y el hueco negro. El canto de la cornisa es claro arriba y oscuro debajo del filo, como el borde de un piso. `__inundadasBrilla` antes de cargar lo deja como antes.
 
 ## El agua viva (1 ene 2027)
 

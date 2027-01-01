@@ -12,8 +12,6 @@ const GRIS: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'barro_rojo', 1: 'tie
 /** Vestida: cal blanca y mojada donde se pisa, roca negro verdoso alrededor, barro que brilla en el fondo. La luz, en inundadas_luz.ts. */
 const VESTIDA: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'tierra_cueva', 1: 'turba', 3: 'encalado', 4: 'toba_piso', 6: 'cascajo', 7: 'roca_cueva', 12: 'toba', 13: 'encalado' }), pisos: [[[0, 1], [6, 0.34, 1]], [[4, 1], [3, 0.7, 1]], [[6, 1], [0, 0.5, 1]], [[3, 1], [6, 0.3, 1]], [[6, 1], [3, 0.5, 1]]], sube: 9, hondo: 6, deshace: 1.6, charcos: 0, libro: 'cueva', mojado: 0.78, vara: 0.85, amb: (A) => { adentroDe(A, { luna: 1, c: [0.66, 0.92, 1.08], cielo: 1, niebla: 0.007, nc: [0.01, 0.02, 0.02], exp: 1.5 }); aire(A); } };
 export const TEMA: Tema3D = enGris() ? GRIS : VESTIDA;
-/** Ya se entra por la Garganta de la Selva. Mientras se viste, solo con `__acto3`. */
-export const gris = true;
 const N = (es: string, en: string): [string, string] => [es, en];
 
 export function plano(def: DefZona, semilla: number): Plano {

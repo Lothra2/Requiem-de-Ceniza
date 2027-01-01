@@ -8,7 +8,7 @@ import type { Ambiente } from './luz';
 import { comunes } from './materia';
 import { AGUA, FLOTAN, H, TRAZOS, W, type Cueva } from './inundadas_forma';
 
-const G = globalThis as any, lim = (a: number, b: number, v: number) => Math.max(a, Math.min(b, v));
+const G = globalThis as any, /** (`__inundadasBrilla`: la luz de antes, ver inundadas_talla.ts) */ BRILLA = !!G.__inundadasBrilla, lim = (a: number, b: number, v: number) => Math.max(a, Math.min(b, v));
 export const enGris = () => !!G.__inundadasGris;
 type C3 = [number, number, number];
 /** De qué es cada luz. */
@@ -16,13 +16,13 @@ export const TINTA: Record<'dia' | 'hueso' | 'jade' | 'turquesa' | 'hongo' | 'az
 /** x, y, a qué altura arde, hasta dónde llega, de qué es, cuánto. Lo fuerte es lo que hay que mirar en cada lugar; lo flojo, por dónde se sigue. */
 export const FOCOS: [number, number, number, number, keyof typeof TINTA, number][] = [
   // la boca: el día del salto entra por la garganta y pega de costado en las manos. Cada piedra, encendida desde su ojo de agua
-  [8, 92, 6.5, 15, 'dia', 0.8], [17.4, 87.6, 4.4, 9, 'dia', 0.5], [25, 81.2, 1.6, 7, 'turquesa', 0.72], [33, 80.6, 3.6, 7, 'turquesa', 0.62], [46, 85, 6.4, 8, 'hongo', 0.5], [31, 99, -2, 16, 'jade', 0.34], [52, 105.5, -1, 6, 'hongo', 0.5],
+  [8, 92, 6.5, 15, 'dia', 0.8], [17.4, 87.6, 4.4, 9, 'dia', 0.5], [25, 81.2, 1.6, 7, 'turquesa', BRILLA ? 0.72 : 0.5], [33, 80.6, 3.6, 7, 'turquesa', BRILLA ? 0.62 : 0.44], [46, 85, 6.4, 8, 'hongo', 0.5], [31, 99, -2, 16, 'jade', 0.34], [52, 105.5, -1, 6, 'hongo', 0.5],
   [15.5, 103, 5, 8, 'hongo', 0.42], [20, 114.5, 5, 8, 'hongo', 0.36], [27, 128, 5, 8, 'hongo', 0.4], [38, 139, 5, 8, 'hongo', 0.38], [50, 128, -1, 11, 'jade', 0.3],
   // el puerto: lo único tibio de media cueva son los faroles que alguien dejó
   [45, 148.5, 5.6, 11, 'farol', 0.8], [58, 140.6, 5, 12, 'farol', 0.8], [74, 137, 6.6, 9, 'farol', 0.6], [85, 137, 7, 8, 'hongo', 0.5], [64, 152, -1.6, 20, 'jade', 0.4], [46, 162, 5, 8, 'hongo', 0.4], [53, 169, 3, 8, 'hongo', 0.4], [57.5, 178.6, 6.6, 7, 'farol', 0.6], [70, 168, 2, 10, 'hongo', 0.3],
   [89, 126, 7, 9, 'hongo', 0.5], [97, 153, -1, 12, 'jade', 0.3], [91, 169, 0, 6, 'azul', 0.5],
   // los que cantan: la luz les sube desde el ojo de agua, como a quien canta frente a una vela
-  [76, 71.4, 3.9, 12.5, 'turquesa', 0.8], [76, 72, 7.4, 11, 'hueso', 0.36], [66, 77.6, 6, 7, 'hongo', 0.38], [57, 82, 7, 7, 'hongo', 0.42], [86, 79.4, 6, 7, 'hongo', 0.4], [95, 87, 6, 7, 'hongo', 0.4],
+  [76, 71.4, 3.9, 12.5, 'turquesa', BRILLA ? 0.8 : 0.62], [76, 72, 7.4, 11, 'hueso', 0.36], [66, 77.6, 6, 7, 'hongo', 0.38], [57, 82, 7, 7, 'hongo', 0.42], [86, 79.4, 6, 7, 'hongo', 0.4], [95, 87, 6, 7, 'hongo', 0.4],
   // las gradas: la cal deja pasar la luz del agua
   [120, 54, 1.4, 15, 'turquesa', 0.95], [113, 47, 5, 17, 'turquesa', 0.5], [112, 31.6, 7, 8.5, 'hueso', 0.62], [103, 45, 6, 9, 'hueso', 0.42], [97, 58, 5.4, 8, 'hongo', 0.4], [100, 70, 3.4, 7.5, 'hongo', 0.42], [107, 80, 3, 7, 'hongo', 0.36], [122, 69, 2.8, 6, 'turquesa', 0.6], [137, 37.5, -1, 9, 'jade', 0.6], [145, 35.4, 7, 7, 'hongo', 0.42], [157, 33.6, 8, 8, 'hongo', 0.44],
   // la nave: una sola columna (el hoyo, abajo) y lo que ella rebota. El anillo de la cornisa apenas, para que se lea la vuelta entera
@@ -48,7 +48,7 @@ export class Campo {
   constructor(CU: Cueva) {
     const n = TAM, paso = LADO / n, B = new Float32Array(n * n * 3), alt = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y); return i < 0 || j < 0 || i >= W || j >= H || !CU.pisa[j * W + i] ? 99 : CU.alto[j * W + i]; };
     // lo que se pisa nunca queda negro: una claridad pareja, más en lo firme que en el fondo. Con esto el camino se lee aunque no haya nada al lado
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = ORI + (i + 0.5) * paso, y = ORI + (j + 0.5) * paso, h = alt(x, y); if (h > 50) continue; const k = h > 2 ? 0.15 : h > -1 ? 0.125 : 0.085, o = (j * n + i) * 3; B[o] = 0.62 * k; B[o + 1] = 0.84 * k; B[o + 2] = 0.72 * k; }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = ORI + (i + 0.5) * paso, y = ORI + (j + 0.5) * paso, h = alt(x, y); if (h > 50) continue; const k = h > 2 ? 0.15 : h > -1 ? 0.125 : BRILLA ? 0.085 : 0.16, ag = h <= -1 && !BRILLA ? 0.6 : 1, o = (j * n + i) * 3; B[o] = 0.62 * k * ag; B[o + 1] = 0.84 * k; B[o + 2] = 0.72 * k; } /* (el agua en sombra, más que antes y más verde: así se sabe que es agua. El hueco no lleva nada) */
     for (const [fx, fy, fh, fr, q, f] of FOCOS) { const c = TINTA[q], i0 = Math.max(0, Math.floor((fx - fr - ORI) / paso)), i1 = Math.min(n - 1, Math.ceil((fx + fr - ORI) / paso)), j0 = Math.max(0, Math.floor((fy - fr - ORI) / paso)), j1 = Math.min(n - 1, Math.ceil((fy + fr - ORI) / paso));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = ORI + (i + 0.5) * paso, y = ORI + (j + 0.5) * paso, d = Math.hypot(x - fx, y - fy); if (d >= fr) continue; let a = alt(x, y), pa = 1; const roca = a > 50; if (roca) a = fh; /* (a la pared le llega a la altura del foco) */
         const m = Math.ceil(d * 1.1); for (let k = 1; k < m; k++) { const t = k / m, h = alt(fx + (x - fx) * t, fy + (y - fy) * t), r = fh + (a + 0.9 - fh) * t; if (h > 50) { if ((1 - t) * d > 1.8) pa *= 0.42; } else if (h > r + 0.3) pa *= 0.62; if (pa < 0.03) break; }

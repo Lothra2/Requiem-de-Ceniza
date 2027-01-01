@@ -3,6 +3,7 @@
 // No es un actor: la lógica lleva `suyo3d` y este archivo mueve el cuerpo (`halcon.c3d`), su sombra y su ruido. Lo usa poderes_cazadora3d_c.ts.
 import * as T from 'three';
 import type { Ent, Juego, Monstruo } from '../juego/mundo';
+import { lineaLibre } from '../mundo/zona';
 import type { Arco } from './poderes_cazadora3d';
 import type { Mundo3D } from './escena3d';
 import type { Actor } from './actores';
@@ -47,7 +48,7 @@ export class HalconVivo {
   /** Las puntas de lo que hay puesto en la tierra (se miden una vez al llegar: después las mallas quedan solo en la tarjeta), y las ramas y los ganchos que ya conocen los cuervos. */
   private mide() { const t = (this.tops = new Map()), Z = this.M.pz as any, L = Z?.libro; if (!L?.pos?.length) return; for (const p of Z.puestas) { if (t.has(p.k)) continue; const d = L.piezas[p.k], po = (d as any)?.posa as number[][] | undefined; if (po?.length) { t.set(p.k, po); continue; } if (!d) { t.set(p.k, []); continue; } let m = -1e9, w = 0; for (let i = 0; i < d.v[1]; i++) { const y = L.pos[(d.v[0] + i) * 4 + 2]; if (y > m) { m = y; w = d.v[0] + i; } } t.set(p.k, [[L.pos[w * 4] / 512, m / 512, L.pos[w * 4 + 1] / 512]]); } }
   private percha(cx: number, cz: number, a: number, b: number): Percha | null {
-    if (!this.tops) this.mide(); const M = this.M as any, L: { x: number; y: number; z: number; k: number; v: () => boolean; q?: any }[] = [], mira = (x: number, y: number, z: number, v: () => boolean, k: number, q?: any) => { const d = Math.hypot(x - cx, z - cz), h = y - this.alt(x, z); if (d > a && d < b && h > 1.3 && h < 8.5) L.push({ x, y, z, v, k: k + R() * 1.2 - Math.abs(h - 4) * 0.12, q }); };
+    if (!this.tops) this.mide(); const M = this.M as any, L: { x: number; y: number; z: number; k: number; v: () => boolean; q?: any }[] = [], mira = (x: number, y: number, z: number, v: () => boolean, k: number, q?: any) => { const d = Math.hypot(x - cx, z - cz), h = y - this.alt(x, z); if (d > a && d < b && h > 1.3 && h < 8.5 && (this.cerrado < 0.3 || lineaLibre(M.z, cx, cz, x, z))) L.push({ x, y, z, v, k: k + R() * 1.2 - Math.abs(h - 4) * 0.12, q }); };
     for (const q of M.cuervos?.postas ?? []) if (!q.come && !q.dueno && q.sirve()) { const [x, y, z] = q.pos(); mira(x, y, z, () => q.sirve() && (!q.dueno || q.dueno === this), 0.6, q); } const E = M.pz?.estado?.image?.data as Uint8Array | undefined; for (const p of M.pz?.puestas ?? []) { if (Math.abs(p.x - cx) > b + 3 || Math.abs(p.z - cz) > b + 3 || (E && E[p.n * 4 + 3] > 127)) continue; for (const q of this.tops!.get(p.k) ?? []) mira(p.x + q[0], p.y + q[1], p.z + q[2], () => !E || E[p.n * 4 + 3] < 128, 0); }
     if (!L.length) return null; L.sort((q, w) => w.k - q.k); const q = L[0], g = R() * TAU; return { pos: (o) => o.set(q.x, q.y, q.z), giro: () => g, sirve: q.v, brazo: false };
   }
@@ -61,7 +62,7 @@ export class HalconVivo {
   /** Muere o se va: se apaga en el aire y lo que cae es ceniza. */
   muere() { if (!this.esta) return; this.cae1('muere'); this.e = 'cae'; this.t = 0; this.p = null; this.c.pon('cae', 0.08); this.son('hc_grito', 0.8, 0.8); this.vy = Math.max(this.vy, 1); }
   /** Que aparezca ya en el aire (se llegó a otra tierra con él vivo). */
-  nace(x: number, z: number) { const a = R() * TAU; this.e = 'vuela'; this.modo = 'ronda'; this.t = 0; this.x = x + Math.sin(a) * 9; this.z = z + Math.cos(a) * 9; this.y = this.alt(x, z) + 9; this.giro = a + Math.PI; this.vx = Math.sin(this.giro) * 7; this.vz = Math.cos(this.giro) * 7; this.vy = -1; this.sig = rnd(5, 9); this.c.u.uAla.value.y = 0; this.c.pon('planear', 0); }
+  nace(x: number, z: number) { const a = R() * TAU; this.e = 'vuela'; this.modo = 'ronda'; this.t = 0; this.x = x + Math.sin(a) * (this.cerrado > 0.5 ? 2 : 9); this.z = z + Math.cos(a) * (this.cerrado > 0.5 ? 2 : 9); this.y = this.alt(x, z) + 9; this.giro = a + Math.PI; this.vx = Math.sin(this.giro) * 7; this.vz = Math.cos(this.giro) * 7; this.vy = -1; this.sig = rnd(5, 9); this.c.u.uAla.value.y = 0; this.c.pon('planear', 0); }
   private ve(p: Percha) { this.p = p; this.modo = 'va'; this.t = 0; }
   private suelta(x?: number, z?: number) { /* deja donde estaba parado */ if (this.e !== 'quieto') return; this.e = 'sale'; this.t = 0; this.hizo = false; this.cae1('despega'); this.c.pon('despega', 0.05, 0, 1.1); const g = x === undefined ? this.giro + rnd(-0.5, 0.5) : Math.atan2(x - this.x, z! - this.z); this.gira = giroA(this.giro, g); this.vx = this.vz = this.vy = 0; if (this.p?.brazo) { this.cuandoBrazo = this.a.t; this.brazal.cede = 0.5; } }
 
@@ -82,8 +83,19 @@ export class HalconVivo {
     if (this.e === 'quieto') { const sePara = this.p!.brazo ? pelea || v > 4.6 || (hace && H.habActual !== 'llamar_halcon') || H.muerto : pelea || Math.hypot(this.x - H.x, this.z - H.y) > 13; if (!this.p!.sirve() || (sePara && this.t > 0.25)) this.suelta(pelea ? ob!.x : H.x + Math.sin(A?.giro ?? 0) * 6, pelea ? ob!.y : H.y + Math.cos(A?.giro ?? 0) * 6); else if (this.t > this.sig + (this.p!.brazo ? 16 : 9) && !pelea && !/acicala|desprecio|chilla/.test(this.c.arriba.c.n)) this.suelta(); return; }
     if (this.e !== 'vuela') return; if (pelea) { this.modo = 'pelea'; this.p = null; return; } if (this.modo === 'pelea') { this.modo = 'ronda'; this.t = 0; this.sig = rnd(3, 6); } if (this.modo === 'va') { if (!this.p?.sirve() || (this.p.brazo && !this.yo && (v > 4.2 || hace))) { this.p = null; this.modo = 'ronda'; this.t = 0; this.sig = rnd(3, 7); } return; }
     if (n === 'quieto_5' && this.cuandoBrazo < this.a.t - 3) { this.cae1('vino'); this.ve(this.elBrazo()); return; } /* (ese silbido suyo que nunca contestaba nadie) */ void dt;
-    if (this.t > this.sig) { const cerca = v < 1.2 && !hace; this.t = 0; this.sig = rnd(4, 9); if (!cerca && R() < 0.6) return; const q = R() < (this.cuandoBrazo < this.a.t - 22 ? 0.25 : 0.8) ? this.percha(H.x, H.y, 1.6, v > 2 ? 11 : 8) : null; if (q) this.ve(q); else if (cerca) this.ve(this.elBrazo()); }
+    if (this.t > this.sig * (1 - 0.6 * this.cerrado)) { const cerca = v < 1.2 && !hace; this.t = 0; this.sig = rnd(4, 9); if (!cerca && R() < 0.6) return; const q = R() < (this.cerrado > 0.55 ? 0.35 : this.cuandoBrazo < this.a.t - 22 ? 0.25 : 0.8) ? this.percha(H.x, H.y, 1.6, v > 2 ? 11 : 8) : null; if (q) this.ve(q); else if (cerca) this.ve(this.elBrazo()); }
   }
+
+  // ------------------------------------------------------------------ paredes y copas
+  /** (1 ene 2027) Cuánto aire hay alrededor de (cx, cz), en 16 rumbos: hasta la pared o hasta la copa de un árbol. Se mira tres veces por segundo. Con eso da vueltas más cortas en lo cerrado y, si no cabe, se posa. `__halconCruza` lo de antes (los cruzaba). */
+  private aire = new Float32Array(16).fill(9); private aireT = 0; /** 0 a cielo abierto, 1 en un pasillo */ cerrado = 0;
+  private mideAire(dt: number, cx: number, cz: number) {
+    if ((globalThis as any).__halconCruza) { this.cerrado = 0; return; } if ((this.aireT -= dt) > 0) return; this.aireT = 0.33; const z = this.M.z, D = this.aire; let tapa = 0;
+    for (let k = 0; k < 16; k++) { const a = (k / 16) * TAU, s = Math.sin(a), c = Math.cos(a); let d = 9; for (let q = 1; q <= 9; q++) if (!lineaLibre(z, cx, cz, cx + s * q, cz + c * q)) { d = q - 0.6; break; } if (d < 5.5) tapa++; D[k] = d; }
+    for (const t of this.M.arboles) { const dx = t.x - cx, dz = t.z - cz, l = Math.hypot(dx, dz), al = t.m.alto * t.talla; if (l > 12 || al < 5) continue; const r = Math.min(3.2, al * 0.2) + 0.5; if (l < r + 0.4) continue; /* (ella está debajo: la copa ya la tapa la cámara) */ const a = Math.atan2(dx, dz), an = Math.asin(Math.min(1, r / l)); for (let k = 0; k < 16; k++) { const q = Math.abs(giroA((k / 16) * TAU, a)); if (q < an) D[k] = Math.min(D[k], l * Math.cos(q) - Math.sqrt(Math.max(0, r * r - (l * Math.sin(q)) ** 2))); } }
+    this.cerrado = tapa / 16;
+  }
+  /** Cuánto aire hay hacia el rumbo `a` (el peor de ese lado). */ private hacia(a: number) { const k = ((a / TAU) * 16 + 32) % 16, i = Math.floor(k); return Math.min(this.aire[i % 16], this.aire[(i + 1) % 16]); }
 
   // ------------------------------------------------------------------ volar
   /** Hacia (x, y, z) a `v`: gira lo que puede girar un pájaro, se acuesta en la curva, aletea si sube y planea si baja. */
@@ -95,8 +107,10 @@ export class HalconVivo {
   private vuela(dt: number, j: Juego) {
     const H = j.heroe, A = this.M.heroe, y0 = this.alt(H.x, H.y); this.miraA = null;
     if (this.modo === 'va' && this.p) { const o = this.punta; this.p.pos(o); const ex = o.x - this.x, ez = o.z - this.z, l = Math.hypot(ex, ez), ey = o.y - this.y; if (l < 3.3 && ey > -2.6 && ey < 1.6) { this.e = 'posa'; this.t = 0; this.de = { x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, T: this.yo ? 0.44 : 0.56 }; this.c.pon('aterriza', 0.1, 0, 0.52 / this.de.T); this.hizo = false; return; } this.timon(dt, o.x, o.y + lim(l * 0.22, 0.3, 2.4), o.z, this.yo ? 13 : lim(3.4 + l * 0.75, 4, 9), l < 6 ? 5.5 : 3.6); if (this.t > 9) { this.modo = 'ronda'; this.p = null; this.t = 0; } return; }
-    let cx = H.x, cz = H.y, r = 3.6 + 1.1 * Math.sin(this.a.t * 0.23), al = y0 + 5.2 + 0.7 * Math.sin(this.a.t * 0.37 + 1), v = 5.4; if (this.modo === 'pelea' && this.ob) { cx = this.ob.x; cz = this.ob.y; r = 2.5; al = this.alt(cx, cz) + 4.5; v = 6.8; this.miraA = this.ob; } else if (A) { const k = Math.min(1, A.v / 5); cx += Math.sin(A.giro) * 3.4 * k; cz += Math.cos(A.giro) * 3.4 * k; r += k; if (A.v > 3) v = 7.4; }
-    const ex = this.x - cx, ez = this.z - cz, l = Math.hypot(ex, ez), ru = Math.atan2(ex, ez) + this.s * (Math.PI / 2 + lim(((l - r) / r) * 1.15, -1, 1.35)); if (l > 24) { this.nace(H.x, H.y); return; } this.timon(dt, this.x + Math.sin(ru) * 2, al, this.z + Math.cos(ru) * 2, l > r * 2 ? v * 1.7 : v, l > r * 2 ? 4.4 : 3.1, ru);
+    let cx = H.x, cz = H.y, r = 3.6 + 1.1 * Math.sin(this.a.t * 0.23), al = y0 + 5.2 + 0.7 * Math.sin(this.a.t * 0.37 + 1), v = 5.4; if (this.modo === 'pelea' && this.ob) { cx = this.ob.x; cz = this.ob.y; r = 2.5; al = this.alt(cx, cz) + 4.5; v = 6.8; this.miraA = this.ob; this.mideAire(dt, cx, cz); } else if (A) { this.mideAire(dt, cx, cz); const k = Math.min(1, A.v / 5) * (1 - this.cerrado); cx += Math.sin(A.giro) * 3.4 * k; cz += Math.cos(A.giro) * 3.4 * k; r += k; if (A.v > 3) v = 7.4; }
+    const ex = this.x - cx, ez = this.z - cz, l = Math.hypot(ex, ez); let ru = Math.atan2(ex, ez) + this.s * (Math.PI / 2 + lim(((l - r) / r) * 1.15, -1, 1.35)); if (l > 24) { this.nace(H.x, H.y); return; }
+    { /* (la vuelta se achica contra la pared que viene, mirando un cuarto de vuelta adelante, y si igual quedó del otro lado vuelve por encima) */ const a = Math.atan2(ex, ez), q = Math.min(this.hacia(a), this.hacia(a + this.s * 0.5), this.hacia(a + this.s * 1)) - 0.9; if (q < r) { const r1 = Math.max(1.5, q); ru = a + this.s * (Math.PI / 2 + lim(((l - r1) / r1) * 1.5, -1, 1.5)); v = Math.min(v, 3 + r1); if (r1 < 2) al = Math.max(al, y0 + 5.6); r = r1; } const d = this.hacia(a) - 0.7; if (l > d && l < 9.5 && !this.M.z.id.startsWith('a0_') && !(globalThis as any).__halconCruza) { const k = 1 - Math.exp(-dt * 7), m = Math.max(1, d); this.x += (ex / l) * (m - l) * k; this.z += (ez / l) * (m - l) * k; } }
+    this.timon(dt, this.x + Math.sin(ru) * 2, al, this.z + Math.cos(ru) * 2, l > r * 2 ? v * 1.7 : v, l > r * 2 ? 4.4 : r < 2.6 ? 5 : 3.1, ru);
   }
   private miraA: Ent | null = null;
   // ------------------------------------------------------------------ posarse y salir

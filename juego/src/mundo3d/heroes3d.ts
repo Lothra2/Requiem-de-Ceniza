@@ -5,11 +5,14 @@ export const HEROES3D: Heroe3D[] = [
   { clase: 'arcanista', nombre: 'Arcanista', talla: 1.08, elige: ['La arcanista', 'The arcanist'], luz: [6.4, 5, 6.6] },
   { clase: 'monje', nombre: 'Rick', talla: 1.1, elige: ['Rick, el monje', 'Rick, the monk'], luz: [7.6, 5.2, 3.4] },
   { clase: 'alquimista', nombre: 'Lavit', talla: 1.09, genero: 'h', elige: ['Lavit, el alquimista', 'Lavit, the alchemist'], luz: [7, 5.8, 3.3] },
-  /* (1 ene 2027: la cuarta, mientras se hace. `window.__cazadora3d` antes de que cargue la página la mete en el juego; sin eso su clase sale con el cuerpo de la arcanista, como siempre) */
-  ...((globalThis as any).__cazadora3d ? [{ clase: 'cazadora', nombre: 'Cazadora', talla: 1.08, elige: ['La cazadora', 'The huntress'], luz: [9.0, 6.9, 4.7] } as Heroe3D] : []),
+  /* (1 ene 2027: la cuarta. `window.__sinCazadora3d` antes de que cargue la página la quita: quedan los otros tres y una partida suya espera guardada, ver `sinCuerpo3d`) */
+  ...(!(globalThis as any).__sinCazadora3d ? [{ clase: 'cazadora', nombre: 'Cazadora', talla: 1.08, elige: ['La cazadora', 'The huntress'], luz: [9.0, 6.9, 4.7] } as Heroe3D] : []),
 ];
 const DE = new Map(HEROES3D.map((h) => [h.clase, h]));
 export const heroe3d = (d: Pick<DatosHeroe, 'clase'> | string): Heroe3D => DE.get(typeof d === 'string' ? d : d.clase) ?? HEROES3D[0];
+/** Una partida de la cazadora con ella quitada (`__sinCazadora3d`): no se abre con el cuerpo de otra, se queda guardada y se ofrece a los demás. */
+export const sinCuerpo3d = (d?: Pick<DatosHeroe, 'clase'> | null) => d?.clase === 'cazadora' && !DE.has('cazadora');
+/** Cómo se llama el de una partida. */ export const nombre3d = (d: Pick<DatosHeroe, 'clase'>) => (sinCuerpo3d(d) ? 'Cazadora' : heroe3d(d).nombre);
 /** Con quién se está jugando (lo pone main.ts antes de armar cada tierra): su cuerpo y sus poderes se piden con la tierra. */
 let AHORA = 'arcanista'; export const ponHeroe3d = (clase: string) => { AHORA = heroe3d(clase).clase; }; export const heroeAhora = () => AHORA;
 export const cuerpoHeroe = (d: Pick<DatosHeroe, 'clase'>) => heroe3d(d).clase;

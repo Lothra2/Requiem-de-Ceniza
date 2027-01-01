@@ -5,7 +5,10 @@ import { Plano, PISO } from './plano';
 export const FOGATA: DefZona = { id: 'a0_fogata', nombre: ['La última fogata', 'The Last Campfire'], acto: 1, nivel: 1, tipo: 'pueblo', tema: 'paramo', tam: [12, 12], lluvia: false, salidas: [] } as any;
 /** Dónde está cada uno respecto del fuego: hacia el fondo, a la derecha, y hacia dónde mira (grados desde la cámara: positivo, hacia su izquierda del cuadro). */
 export const SITIOS: Record<string, { f: number; d: number; mira: number }> = { arcanista: { f: 1, d: -4.9, mira: -26 }, monje: { f: 2.6, d: -0.7, mira: -8 }, alquimista: { f: 0.6, d: 5, mira: 30 } };
-if ((globalThis as any).__cazadora3d) SITIOS.cazadora = { f: 0.5, d: -2.75, mira: -14 }; /* (entre las velas de ella y el farol, de espaldas al bosque: ver heroes3d.ts) */
+/** La rama donde se para el halcón de la cazadora: dónde, y hacia dónde da. */
+export const RAMA = { f: 1.9, d: -4.55, mira: [1, 0.72] as [number, number] };
+// (1 ene 2027: ya son cuatro. La arcanista se corre hacia sus velas y la cazadora se agacha entre ella y Rick, con el halcón en su rama; `__sinCazadora3d` los tres de antes, cada uno en su sitio)
+const CUATRO = !(globalThis as any).__sinCazadora3d; if (CUATRO) { SITIOS.arcanista = { f: 1, d: -6.35, mira: -30 }; SITIOS.cazadora = { f: 0.5, d: -3.05, mira: -14 }; }
 /**
  * Un alto del páramo, afuera de todo: lo que quedó de una capilla de camino a la izquierda, el carromato a la derecha y, en medio, la loma que cae y deja ver a Santa Oria ardiendo del otro lado del valle. El fuego va en el
  * medio, y cada uno tiene su rincón con lo suyo: ella, contra el arco roto, con sus velas; Rick, delante del vacío, con la cruz de los que no bajaron; Lavit, junto a la mesa donde mezcla.
@@ -16,10 +19,11 @@ export function fogata(def: DefZona, semilla: number): Plano {
   p.disco('F', 11, PISO, 1); p.disco(Q, 7, PISO, 2); p.disco(Q, 4.2, PISO, 3); p.entrada('centro', en(-9, 0));
   p.enser('hoguera', Q, { h: [4, 4], r: 1.7, llama: 0.8 }); p.extra.fuego = Q;
   // la izquierda: el arco y el ábside de la capilla, con las velas de ella
-  p.pon('cem2_capilla_ruinas', 'abside', en(13, -13)); p.pon('dec_ruina', 'paramo_arco', en(7, -14)); p.pon('cem2_velas_tumba', 'altarcito', en(4.6, -8.2)); p.pon('cem_velas', 'muchas', en(2.4, -8)); p.pon('cem2_velas_tumba', 'en_calavera', en(-1.8, -7.4));
+  p.pon('cem2_capilla_ruinas', 'abside', en(13, -13)); p.pon('dec_ruina', 'paramo_arco', en(7, -14)); p.pon('cem2_velas_tumba', 'altarcito', CUATRO ? en(3, -9) : en(4.6, -8.2)); p.pon('cem_velas', 'muchas', CUATRO ? en(0.4, -8.3) : en(2.4, -8)); p.pon('cem2_velas_tumba', 'en_calavera', en(-1.8, -7.4));
+  if (CUATRO) { const r = en(RAMA.f, RAMA.d); p.enser('alcandara', r, { mira: RAMA.mira, pasa: true, h: [1, 1] }); p.extra.rama = r; }
   // el fondo: la cruz de los que no bajaron y un farol
   p.pon('cem2_cruz_madera', 'con_trapo', en(9.4, 3.4)); p.pon('cem2_cruz_madera', 'torcida', en(10.6, 6.6)); p.pon('cem2_velas_tumba', 'derretidas', en(8, 4.4)); p.pon('par_farol', 'encendido', en(8, -4));
   // la derecha: el carromato, la mesa donde mezcla y sus barriles
-  p.pon('camp_carreta_g', 'cubierta', en(7, 12.6)); p.enser('mesa', en(3.6, 7.6), { mira: [0.2, 1], v: 'escriba', a: 4.6 }); p.enser('barriles', en(-0.8, 9.2), { n: 3 }); p.pon('camp_cajas_g', 'rota', en(-3.6, 9.4)); p.pon('camp_lena_g', 'con_hacha', en(-3.4, -8)); p.enser('banco', en(-2.6, 4.6), { mira: [-1, 0.2], l: 3.4 });
+  p.pon('camp_carreta_g', 'cubierta', en(7, 12.6)); p.enser('mesa', en(3.6, 7.6), { mira: [0.2, 1], v: 'escriba', a: 4.6 }); p.enser('barriles', en(-0.8, 9.2), { n: 3 }); p.pon('camp_cajas_g', 'rota', en(-3.6, 9.4)); p.pon('camp_lena_g', 'con_hacha', en(-3.4, CUATRO ? -9.6 : -8)); p.enser('banco', en(-2.6, 4.6), { mira: [-1, 0.2], l: 3.4 });
   return p;
 }

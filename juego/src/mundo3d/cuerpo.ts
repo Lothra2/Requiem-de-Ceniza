@@ -57,7 +57,7 @@ function afueraDe(md: Modelo): { h: number[]; nx: number; nz: number }[] {
 }
 
 interface Capa { c: Clip; t: number; vel: number; w: number; sube: number }
-/** La marca de presa de la cazadora, abierta en el cuerpo del marcado (caza_glsl.ts). */ const HIERE = !!(globalThis as any).__cazadora3d && !(globalThis as any).__cazadoraPoderesViejos;
+/** La marca de presa de la cazadora, abierta en el cuerpo del marcado (caza_glsl.ts). */ const HIERE = !(globalThis as any).__sinCazadora3d && !(globalThis as any).__cazadoraPoderesViejos;
 /** Un cuerpo en el mundo. `x`, `y`, `z` en celdas, `giro` en radianes (0 mira a +Z). */
 export class Cuerpo {
   o: T.Mesh; m: T.RawShaderMaterial; s: T.RawShaderMaterial; x = 0; y = 0; z = 0; giro = 0; talla = 1; capas: Capa[] = []; private lq: A; private raiz = new Float32Array(3); gq: A; gp: A; private bt: T.DataTexture; private bm: A; visible = true; lod = 0; mira: { giro: number; alza: number; w: number } | null = null; private sim: { p: A; v: A; listo: boolean }[]; muneco: Muneco | null = null; ladeo = 0; inclina = 0; private pistaT: Map<number, [number, number, number]> = new Map(); /** cuánto se afina o se estira cada hueso (solo él, los que cuelgan no lo heredan) */ private pistaE: Map<number, [number, number, number]> = new Map(); private vuelo: Vuelo | null = null;

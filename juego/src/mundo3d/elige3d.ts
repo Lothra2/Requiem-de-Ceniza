@@ -11,12 +11,13 @@ import type { DatosHeroe } from '../juego/heroe';
 import { m3, RAIZ, entrar3d, alista3d, type Mundo3D } from './escena3d';
 import { Entrada3D, ss, mz, type Toma } from './entrada3d';
 import { Catedral3D } from './catedral3d';
-import { HEROES3D, ponHeroe3d, type Heroe3D } from './heroes3d';
+import { HEROES3D, ponHeroe3d, sinCuerpo3d, type Heroe3D } from './heroes3d';
 import { heroeActo1 } from './demo';
 import { enActo2 } from './muestra';
 import { MISIONES } from '../mundo/actos';
 import { zonaDibujada } from './mapas';
-import { FOGATA, SITIOS } from './mapas/fogata';
+import { FOGATA, RAMA, SITIOS } from './mapas/fogata';
+import { HalconHogar } from './halcon_hogar';
 import { TIPO } from './materia';
 import type { Ent } from '../juego/mundo';
 import { METRO } from './medidas';
@@ -27,7 +28,7 @@ const DICE: Record<string, { que: [string, string]; quien: [string, string]; voz
   arcanista: { que: ['Fuego, hielo y rayo. Pega de lejos y a muchos.', 'Fire, ice and lightning. She strikes many, from afar.'], quien: ['Escribió todo lo que sabe del fuego. Falta lo que el fuego sabe de ella.', 'She wrote down all she knows of fire. What fire knows of her is still missing.'], voz: ['jefe_visto', 1] },
   monje: { que: ['Las manos y nada más. Rápido, y pegado al enemigo.', 'His hands and nothing else. Fast, and up close.'], quien: ['Dejó de rezar la noche en que calló la campana. Desde entonces pega.', 'He stopped praying the night the bell fell silent. Since then, he hits.'], voz: ['legendario', 1] },
   alquimista: { que: ['Frascos, humo y virotes. Quema el terreno y remata.', 'Flasks, smoke and bolts. He burns the ground, then finishes.'], quien: ['Quiso destilar la muerte y le salió fuego. Le gustó más.', 'He tried to distill death and got fire instead. He liked it better.'], voz: ['legendario', 1] },
-  cazadora: { que: ['Arco, trampas y un halcón. Mata de lejos y en silencio.', 'Bow, traps and a hawk. She kills from afar, in silence.'], quien: ['Siguió un rastro de ceniza hasta Santa Oria. Las huellas eran las suyas.', 'She followed a trail of ash to Santa Oria. The footprints were her own.'], voz: ['zona_nueva', 1] },
+  cazadora: { que: ['Arco, trampas y un halcón. Mata de lejos y en silencio.', 'Bow, traps and a hawk. She kills from afar, in silence.'], quien: ['Siguió un rastro de ceniza hasta Santa Oria. Las huellas eran las suyas.', 'She followed a trail of ash to Santa Oria. The footprints were her own.'], voz: ['cadaver', 0] }, // «Seguí mi propio rastro»: cierra lo que dice su cartel
 };
 interface Uno { h: Heroe3D; partidas: DatosHeroe[]; cual: number; ent: Ent; x: number; z: number; y: number; giro: number; k: number; luz: { x: number; y: number; z: number; r: number; c: [number, number, number]; id: number }; caja: [number, number, number, number] }
 /** Adónde mira la cámara: nadie elegido, alguien mirado, alguien elegido. */
@@ -35,7 +36,7 @@ const LEJOS: Toma = { t: 0, f: 1, d: 0.1, a: 1.9, az: 0, el: 3.4, D: 15.5, fov: 
 const ef = (id: string, o: any) => { try { Sonido.efecto(id, o); } catch { /* sin sonido */ } };
 
 class Elige3D extends Entrada3D {
-  v: Toma = { ...LEJOS }; foco = 0; elegido = -1; te = 0; private yo = 0; private rx = 0; private ry = 0; private hogar: Uno['luz'];
+  v: Toma = { ...LEJOS }; foco = 0; elegido = -1; te = 0; private yo = 0; private rx = 0; private ry = 0; private hogar: Uno['luz']; halcon: HalconHogar | null = null;
   constructor(M: Mundo3D, cat: Catedral3D | null, j: Juego, public U: Uno[]) {
     super(M, null, j); this.cat = cat; if (cat) { M.escena.add(cat.o); cat.prende(M.poder.nubes); for (let i = 0; i < 90; i++) { cat.paso(0.1, M.poder.nubes); M.poder.nubes.mueve(0.1, 1.2, 0.6); } this.abreVista(); }
     for (const u of U) M.fijas.push(u.luz); M.varaLuz = 0.5;
@@ -51,6 +52,7 @@ class Elige3D extends Entrada3D {
       const e = u.ent as any, a = M.actores.get(u.ent), es = i === this.elegido, f = es ? 1 : this.elegido >= 0 ? 0 : i === this.foco ? 0.7 : 0.16; u.k += (f - u.k) * Math.min(1, dt * 5); e.x = u.x; e.y = u.z; e.dir = 's'; e.acc = 'quieto'; u.luz.c = [2.6 * u.k, 2.3 * u.k, 2.1 * u.k];
       if (a) { if (es) { /* (ella todavía no tiene el suyo: levanta la vara y la prende contra el piso, como al llegar) */ const q = this.clip(u.ent, 'elegido', 'entrada', 'quieto_2'), t0 = q.c === 'entrada' ? 2.75 : 0; a.actua = { clip: q.c, t: Math.min(q.dur - 0.02, t0 + this.te), giro: u.giro + vuelta(Math.PI / 4 - u.giro) * ss(0, 0.7, this.te) }; } else { const q = this.clip(u.ent, 'fogata', 'quieto'); a.actua = { clip: q.c, t: (this.yo + i * 1.7) % q.dur, giro: u.giro }; } }
     });
+    if (this.halcon) { const i = U.findIndex((u) => u.h.clase === 'cazadora'), f = this.elegido >= 0 ? this.elegido : this.foco, th = j.monstruos.find((m) => (m as any).invocaId === 'thor'); this.ojo.copy(f === i ? this.cam.position : this.ojo.set(U[f].x, U[f].y + 2.5, U[f].z)); this.halcon.paso(dt, this.ojo, th ?? null, this.elegido === i ? this.te : -1, Math.PI * 0.75 + 0.3); /* (se va por delante, hacia Santa Oria) */ }
     M.varaLuz = mz(0.1, 0.55, U.find((u) => u.ent === (j.heroe as any))?.k ?? 0);
     { const th = j.monstruos.find((m) => (m as any).invocaId === 'thor'), a = th && M.actores.get(th as any); if (th && a) { const v = this.en(-1.5, 0.3, 0); /* (al lado del monje, con el fuego de costado: delante de las llamas el resplandor lo lavaba) */ th.x = v.x; th.y = v.z; th.acc = 'quieto'; const q = this.clip(th as any, 'echado', 'quieto'); a.actua = { clip: q.c, t: this.yo % q.dur, giro: Math.PI / 4 - 0.55 }; } }
     for (let n = Math.random() < dt * 26 ? 1 : 0; n--;) { const v = this.en(-6 + Math.random() * 20, (Math.random() - 0.5) * 26, 0.4 + Math.random() * 9), q = Math.random() < 0.3; M.motas.echa({ x: v.x, y: v.y, z: v.z, vx: 0.5 + Math.random() * 0.5, vy: q ? 0.5 : -0.35 - Math.random() * 0.3, vz: 0.2 + Math.random() * 0.4, dur: 3 + Math.random() * 3, r: q ? 5 : 0.2, g: q ? 1.7 : 0.19, b: q ? 0.35 : 0.2, ta: q ? 0.024 : 0.032, gr: 0, roce: 0.2 }); }
@@ -63,23 +65,25 @@ class Elige3D extends Entrada3D {
     const c = this.cam, q = this.v, t = this.yo, Q = this.en(q.f, q.d + Math.sin(t * 0.5) * 0.05, q.a + Math.sin(t * 0.7 + 2) * 0.03), az = q.az + Math.sin(t * 0.31) * 0.35 - (this.rx ?? 0), el = q.el + Math.sin(t * 0.43 + 4) * 0.14 + (this.ry ?? 0), ra = ((45 + az) * Math.PI) / 180, re = (el * Math.PI) / 180, D = q.D * Math.max(1, 1.62 / (w / h)) /* (en una pantalla cuadrada se aleja para que entren los tres) */;
     c.fov = q.fov; c.aspect = w / h; c.near = 0.3; c.far = D + 810; c.position.copy(Q).add(new T.Vector3(Math.sin(ra) * Math.cos(re), Math.sin(re), Math.cos(ra) * Math.cos(re)).multiplyScalar(D)); { const g = this.M.t.altura(c.position.x, c.position.z) + 0.6; if (c.position.y < g) c.position.y = g; } c.up.set(0, 1, 0); c.lookAt(Q); c.updateProjectionMatrix(); c.projectionMatrix.elements[9] = 2 * (q.baja - (E.tactil && this.elegido < 0 ? 0.055 : 0)); /* (en el teléfono los letreros ocupan más: todo un poco más arriba) */ c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.updateMatrixWorld(true); this.S = 0; this.M.lejania = 1; this.M.aireCine = 0.24; if (this.cat) { this.fuego(this.M.fuegoCielo); } return c;
   }
+  private ojo = new T.Vector3();
+  override tira() { this.halcon?.tira(); this.halcon = null; super.tira(); }
   /** Dónde se ve cada uno (en puntos de la interfaz), para tocarlo y para poner su nombre. */
   cajas() { const c = this.cam, v = new T.Vector3(), P = (x: number, y: number, z: number): [number, number] => { v.set(x, y, z).project(c); return [(v.x * 0.5 + 0.5) * W, (0.5 - v.y * 0.5) * H]; }; for (const u of this.U) { const al = 1.8 * METRO * u.h.talla, a = P(u.x, u.y, u.z), b = P(u.x, u.y + al, u.z), l = Math.abs(P(u.x + 0.85, u.y + 1, u.z - 0.85)[0] - a[0]); u.caja = [a[0] - l, b[1] - H * 0.02, l * 2, a[1] - b[1] + H * 0.03]; } }
 }
 
 export interface AlElegir { /** a jugar: con esta partida, o con una nueva de esta clase (`acto`: por cuál empieza la nueva) */ juega(clase: string, d: DatosHeroe | null, acto?: number): void; /** de vuelta a la portada */ vuelve: (() => void) | null }
-let L: Elige3D | null = null, J: Juego | null = null, al: AlElegir | null = null, entra = 0, sale = 0, pregunta: false | 'cero' | 'dos' = false, nueva = false, acto = 1, botones: [number, number, number, number][] = [];
+let L: Elige3D | null = null, J: Juego | null = null, al: AlElegir | null = null, entra = 0, sale = 0, pregunta: false | 'cero' | 'dos' = false, falta = false, nueva = false, acto = 1, botones: [number, number, number, number][] = [];
 export const eligiendo = () => !!L;
 const copia = <X,>(q: X): X => JSON.parse(JSON.stringify(q));
 /** Con la pantalla de carga puesta: el sitio, los tres con lo suyo puesto y la catedral. */
 export async function armaElige(partidas: DatosHeroe[], idi: 0 | 1, hace: AlElegir, avance: (k: number) => void) {
-  cierraElige(); al = hace; const de = (c: string) => partidas.filter((p) => p.clase === c), z = zonaDibujada(FOGATA, 4242)!, F = [z.W / 2 + 0.5, z.H / 2 + 0.5]; ponHeroe3d('arcanista');
+  cierraElige(); al = hace; falta = partidas.some(sinCuerpo3d); const de = (c: string) => partidas.filter((p) => p.clase === c), z = zonaDibujada(FOGATA, 4242)!, F = [z.W / 2 + 0.5, z.H / 2 + 0.5]; ponHeroe3d('arcanista');
   const U = HEROES3D.map((h): Uno => { const s = SITIOS[h.clase], P = de(h.clase); return { h, partidas: P, cual: 0, ent: null as any, x: F[0] - 0.7071 * s.f + 0.7071 * s.d, z: F[1] - 0.7071 * s.f - 0.7071 * s.d, y: 0, giro: Math.PI / 4 - (s.mira * Math.PI) / 180, k: 0, luz: null as any, caja: [0, 0, 0, 0] }; });
   const juego = (u: Uno) => crearJuego(copia(u.partidas[0] ?? heroeActo1(u.h.clase)), idi); J = juego(U[0]); J.zona = z; U.forEach((u, i) => { u.ent = (i ? juego(u).heroe : J!.heroe) as any; u.ent.x = u.x; u.ent.y = u.z; }); crearThor(J);
   await entrar3d(z, (k) => avance(k * 0.9)); const M = m3.M!; for (const u of U) { u.y = M.altura(u.x, u.z); const s = SITIOS[u.h.clase], x = F[0] - 0.7071 * (s.f - 3.4) + 0.7071 * (s.d * 0.86), w = F[1] - 0.7071 * (s.f - 3.4) - 0.7071 * (s.d * 0.86); u.luz = { x, y: u.y + 5.6, z: w, r: 10, c: [0, 0, 0], id: 8100 + U.indexOf(u) }; }
   M.elenco = U.slice(1).map((u) => [u.ent, u.h.clase, { tipo: TIPO.heroe, tinte: [1, 1, 1], talla: u.h.talla, ropa: true, cerca: true, d: (u.ent as any).d }]);
   const X = J.heroe.x, Y = J.heroe.y; J.heroe.x = F[0]; J.heroe.y = F[1]; const y0 = M.altura(F[0], F[1]), S = 40, D = 262; let cat: Catedral3D | null = null; try { cat = await Catedral3D.trae(RAIZ + 'catedral.bin', F[0] - 0.7071 * D + 0.7071 * S, y0 + 13, F[1] - 0.7071 * D - 0.7071 * S); } catch (e) { console.warn('sin catedral', e); }
-  L = new Elige3D(M, cat, J, U); J.heroe.x = X; J.heroe.y = Y; L.foco = Math.max(0, U.findIndex((u) => u.partidas.includes(partidas[0]))); if (!partidas.length) L.foco = 1; entra = 0; sale = 0; pregunta = false; nueva = false; acto = 1; for (const u of U) ensayarVoz((u.ent as any).d, idi, ...DICE[u.h.clase].voz);
+  L = new Elige3D(M, cat, J, U); { const r = (z as any).plano?.extra.rama as [number, number] | undefined, rx = (r?.[0] ?? 0) + 0.5, rz = (r?.[1] ?? 0) + 0.5; if (r) L.halcon = await HalconHogar.trae(M, RAIZ, rx, M.altura(rx, rz) + 3.62, rz, Math.atan2(...RAMA.mira)).catch(() => null); } J.heroe.x = X; J.heroe.y = Y; L.foco = Math.max(0, U.findIndex((u) => u.partidas.includes(partidas[0]))); if (!partidas.length) L.foco = 1; entra = 0; sale = 0; pregunta = false; nueva = false; acto = 1; for (const u of U) ensayarVoz((u.ent as any).d, idi, ...DICE[u.h.clase].voz);
   avance(0.94); await alista3d(); cuadro(0.016, true); cuadro(0.016, true); avance(1);
 }
 export function cierraElige() { if (L) { try { L.tira(); } catch { /* era de otro mundo */ } } L = null; J = null; al = null; }
@@ -98,6 +102,7 @@ export function pasoElige(dt: number) {
     // la sombra de abajo, para leer
     { const g = ctx.createLinearGradient(0, H * 0.66, 0, H); g.addColorStop(0, 'rgba(2,2,4,0)'); g.addColorStop(0.42, 'rgba(2,2,4,.66)'); g.addColorStop(1, 'rgba(2,2,4,.93)'); ctx.globalAlpha = kE; ctx.fillStyle = g; ctx.fillRect(0, H * 0.66, W, H * 0.34 + 2); }
     const tt = Math.max(16, Math.min(38, H * 0.05)); textoGotico(T2(['¿Quién lleva la Marca?', 'Who bears the Mark?']), W / 2, Math.max(tt * 1.5, l(SEGURO.t ?? 0) + tt * 1.3), tt, { alin: 'center', tono: 'hueso' as any, max: W * 0.8 });
+    if (falta) textoGotico(T2(['La cazadora hoy no vino al fuego. Su partida sigue guardada y te espera.', 'The huntress did not come to the fire today. Her save is kept and waits for you.']), W / 2, Math.max(tt * 1.5, l(SEGURO.t ?? 0) + tt * 1.3) + tt * 0.95, Math.max(ta ? l(11) : 12, Math.min(20, H * 0.0255)), { alin: 'center', tono: 'oro' as any, max: W * 0.9 }); // (`__sinCazadora3d` con una partida suya)
     // el nombre de cada uno, sobre su cabeza (el mirado va abajo en grande)
     U.forEach((q, i) => { if (i === e.foco) return; const t = Math.max(12, Math.min(22, H * 0.03)); ctx.globalAlpha = kE * 0.8; textoGotico(q.h.nombre, q.caja[0] + q.caja[2] / 2, q.caja[1] - t * 0.6, t, { alin: 'center', tono: 'ceniza' as any }); }); ctx.globalAlpha = kE;
     const d = u.partidas[u.cual] ?? null, tn = Math.max(22, Math.min(54, H * 0.07)), ts = Math.max(ta ? l(11) : 12, Math.min(20, H * 0.0255)), yB = H - mb - bh, y3 = yB - ts * 0.95, y2 = y3 - ts * 1.5, yN = y2 - ts * 1.6, nom = T2(u.h.elige);
@@ -108,7 +113,7 @@ export function pasoElige(dt: number) {
       if (d && pon(T2(['De cero', 'Start over']), W / 2 + bw / 2 + g, yB, be, 'ceniza', 'elige_cero')) pregunta = 'cero'; if (!(globalThis as any).__sinActo2directo && pon(T2(['Acto II', 'Act II']), W / 2 + bw / 2 + g + (d ? be + g : 0), yB, be * 0.86, 'oro', 'elige_dos')) pregunta = 'dos'; if (u.partidas.length > 1 && pon(T2([`Partida ${u.cual + 1} de ${u.partidas.length}`, `Save ${u.cual + 1} of ${u.partidas.length}`]), W / 2 - bw / 2 - g - be, yB, be, 'ceniza', 'elige_otra')) u.cual = (u.cual + 1) % u.partidas.length;
       if (al?.vuelve && (pon(T2(['Volver', 'Back']), ml, yB, Math.min(be, W / 2 - bw / 2 - 2 * g - be - ml > be ? be : Math.max(l(ta ? 74 : 90), W / 2 - bw / 2 - 2 * g - be - ml)), 'ceniza', 'elige_volver') || pulso('Escape')) && !sale) { sale = 0; al.vuelve(); ctx.restore(); return; }
       void mr;
-      if (pulso('ArrowLeft') || pulso('a')) va(Math.max(0, e.foco - 1)); if (pulso('ArrowRight') || pulso('d')) va(Math.min(U.length - 1, e.foco + 1)); if ((pulso('Enter') || pulso(' ')) && entra > 0.5) elige(false);
+      const al1 = (q: number) => { const o = U.map((_, i) => i).sort((a, b) => U[a].caja[0] - U[b].caja[0]); va(o[Math.max(0, Math.min(o.length - 1, o.indexOf(e.foco) + q))]); }; if (pulso('ArrowLeft') || pulso('a')) al1(-1); if (pulso('ArrowRight') || pulso('d')) al1(1); // (las flechas van por donde están parados, no por el orden de la lista) if ((pulso('Enter') || pulso(' ')) && entra > 0.5) elige(false);
       // tocarlos: con el ratón encima ya se lo mira y el clic lo elige; con el dedo, el primer toque lo mira y el segundo lo elige
       const so = botones.some(en1) ? -1 : U.map((q, i) => ({ i, d: en1(q.caja) ? Math.abs(E.x - q.caja[0] - q.caja[2] / 2) : 1e9 })).sort((a, b) => a.d - b.d).find((q) => q.d < 1e8)?.i ?? -1; if (so >= 0 && !sale) { if (!ta && entra > 0.9) { va(so); if (clic) elige(false); } else if (clic) { if (so === e.foco) elige(false); else va(so); } }
     } else {

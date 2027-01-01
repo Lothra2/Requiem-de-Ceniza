@@ -151,9 +151,9 @@ export class Marca2 extends Marca3D {
 /** A qué segundo de la toma se enciende (los latidos que siguen, y los que suenan, cuentan desde acá). */
 const PRENDE = 1.3;
 /** De la base de la cabeza a lo más alto, con el pelo (celdas). */
-const PELO: Record<string, number> = { arcanista: 0.52, monje: 0.5, alquimista: 0.7 };
+const PELO: Record<string, number> = { arcanista: 0.52, monje: 0.5, alquimista: 0.7, cazadora: 0.62 };
 /** Dónde lleva la Marca cada uno, desde el hueso del pecho: cuánto más arriba, a qué costado y cuánto más afuera, para que quede sobre la ropa y a la vista (medido con herramientas/acto3d/previa_marca.mts). */
-const MARCA: Record<string, V3> = { arcanista: [0.02, -0.05, 0.3], monje: [0.07, 0, 0.46], alquimista: [0.09, 0, 0.43] };
+const MARCA: Record<string, V3> = { arcanista: [0.02, -0.05, 0.3], monje: [0.07, 0, 0.46], alquimista: [0.09, 0, 0.43], cazadora: [0.06, 0, 0.45] };
 /** Cómo está cada uno mientras late (sin fila: de pie, como siempre) y con qué vuelve a pararse cuando la cámara sube. El monje medita: parado en guardia tenía la mano delante del pecho y la tapaba. */
 const POSTURA: Record<string, [string, string]> = { monje: ['fogata', 'elegido'] };
 

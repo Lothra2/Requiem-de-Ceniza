@@ -22,7 +22,7 @@ import { cierraPregunta3d, enPregunta3d, pasoPregunta3d } from './mundo3d/pregun
 import type { Foto } from './mundo3d/losa3d';
 import { prepararLlegada as prepararLlegada3d, llegando as llegando3d, pasoLlegada as pasoLlegada3d, veloHud as veloHud3d, partidas3d, enPortada as enPortada3d } from './mundo3d/llegada';
 import { caminoCerrado, avisoDe, empiezaEn } from './mundo3d/muestra';
-import { ponHeroe3d, heroe3d } from './mundo3d/heroes3d';
+import { ponHeroe3d, nombre3d, sinCuerpo3d } from './mundo3d/heroes3d';
 import { dibujarCaida as caida3d } from './mundo3d/caida3d';
 import './mundo3d/puntero3d'; import { elegirBlanco } from './mundo3d/puntero_blanco';
 import { pasoVoz } from './audio/voz';
@@ -1540,7 +1540,7 @@ async function arrancar() {
     await esperarPortada();
   } catch (e) { console.error(e); cargaMsg = 'Error: ' + e; return; }
   prepararHud();
-  if (ACTO3D) { ganchos(); const qs = new URLSearchParams(location.search), de = qs.get('heroe'), dos = qs.get('acto') === '2'; /* (?heroe=monje: para probar con otro héroe; si no hay partida suya, la pone adelante. &acto=2: la de prueba del acto 2) */ const suya = (h: DatosHeroe) => h.clase === de && (!dos || String(h.id).startsWith('acto2-')); if (de && !(heroes[0] && suya(heroes[0]))) { const i = heroes.findIndex(suya); heroes.unshift(i >= 0 ? heroes.splice(i, 1)[0] : dos ? heroeActo2(de) : heroeActo1(de)); } if (!heroes.length && !(window as any).__sinElegir3d) { await aElegir3d(false); return; } await jugar3d(heroes[0] ?? heroeActo1()); return; } // (la primera vez se elige con quién y se llega por el arco, después junto al fuego)
+  if (ACTO3D) { ganchos(); const qs = new URLSearchParams(location.search), de = qs.get('heroe'), dos = qs.get('acto') === '2'; /* (?heroe=monje: para probar con otro héroe; si no hay partida suya, la pone adelante. &acto=2: la de prueba del acto 2) */ const suya = (h: DatosHeroe) => h.clase === de && (!dos || String(h.id).startsWith('acto2-')); if (de && !(heroes[0] && suya(heroes[0]))) { const i = heroes.findIndex(suya); heroes.unshift(i >= 0 ? heroes.splice(i, 1)[0] : dos ? heroeActo2(de) : heroeActo1(de)); } if ((!heroes.length || sinCuerpo3d(heroes[0])) && !(window as any).__sinElegir3d) { await aElegir3d(false); return; } await jugar3d(heroes[0] ?? heroeActo1()); return; } // (la primera vez se elige con quién y se llega por el arco, después junto al fuego)
   let vista = false; try { vista = localStorage.getItem('marca.intro') === '1'; } catch { /* */ }
   estado = vista ? 'menu' : 'intro'; tEstado = 0; introT = 0; if (!vista) { if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(guionIntro(), hi); prepararIntroDe(hi); } else precargarCine('intro', 0); introEspera = Sonido.mudo(); }
   aplicarMusicaEstado(); ganchos();
@@ -1562,9 +1562,9 @@ const entraMenu3d = () => menuSangre() && !new URLSearchParams(location.search).
 let base3d: Promise<void> | null = null;
 const traeBase3d = () => (base3d ??= cargarBase().then(() => { prepararHud(); }).catch((e) => { base3d = null; throw e; }));
 async function aMenu3d() {
-  ganchos(); const linea = (d: DatosHeroe): [string, string] => { const q = heroe3d(d).nombre, r = resumenDe(d); return [`${q} · ${r[0]}`, `${q} · ${r[1]}`]; };
+  ganchos(); const linea = (d: DatosHeroe): [string, string] => { const q = nombre3d(d), r = resumenDe(d); return [`${q} · ${r[0]}`, `${q} · ${r[1]}`]; };
   const tras = (f: () => Promise<void>) => () => { void (async () => { for (let i = 0; ; i++) { try { await traeBase3d(); break; } catch (e) { if (i > 4) { reportarFallo(e, 'base'); location.reload(); return; } await new Promise((r) => setTimeout(r, 1500)); } } cierraMenu3d(); await f(); })(); };
-  await abreMenu3d({ idi: () => IDI, resumen: () => (heroes.length ? linea(heroes[0]) : null), seguir: tras(() => jugar3d(heroes[0], true)), elegir: tras(() => aElegir3d(true)), opciones: () => { opcionesDesde = 'menu3d'; estado = 'opciones'; reiniciarOpciones(); }, idioma: () => { opciones.idioma = IDI ? 0 : 1; fijarIdioma(opciones.idioma); guardarOpciones(); }, volumen: () => opciones.efectos, actos: () => Math.max(0, ...heroes.map((d) => actoAlcanzado(d) - 1)) });
+  await abreMenu3d({ idi: () => IDI, resumen: () => (heroes.length ? linea(heroes[0]) : null), seguir: tras(() => (sinCuerpo3d(heroes[0]) ? aElegir3d(true) : jugar3d(heroes[0], true))), elegir: tras(() => aElegir3d(true)), opciones: () => { opcionesDesde = 'menu3d'; estado = 'opciones'; reiniciarOpciones(); }, idioma: () => { opciones.idioma = IDI ? 0 : 1; fijarIdioma(opciones.idioma); guardarOpciones(); }, volumen: () => opciones.efectos, actos: () => Math.max(0, ...heroes.map((d) => actoAlcanzado(d) - 1)) });
   estado = 'menu3d'; tEstado = 0; Sonido.ambiente('cueva'); setTimeout(() => { void traeBase3d().catch(() => { /* se vuelve a pedir al elegir */ }); }, 2700); // (después de la entrada: leer el manifiesto traba un cuadro)
 }
 let foto3d: Foto | null = null;
@@ -1575,7 +1575,7 @@ function pausaLosa(jj: Juego, dt: number) {
 }
 /** Lo que la portada dice de tu partida, y el botón para cambiar de héroe. */
 function ponerPartidas3d(d: DatosHeroe) {
-  const q = heroe3d(d).nombre, r = resumenDe(d); partidas3d.resumen = (d as any).llego3d || heroes.length > 1 ? [`${q} · ${r[0]}`, `${q} · ${r[1]}`] : null; partidas3d.elegir = () => { void aElegir3d(true); };
+  const q = nombre3d(d), r = resumenDe(d); partidas3d.resumen = (d as any).llego3d || heroes.length > 1 ? [`${q} · ${r[0]}`, `${q} · ${r[1]}`] : null; partidas3d.elegir = () => { void aElegir3d(true); };
 }
 /** Los ganchos de las pruebas. */
 function ganchos() {

@@ -403,14 +403,14 @@ al guantelete de siempre, `__punteroLienzo` lo pinta en el lienzo (lo que pasa s
 
 ## Las cosas son cosas (1 ene 2027)
 Rick miraba el dibujo de la bolsa, miraba la mano, y no era la misma cosa. Ahora cada objeto del juego es un cuerpo en 3D también en los menús, pintado por el motor una sola vez y guardado. En la bolsa, el baúl, la tienda, lo que se arrastra y el cinturón de
-abajo. Solo en la página en 3D. `__cosasViejas` vuelve a los dibujos de siempre.
+abajo. Solo en la página en 3D. `__cosasViejas` vuelve a los dibujos de siempre y `__cosasNuevas1` a la primera pasada (lisa, con halo). Lo de la segunda está abajo, en «Que pesen y que tengan años».
 - **La misma cosa, no una parecida**: el arma y el escudo salen de la misma receta y la misma forja que la mano (`recetaDe`, `Forja`), y la ropa sale del cuerpo del héroe (`.c3d`) con los grupos y los tintes de `vestirHeroe`. No hay un segundo dibujo que mantener: si
   cambia el arma en la mano, cambia en la bolsa.
-- **Cómo se llama**: `fotoCosa(o, ancho, alto)` da el lienzo a punto entero con fondo transparente, y en el mismo lienzo `som` (la sombra y la luz que deja, a la mitad del tamaño, va debajo desde `-pad`) y `pad`. Da null mientras no está. `pintaCosa` lo deja dibujado en los
+- **Cómo se llama**: `fotoCosa(o, ancho, alto)` da el lienzo a punto entero con fondo transparente, y en el mismo lienzo `pad`, `sombra` (a la mitad del tamaño, va debajo desde `-pad` y se estira a `ancho + 2·pad`), `luz` (la de su rareza, en el mismo lugar, **para sumarla** con `lighter` sobre el cuero, null si no derrama) y `som` (las dos juntas, para quien no las quiere por separado). Da null mientras no está. `pintaCosa` lo deja dibujado en los
   paneles de siempre (`window.__cosa3d`, un renglón en `icono()` de `ui/comun.ts` y otro en la bolsa de `ui/juego_ui.ts`). `giraCosa(o, ancho, alto)` es la misma cosa grande y viva: `agarra`, `mueve`, `suelta` y `paso(dt)`, con su peso, el fuego prendido y lo de adentro
   del frasco buscando el piso. La usa la ficha de la mesa (hoy ningún panel de los de siempre la llama).
-- **La rareza** no es un cuadro de color: va en el filo de la cosa (el lado frío se tiñe) y en la luz que derrama sobre lo de abajo. Azul, amarillo, verde, oro y naranja, los de siempre (`RAREZA` en `cosas3d.ts`). Lo común no derrama nada.
-- **Archivos** (`juego/src/mundo3d/`): `cosas3d.ts` (qué forma le toca a cada objeto, el encuadre, el taller de fotos, lo guardado, girarla), `cosas3d_luz.ts` (vela de la izquierda, filo frío, el cuarto que refleja el metal, la mesa, la piedra tallada y el líquido),
+- **La rareza** no es un cuadro de color ni un halo: es la luz que la cosa derrama sobre lo de abajo. Azul, amarillo, verde, oro y naranja, los de siempre (`RAREZA2` en `cosas3d.ts`, la primera pasada tenía `RAREZA` y la ponía también en el filo). Lo común no derrama nada.
+- **Archivos** (`juego/src/mundo3d/`): `cosas3d.ts` (qué forma le toca a cada objeto, el encuadre, el taller de fotos, lo guardado, girarla), `cosas3d_luz.ts` (vela de la izquierda, filo frío, el cuarto que refleja el metal, la mesa, la piedra tallada y el líquido), `cosas3d_anos.ts` (de qué es cada pedazo y qué le hizo el tiempo),
   `cosas3d_formas.ts` (todo lo que no se empuña ni se viste), `cosas3d_ropa.ts` (la prenda sacada del cuerpo y acomodada). Sumar una forma es una función en `cosas3d_formas.ts` y su renglón en `arma()` de `cosas3d.ts`.
 
 | tipo y base | de dónde sale | cómo está puesta | en qué se le ve el nivel |
@@ -444,6 +444,33 @@ abajo. Solo en la página en 3D. `__cosasViejas` vuelve a los dibujos de siempre
   cuenta cortadas, vacías y oscuras: ninguna vacía ni oscura, y 29 llamas que rozan el canto con 2 a 6 puntos.
 - **Flojo**: la ropa con nombre propio se distingue por sus tintes, su capa y su luz, no por una forma suya (en el héroe es igual). `giraCosa` está probada en el laboratorio y falta la ficha que la llame. Nadie lo vio en un iPhone de verdad ni con una tarjeta: los milisegundos
   son de la nube.
+
+### Que pesen y que tengan años (segunda pasada, 1 ene 2027)
+Al lado del dibujo de antes, la primera parecía de juguete: todo liso, colores de pote, la luz pareja y un halo de neón. El juego es gótico y cada cosa la usó alguien que se murió. Bandera `__cosasNuevas1` (se puede prender y apagar jugando: el taller se arma de nuevo y las fotos de una y otra no se mezclan).
+- **De qué es cada pedazo** (`cosas3d_anos.ts`, dieciséis materias en `CLM`). En las armas lo dice la forja (`CLA`), en la ropa el grupo de la malla y el nombre del material (`clases` en `Vestido`, que arma `vestirHeroe`). Todo se calcula por punto en el espacio de la cosa, con ruido en volumen, así que al girarla no resbala.
+
+| materia | lo que le hizo el tiempo |
+|---|---|
+| acero, hierro | pulido y opaco a manchas, golpes anchos que tuercen la luz, rayas con su labio, óxido en lo hondo. El hierro más negro y picado |
+| oro, bronce | pardo en lo hondo, vivo en el filo. El ribete de oro va cincelado, de cerca |
+| cardenillo | chorrea para abajo y se junta en lo hondo, y donde se roza asoma el bronce |
+| escudo pintado | la pintura salta y aparece la tabla |
+| cuero | manchado, arrugado donde se dobla (tobillo, codo, guante), pelado donde roza, con puntadas a la orilla |
+| tela, terciopelo | pliegues que caen, trama de cerca, el ruedo con barro. El terciopelo se aclara al sesgo |
+| malla, escama | aros y escamas de verdad en filas corridas (antes eran cuadros pintados) |
+| hueso, madera, pieles, piedra, galón | rajas y mugre en los poros, veta a lo largo, mechones, picado, hilo trenzado |
+
+- **Que se lea en 29 puntos**: `lam(metros, puntos)` da el tamaño de un detalle, pero nunca menos de esos puntos de la foto. Lo grueso se agranda hasta que se ve y lo fino entra con `cabe()` cuando hay lugar: en la ficha.
+- **Lo que sobresale y lo hondo** lo sabe la luz, no la materia: mira las normales y la hondura de los ocho puntos de alrededor (`fil` y `hon` en `LUZ2`) y la tabla `DESGASTE` dice qué le pasa a cada materia. Un borde gastado mide dos milímetros y medio y nunca menos de un punto.
+- **Los colores** (`envejece`, dentro de `colorDe` en `ropa3d.ts`): turquesa a cardenillo, amarillo a oro viejo, verde a bronce oxidado, rojo a sangre seca, blanco a hueso. Una sola cuenta para la foto y para lo que lleva puesto. **Cambia el tono y lo vivo, nunca la claridad**: los seis vestidos medidos en el Páramo de noche y
+  en las Dunas subieron todos entre 0,4 y 6 %.
+- **La luz**: la vela está a dos medidas y media de la cosa y se cae con la distancia (lo cercano recibe unas cinco veces lo lejano), el relleno de frente bajó a un tercio, y el metal refleja un cuarto casi negro con la mesa tibia debajo. Lo más hondo es humo, no negro.
+- **La rareza sin halo**: afuera de la silueta la foto no tiene nada. La luz es una mancha ancha que sale de la misma foto en una rejilla de doce casillas por lado (`manchaDe`, en el procesador, menos de un milisegundo), corrida hacia el lado de la sombra y más floja en lo grande que en la casilla.
+- **Lo legendario arde por dentro** (`uLeg`): vetas finas de brasa con lo quemado alrededor, el filo, las piedras con más luz, y la tela con el ruedo quemado y su raya de brasa.
+- **Lo que cuesta**: menos que la primera (sin 40 preguntas por punto para el halo ni una matriz por punto para la hondura). Diez cosas, en la nube sin tarjeta, esperando a que termine cada una: en la casilla del PC de 28 a 24 ms por foto, y en la del iPhone de 107 a 83.
+- **Trampas**: la materia de las armas se cambia por texto (`conAnos`), si alguien toca esos renglones de `armas3d_glsl.ts` o `materia.ts` sale un aviso. La pintura por punto del cuerpo está hecha para verse de lejos: en los metales se calma y en la malla no se usa. El ruido va torcido (`TU`): derecho se le veía la cuadrícula.
+- **Laboratorio**: `tres` (el dibujo, la primera y esta, en la misma hoja), `cuesta`, `estrena`, `dice`. `revisa` sobre 621 cosas: ninguna vacía ni oscura, 24 llamas que rozan el canto.
+- **Flojo**: nadie lo vio en un iPhone de verdad ni con una tarjeta. Las rayas y el óxido no están en el cuerpo del mundo ni en el muñeco, solo los colores. `roca_roja`, `marmol` y `cu_placa_demonio` no tienen color propio en la ropa (salen pardos, como antes).
 
 ## El inventario (1 de enero)
 «El hueco»: en el altar partido de Santa Oria está cavado el cuerpo de quien lo abre. Él es la llave. Cada prenda va donde va en él, en el pecho arde la brasa y abajo están los cinco sellos, prendidos los de los actos que cerró. Es la

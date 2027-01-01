@@ -15,23 +15,36 @@ export type Grupo = keyof typeof GR;
 /** Las zonas que se tiñen (`parte.a`): casilla x 4 + cuál. Lo de la mano izquierda usa las tres que sobran de la 0. */
 export const ZO = { izq: 0, torso: 4, cabeza: 8, manos: 12, pies: 16, cinto: 20, arma: 24, capa: 28 } as const; const PAÑO = 0, OTRO = 1, METAL = 2, RIBETE = 3;
 
-type RGB = [number, number, number]; const hx = (h: string): RGB => { const n = parseInt(h.replace('#', ''), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
+type RGB = [number, number, number] & { /** el material del motor del que salió, si tenía nombre */ de?: string }; const hx = (h: string): RGB => { const n = parseInt(h.replace('#', ''), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
 /** Los materiales del motor de siempre, en un color (sRGB). */
 const MAT: Record<string, string> = {
   cu_tela_azul: '#2f4f9a', cu_tela_roja: '#7a2626', cu_tela_verde: '#2f6a34', cu_tela_morada: '#4a2f62', cu_tela_negra: '#26232a', cu_tela_blanca: '#c8c2b4', cu_tela_parda: '#5a4a36', cu_venda: '#8a7e62', cuerda: '#6a5a40', cu_cuero: '#6b452e', cu_cuero_negro: '#332b27', cu_escama: '#4a5638',
   cu_pelaje: '#6a5238', cu_pelaje_gris: '#77746e', cu_placa: '#8b8f98', cu_placa_pieza: '#8e929a', acero: '#969aa4', cu_malla: '#747a82', hierro: '#63646a', hierro_oxido: '#6a5548', cu_placa_oscura: '#3c3d45', negro: '#33343c', cu_oro: '#c79a3e', cu_oro_pieza: '#c79a3e', cu_oro_blanco: '#dfd2a4', oro: '#c79a3e', bronce: '#93683a', cu_bronce: '#93683a', cu_bronce_pieza: '#93683a',
   cu_bronce_ahogado: '#5b8a78', cu_laton_viejo: '#a0854a', cu_laton: '#ab8d4c', cu_plata_vieja: '#aeb3bb', cu_plata_elfica: '#b9c7c4', cu_hueso: '#cdc09c', madera: '#6e4f33', cu_escama_dragon: '#7b3120', cu_draco: '#5d231a', cu_percebe: '#9a937e', magia: '#7c5cff', fuego: '#ff7a24', hielo: '#8fd0ff', fuego_verde: '#8fe04a', cristal: '#9fd8ff',
 };
-export const colorDe = (m: string | undefined, si = '#6a5a48'): RGB => { if (!m) return hx(si); if (m.startsWith('#')) return hx(m); const t = /_([0-9a-f]{6})$/.exec(m); return hx(t ? t[1] : MAT[m] ?? si); };
+export const colorDe = (m: string | undefined, si = '#6a5a48'): RGB => { let c: RGB; if (!m) c = hx(si); else if (m.startsWith('#')) c = hx(m); else { const t = /_([0-9a-f]{6})$/.exec(m); c = hx(t ? t[1] : MAT[m] ?? si); } const w = globalThis as any; if (!w.__cosasNuevas1 && !w.__cosasViejas) c = envejece(c, m); if (m && !m.startsWith('#')) c.de = m; return c; };
+/** Los años, en los colores (segunda pasada de las cosas, 1 ene 2027). Nada sale de un pote de pintura: el turquesa es cardenillo, el amarillo es oro viejo, el verde limpio es bronce oxidado, el rojo es sangre seca y el blanco es hueso o lino sucio. Es una sola cuenta para
+ *  la foto de la bolsa y para lo que el héroe lleva puesto, así siguen siendo la misma cosa. Cambia el tono y lo vivo, nunca la claridad: cada color sale con la misma luz que tenía (un pelo más), y el héroe no se oscurece. `__cosasNuevas1` y `__cosasViejas` dejan los de antes.
+ *  Cada renglón: el tono que tenía (grados), el que le queda, y cuánto de lo vivo se le fue. */
+const AÑOS: [number, number, number][] = [[0, 9, 0.72], [18, 20, 0.84], [34, 33, 0.86], [46, 38, 0.76], [60, 44, 0.60], [85, 76, 0.52], [120, 104, 0.44], [150, 146, 0.46], [176, 160, 0.46], [200, 206, 0.58], [225, 218, 0.66], [262, 264, 0.62], [290, 300, 0.60], [325, 346, 0.60], [345, 363, 0.68], [360, 369, 0.72]];
+const METALES = /placa|acero|hierro|malla|plata/, LUZ = (c: number[]) => 0.2126 * c[0] ** 2.2 + 0.7152 * c[1] ** 2.2 + 0.0722 * c[2] ** 2.2;
+export function envejece(c: RGB, m = ''): RGB {
+  const M = Math.max(...c), mi = Math.min(...c), d = M - mi, Y = LUZ(c); if (M < 0.01) return c; let s = d / M, h = d < 1e-4 ? 0 : M === c[0] ? ((c[1] - c[2]) / d + 6) % 6 : M === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4; h *= 60; let i = 0; while (i < AÑOS.length - 2 && h > AÑOS[i + 1][0]) i++; const a = AÑOS[i], b = AÑOS[i + 1], t = Math.min(1, Math.max(0, (h - a[0]) / (b[0] - a[0])));
+  const h2 = ((a[1] + (b[1] - a[1]) * t) % 360) / 60, viv = Math.min(1, s / 0.28), k = a[2] + (b[2] - a[2]) * t; s *= 1 + (k - 1) * viv; const q = (n: number) => { const x = (n + h2) % 6; return M - M * s * Math.max(0, Math.min(x, 4 - x, 1)); }; let r = [q(5), q(3), q(1)];
+  /* (lo casi blanco: lino que se lavó en el río, hueso. El acero también se entibia, pero apenas) */ const cl = Math.min(1, Math.max(0, (M - 0.45) / 0.30)) * Math.max(0, 1 - s / 0.30), ti = METALES.test(m) ? 0.35 : 1; r = [r[0] * (1 + 0.020 * cl * ti), r[1] * (1 - 0.020 * cl * ti), r[2] * (1 - 0.135 * cl * ti)];
+  const f = ((Y * 1.03) / Math.max(1e-5, LUZ(r))) ** (1 / 2.2); return r.map((v) => Math.min(1, v * f)) as RGB;
+}
+/** De qué es cada material del motor (los números de CLM, cosas3d_anos.ts): con eso la foto le pone los años que le tocan. 0: que lo diga la malla. */
+const DE_QUE: [RegExp, number][] = [[/escama|draco/, 16], [/ahogad|verdin/, 5], [/oro|laton|filigrana/, 3], [/bronce|cobre/, 4], [/hueso|cuerno/, 10], [/marmol|roca/, 14], [/madera|corteza/, 11], [/pelaje/, 12], [/cuero/, 7], [/tela|venda|cuerda/, 8]], materiaDe = (m?: string) => (m ? DE_QUE.find(([r]) => r.test(m))?.[1] ?? 0 : 0);
 /** Las líneas épicas del motor (placas con su metal, su forro y su adorno). */
 const EPICA: Record<string, { hombros?: Grupo; mas?: Grupo[] }> = { escamas: {}, draconica: { mas: ['puas'] }, elfica: {}, demoniaca: { mas: ['puas'] }, celestial: { mas: ['tabardo'] }, ahogada: {} };
 
-export interface Vestido { grupos: number; grupos2: number; tintes: Float32Array; firma: string; /** lo que lleva en la mano, si ya tiene su forma (null: lo de antes, la de su clase) */ arma?: Receta | null }
+export interface Vestido { grupos: number; grupos2: number; tintes: Float32Array; /** de qué es cada zona que se tiñe (CLM de cosas3d_anos.ts, 0 si no se sabe): solo lo mira la foto */ clases?: Uint8Array; firma: string; /** lo que lleva en la mano, si ya tiene su forma (null: lo de antes, la de su clase) */ arma?: Receta | null }
 /** Lo que lleva encima la pieza que es solo aspecto: `traje3d: 'propio'` en el objeto (lo de salida de la clase) o `d.traje3d === 'mio'` (el botón del inventario: se queda con su traje aunque lleve otra cosa). */
 const esPropio = (d: any, o: any) => !o || d.traje3d === 'mio' || o.traje3d === 'propio';
 export function vestirHeroe(d: DatosHeroe, cuerpo: string): Vestido {
-  const q = d as any, L = (d.equipo ?? {}) as any, e = equipoVisual(d) as any, S = new Set<Grupo>(), T = new Float32Array(128), hay = (fichaDe(cuerpo).ropa?.grupos ?? null) as string[] | null;
-  const tinta = (casilla: keyof typeof ZO, cual: number, c: RGB | undefined) => { if (!c) return; const i = (ZO[casilla] + cual) * 4; T[i] = c[0]; T[i + 1] = c[1]; T[i + 2] = c[2]; T[i + 3] = 1; };
+  const q = d as any, L = (d.equipo ?? {}) as any, e = equipoVisual(d) as any, S = new Set<Grupo>(), T = new Float32Array(128), CL = new Uint8Array(32), hay = (fichaDe(cuerpo).ropa?.grupos ?? null) as string[] | null;
+  const tinta = (casilla: keyof typeof ZO, cual: number, c: RGB | undefined) => { if (!c) return; const i = (ZO[casilla] + cual) * 4; T[i] = c[0]; T[i + 1] = c[1]; T[i + 2] = c[2]; T[i + 3] = 1; CL[i >> 2] = materiaDe(c.de); };
   // ---- el pecho manda en las piernas y los hombros
   const pecho = e.torso?.tipo as string | undefined, propio = esPropio(q, L.torso);
   if (propio) { S.add('propio_torso').add('propio_piernas').add('piel_torso'); } else {
@@ -66,7 +79,7 @@ export function vestirHeroe(d: DatosHeroe, cuerpo: string): Vestido {
   if (hay) { const no = (g: Grupo) => !hay.includes(g), cae = (L2: Grupo[], a: Grupo[]) => { if (L2.some((g) => S.has(g) && no(g))) { for (const g of L2) S.delete(g); for (const g of a) S.add(g); } }; cae(['tela', 'camisa', 'cuero', 'tachas', 'malla', 'placas', 'calzas', 'quijotes'], ['propio_torso', 'propio_piernas', 'piel_torso']); cae(['manos_cuero', 'manos_placas', 'manos_vendas'], ['propio_manos']); cae(['pies_cuero', 'pies_placas'], ['propio_pies']); cae(['cinto_cuero', 'cinto_placas', 'cinto_tela'], S.has('propio_torso') ? ['propio_cinto'] : []); cae(['capucha', 'turbante', 'gorro', 'nasal', 'abierto', 'celada', 'gran_yelmo', 'mascara', 'calavera', 'corona', 'pelo_bajo'], ['pelo']); if (S.has('propio_torso')) for (const g of ['tabardo', 'hueso', 'puas', 'pieles', 'hombreras', 'capa'] as Grupo[]) S.delete(g); }
   if (!S.has('propio_torso')) S.add('arma_3'); /* (lo que cuelga de su traje y no se saca nunca: la bandolera y el farol de Lavit, encima de lo que lleve) */
   let a = 1, b = 0; for (const g of S) { const n = GR[g]; if (n > 31) b |= 1 << (n & 31); else a |= 1 << n; }
-  return { grupos: a >>> 0, grupos2: b >>> 0, tintes: T, firma: [...S].join() + '|' + Array.from(T, (v) => Math.round(v * 99)).join('') + (suya?.k ?? ''), arma: suya };
+  return { grupos: a >>> 0, grupos2: b >>> 0, tintes: T, clases: CL, firma: [...S].join() + '|' + Array.from(T, (v) => Math.round(v * 99)).join('') + (suya?.k ?? ''), arma: suya };
 }
 /** Solo para mirar: un vestido armado a mano por nombres de grupos (`['malla', 'tabardo', 'gran_yelmo']`) y tintes `{ torso: ['#a08050', '#702020', '#909090', '#c0a040'] }`. */
 export function vestidoDe(grupos: Grupo[], tintes: Partial<Record<keyof typeof ZO, (string | null)[]>> = {}): Vestido { let a = 1, b = 0; for (const g of grupos) { const n = GR[g]; if (n > 31) b |= 1 << (n & 31); else a |= 1 << n; } const T = new Float32Array(128); for (const k in tintes) (tintes as any)[k].forEach((c: string | null, i: number) => { if (!c) return; const r = hx(c), o = (ZO[k as keyof typeof ZO] + i) * 4; T.set([...r, 1], o); }); return { grupos: a >>> 0, grupos2: b >>> 0, tintes: T, firma: '' }; }

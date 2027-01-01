@@ -1,6 +1,7 @@
 // La materia del mundo en 3D: todo (piezas, terreno, hierba, cuerpos) escribe lo mismo en tres láminas (color, normal, respuesta) y la luz se calcula después, por punto del dibujo (luz.ts).
 //   lámina 0: color sin luz (sRGB) y aspereza · lámina 1: normal del mundo y oclusión · lámina 2: metal, cuánto deja pasar la luz, cuánto brilla solo y qué es (TIPO)
 import * as T from 'three';
+import { CRECE_FM, CRECE_VD, CRECE_VM, abreCopas } from './crece_glsl';
 import { ARMA_FD, ARMA_FM, ARMA_VD, ARMA_VM } from './armas3d_glsl';
 import { PELO_FD, PELO_FM, PELO_VD, PELO_VM } from './pelaje_glsl';
 
@@ -62,7 +63,7 @@ flat out int vZona;
 #endif
 ${RUIDO_GLSL}
 ${VIENTO_GLSL}
-${ARMA_VD}${PELO_VD}#ifdef SOMBRA
+${CRECE_VD}${ARMA_VD}${PELO_VD}#ifdef SOMBRA
 out float vLejos;
 #endif
 void main() {
@@ -95,9 +96,12 @@ ${PELO_VM}#ifdef COPIAS
 #endif
   vec4 w = modelMatrix * vec4(p, 1.); vN = normalize(mat3(modelMatrix) * n);
 #ifdef PIEZA
+#ifdef CRECE
+  if (dato.y < 256.)
+#endif
   if (dato.x > 0.) { vec2 v = vientoEn(w.xz, uT); float k = dato.x / 255.; w.xz += v * k * k * 1.6 * (1. - vObj.x * .7); w.y -= dot(v, v) * k * k * .25; }
 #endif
-  vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+${CRECE_VM}  vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
 #ifdef TELA_CERCA
   /* lo que cuelga se dibuja un pelo más cerca de uno (solo su profundidad, ni un punto se corre): el muslo que empuja una falda o un tabardo al correr no los atraviesa, y la capa queda por fuera de lo que lleva en la espalda. El forro, las mangas, lo suyo y lo que mira para otro lado, no */
   { int g = int(parte.y + .5); float al = 0.; if (g == 15) al = vZona == 31 ? 0. : .07 * (1. - smoothstep(1.30, 1.47, position.y)); else if (g > 4 && g < 12) al = (g == 11 ? .115 : g == 10 ? .02 : .08) * smoothstep(0., .1, (255. - parte.z) / 200.); else if ((g > 28 && g < 32) || g == 46 || g == 48) al = .12; if (g != 15) al *= 1. - smoothstep(.895, .985, position.y); if (g == 1 && (uGrupos & 32768u) != 0u) al = .10 * smoothstep(0., .1, (255. - parte.z) / 200.); /* (la cola del pelo cae por fuera de la capa) */
@@ -135,7 +139,7 @@ ${ARMA_FM}#ifdef CON_UV
   if (vClase < .5) { vec2 a = vUv / uAtlasT * vec2(1., .5); c.rgb *= texture(uAtlas, a).rgb; ao *= texture(uAtlas, a + vec2(0., .5)).r; } /* (arriba el color, abajo la oclusión: sin transparencia, Safari no la toca) */
 #endif
   if (!gl_FrontFacing) n = -n;
-${PELO_FM}#ifdef PIEZA
+${PELO_FM}${CRECE_FM}#ifdef PIEZA
   { vec2 iso = vec2((vW.x - vW.z) * 16., (vW.x + vW.z) * 8. - vW.y * 19.5959);
     /* lo alto que tapa al héroe se abre: un óvalo tramado, solo en lo que está más cerca que él */
     if (uVentana.w > 0.) { vec2 e = (iso - uVentana.xy) / uVentanaR; float r = dot(e, e); if (r < 1. && dot(vW, vec3(.61237, .5, .61237)) > uVentana.z + 1.6) { ivec2 q = ivec2(floor(iso)) & 3; float B = float((q.x ^ q.y) & 1) * .5 + float(((q.x >> 1) ^ (q.y >> 1)) & 1) * .125 + float(q.y & 1) * .25 + float((q.y >> 1) & 1) * .0625 + .03; if (B < uVentana.w * smoothstep(1., .45, r)) discard; } }
@@ -145,7 +149,7 @@ ${PELO_FM}#ifdef PIEZA
 #endif
   float mece = 0.;
 #ifdef PIEZA
-  { /* nada sale de un pote de pintura: el azul y el rojo puros de las piezas de antes se apagan hasta parecer algo que estuvo años bajo la lluvia */
+  if (vClase < 9.5) { /* nada sale de un pote de pintura: el azul y el rojo puros de las piezas de antes se apagan hasta parecer algo que estuvo años bajo la lluvia */
     if (c.g > c.r * 1.12 && c.g > c.b * 1.25) { float r = rn3(vW * vec3(7., 9., 7.)), q = rn3(vW * 2.3), k = smoothstep(1.12, 1.6, c.g / max(c.r, .002)); c.rgb = mix(c.rgb, mix(vec3(.05, .056, .026), vec3(.15, .16, .068), r * .75 + q * .35), .97 * k * (1. - m.w)); n = normalize(n + (vec3(r, rn3(vW * 6. + 9.), rn3(vW * 6. + 21.)) - .5) * .9 * k); } /* (el musgo es una alfombra dispareja, no un plato verde) */
     float mx = max(c.r, max(c.g, c.b)), sa = (mx - min(c.r, min(c.g, c.b))) / max(mx, .004), u = c.b >= mx ? clamp((sa - .26) * 2.3, 0., .9) : clamp((sa - .9) * 8., 0., .78); if (c.r >= mx) c.rgb = mix(c.rgb, vec3(.105, .012, .01), .88 * (1. - m.w) * smoothstep(.62, .86, sa) * smoothstep(.06, .2, c.r)); /* (la sangre vieja es casi negra) */ c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(.3, .59, .11))) * vec3(1.06, 1., .92), u * (1. - m.w)); }
   /* lo que le pasó a este objeto: x quemado, y escarcha, z sangre */
@@ -167,7 +171,7 @@ ${PELO_FM}#ifdef PIEZA
   { vec3 a = mojaDe(vW); if (a.x + a.y + a.z > 0.) { float L = dot(c.rgb, vec3(.3, .59, .11)); c.rgb = mix(c.rgb, vec3(.05, .062, .028) + L * vec3(.42, .5, .3), a.y * mix(.3, .9, smoothstep(.3, .7, rn(vW.xz * 1.3 + vW.y * 1.9) * .6 + rn(vW.zx * 4.1 - vW.y * 3.3) * .4))); c.rgb = mix(c.rgb, c.rgb * 1.35 + .02, a.z * .55 * (1. - a.x)); c.rgb *= 1. - .42 * a.x; m.x = mix(m.x, .38, a.x * (.6 + .25 * n.y)); } } /* (lo que estuvo bajo el agua: verdín, la raya, y mojado hasta que se seca) */
 #endif
   /* la lluvia: lo que mira arriba se moja, se oscurece y brilla */
-  float moja = uMojado * (1. - m.y) * (.45 + .55 * smoothstep(-.2, .7, n.y)); c.rgb *= 1. - .3 * moja * m.x; m.x = mix(m.x, m.x * .42 + .05, moja * (.6 + .4 * rn3(vW * 1.7)));
+  float moja = uMojado * poroso * (1. - m.y) * (.45 + .55 * smoothstep(-.2, .7, n.y)); c.rgb *= 1. - .3 * moja * m.x; m.x = mix(m.x, m.x * .42 + .05, moja * (.6 + .4 * rn3(vW * 1.7)));
   g0 = vec4(c.rgb, m.x); g1 = vec4(n * .5 + .5, ao); float tipo = uTipo;
 #ifdef PIEZA
   tipo += floor(vNegro * 28.);
@@ -178,12 +182,12 @@ ${PELO_FM}#ifdef PIEZA
 /** La sombra: solo la distancia. */
 const FRAG_SOMBRA = /* glsl */ `precision highp float; out vec4 o; void main() { o = vec4(1.); }`;
 
-export interface OpMateria { /** pelo corto peinado (pelaje_glsl.ts) */ pelaje?: boolean; uv?: boolean; color?: boolean; pieza?: boolean; /** un molde repetido muchas veces */ copias?: boolean; piel?: boolean; partes?: boolean; cuerpo?: boolean; /** lleva ropa que se cambia y se tiñe (los héroes) */ ropa?: boolean; /** es un arma puesta (armas3d.ts) */ arma?: boolean; tipo?: number; dos?: boolean; uniforms?: Record<string, { value: any }> }
+export interface OpMateria { /** pelo corto peinado (pelaje_glsl.ts) */ pelaje?: boolean; uv?: boolean; color?: boolean; pieza?: boolean; /** un molde repetido muchas veces */ copias?: boolean; /** árboles que crecen (crece_glsl.ts): su viento, sus hojas y la copa que se abre */ crece?: boolean; piel?: boolean; partes?: boolean; cuerpo?: boolean; /** lleva ropa que se cambia y se tiñe (los héroes) */ ropa?: boolean; /** es un arma puesta (armas3d.ts) */ arma?: boolean; tipo?: number; dos?: boolean; uniforms?: Record<string, { value: any }> }
 /** El material de las láminas y su gemelo para las sombras (comparten los datos propios). */
 export function materia(o: OpMateria): { m: T.RawShaderMaterial; s: T.RawShaderMaterial } {
-  const defs: Record<string, any> = {}; if (o.uv) defs.CON_UV = 1; if (o.color !== false) defs.CON_COLOR = 1; if (o.pieza) defs.PIEZA = 1; if (o.copias) defs.COPIAS = 1; if (o.piel) defs.PIEL = 1; if (o.partes) defs.PARTES = 1; if (o.cuerpo) defs.CUERPO = 1; if (o.arma) defs.ARMA = 1; if (o.pelaje) defs.PELAJE = 1; if (o.ropa) { defs.ROPA = 1; if (!(globalThis as any).__telaVieja) defs.TELA_CERCA = 1; }
-  const u: Record<string, { value: any }> = { ...comunes, uMojado: mojado, uTipo: { value: o.tipo ?? TIPO.pieza }, ...(o.pieza ? { uObjetos: { value: null } } : {}), ...(o.partes ? { uGrupos: { value: 0xffffffff }, uGrupos2: { value: 0xffffffff }, uCortes: { value: 0 }, uPrendeC: { value: new T.Vector4(1, 1, 1, 0) }, uPrende: { value: 1 } } : {}), ...(o.cuerpo ? { uBano: { value: new T.Vector4(0, 0, 0, 0) }, uMojaY: { value: new T.Vector2(-99, 0) }, uEstados: { value: new T.Vector4(0, 0, 0, 0) }, uDeshace: { value: 0 }, uEspectro: { value: 0 }, uTinte: { value: new T.Vector3(1, 1, 1) } } : {}), ...(o.piel ? { bindMatrix: { value: new T.Matrix4() }, bindMatrixInverse: { value: new T.Matrix4() }, boneTexture: { value: null } } : {}), ...(o.pelaje ? { uCrin: { value: 0 } } : {}), ...(o.uniforms ?? {}) };
-  const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: defs, uniforms: u, side: o.dos ? T.DoubleSide : T.FrontSide });
+  const defs: Record<string, any> = {}; if (o.uv) defs.CON_UV = 1; if (o.color !== false) defs.CON_COLOR = 1; if (o.pieza) defs.PIEZA = 1; if (o.copias) defs.COPIAS = 1; if (o.crece) { defs.CRECE = 1; defs.PISAN = (globalThis as any).__m3dMovil ?? (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 5 : 12; } if (o.piel) defs.PIEL = 1; if (o.partes) defs.PARTES = 1; if (o.cuerpo) defs.CUERPO = 1; if (o.arma) defs.ARMA = 1; if (o.pelaje) defs.PELAJE = 1; if (o.ropa) { defs.ROPA = 1; if (!(globalThis as any).__telaVieja) defs.TELA_CERCA = 1; }
+  const u: Record<string, { value: any }> = { ...comunes, uMojado: mojado, uTipo: { value: o.tipo ?? TIPO.pieza }, ...(o.pieza ? { uObjetos: { value: null } } : {}), ...(o.crece ? abreCopas : {}), ...(o.partes ? { uGrupos: { value: 0xffffffff }, uGrupos2: { value: 0xffffffff }, uCortes: { value: 0 }, uPrendeC: { value: new T.Vector4(1, 1, 1, 0) }, uPrende: { value: 1 } } : {}), ...(o.cuerpo ? { uBano: { value: new T.Vector4(0, 0, 0, 0) }, uMojaY: { value: new T.Vector2(-99, 0) }, uEstados: { value: new T.Vector4(0, 0, 0, 0) }, uDeshace: { value: 0 }, uEspectro: { value: 0 }, uTinte: { value: new T.Vector3(1, 1, 1) } } : {}), ...(o.piel ? { bindMatrix: { value: new T.Matrix4() }, bindMatrixInverse: { value: new T.Matrix4() }, boneTexture: { value: null } } : {}), ...(o.pelaje ? { uCrin: { value: 0 } } : {}), ...(o.uniforms ?? {}) };
+  const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: o.crece ? { ...defs, ABRE: 1 } : defs, uniforms: u, side: o.dos ? T.DoubleSide : T.FrontSide });
   const s = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT.replace('out vec3 vN, vW; out vec4 vC, vM;', 'vec3 vN, vW; vec4 vC, vM;').replace('in vec2 uv; out vec2 vUv;', 'in vec2 uv; vec2 vUv;').replace('flat out vec4 vObj; flat out float vClase; out float vNegro;', 'vec4 vObj; float vClase, vNegro;').replace('flat out float vParte, vPrende;', 'float vParte, vPrende;').replace('flat out int vZona;', 'int vZona;'), fragmentShader: FRAG_SOMBRA, defines: { ...defs, TELA_CERCA: false, PELAJE: false }, uniforms: u, side: T.DoubleSide, colorWrite: false });
   return { m, s };
 }

@@ -10,7 +10,7 @@ const DE: Record<Casilla, Grupo[]> = {
   manos: ['propio_manos', 'manos_cuero', 'manos_placas', 'manos_vendas'], pies: ['propio_pies', 'pies_cuero', 'pies_placas'], cinturon: ['propio_cinto', 'cinto_cuero', 'cinto_placas', 'cinto_tela'],
 };
 /** ¿Qué grupos de esa casilla lleva este vestido? */
-export function gruposDe(v: Vestido, c: Casilla): number[] { return DE[c].map((g) => GR[g] as number).filter((n) => ((n > 31 ? v.grupos2 : v.grupos) & (1 << (n & 31))) !== 0); }
+export function gruposDe(v: Vestido, c: Casilla): number[] { return DE[c].map((g) => GR[g] as number).filter((n) => ((n > 31 ? v.grupos2 : v.grupos) & (1 << (n & 31))) !== 0 && !(v.capaSuya && n === GR.capa)); }
 const marca = new WeakMap<Modelo, Int32Array>();
 /** La malla de esos grupos sola, con sus puntos compactados y ya acomodada. `nivel`: el detalle del cuerpo (2 de cerca, 0 el PC, 1 el teléfono de lejos). */
 export function prenda(md: Modelo, grupos: number[], c: Casilla | 'thor', nivel: number): T.BufferGeometry | null {

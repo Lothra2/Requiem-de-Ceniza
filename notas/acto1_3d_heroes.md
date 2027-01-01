@@ -739,7 +739,43 @@ Las siete, el juramento y el coro, detrás de `window.__templario3d` (con `windo
 
 **Lo flojo**: nadie las vio moverse en un iPhone ni con una tarjeta de verdad, y nadie oyó los sonidos ni el coro. En las Dunas el templario se sigue despegando menos que la arcanista (22,8 contra 42 en `claridad.cjs`): es tan claro como la arena. El filo claro con la línea oscura por fuera ayuda al ojo pero no mueve ese número. De noche la brasa es la que menos lo despega (9 puntos menos que sin aura en el Páramo): le aclara el fondo con las grietas. La trama de puntitos en el borde de las sombras sobre la arena no es de las auras: es el acabado de píxel (`luz.ts`, `uTramaK`, 26 escalones de luz). Nadie más en el juego lleva un aura todavía, así que lo de los aliados y los enemigos con una no está hecho.
 
-## La fe del templario (1 ene 2027, segunda pasada: que dé gusto usarla)
+## La fe del templario (2 ene 2027, tercera pasada: que el vidrio sea un cuerpo)
+Quien miró las láminas sin saber nada dijo que el vitral era lo mejor del conjunto y que el vidrio «es una calcomanía que mira a la cámara». La identidad quedó igual. Cambió cómo está hecho. `window.__feCalcomania` antes de cargar vuelve a la segunda pasada (vive entera en `poderes_templario3d_c_calcomania.ts` y `fe3d_calcomania.ts` y solo se baja si se pide), y `__fePalida` a la primera, como antes. El daño, el alcance y a quién le toca siguen siendo de `mundo.ts`.
+
+**Lo que se aprendió, para cualquier poder:**
+1. **El vidrio es una losa.** Cada vidrio del dibujo tiene frente, espalda y canto (`geoVidriera`), se pone en el mundo y se gira lo justo para que se lea. Al romperse, cada uno sale, da vueltas, cae, rebota y se acuesta, todo en la tarjeta (`CAE`): cero cuentas por cuadro en el procesador.
+2. **Lo mágico es la luz que tira.** `Vitrazos`: de cada punto del cuadro se vuelve por la luz hasta la ventana y se mira qué vidrio atravesó. Pinta el piso con su relieve y a los cuerpos, y lo que está en el medio hace sombra (un paseo corto por la hondura del cuadro).
+3. **El blanco es calor.** `Rayos.nucleo`: brilla y se va en una décima, sin borde. Con el plomo al lado parecía papel.
+4. **De día el plomo salía mordido por el aire que tiembla** (`amb.calor`, las Dunas), no por ser fino. Mientras haya vidrio a la vista el aire se queda quieto (`calma`), y el plomo mide dos puntos o más por cuenta (`fwidth`).
+5. **Un haz se pinta por celdas, no por uv**: en un trapecio angosto arriba y ancho abajo las rayas se quebraban en la diagonal.
+6. **Lo que se ve de canto no se ve**: la hoja que da al enemigo queda de perfil cuando él está al costado. Cada hoja se gira hacia la pantalla, una más y la otra menos, como un biombo.
+
+| Archivo | Qué tiene |
+|---|---|
+| `mundo3d/vidriera3d.ts` | **Nuevo, sirve para cualquier clase.** `Hojas` (vidrieras con cuerpo: la hoja de la égida, los tres vidrios de la saeta, la ventana de la orden y la rosa), `Vitrazos` (lo que tiran) y `Rayos` (el sol por la rosa, el haz parejo, la hoja que se afina, lo oscuro de arriba y el núcleo) |
+| `mundo3d/fe3d.ts` | `Cosas` (el mazo de cabeza cuadrada con su contorno, las velas, la campana cortada en 23 pedazos, el badajo y las cadenas), `Golpes` (la estrella, que ahora es solo de la saeta, y la luz de cada vidrio clavado), `Estelas` (la cola del mazo), `Cielo` y `Claridad` |
+| `mundo3d/poderes_templario3d_c.ts` | El guion de los siete |
+| `mundo3d/vuelco3d.ts` | `espera` (el cuadro quieto antes de salir volando) y cuánto tarda el que arrastra los pies |
+| `mundo3d/mente_ve3d.ts` | El gesto `atras`: se tapa con el antebrazo y da un paso atrás, un pie y después el otro |
+| `hornear/sonido/fe3d.py` | Tres nuevos: `fe_yunque`, `fe_bronce_cae` y `fe_vela` |
+
+| Poder | Qué se ve ahora |
+|---|---|
+| **Embate** | Pega su escudo de verdad, con su cruz encendida. Contacto, 66 milésimas quietos los dos, y vuela. Queda pintado medio segundo con la cruz de luz y la misma cruz se alarga por el piso detrás de él, con la sombra de lo que haya. Del canto del escudo saltan esquirlas para donde va el golpe |
+| **Mazo** | Un martillo de bronce de cabeza cuadrada con una ventana prendida en cada cara y el mango largo. El plano de la T se inclina hacia la cámara, así que se lee de costado en toda la vuelta. Cola corta, raya quemada en el piso, yunque en cada golpe, y al que toca lo saca para donde iba |
+| **Saeta** | Una ventana de tres vidrios, recostada, entre él y el otro. La luz entra blanca, la ventana se rompe y salen los tres colores, que se afinan al final. La única estrella |
+| **Campana** | Cinco ventanas limpias, cuatro cadenas que se pierden arriba en lo oscuro. Al cuarto de segundo se raja con la luz saliéndole por las rajas, y a los 0,44 se quiebra en 23 pedazos de bronce que caen, suenan y se quedan en el piso. El badajo cae a plomo |
+| **Rezo** | Detrás de él se para la ventana de la orden sobre la línea del piso. La luz baja hasta él: la sangre se le borra del yelmo a los pies. Los de cerca se tapan y dan un paso atrás. Quedan velas, que se apagan de a una |
+| **Égida** | Cinco hojas de vidriera paradas en arco, del piso al hombro, con el medio casi vacío. Se prende entera la que le pegan, se raja, con el segundo golpe se rompe y vuelve a los 2,6 s. A solas se hunden y queda la punta. Al final salen las cinco para afuera y su luz se abre en el piso como una flor |
+| **Cielo** | Arriba se abre una rosa de vidrio y por sus pétalos entran rayos angostos arriba y anchos abajo. Donde toca cada uno, y solo ahí, el piso es la ventana. Todos lo acusan, también los grandes, y nadie se aclara: los cuerpos llevan el filo del color que les toca |
+
+**Medido** (en la nube, con la tarjeta de mentira): 270 poderes de la fe al azar en modo teléfono sin un error (140 en el Páramo, 100 en las Dunas y 30 en la cripta), y 14 con `__fePalida`. `templario.cjs limites movil 1`: todo cabe, lo suyo no pasa de seis texturas ni de diez atributos. Pintar el cuadro en modo teléfono, con diez enemigos y la de ayer corriendo al lado para que la máquina llena le pese igual a las dos: 622 milésimas de media contra 636 (cuatro vueltas, y entre una y otra hay un 10 % de ruido). La lógica y la escena, 4,6 por cuadro contra 5,1. Ninguno arma programas al usarlo. `temple.cjs vuelos`: el del escudo sale 4,6 celdas y el pecho le llega a 3,4 (antes 3,7 y 3,2); el del mazo 3,2 (antes 1,8) y queda en el piso hasta los 2,3 segundos (antes 1,4), así que se lo ve caído mientras el martillo sigue su vuelta.
+
+**Cómo se sacan las láminas** para comparar con las de ayer: los mismos momentos y los mismos enemigos, `temple.cjs laminas` con `SEIS=1 COLS=3 CLARO=1 FINO=2 NIVEL=0.6 REC='[95,25,450,290]'`, de noche en el Páramo y de día en las Dunas. El embate puede fallar (es un golpe, tiene su azar): si en la lista de sonidos no está `fe_escudazo`, no pegó y hay que repetirla.
+
+**Lo flojo**: nadie los vio moverse en un iPhone ni con una tarjeta de verdad, y nadie oyó los tres sonidos nuevos. En el pasto alto la raya del mazo casi no se ve (la hierba se seca y quedan brasas, pero tapa): se lee en arena, piedra y tierra. Lo que pinta al que recibe el escudo se lee como cruz según cómo gire en el aire; la que no falla es la del piso. La hoja de la égida que se prende queda entre él y el enemigo, así que a veces la tapan a medias las dos de adelante. Los pedazos de la campana caen sobre un piso parejo, a la altura de sus pies: en una escalera o una ladera alguno puede quedar en el aire. Que se enderece al final del rezo es el gesto de siempre. Bajo techo y en el agua se probó que no falle, no se miró.
+
+## La fe del templario (1 ene 2027, segunda pasada: que dé gusto usarla). Es la que vuelve con `__feCalcomania`
 La tercera rama del templario en 3D (con `window.__feVieja`, antes de cargar, no se ve; con `window.__fePalida`, también antes, vuelve la primera pasada, la de la mañana, que vive entera en `poderes_templario3d_c_palida.ts` y `fe3d_palida.ts` y solo se baja si se pide). Las ideas son las mismas. Lo que cambió es que pega. El daño, el alcance y a quién le toca son de `mundo.ts`.
 
 **Cuatro reglas para los siete** (sirven para cualquier poder):

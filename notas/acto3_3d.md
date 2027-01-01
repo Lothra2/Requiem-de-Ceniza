@@ -417,6 +417,64 @@ paso. En el teléfono cabe todo (16 texturas el programa que más pide), de 99 a
 **Flojo.** Cortar y quemar tardan casi lo mismo en el camino entero: quemar ahorra unos 20 s en Los que Reman y menos en los demás, porque lo que más tarda es caminar. El que se cuelga se salta doce lugares y los siete marineros (es su precio, pero nadie se lo dice). Al lado de la baranda de un radio alto, un enemigo de la cornisa de abajo que
 quede a dos celdas puede pegar (el juego no mira alturas). Medido sin esquivar: nadie probó a esquivar los golpes de la figura, que avisan 0,6 s. El templario no se probó. Nadie la jugó con las manos ni la oyó, y no se vio en un iPhone.
 
+### Vestido (1 ene 2027)
+
+Sigue cerrado (`gris: true`, solo con `__acto3`). `__nidoGris` antes de cargar deja el gris, con su luz y sus obras.
+
+**La luz, antes que nada. Una ley: lo frío se pisa, lo tibio cae.** La cueva es roca negra con claridad de perla, y lo único que arde está debajo de ella. Lo hacen tres pedazos de programa en `brasa_glsl.ts`, que `luz.ts` mete en el suyo, sin láminas nuevas: las paredes que dan al hoyo reciben la luz **desde abajo**, más cuanto
+más hondas, y el piso, que mira para arriba, no; lo que está más abajo que uno se ve a través de más aire, primero polvo y después brasa; y en el fondo hay una cama de brasas. Alrededor de la piedra de ella la rendija arde, y por eso se recorta. Los pozos de los costados son negros: no son el hoyo. El resto está pintado en una lámina
+(`Campo`, en `nido_luz.ts`, como en las Inundadas): **mover una luz es cambiar su renglón en `FOCOS`**. Cada estaca lleva su foco solo, sale de `HILOS`. En la otra punta de los que tiemblan no hay luz, a propósito. Ya no hay hongos: lo que alumbra es seda que agarró luz.
+
+| archivo | qué tiene |
+|---|---|
+| `brasa_glsl.ts` | el hoyo que arde, para cualquier tierra que tenga uno (`uBrasa.w` en 0 no hace nada) |
+| `seda_glsl.ts` | la clase 12 de las piezas (paño de hilos, con huecos cruzados por hebras), `tejido()` (la piel de seda de un cuerpo, con su cara lisa) y `deBarco()` (camisa de rayas, faja y pantalón corto, o la chaqueta de Tunde, encima del cuerpo que sea) |
+| `nido_hebra.ts` | `Hebras`: un hilo es una cinta que le da la cara a la cámara y nunca baja de un punto y medio, con una luz que corre de la estaca a la otra punta. Y `Gotas` |
+| `nido_luz.ts` | los focos, el aire, y la brasa que respira |
+| `nido_talla.ts`, `nido_lugares.ts` | con qué se teje (paños, mangas, gente, capullos, cascos, ropa) y los trece lugares |
+| `nido_tejedora.ts` y `cuerpos/tejedora_gente.py` | ella: el cuerpo, los veinte dedos que no paran, el cordel entre las manos y la ventana |
+| `nido_vida.ts` | las arañitas que andan por los hilos y remiendan lo que uno corta, las polillas, la ceniza |
+
+**El hilo.** Las cuatro maneras siguen sin color: el que tiembla viene de allá, a dos toques secos, y a veces se queda quieto; el que respira toma aire, lo aguanta y lo suelta; el tenso es una raya y cada tanto cruje; el flojo hace panza y se hamaca. El rocío corre cuesta abajo, salta cuando pasa un golpe y en los flojos se junta en la panza y cae.
+Las hebras de adorno van todas en una malla y se deshacen cuando pasan por encima de uno (`uCorta`): las que quedan a la vista son las que dicen algo.
+
+**La que te copia.** El mismo cuerpo y la ropa de hoy, en hebras que siguen la forma (`uHebra`: cuántas por metro, hasta dónde va cerrada, cuánto le falta). La cara es un huevo con dos huecos apenas: los puntos de la cabeza se corren de verdad, no es pintura. La primera es un bulto atado. La segunda va cerrada hasta el pecho y de ahí para arriba
+es armazón, y lo que uno camina a su lado la sigue cerrando. La tercera lleva el arma, y si uno se queda quieto, al rato da vuelta la cabeza, sola, y lo mira.
+
+**La Tejedora** es hermana de la Madre del Pozo: los mismos huesos y las mismas marchas (`arana_reina.py`), otro cuerpo. Las cuatro patas de adelante terminan en cinco dedos de gente, se pone una de las caras que no le salen, y el delantal lleva lo que la gente traía: botones, llaves, anillos, una cuchara, un zapatito, las tijeras. Detrás tiene su
+ventana, tejida como un rosetón. Si uno queda detrás de ella se abre el óvalo de siempre (`tapaMas`, y el mismo recorte en su cuerpo).
+
+**La primera vez en El Borde** la vista se abre al doble (en un PC de 1080), se ven las vueltas de arriba y baja despacio hasta que entra la brasa: 9,4 s, con un paso vuelve.
+
+**Lo medido.** Los siete bots del gris, enteros, sobre la vestida, con la arcanista: `recorre` 221 s los 24 sitios y 66 de vuelta, `cuelga` 41 s (4 pociones), `corta` 337 s y los siete marineros (6), `quema` 327 s y uno de siete (5), `manos` 267 s (4), `explora` 416 s (5), `jefe` 58 s (1). Ninguna muerte: es la misma tierra.
+Trece lugares por héroe, en PC, contra el Bosque (entre paréntesis el peor sitio):
+
+| | claridad: Bosque | acá | contraste: Bosque | acá | despega: Bosque | acá |
+|---|---|---|---|---|---|---|
+| cazadora | 80 (66) | 94 (85) | 53 (42) | 57 (42) | 16 (12) | 22 (16) |
+| monje | 80 (64) | 101 (95) | 57 (35) | 51 (31) | 26 (19) | 33 (24) |
+| arcanista | 93 (78) | 110 (103) | 54 (38) | 54 (43) | 24 (18) | 26 (22) |
+| alquimista | 115 (105) | 120 (114) | 46 (39) | 52 (40) | 29 (17) | 25 (20) |
+
+En PC va de 240 a 450 llamadas y de 0,42 a 0,86 millones de triángulos (el Bosque, 600 y 1,4). En el teléfono, de 134 a 207 llamadas y de 190 a 354 mil, y cabe todo: 16 texturas el programa que más pide, y no es de acá. Tallarla entera tarda 0,7 s en la nube. En la página de verdad el cuadro pide lo mismo que en gris: 9,1, 14,7 y 7,8 ms de procesador en El Borde, la Tela Grande y la sala, contra 18,3, 10,6 y 9,8 (máquina cargada, sirve para comparar y nada más).
+
+**Pruebas.**
+```
+URL=... node juego/herramientas/acto3d/nido_viste.cjs /tmp/x.png <pc|movil> <trece | figuras | borde | "nombre@ms:x,y[,cx,cy][:js];...">     # las láminas, con llamadas, triángulos y claridad. El `js` va sin punto y coma
+cd juego/herramientas/acto3d/cuerpos && $PY -O tejedora_gente.py ver | exportar                                                              # ella (-O: lleva 96 huesos por los dedos)
+```
+
+**Lo que se aprendió.**
+- Un vacío se lee si cambia **de dónde le llega la luz**, no si es más oscuro. Negro sobre negro no dice nada: tibio por abajo y frío por arriba lo dice solo.
+- Una red de cuadritos no es seda. La tela va entera, con hebras a lo largo, y por los huecos pasan pocas y torcidas.
+- El adorno que es del mismo material que lo que se juega hay que apagarlo y deshacerlo cerca de uno, o compite.
+- Lo que no se distingue de lejos en un cuerpo tejido es ruido: ocho hebras por metro, y casi del mismo tono entre ellas.
+- Con otros tres en el mismo árbol, las pruebas se corren en un árbol aparte con lo guardado más lo de uno: así un archivo ajeno a medias no tumba nada, y se ve que lo que se guarda arma solo.
+
+**Falta.** Verla en un iPhone de verdad y en un PC con tarjeta, y jugarla con las manos. Que alguien que no leyó nada mire las cuatro tomas limpias y diga qué pasa si corta un hilo. Las voces de Tunde y de los siete. En el Muelle los que vuelven todavía van con la ropa de antes (`deBarco` se la pone en un renglón). Para abrirla se quita `gris` de
+`mapas/a3_nido.ts` y la boca de la Selva se abre sola.
+**Flojo.** El pueblo de seda son los zombis con piel tejida, cara lisa y a tirones: de cerca se les nota el cuerpo. Las caritas del lomo de la Tejedora no se leen. Las flores del rosetón llaman mucho en la última vuelta. En la Tela Grande se juntan muchos hilos claros y cuesta ver cuál es cuál. El templario no se probó.
+
 ## El Manglar Negro (`a3_pantano`), en gris y cerrado (1 ene 2027)
 
 **La idea: te llaman por tu nombre, y se juega entera con una ley: todo silencio tiene dueño.** La voz la pone donde quiere, el silencio lo lleva puesto. Donde las ranas cantan y hay luciérnagas no hay nadie, y lo que se pisa sostiene. Donde se callan, hay alguien. No se explica nunca en pantalla. Se aprende con el propio cuerpo:
@@ -519,37 +577,6 @@ A Lavit se le bajó después un poco el daño (de 0,7 a 0,64). Nadie murió en e
 **En la página armada.** `CASOS=inundadas` o `ixel` de `yhuantl.cjs` (entrar a pie desde una partida con el encargo a medias, mover el agua a golpes, guardar ahí, ganarle, las dos decisiones y el río que baja), y `CASOS=azar AZAR_EN=a3_inundadas PASOS=150` en modo teléfono con los cuatro héroes, sin un error. La partida guardada adentro abre en el Muelle, como todas. `limites.cjs movil`: 16 texturas el programa que más pide. Sin internet: la lista compartida no cambia, y lo propio de la cueva son 2,2 MB (Bocaferro, el trol y `in.bin`).
 
 **Flojo.** Nadie la jugó en un iPhone ni la oyó. **Falta en PC la segunda decisión** (que la hunda) en la página armada: al abrir la partida de nuevo y hablar con Ixel salió el panel de siempre con las dos opciones, en vez de la mesa de hablar, y la prueba no pudo elegir (dos de dos). En modo teléfono pasan las dos, y en PC la primera. Mirar por qué la mesa no llega en PC al reabrir. En lo alto y seco, la cazadora tarda el doble con la alta que con la baja. La Ventana y la despensa se le hacen largas a quien pelea con la alta: conviene llamar la larga al entrar.
-
-### Vestido (1 ene 2027)
-
-Sigue cerrado (`gris: true`, solo con `__acto3`). `__nidoGris` antes de cargar deja el gris, con su luz y sus obras.
-
-**La luz, antes que nada. Una ley: lo frío se pisa, lo tibio cae.** La cueva es roca negra con claridad de perla, y lo único que arde está debajo de ella. Lo hacen tres pedazos de programa en `brasa_glsl.ts`, que `luz.ts` mete en el suyo, sin láminas nuevas: las paredes que dan al hoyo reciben la luz **desde abajo**, más cuanto
-más hondas, y el piso, que mira para arriba, no; lo que está más abajo que uno se ve a través de más aire, primero polvo y después brasa; y en el fondo hay una cama de brasas. Alrededor de la piedra de ella la rendija arde, y por eso se recorta. Los pozos de los costados son negros: no son el hoyo. El resto está pintado en una lámina
-(`Campo`, en `nido_luz.ts`, como en las Inundadas): **mover una luz es cambiar su renglón en `FOCOS`**. Cada estaca lleva su foco solo, sale de `HILOS`. En la otra punta de los que tiemblan no hay luz, a propósito. Ya no hay hongos: lo que alumbra es seda que agarró luz.
-
-| archivo | qué tiene |
-|---|---|
-| `brasa_glsl.ts` | el hoyo que arde, para cualquier tierra que tenga uno (`uBrasa.w` en 0 no hace nada) |
-| `seda_glsl.ts` | la clase 12 de las piezas (paño de hilos, con huecos cruzados por hebras), `tejido()` (la piel de seda de un cuerpo, con su cara lisa) y `deBarco()` (camisa de rayas, faja y pantalón corto, o la chaqueta de Tunde, encima del cuerpo que sea) |
-| `nido_hebra.ts` | `Hebras`: un hilo es una cinta que le da la cara a la cámara y nunca baja de un punto y medio, con una luz que corre de la estaca a la otra punta. Y `Gotas` |
-| `nido_luz.ts` | los focos, el aire, y la brasa que respira |
-| `nido_talla.ts`, `nido_lugares.ts` | con qué se teje (paños, mangas, gente, capullos, cascos, ropa) y los trece lugares |
-| `nido_tejedora.ts` y `cuerpos/tejedora_gente.py` | ella: el cuerpo, los veinte dedos que no paran, el cordel entre las manos y la ventana |
-| `nido_vida.ts` | las arañitas que andan por los hilos y remiendan lo que uno corta, las polillas, la ceniza |
-
-**El hilo.** Las cuatro maneras siguen sin color: el que tiembla viene de allá, a dos toques secos, y a veces se queda quieto; el que respira toma aire, lo aguanta y lo suelta; el tenso es una raya y cada tanto cruje; el flojo hace panza y se hamaca. El rocío corre cuesta abajo, salta cuando pasa un golpe y en los flojos se junta en la panza y cae.
-Las hebras de adorno van todas en una malla y se deshacen cuando pasan por encima de uno (`uCorta`): las que quedan a la vista son las que dicen algo.
-
-**La que te copia.** El mismo cuerpo y la ropa de hoy, en hebras que siguen la forma (`uHebra`: cuántas por metro, hasta dónde va cerrada, cuánto le falta). La cara es un huevo con dos huecos apenas: los puntos de la cabeza se corren de verdad, no es pintura. La primera es un bulto atado. La segunda va cerrada hasta el pecho y de ahí para arriba
-es armazón, y lo que uno camina a su lado la sigue cerrando. La tercera lleva el arma, y si uno se queda quieto, al rato da vuelta la cabeza, sola, y lo mira.
-
-**La Tejedora** es hermana de la Madre del Pozo: los mismos huesos y las mismas marchas (`arana_reina.py`), otro cuerpo. Las cuatro patas de adelante terminan en cinco dedos de gente, se pone una de las caras que no le salen, y el delantal lleva lo que la gente traía: botones, llaves, anillos, una cuchara, un zapatito, las tijeras. Detrás tiene su
-ventana, tejida como un rosetón. Si uno queda detrás de ella se abre el óvalo de siempre (`tapaMas`, y el mismo recorte en su cuerpo).
-
-**La primera vez en El Borde** la vista se abre al doble (en un PC de 1080), se ven las vueltas de arriba y baja despacio hasta que entra la brasa: 9,4 s, con un paso vuelve.
-
-@@NUMEROS@@
 
 ## El agua viva (1 ene 2027)
 

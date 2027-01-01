@@ -90,7 +90,8 @@ export function prepararHud(conOrbes = false) {
   if (!cursoresC) { cursoresC = {}; for (const c of cursores()) cursoresC[c.id] = { c: rasterACanvas(c.img), a: c.ancla }; }
   if (conOrbes && !orbes) { orbes = {}; for (const t of ['vida', 'mana', 'veneno', 'helado'] as const) { orbes[t + '1'] = []; orbes[t + '0'] = []; for (let f = 0; f < 8; f++) { orbes[t + '1'].push(rasterACanvas(orbe(t, 0.985, f))); orbes[t + '0'].push(rasterACanvas(orbe(t, 0, f))); } } }
 }
-export function dibujarCursor(tipo: string) {
+export function dibujarCursor(tipo: string, j: unknown = null, pick: unknown = null) {
+  if ((window as any).__puntero3d?.(tipo, j, pick)) return; // (la página en 3D: la garra de hierro, mundo3d/puntero3d.ts. `__punteroViejo` este de siempre)
   if (E.tactil && !ui.mano) return;
   if (ui.mano) {
     // lo que está en la mano cuelga de su casilla de arriba a la izquierda (como en Diablo 2): el cursor en el centro de

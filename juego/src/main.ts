@@ -24,6 +24,7 @@ import { prepararLlegada as prepararLlegada3d, llegando as llegando3d, pasoLlega
 import { caminoCerrado, avisoDe, empiezaEn } from './mundo3d/muestra';
 import { ponHeroe3d, heroe3d } from './mundo3d/heroes3d';
 import { dibujarCaida as caida3d } from './mundo3d/caida3d';
+import './mundo3d/puntero3d'; import { elegirBlanco } from './mundo3d/puntero_blanco';
 import { pasoVoz } from './audio/voz';
 import { hojaEntrar, avisoTitulo } from './ui/heroe_propio';
 import { aspectoCreado, reiniciarAspecto } from './ui/crear_aspecto';
@@ -796,14 +797,7 @@ function controlar(jj: Juego, dt: number) {
     if (id !== 'ataque' && nivelHab(h.d, id, h.c) <= 0) { msg(jj, E.tactil && !viejo3('__pistasTecladoViejas') ? ['Todavía no aprendí ese poder. Abre Habilidades.', 'I have not learned that skill yet. Open Skills.'] : ['Todavía no aprendí ese poder. Abre Habilidades (H).', 'I have not learned that skill yet. Open Skills (H).'], '#c0b090'); return; }
     // el blanco: hasta 13 casillas (lo que entra en pantalla), prefiriendo al que el héroe tiene delante (hacia donde
     // camina o mira) y al último que eligió; antes era solo el más cercano a 10 y más lejos el poder salía recto
-    let best: Monstruo | null = null, bd = Infinity;
-    const [fx, fy] = DIR_VEC[h.dir] ?? [0.7, 0.7], fa = Math.atan2(fy, fx), previo = (h as any).blancoTactil as Monstruo | undefined;
-    for (const m of jj.monstruos) if (!m.muerto && !m.dueno && m.estado !== 'surgir' && !(m as any).sinCuerpo) {
-      const d = dist(m.x, m.y, h.x, h.y); if (d > 14) continue;
-      let da = Math.abs(Math.atan2(m.y - h.y, m.x - h.x) - fa); if (da > Math.PI) da = Math.PI * 2 - da;
-      const punt = d * (1 + 0.9 * (da / Math.PI)) * (m === previo ? 0.75 : 1);
-      if (punt < bd) { bd = punt; best = m; }
-    }
+    let best = elegirBlanco(jj); // (la cuenta vive en mundo3d/puntero_blanco.ts: la misma que enseña la marca de brasa)
     (h as any).blancoTactil = best ?? undefined;
     const melee = hb.tipo === 'golpe' && !(id === 'ataque' && h.c.distancia);
     // (caminando con la palanca, el golpe es para el que está cerca: a más de 4 casillas no se va a perseguirlo, pega al frente y sigue)
@@ -1496,7 +1490,7 @@ function paso(dt: number) {
         if (dtg < (fuerte ? 2.6 : 1.4) && (fuerte || jefeEnPantalla() < 0.02)) { /* (con el dintel del jefe puesto, el aviso chico caía encima de su nombre) */ const a = Math.min(1, dtg * 4, ((fuerte ? 2.6 : 1.4) - dtg) * 3) * (fuerte ? 1 : 0.55);
           ctx.save(); ctx.globalAlpha = a; texto('◆ ' + T('Partida guardada', 'Game saved'), W / 2, fuerte ? H * 0.3 : E.tactil ? guardadoY() : 16, /* (en el teléfono la fila de botones lo tapaba) */ { alin: 'center', tam: fuerte ? 20 : 11, color: fuerte ? '#ffe0a0' : '#b8a070', fuente: fuerte ? undefined : undefined }); ctx.restore(); } }
       jj.heroe.d.jugado += dt; veloHud3d(dt); cartelActo3d(dt, IDI === 1);
-      dibujarCursor(pickEncima?.tipo === 'monstruo' ? 'atacar' : pickEncima?.tipo === 'npc' ? 'hablar' : pickEncima ? 'agarrar' : 'senalar');
+      dibujarCursor(pickEncima?.tipo === 'monstruo' ? 'atacar' : pickEncima?.tipo === 'npc' ? 'hablar' : pickEncima ? 'agarrar' : 'senalar', jj, pickEncima);
       break;
     }
   }

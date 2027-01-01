@@ -372,3 +372,31 @@ El que vuelve se llama **Ansel, el que Dormía a tu Lado** (Ansel, Who Slept Bes
 - Lo que deja: Un clavo largo, doblado. Doblado desde adentro. Lo llevaba colgado del cuello, como quien guarda una llave. (A Long Nail, Bent. Bent from the inside. He wore it around his neck, the way one keeps a key.)
 
 Los avisos: «El que te estudia» es su nombre mientras no tiene uno. «Ese poder ya te lo vio. Lo está esperando. Prueba con otro.» «Se fue herido. Se va a acordar.» «El que te estudiaba se acostó. Llevaba algo encima.»
+
+## El puntero (1 de enero)
+
+Una garra de hierro quemado con la brasa de la Marca en la punta, y la punta es el punto exacto del clic. Es el puntero **del sistema** con nuestras imágenes: lo mueve la tarjeta y no el juego, así que no se atrasa ni con el juego trabado. `__punteroViejo` vuelve
+al guantelete de siempre, `__punteroLienzo` lo pinta en el lienzo (lo que pasa solo en el iPad con trackpad, donde Safari no deja cambiar el del sistema).
+
+| Qué dice | Cómo se ve |
+|---|---|
+| El suelo | señala, y la brasa respira. Con un poder elegido en el botón derecho la punta es de su elemento: fuego, escarcha, rayo, veneno, luz, sombra o sangre (en los pueblos no, porque ahí no se pelea). Sin maná o recargando, baja |
+| Un enemigo | se abre en hoja y arde en rojo, y al enemigo se le quema el canto (`uFilo` en `luz.ts`, con el cuerpo marcado por su tipo) |
+| Alguien que habla | la mano baja y la punta es una vela, con su cera |
+| Algo que se toma | la mano se abre, y al hacer clic se cierra |
+| Una puerta o un portal | gira hacia donde lleva (ocho rumbos) y empuja |
+| Donde no se puede | la brasa se apaga y humea: una puerta sellada, o un sitio a más de dos celdas de lo que se pisa |
+| Los menús y el panel | lleva una gota de sangre que cae al hacer clic y vuelve a juntarse |
+
+- **Cómo está hecho.** `herramientas/acto3d/puntero_garra.py` la esculpe y la alumbra en Blender: 23 poses, y de cada una el hierro, cuánto arde cada punto y lo que la brasa le alumbra, por separado. `puntero_empaca.py` simula la llama, la vela y el humo y junta
+  todo en `acto1/ui/puntero.webp` (61 KB) con su índice `puntero_datos.json`. En el juego `puntero_arma.ts` las junta en luz lineal: la temperatura pone el color (`puntero_colores.ts`), y sale al tamaño justo de cada pantalla con su canto oscuro. Cada cuadro se
+  arma una vez (2 a 4 ms en esta máquina cargada) y los demás se van armando con el navegador libre. `puntero3d.ts` decide qué dice, las transiciones y las chispas. El gancho es la primera línea de `dibujarCursor`.
+- **Al hacer clic** baja dos puntos y vuelve, con chispas. Donde vas a llegar queda un segundo la suela de tu bota en brasa, pegada al piso (`puntero_huella3d.ts`).
+- **Con el dedo** la brasa salta donde tocas, y al que se va a llevar tu próximo golpe se le quema el canto y suelta brasitas. La cuenta del blanco es una sola para el botón y para la marca (`puntero_blanco.ts`, que llama `tactil` en `main.ts`).
+- **Tamaños**: Opciones, Imagen, Puntero (`opciones.puntero`, opcional). Crece con el alto de la ventana: la misma parte de la pantalla a 1080 que a 1440.
+- **La trampa de Chrome**: quita los punteros de más de 32 puntos cuando se asoman al borde de la ventana y pasa al siguiente de la lista. Ahí va el mismo dibujo recortado donde termina la ventana, a la misma escala. Las imágenes van como `data:` y colgadas en un
+  rincón invisible (`#percha-puntero`): así nunca asoma la flecha mientras cambia.
+- **Prueba**: `puntero.cjs pc|movil` sobre la página armada. En `pc` abre el navegador con ventana en un Xvfb y mueve el ratón desde afuera (`puntero_x.py`): lee la imagen que de verdad lleva el puntero del sistema, porque las fotos de Playwright no lo ven.
+- **Medido** (1 ene, página armada, en esta máquina sin tarjeta): veinte clics de veinte con cada tamaño, a dos puntos de la esquina de un letrero, con desvío cero. Con el juego trabado a 3 cuadros por segundo la garra no se separa de la mano ni un punto en 416
+  lecturas (el de antes, 186 puntos de media y 431 el peor). Diez cambios de estado sin que asome la flecha. En el teléfono, 30 golpes de 30 al marcado. Falta verlo con una tarjeta de verdad y en Windows.
+- **Trampa de las pruebas**: `turno.sh` pisa la variable `D`, por eso la carpeta de las fotos es `FOTOS`.

@@ -193,6 +193,7 @@ export const AYUDA: Record<string, [string, string]> = {
   temblor: ['Cuánto se sacude la cámara con los golpes y las cinemáticas.', 'How much the camera shakes with hits and cutscenes.'],
   idioma: ['El idioma de los textos y las voces.', 'The language of the texts and voices.'],
   vista: ['Cuánto se acerca la cámara: más cerca se ve el héroe más grande y menos alrededor.', 'How close the camera is: closer shows the hero bigger and less around.'],
+  puntero: ['La garra con que señalas. La punta es el punto exacto del clic en los tres tamaños.', 'The claw you point with. Its tip is the exact click point in all three sizes.'],
   detalle: ['Fino: el mismo encuadre con el doble de detalle en cada figura. Pide una buena tarjeta. En vista Lejos no cambia.', 'Fine: the same framing with twice the detail in every figure. Needs a good graphics card. No change in Far view.'],
   luz: ['Avanzada: cada fuego alumbra los cuerpos y los muros según su relieve. Solo sale en los aparatos que la aguantan.', 'Advanced: each fire lights bodies and walls by their relief. Only on devices that can handle it.'],
   destellos: ['Suaves baja los fogonazos de pantalla entera de los rayos y los poderes grandes.', 'Soft tones down full screen flashes from lightning and big powers.'],

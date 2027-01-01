@@ -271,7 +271,7 @@ aro que corre por el agua se abre si sube y se cierra si baja. La primera vez en
 
 **El agua levanta y lleva**, siempre por el agua y hasta la orilla más cercana. Mientras te lleva nadie te pega. Hay ocho lenguas de cal por las que se baja y no se sube: son la salida de cada sitio alto.
 
-**La sala.** Con la alta va al 62 % y no embiste, y los ocho ahogados te rodean. Con la baja va al 122 %, embiste más, está solo, y si se estrella queda 3 s aturdido. Cada 17 a 22 s se sacude (2,2 s de aviso) y pide la alta: aturdirlo, congelarlo o sacarle un 7 % de vida en ese rato se lo corta, y debajo del agua no suena. Hay una larga
+**La sala.** Con la alta va al 62 % y no embiste, y los ocho ahogados te rodean. Con la baja va al 112 %, embiste más, está solo, y si se estrella queda 3 s aturdido y le duele la mitad más. Cada 17 a 22 s se sacude (2,2 s de aviso) y pide la alta: aturdirlo, congelarlo o sacarle un 7 % de vida en ese rato se lo corta, y debajo del agua no suena. Hay una larga
 al norte y una corta al oeste: las mueves tú, y si él embiste cerca de una, la que canta es la piedra.
 
 **Atajos que quedan abiertos**: la puerta de tablas (del puerto a la boca, se destranca desde el puerto), la losa (de la sala a la nave, desde adentro) y el atasco: con la baja se saca la estaca y los troncos recién se van cuando sube la alta. Rincones: el hueco de la boca, el fondo del puerto, el nido del puerto, la repisa de la nave, detrás
@@ -285,9 +285,10 @@ URL=... node juego/herramientas/acto3d/inundadas_bot.cjs <recorre|marea|entiende
 ```
 A mano, con `__acto3` puesto antes de abrir: `__inundadas3.ya('baja')` cambia el agua en el momento, `.llama('alta')` la mueve, `.canta('s_larga')` toca una piedra. `__campanaCalla` apaga la ronda, `__sinVistazos` la escena.
 
-**Lo medido.** Se pisan 13 875 celdas entre las tres aguas (los Escarabajos, 7 692): 13 587 con la baja, 8 418 con la media, 6 613 con la alta. Con ocho semillas, lo que cada agua une se une siempre. El bot llega a los treinta y tantos sitios y cofres, toca las once piedras a golpes y abre los tres atajos en 950 s sin trabarse. Parado en 60 sitios al azar
-y cambiando el agua, 60 de 60 quedan en piso firme y con salida a pie. Con enemigos, la arcanista del acto 3 (nivel 42): **el que entiende** llega a Bocaferro en 61 a 63 s por los que cantan y en 161 a 172 s por el puerto. **El que no** le pega a ninguna piedra, explora y espera a la campana: 390, 546 y 631 s. Bocaferro dura de 38 a 45 s con la
-baja (0 a 2 pociones) y cerca de 60 s dejándole su agua (2 o 3). El guion cuesta 0,05 ms por cuadro y 1,4 en el peor, mientras el agua se mueve. En el teléfono cabe todo (16 texturas el programa que más pide). En la página de verdad se entra por la Garganta y se vuelve.
+**Lo medido.** Se pisan 13 907 celdas entre las tres aguas (los Escarabajos, 7 692): 13 675 con la baja, 8 395 con la media, 6 592 con la alta. Con 44 semillas de roca, lo que cada agua une se une siempre. El bot llega a todos los sitios y cofres, toca las piedras a golpes y abre los tres atajos en 946 s sin trabarse. Parado en 120 sitios al azar y
+cambiando el agua, los 120 quedan en piso firme y con salida a pie. Con enemigos, la arcanista del acto 3 (nivel 42, una semilla por corrida): **el que entiende** llega a Bocaferro en 61 a 63 s por los que cantan y en 148 a 172 s por el puerto. **El que no** le pega a ninguna piedra, explora lo que puede y espera a la campana: 382, 390 y 631 s, y siempre
+llega. En la sala, sin esquivar: buscándole la baja (6 combates) dura 41 s y cuesta 1,3 vidas de daño y 1,5 pociones, sin muertes; dejándole su agua (6), 38 s, 1,7 vidas, 2,3 pociones y una muerte; con la alta (3), 52 s y 1 vida. El guion cuesta 0,05 ms por cuadro y 1,4 en el peor, mientras el agua se mueve. En el teléfono cabe todo (16 texturas el
+programa que más pide). En la página de verdad: la campana del principio, la escena de la nave con la cámara siguiéndolo, y la salida a la Garganta de la Selva, sin errores. La entrada caminando desde la Selva no se pudo probar ahí (la Selva no corría en esa prueba): es la misma boca de siempre.
 
 **Lo que le toca al que la vista.**
 - Las medidas no se mueven: la punta de cada piedra es exactamente el agua que llama, y eso se tiene que ver. El verdín llega hoy hasta la alta: faltan las rayas de cal a -4 y a 0 en todas las paredes, y cada punta goteando sobre su ojo de agua.

@@ -51,7 +51,7 @@ export function orbesVivos(j: Juego, P: Pulso, R: number, t: number): (lado: 'v'
 interface Caja { x: number; y: number; w: number; h: number }
 interface GeoPC { clave: string; k: number; W: number; H: number; R: number; V: [number, number]; Mn: [number, number]; x0: number; x1: number; yT: number; hC: number; pod: Caja[]; ven: Caja[]; ata: Caja[]; fr: Caja[]; pla: { id: string; c: Caja }[]; ros: [number, number, number, number]; rec: Caja; xp: Caja; eC: number; tapa: number }
 function geoPC(W: number, H: number): GeoPC | null {
-  const k = Math.min(Math.max(0.68, H / 1080), W / 1720); if (k < (G.__inv3d?.rect() || G.__hab3d?.lado() || G.__per3d?.izq() ? 0.42 : 0.5)) return null; const u = (v: number) => Math.round(v * k), hC = u(84), yT = H - hC, S = u(54), gS = u(3), lW = u(66), lH = u(104), fW = u(48), fH = u(64), gG = u(9), pW = u(33), pH = u(27), cen = u(150);
+  const k = Math.min(Math.max(0.68, H / 1080), W / 1720); if (k < (G.__inv3d?.rect() || G.__hab3d?.lado() || G.__per3d?.izq() || G.__trato3d?.izq() ? 0.42 : 0.5)) return null; const u = (v: number) => Math.round(v * k), hC = u(84), yT = H - hC, S = u(54), gS = u(3), lW = u(66), lH = u(104), fW = u(48), fH = u(64), gG = u(9), pW = u(33), pH = u(27), cen = u(150);
   const tot = 2 * (2 * pW + u(4) + gG + lW + gG + 5 * S + 4 * gS + gG + 2 * fW + gG) + cen; let x = Math.round((W - tot) / 2); const x0 = x, yS = yT + u(23), pod: Caja[] = [], ven: Caja[] = [], ata: Caja[] = [], fr: Caja[] = [], pla: GeoPC['pla'] = [];
   const placas = (ids: string[]) => { ids.forEach((id, i) => pla.push({ id, c: { x: x + (i % 2) * (pW + u(4)), y: yT + u(22) + (i >> 1) * (pH + u(3)), w: pW, h: pH } })); x += 2 * pW + u(4); }, V0 = medidas().ventana.vano!;
   const ventana = () => { const v: Caja = { x, y: H - u(3) - lH, w: lW, h: lH }, e = lW / medidas().ventana.w, ey = lH / medidas().ventana.h; ven.push(v); const w = (V0[2] - V0[0]) * e; pod.push({ x: Math.round(x + V0[0] * e), y: Math.round(v.y + V0[3] * ey - w), w: Math.round(w), h: Math.round(w) }); x += lW; };
@@ -111,7 +111,7 @@ const CORRE = new WeakMap<Arm, { X: number; a: Arm }>(); function corrido(a: Arm
 /** El HUD de PC. false: la pantalla no da el ancho (va la barra de siempre). */
 export function dibujarHudPintado(j: Juego, t: number): boolean {
   for (const q of ['agresivo', 'golpe', 'poder', 'barra', 'casaVida', 'casaMana', 'forjaMsg']) delete hud[q];
-  const X = Math.round(G.__per3d?.izq() ?? 0), W = Math.min(G.__inv3d?.ancho(ctx.canvas.width) ?? ctx.canvas.width, G.__hab3d?.ancho(ctx.canvas.width) ?? ctx.canvas.width) - X, H = ctx.canvas.height, A0 = armar(W, H), A = A0 && corrido(A0, X); if (!A) { if (G.__inv3d?.rect() || G.__hab3d?.lado() || X) return true; fijarAltoHud(96); return false; }
+  const X = Math.round(G.__per3d?.izq() || G.__trato3d?.izq() || 0), W = Math.min(G.__inv3d?.ancho(ctx.canvas.width) ?? ctx.canvas.width, G.__hab3d?.ancho(ctx.canvas.width) ?? ctx.canvas.width) - X, H = ctx.canvas.height, A0 = armar(W, H), A = A0 && corrido(A0, X); if (!A) { if (G.__inv3d?.rect() || G.__hab3d?.lado() || X) return true; fijarAltoHud(96); return false; }
   const g = A.g, k = g.k, u = (v: number) => Math.round(v * k), L = (v: number) => v / RES, rect = (c: Caja): [number, number, number, number] => [L(c.x), L(c.y), L(c.w), L(c.h)], h = j.heroe, d = h.d, P = pulsoHud(j, t), viva = 1 - P.muerto;
   G.__hudForja = () => ({ ...rectos }); fijarAltoHud(Math.round(L(g.hC + u(14))));
   const mx = E.x * RES, my = E.y * RES, en = (c: Caja) => mx >= c.x && mx < c.x + c.w && my >= c.y && my < c.y + c.h;

@@ -22,11 +22,11 @@ void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float r = rn3
   g0 = vec4(col, asp); g1 = vec4(n * .5 + .5, ao); g2 = vec4(met, 0., br, ${TIPO.pieza}. / 255.); }`;
 
 /** Un torno con cantos vivos: perfil [radio, alto], `n` caras alrededor. */
-function torno(P: [number, number][], n: number): T.BufferGeometry {
+export function torno(P: [number, number][], n: number): T.BufferGeometry {
   const p: number[] = [], no: number[] = []; for (let j = 0; j + 1 < P.length; j++) { const [r0, y0] = P[j], [r1, y1] = P[j + 1], l = Math.hypot(r1 - r0, y1 - y0) || 1, nr = (y0 - y1) / l, ny = (r1 - r0) / l; for (let i = 0; i < n; i++) { const a = (i / n) * 6.28319, b = ((i + 1) / n) * 6.28319, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), A = [ca * r0, y0, sa * r0], B = [cb * r0, y0, sb * r0], C = [cb * r1, y1, sb * r1], D = [ca * r1, y1, sa * r1], na = [ca * nr, ny, sa * nr], nb = [cb * nr, ny, sb * nr]; if (r0 > 1e-4) { p.push(...A, ...B, ...C); no.push(...na, ...nb, ...nb); } if (r1 > 1e-4) { p.push(...A, ...C, ...D); no.push(...na, ...nb, ...na); } } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(no), 3)); return g;
 }
-const CANTO: [number, number][] = [[0, -0.6], [0.8, -0.6], [0.88, -1], [0.97, -0.9], [1, 0], [0.97, 0.9], [0.88, 1], [0.8, 0.6], [0, 0.6]].map(([r, y]) => [r, -y] as [number, number]);
+export const CANTO: [number, number][] = [[0, -0.6], [0.8, -0.6], [0.88, -1], [0.97, -0.9], [1, 0], [0.97, 0.9], [0.88, 1], [0.8, 0.6], [0, 0.6]].map(([r, y]) => [r, -y] as [number, number]);
 const COPA: [number, number][] = [[0, 0.82], [0.3, 0.9], [0.44, 1.12], [0.5, 1.36], [0.55, 1.36], [0.5, 1.12], [0.36, 0.86], [0.1, 0.72], [0.17, 0.62], [0.17, 0.55], [0.09, 0.48], [0.09, 0.22], [0.34, 0.09], [0.42, 0.05], [0.42, 0], [0, 0]];
 
 type P3 = [number, number, number];

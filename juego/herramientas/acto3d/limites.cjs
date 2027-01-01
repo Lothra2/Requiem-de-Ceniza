@@ -8,6 +8,8 @@ const MENUS = [
   { n: 'habilidades', hay: '__hab3d', abre: () => { __ui.izq = null; __ui.der = 'habs'; }, listo: () => __hab3d.estado().listo },
   { n: 'personaje', hay: '__per3d', abre: () => { __ui.der = null; __ui.izq = 'pers'; }, listo: () => __per3d.estado().listo },
   { n: 'la hoja de vida', hay: '__per3d', abre: () => { __ui.der = null; __ui.izq = 'hoja'; }, listo: () => __per3d.estado().reves && __per3d.estado().giro === 1 },
+  { n: 'la tienda', hay: '__trato3d', abre: () => { __ui.izq = null; __ui.der = null; __ui.npc = 'brannoc'; __U.abrirTienda(__juego(), 'herrero'); }, listo: () => { const e = __trato3d.estado(); return e.quien === 'brannoc' && e.lista && e.abre >= 1 && (e.bienes > 0); } },
+  { n: 'el baúl', hay: '__trato3d', abre: () => { __ui.izq = 'cofre'; __ui.der = 'inv'; __ui.cofreX = __juego().heroe.x; __ui.cofreY = __juego().heroe.y; }, listo: () => { const e = __trato3d.estado(); return e.quien === 'baul' && e.lista && e.abre >= 1; } },
 ];
 const { chromium, devices } = require('playwright'); const v = process.argv[2] || 'movil', acto = process.argv[3] || '2';
 const R1 = ['a1_refugio', 'a1_paramo', 'a1_guarida1', 'a1_guarida', 'a1_pastor', 'a1_bosque', 'a1_mina1', 'a1_mina2', 'a1_cementerio', 'a1_cripta', 'a1_abadia1', 'a1_abadia2', 'a1_cata1', 'a1_pozo'], R2 = ['a2_oasis', 'a2_dunas', 'a2_oasis_muerto', 'a2_escarabajos', 'a2_nombres1', 'a2_nombres2', 'a2_ruinas', 'a2_sol', 'a2_tumbas1', 'a2_tumbas2'];

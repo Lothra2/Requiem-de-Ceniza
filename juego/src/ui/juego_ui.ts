@@ -606,6 +606,7 @@ let equipoGrande = false;
 (window as any).__rectPanel = (lado: 'izq' | 'der') => { const [x, y, w, h] = rectPanel(lado), rc = ctx.canvas.getBoundingClientRect(), k = rc.width / W; return [rc.left + x * k, rc.top + y * k, w * k, h * k]; };
 export function rectPanel(lado: 'izq' | 'der'): [number, number, number, number] {
   { const r = lado === 'izq' && (ui.izq === 'pers' || ui.izq === 'hoja') && (globalThis as any).__per3d?.rect(); if (r) return r; } // (el personaje nuevo, mundo3d/personaje3d.ts)
+  { const r = lado === 'izq' && (ui.izq === 'tienda' || ui.izq === 'cofre') && (globalThis as any).__trato3d?.rect(); if (r) return r; } // (el paño del que vende y el baúl por dentro, mundo3d/trato3d.ts)
   { const r = lado === 'der' && (ui.der === 'inv' ? (globalThis as any).__inv3d?.rect() : ui.der === 'habs' || ui.der === 'elegirHab' ? (globalThis as any).__hab3d?.rect() : null); if (r) return r; } // (el inventario nuevo, mundo3d/inventario3d.ts)
   const k = escPanel(), w = 320 * k, h = 432 * k;
   const y = compacto() ? Math.max(0, (H - h) / 2) : Math.max(0, (H - BAR_H - h) / 2);
@@ -621,12 +622,13 @@ export function dibujarPaneles(j: Juego, t: number) {
   ui.encima = null;
   const ex = E.x, ey = E.y, clic = E.clicIzq;
   // (tanda 2 de la revisión de Fable) en el teléfono el inventario, la tienda y el baúl van a pantalla entera, en vistas
-  (globalThis as any).__per3d?.manda(); const entera = pantallaEntera(); // (el personaje nuevo, en el teléfono y el iPad, es la pantalla entera)
+  (globalThis as any).__trato3d?.antes(j); (globalThis as any).__per3d?.manda(); const entera = pantallaEntera(); // (el personaje nuevo, en el teléfono y el iPad, es la pantalla entera)
   if (entera) panelesMovil(j, t); else escMovil = 0;
   if (!entera) for (const lado of ['izq', 'der'] as const) {
     const p = ui[lado]; if (!p) continue;
     if ((p === 'habs' && (globalThis as any).__hab3d?.panel(j, t)) || (p === 'elegirHab' && (globalThis as any).__hab3d?.elegir(j))) continue; // (las habilidades nuevas, mundo3d/habilidades3d.ts. `__habilidadesViejas` las de siempre)
     if ((p === 'pers' || p === 'hoja') && (globalThis as any).__per3d?.panel(j, t)) continue; // (el personaje y la hoja de vida nuevos, mundo3d/personaje3d.ts. `__personajeViejo` los de siempre)
+    if ((p === 'tienda' || p === 'cofre') && (globalThis as any).__trato3d?.panel(j, t)) continue; // (el trato nuevo. `__tiendaVieja` la tienda y el baúl de siempre)
     if (p === 'inv' && (globalThis as any).__inv3d?.panel(j, t)) continue; // (el inventario nuevo. `__inventarioViejo` este de siempre)
     const [x0, y0, , ] = rectPanel(lado), k = escPanel();
     // el panel se dibuja en su tamaño de siempre y se escala; la entrada se pasa al mismo espacio
@@ -775,7 +777,7 @@ function panelesMovil(j: Juego, t: number) {
 }
 /** Lo de siempre (la tienda, el baúl, el relicario...) a la izquierda del inventario nuevo. Si no caben los dos, el que se toca va adelante (`lado`, en mundo3d/inventario3d.ts). */
 function alLadoMovil(j: Juego, t: number) {
-  const q3 = (globalThis as any).__inv3d, z = ui.izq && ui.der === 'inv' ? (q3.lado() as { x: number; w: number; h: number; ve: number; yo: boolean; corre: () => void } | null) : null; if (!z) return; const D = Math.max(44, Math.ceil(DEDO())), ex = E.x, css = W / Math.max(1, innerWidth);
+  const q3 = (globalThis as any).__inv3d, z = ui.izq && ui.der === 'inv' ? (q3.lado() as { x: number; w: number; h: number; ve: number; yo: boolean; corre: () => void } | null) : null; if (!z) return; if ((globalThis as any).__trato3d?.lado(j, z, t)) { q3.trasOtro(j); return; } const D = Math.max(44, Math.ceil(DEDO())), ex = E.x, css = W / Math.max(1, innerWidth);
   if (z.ve > 1) {
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, z.ve, H); ctx.clip(); ctx.fillStyle = 'rgb(7,5,4)'; ctx.fillRect(0, 0, z.ve, H); const g = ctx.createLinearGradient(0, 0, z.ve, 0); g.addColorStop(0, 'rgba(40,28,18,0.5)'); g.addColorStop(1, 'rgba(40,28,18,0.06)'); ctx.fillStyle = g; ctx.fillRect(0, 0, z.ve, H); if (ex >= z.ve) { E.x = -1e5; E.clicIzq = false; } const X0 = z.x + 4, CW = z.w - 12, Y0 = 8, CH = H - 16;
     try { if (ui.izq === 'tienda') tiendaMovil(j, X0, Y0, CW, CH, t, D, true); else { const c = ui.izq === 'cofre', r: [number, number, number, number] = c ? [12, 62, 308, 298] : [0, 0, 320, 432], s = Math.max(0.5, Math.min(2, CW / (r[2] - r[0]), (CH - (c ? D + 6 : 0)) / (r[3] - r[1]))), p = ui.izq!; if (c) textoGotico(T('Baúl', 'Chest'), X0 + D + 10, Y0 + D / 2, 18, { medio: true, tono: 'oro' }); recorteMovil(r, s, X0 + Math.floor((CW - (r[2] - r[0]) * s) / 2), c ? Y0 + D + 6 : Y0 + Math.floor((CH - (r[3] - r[1]) * s) / 2), () => (c ? panelCofre(j, 0, 0, t) : dibujarPanel(j, p, 0, t, 0))); } } finally { E.x = ex; ctx.restore(); }
@@ -1203,6 +1205,7 @@ function rejillaObjetos(j: Juego, todos: EnBolsa[], x: number, y: number, cw: nu
   } else if (E.clicDer) {
     E.clicDer = false;
     if (tipo === 'tienda') { comprar(j, bajo); return; }
+    if (tipo === 'bolsa' && ui.izq === 'tienda' && (globalThis as any).__trato3d?.frena(bajo.o)) return; // (lo legendario pide un segundo toque)
     if (tipo === 'bolsa' && (ui.izq === 'tienda')) { quitar(bajo); ui.mano = bajo.o; venderMano(j); return; }
     if (tipo === 'bolsa' && ui.izq === 'cofre') { const p = lugarEn(ui.cofre, bajo.o, COFRE_W, COFRE_H); if (p) { quitar(bajo); ui.cofre.push({ o: bajo.o, x: p[0], y: p[1] }); } return; }
     if (tipo === 'cofre') { if (meterEnBolsa(j.heroe.d, bajo.o)) quitar(bajo); else { Sonido.efecto('negado'); msg(j, avisoVoz('bolsa_llena', ['No tengo lugar.', 'I have no room.']), '#ff8060'); } return; }
@@ -1231,6 +1234,7 @@ export function lugarBolsa(lista: EnBolsa[], o: Objeto): [number, number, number
 }
 /** El tooltip del objeto bajo el ratón, con comparación con lo equipado. */
 export function dibujarTooltipObjeto(j: Juego) {
+  (globalThis as any).__trato3d?.tras(j); // (lo que se lleva del paño a la bolsa, encima de todo)
   const e = ui.encima; if (!e || ui.mano) return; if ((globalThis as any).__inv3d?.mira(j, e)) return; // (la lasca del inventario nuevo)
   const h = j.heroe;
   const l = [...lineasObjeto(e.o, { nivel: h.d.nivel, fue: h.c.fue, des: h.c.des, clase: h.d.clase, conjuntos: h.c.conjuntos, genero: h.d.aspecto?.genero }), ...lineaCantidad(e.o)];
@@ -1328,7 +1332,7 @@ function armarFicha(j: Juego): GeoFicha {
     if (ui.izq === 'relicario' && !esRelicario(o)) acc.push({ txt: T('Al relicario', 'To reliquary'), fn: () => { clicDerBolsaD2(j, f.e, f.todos); } });
     else if (esTomo(o) || esPergaminoId(o) || esRelicario(o) || esLanzable(o)) acc.push({ txt: esLanzable(o) ? T('Tirar', 'Throw') : esRelicario(o) ? T('Abrir', 'Open') : T('Identificar', 'Identify'), fn: () => { clicDerBolsaD2(j, f.e, f.todos); } });
     else if (o.tipo === 'pocion') acc.push({ txt: T('Beber', 'Drink'), fn: () => { beberPocion(j, o); if (cant(o) > 1) o.cantidad = cant(o) - 1; else quitar(); } });
-    if (ui.izq === 'tienda') acc.push({ txt: T('Vender', 'Sell'), fn: () => { quitar(); ui.mano = o; venderMano(j); }, color: '#e8c050' });
+    if (ui.izq === 'tienda') acc.push({ txt: (globalThis as any).__trato3d?.duda(o) ? T('Sí, vender', 'Yes, sell') : T('Vender', 'Sell'), fn: () => { if ((globalThis as any).__trato3d?.frena(o)) { ui.ficha = f; return; } quitar(); ui.mano = o; venderMano(j); }, color: '#e8c050' });
     if (ui.izq === 'cofre' && !(window as any).__fichaSinScroll) acc.push({ txt: T('Al baúl', 'To chest'), fn: () => { const p = lugarEn(ui.cofre, o, COFRE_W, COFRE_H); if (p) { quitar(); ui.cofre.push({ o, x: p[0], y: p[1] }); Sonido.efecto('objeto_cae', { vol: 0.5 }); } else { Sonido.efecto('negado'); msg(j, ['El baúl está lleno.', 'The chest is full.'], '#ff8060'); } }, color: '#80e080' });
     acc.push({ txt: T('Mover', 'Move'), fn: () => { quitar(); ui.mano = o; levantadoDe(f.e); } });
   }
@@ -1384,7 +1388,7 @@ function armarFicha(j: Juego): GeoFicha {
 (window as any).__fichaGeo = () => { if (!ui.ficha || !(window as any).__juego) return null; const g = armarFicha((window as any).__juego()); return { x: g.x, y: g.y, w: g.w, hh: g.hh, vista: g.vista, alto: g.alto, barra: g.barra, cols: g.cols.length, W, H, y0: fichaY }; };
 /** Antes de los paneles: la ficha se queda con el toque (un botón, arrastrar el texto, o fuera de la ficha la cierra). */
 export function entradaFicha(j: Juego) {
-  if (!ui.ficha) return; if ((globalThis as any).__inv3d?.toca(j)) return;
+  if (!ui.ficha) return; if ((globalThis as any).__trato3d?.toca(j) || (globalThis as any).__inv3d?.toca(j)) return;
   if (!ui.ficha.todos.includes(ui.ficha.e) || (ui.ficha.tipo === 'tienda' && ui.izq !== 'tienda') || (ui.ficha.tipo === 'cofre' && ui.izq !== 'cofre') || (ui.ficha.tipo === 'equipo' && j.heroe.d.equipo[ui.ficha.cas!] !== ui.ficha.e.o)) { ui.ficha = null; return; }
   ui.sobreUI = true;
   const f = armarFicha(j);
@@ -1397,7 +1401,7 @@ export function entradaFicha(j: Juego) {
 }
 /** Después de los paneles: la ficha encima de todo. */
 export function dibujarFicha(j: Juego, t: number) {
-  if (!ui.ficha) return; if ((globalThis as any).__inv3d?.ficha(j)) return;
+  if (!ui.ficha) return; if ((globalThis as any).__trato3d?.ficha(j) || (globalThis as any).__inv3d?.ficha(j)) return;
   const f = armarFicha(j);
   ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = 'rgba(8,6,5,0.97)'; ctx.fillRect(f.x, f.y, f.w, f.hh); ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2; ctx.strokeRect(f.x + 1, f.y + 1, f.w - 2, f.hh - 2);
@@ -1752,6 +1756,10 @@ function venderMano(j: Juego) {
   const v = precioVenta(ui.mano);
   j.heroe.d.oro += v; ui.mano = null; Sonido.efecto('vender');
 }
+/** Lo mismo que el «Reparar todo» de los paneles: lo que cuesta, y hacerlo (para el trato nuevo, mundo3d/trato3d.ts). */
+const gastadas = (d: Juego['heroe']['d']) => [...Object.values(d.equipo), d.armas2?.arma, d.armas2?.izq].filter((o) => o) as Objeto[];
+function costoReparar(j: Juego): number { let c = 0; for (const o of gastadas(j.heroe.d)) if (o.durabMax) c += Math.round((o.durabMax - o.durab) * (o.precio / o.durabMax) * 0.4 + (o.durab < o.durabMax ? 2 : 0)); return c; }
+function repararTodo(j: Juego): boolean { const d = j.heroe.d, c = costoReparar(j); if (c <= 0 || d.oro < c) return false; d.oro -= c; for (const o of gastadas(d)) o.durab = o.durabMax; Sonido.efecto('reparar'); recalc(j); return true; }
 function panelTienda(j: Juego, x: number, y: number, t: number) {
   const h = j.heroe;
   marco(x, y, 320, 432);
@@ -2374,6 +2382,6 @@ registrarUI({ ui, rejilla: rejillaObjetos, origen: () => origenPanel });
 (window as any).__hablarCon = (id: string) => { const j = (window as any).__juego?.(); if (j) hablarCon(j, id); };
 void lineasD2;
 /** Lo de siempre, para que el inventario nuevo (mundo3d/inventario3d.ts) haga exactamente lo mismo: las cuentas, las reglas de cada clic y los botones de la ficha. */
-export const logicaInv = { rejillaObjetos, clicEquipo, equiparRapido, casillaPara, ordenarBolsa, armarFicha, ranuraCasa, ponerThor, panelThor, comparacion, lineaCantidad, lugarBolsa, lugarEn, gemaDe, precioCompra, precioVenta, precioApuesta, /** dibuja (o solo hace) algo de siempre con su esquina en (x, y) y a la escala `k` */ conOrigen: (x: number, y: number, k: number, f: () => void) => { const ex = E.x, ey = E.y; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); E.x = (ex - x) / k; E.y = (ey - y) / k; origenPanel = [x, y, k]; try { f(); } finally { ctx.restore(); E.x = ex; E.y = ey; origenPanel = [0, 0, 1]; } }, /** a qué escala se levanta lo que va en el dedo */ escalaMano: (k: number) => { escMovil = k; } };
+export const logicaInv = { rejillaObjetos, clicEquipo, equiparRapido, casillaPara, ordenarBolsa, armarFicha, ranuraCasa, ponerThor, panelThor, comparacion, lineaCantidad, lugarBolsa, lugarEn, gemaDe, precioCompra, precioVenta, precioApuesta, comprar, venderMano, costoReparar, repararTodo, /** dibuja (o solo hace) algo de siempre con su esquina en (x, y) y a la escala `k` */ conOrigen: (x: number, y: number, k: number, f: () => void) => { const ex = E.x, ey = E.y; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); E.x = (ex - x) / k; E.y = (ey - y) / k; origenPanel = [x, y, k]; try { f(); } finally { ctx.restore(); E.x = ex; E.y = ey; origenPanel = [0, 0, 1]; } }, /** a qué escala se levanta lo que va en el dedo */ escalaMano: (k: number) => { escMovil = k; } };
 /** Lo mismo para las habilidades nuevas (mundo3d/habilidades3d.ts): aprender, poner y las cuentas de cada poder, las de siempre. */
 export const logicaHab = { aprender, ponerEnPoder, ponerAtajo, valoresHab, lineasHab, TIPO_HAB, SIN_NUMERO, posArbol };

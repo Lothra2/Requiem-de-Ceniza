@@ -4,6 +4,7 @@ import { RUIDO_GLSL } from './materia';
 import { CAB, OJO_GLSL } from './sangre3d';
 import { LETRA_GLSL, PERFIL_GLSL, ROCA_GLSL, SALE_GLSL } from './altar3d';
 import { HAB_GLSL } from './hab_glsl';
+import { PANO_GLSL } from './trato_glsl';
 
 export const NN = 22, NG = 14, NV = 4;
 /** Las formas de los nichos, en casillas, desde su centro. El hueco se lee solo. */
@@ -39,7 +40,7 @@ float forma(int t, vec2 p, out float r) { r = 0.; float d = 9.; vec2 a = vec2(ab
 `;
 /** La altura de la losa. QUE: 0 el retablo, 1 la losa desde arriba, 2 el hueco del cuerpo, 3 la lasca de la ficha. Devuelve altura y de qué es: 0 piedra, 1 cuero, 2 sangre, 3 hierro, 4 cera, 6 correa, 7 brasa, 9 nada. */
 export const F_ALTO = /* glsl */ `${CAB} layout(location = 0) out vec4 o; uniform vec4 uR, uCu, uBo, uHo, uHp, uRe, uGr, uBor; uniform vec4 uNi[${NN}], uNj[${NN}], uGo[${NG}], uHe[3], uMo; uniform sampler2D uMol; uniform float uSt, uPt, uMk;
-#if QUE == 4
+#if QUE == 4 || QUE == 5
 uniform highp sampler2D uTal;
 #endif
 ${RUIDO_GLSL}
@@ -74,8 +75,8 @@ void main() { vec2 p = uR.xy + vUv * uR.zw; float h = base(p), id = 0., mar = 0.
 #elif QUE == 2
   { /* el hueco del cuerpo: el molde de cada uno (mesa_molde.ts), con su bulto al revés. uHo: el eje, la coronilla y el alto; uMo: la caja del molde, en cuerpos */ vec2 c = (p - uHo.xy) / uHo.z; float d, rel = .45; if (uMo.z > 0.) { vec2 u = (c - uMo.xy) / uMo.zw, w = clamp(u, vec2(.004), vec2(.996)); vec4 m = texture(uMol, w); d = ((.5 - m.r) * uMk + length((u - w) * uMo.zw)) * uHo.z; rel = m.g; } else d = cuerpo(vec2(c.x, c.y - .24) * 12.6) * uHo.z / 12.6;
     float k = smoothstep(.12, -.22, d); h = mix(h, -(.50 + 1.05 * rel) + base(p) * .40, k) + bo(d, .46, .24, .22) - .14 * smoothstep(.13, .0, abs(d - .85)) + bo(d, 1.08, .12, .10); mar = d; }
-#elif QUE == 4
-  { /* las habilidades: lo que talló el cincel (hab_talla.ts). r: cuánto sube, g: de qué es, b: cuánta piedra áspera le queda, a: por dónde late la brasa */ vec4 t = texelFetch(uTal, ivec2(gl_FragCoord.xy), 0); h = h * t.b + t.r; if (t.g > .5) id = t.g; mar = t.a; }
+#elif QUE == 4 || QUE == 5
+  { /* las habilidades (y el trato, con lo que pintó trato_lamina.ts): lo que talló el cincel (hab_talla.ts). r: cuánto sube, g: de qué es, b: cuánta piedra áspera le queda, a: por dónde late la brasa */ vec4 t = texelFetch(uTal, ivec2(gl_FragCoord.xy), 0); h = h * t.b + t.r; if (t.g > .5) id = t.g; mar = t.a; }
 #else
   { /* la lasca: un pedazo de la misma losa, con la cama donde descansa la cosa */ float d = caja(p - uHo.xy, uHo.zw, .5); h += -.55 * smoothstep(.12, -.30, d) + bo(d, .32, .18, .12); float t = caja(p - (uGr.xy + uGr.zw) * .5, (uGr.zw - uGr.xy) * .5, .35); h = mix(h, base(p) * .25 - .16, smoothstep(.10, -.16, t)); mar = -t; }
 #endif
@@ -100,6 +101,9 @@ export const F_SUMA = /* glsl */ `${CAB} layout(location = 0) out vec4 o; unifor
 
 /** Lo que se ve: un rayo por punto contra la altura, y de qué está hecho lo que toca. */
 export const F_VE = /* glsl */ `${CAB} uniform sampler2D uA, uIT, uA0; uniform vec4 uR; uniform mat4 uInv, uVP; uniform mat3 uM, uMi; uniform vec4 uVl[${NV}], uCu, uBo, uBor, uBa[5]; uniform float uSt, uHum; uniform vec2 uTop; ${SALE_GLSL}
+#if QUE == 5
+uniform sampler2D uPin;
+#endif
 ${RUIDO_GLSL}
 ${ROCA_GLSL}
 ${UTIL}
@@ -113,6 +117,9 @@ void main() { vec4 a = uInv * vec4(vUv * 2. - 1., -1., 1.), b = uInv * vec4(vUv 
   float ao = 0.; for (int i = 0; i < 14; i++) { float f = (float(i) + .5) / 14., an = float(i) * 2.399 + h12(gl_FragCoord.xy) * 1.2, r = .12 + 1.75 * f; ao += clamp((alt(p + vec2(cos(an), sin(an)) * r) - h) / r - .10, 0., 1.); } ao = 1. - .82 * clamp(ao / 14. * 1.9, 0., 1.);
   vec2 u = vec2(p.x, -p.y); float asp = .5, metal = 0., pasa = 0., br = 0., gr = rn(u * 13.), vena = 0.; vec3 c;
   float hol = 0.; for (int i = 0; i < ${NV}; i++) if (uVl[i].w > .01) { vec2 v = p - uVl[i].xy; float s = -v.y; if (s > -.4) hol += exp(-pow(v.x / (.42 + .17 * s), 2.)) * exp(-s * .16) * smoothstep(-.4, 1.2, s); }
+#if QUE == 5
+${PANO_GLSL}
+#endif
   if (q == 8) { vec4 it = texture(uIT, (p - uR.xy) / uR.zw); c = it.rgb; float l = dot(c, vec3(.3, .59, .11)), s = max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b); vec2 uv = (p - uR.xy) / uR.zw, ez = 1. / vec2(textureSize(uIT, 0)); float lx = dot(texture(uIT, uv + vec2(ez.x, 0.)).rgb - texture(uIT, uv - vec2(ez.x, 0.)).rgb, vec3(.33)), ly = dot(texture(uIT, uv + vec2(0., ez.y)).rgb - texture(uIT, uv - vec2(0., ez.y)).rgb, vec3(.33)); n = normalize(vec3(n.xy * .62 - vec2(lx, ly) * .85, n.z + .25)); metal = .35 * smoothstep(.20, .05, s) * smoothstep(.2, .5, l); asp = mix(.52, .30, metal * 2.); c = pow(c, vec3(.88)) * 1.10; br = .020; ao = mix(ao, 1., .75); }
   else if (q == 1 || q == 6) { /* cuero viejo: engrasado en lo hondo, pelado en los filos y en los dobleces */ float f = fb(u * .7), g = rn(u * 5.), pe = smoothstep(.05, .45, cu) * (.5 + .6 * g), ma = smoothstep(.58, .70, fb(u * .45 + 19.)); c = mix(vec3(.262, .166, .108), vec3(.430, .292, .190), f * .7 + g * .35) * (.82 + .30 * rn(u * 11.)); if (q == 6) c *= .74; c = mix(c, vec3(.66, .48, .31), pe * .75); c = mix(c, vec3(.135, .066, .044), clamp(-cu * 1.1, 0., .65)); c = mix(c, c * vec3(.62, .45, .42), ma * .7); asp = mix(.50, .72, f) - .16 * ma; n = normalize(n + vec3((rn(u * 7.) - .5) * .30, (rn(u * 7. + 5.) - .5) * .30 - (q == 1 ? uHum : 0.), 0.));
     if (q == 1) { vec2 ce = (uCu.xy + uCu.zw) * .5, m = (uCu.zw - uCu.xy) * .5; float d = caja(p - ce, m, 1.1) + (fb(p * .42 + 3.) - .5) * .9 + (rn(p * 1.7) - .5) * .20; c *= mix(.55, 1., smoothstep(.0, -.55, d)); /* la costura: hilo de cáñamo, puntada por puntada */ float w = abs(d + .86); vec2 v = abs(p - ce) - m; float s = v.x > v.y ? p.y : p.x; if (w < .10 && fract(s * 1.15) < .62) { c = mix(vec3(.62, .52, .36), vec3(.40, .31, .20), g) * mix(1., .6, smoothstep(.04, .10, w)); n = normalize(vec3(n.xy + .5 * sin(fract(s * 1.15) / .62 * 3.14159 * 2.), n.z)); asp = .8; } else if (w < .20) c *= .62; } }
@@ -163,7 +170,7 @@ const SUYA = /* glsl */ `float suSombra(sampler2D S, mat4 M, vec3 W, float gr, f
 /** La luz que derrama cada rareza (`luz`, de cosas3d.ts) sobre lo que tiene debajo: manchas chicas que se suman en una lámina a la mitad. `vida.x`: cuánta, `vida.y`: ya alzada se abre y se aclara. */
 export const V_RARA = /* glsl */ `precision highp float; in vec2 position; in vec4 sitio, foto, vida; uniform vec2 uTam; out vec2 vU; flat out vec2 vK; void main() { vU = (foto.xy + .5 + (vec2(position.x, -position.y) + .5) * (foto.zw - 1.)) / 512.; vK = vida.xy; gl_Position = vec4((sitio.xy + position * sitio.zw) / uTam * 2. - 1., 0., 1.); }`;
 export const F_RARA = /* glsl */ `precision highp float; precision highp sampler2D; in vec2 vU; flat in vec2 vK; out vec4 o; uniform sampler2D uC; void main() { o = vec4(texture(uC, vU).rgb * vK.x, 1.); }`;
-export const F_JUNTA = /* glsl */ `${CAB} layout(location = 0) out vec4 o; uniform sampler2D uG0, uG1, uG2, uD, uL0, uL1, uL2, uL3, uHeT, uS0, uS1, uA, uIa, uIb; uniform mat4 uInv, uSm0, uSm1; uniform mat3 uMi; uniform vec4 uVl[${NV}], uVk[${NV}], uLe[6], uHeR, uR, uBo, uCe[2], uCeC[2], uNt[2], uNtC[2], uPo[3], uBr; uniform vec3 uLeC[6], uOjoC, uCol, uTin[${NV}]; uniform float uT, uHeV, uSh, uCo, uPu, uSt, uCu, uAl; uniform sampler2D uRa; uniform vec2 uTam; uniform vec4 uZo[4], uZs; /* dónde hay palabras, y hasta dónde llega la sombra de él (puntos) */
+export const F_JUNTA = /* glsl */ `${CAB} layout(location = 0) out vec4 o; uniform sampler2D uG0, uG1, uG2, uD, uL0, uL1, uL2, uL3, uHeT, uS0, uS1, uA, uIa, uIb; uniform mat4 uInv, uSm0, uSm1; uniform mat3 uMi; uniform vec4 uVl[${NV}], uVk[${NV}], uLe[6], uHeR, uR, uBo, uCe[2], uCeC[2], uNt[2], uNtC[2], uPo[3], uBr; uniform vec3 uLeC[6], uOjoC, uCol, uTin[${NV}]; uniform float uT, uHeV, uSh, uCo, uPu, uSt, uCu, uAl, uFi; uniform sampler2D uRa; uniform vec2 uTam; uniform vec4 uZo[4], uZs; /* dónde hay palabras, y hasta dónde llega la sombra de él (puntos) */
 ${RUIDO_GLSL}
 ${LETRA_GLSL}
 ${SUYA}
@@ -192,7 +199,7 @@ void main() { ivec2 px = ivec2(gl_FragCoord.xy); float d = texelFetch(uD, px, 0)
   float suya = 0.; vec3 luzS = vec3(0.); corre4(P, px, alb, asp, metal, br, cal, n, suya); luzS = luz4(vUv, n);
 #endif
   /* el cuero contesta: los cuadros que no se ven hasta que hacen falta, dónde va a caer lo que llevas, y el nicho que lo recibe */
-  vec3 ilu = vec3(0.); if (uCu > .004 || uNt[0].w > .004 || uNt[1].w > .004 || uCeC[0].w > .004 || uCeC[1].w > .004) { vec4 al4 = texture(uA, (P.xy - uR.xy) / uR.zw); vec2 g = (P.xy - uBo.xy) / (uBo.z * vec2(1., uSt)); if (abs(al4.g - 1.) < .3 && g.x > -.05 && g.y > -.05 && g.x < uBo.w + .05 && g.y < 5.05) { vec2 f = abs(fract(g + .5) - .5) * uBo.z; float l = min(f.x, f.y) * uPu, li = smoothstep(1.05, .45, l), lo = smoothstep(.75, 1.25, l) * smoothstep(2.3, 1.5, l); if (!co) alb *= mix(1., .36, li * uCu) * (1. + .34 * lo * uCu); for (int k = 0; k < 2; k++) if (uCeC[k].w > .004) { vec2 a = g - uCe[k].xy, b = uCe[k].zw - g; float e = min(min(a.x, a.y), min(b.x, b.y)); if (e > -.03) ilu += uCeC[k].rgb * uCeC[k].w * (.30 + .95 * exp(-max(e, 0.) * 5.5) + .5 * smoothstep(.06, .0, abs(e))) * (co ? .35 : 1.); } }
+  vec3 ilu = vec3(0.); if (uCu > .004 || uNt[0].w > .004 || uNt[1].w > .004 || uCeC[0].w > .004 || uCeC[1].w > .004) { vec4 al4 = texture(uA, (P.xy - uR.xy) / uR.zw); vec2 g = (P.xy - uBo.xy) / (uBo.z * vec2(1., uSt)); if ((abs(al4.g - 1.) < .3 || abs(al4.g - 23.) < .3) && g.x > -.05 && g.y > -.05 && g.x < uBo.w + .05 && g.y < uFi + .05) { vec2 f = abs(fract(g + .5) - .5) * uBo.z; float l = min(f.x, f.y) * uPu, li = smoothstep(1.05, .45, l), lo = smoothstep(.75, 1.25, l) * smoothstep(2.3, 1.5, l); if (!co) alb *= mix(1., .36, li * uCu) * (1. + .34 * lo * uCu); for (int k = 0; k < 2; k++) if (uCeC[k].w > .004) { vec2 a = g - uCe[k].xy, b = uCe[k].zw - g; float e = min(min(a.x, a.y), min(b.x, b.y)); if (e > -.03) ilu += uCeC[k].rgb * uCeC[k].w * (.30 + .95 * exp(-max(e, 0.) * 5.5) + .5 * smoothstep(.06, .0, abs(e))) * (co ? .35 : 1.); } }
     for (int k = 0; k < 2; k++) if (uNt[k].w > .004) { float r = length((P.xy - uNt[k].xy) / uNt[k].z); if (r < 1.5) { float e = al4.b; ilu += uNtC[k].rgb * uNt[k].w * smoothstep(1.5, .9, r) * (1.25 * exp(-pow(e / .085, 2.)) + .34 * smoothstep(.05, -.35, e) + .22 * exp(-max(e, 0.) * 4.)) * (co ? .5 : 1.); } } }
 #ifndef SOLA
   if (co) { vec4 ia = texelFetch(uIa, px, 0); alb = ia.rgb; n = normalize(vec3(ib.rg * 2. - 1., .72)); asp = .44; metal = 0.; br = .055; P.z += ib.b * 1.5; V = normalize(uOjoC - P); }
@@ -233,10 +240,10 @@ void main() { ivec2 pp = ivec2(gl_FragCoord.xy), px = pp - ivec2(uHr.xy); if (px
   { float m = max(E.r, max(E.g, E.b)); E *= 1.18 / (1. + m * .20); } /* (lo claro no se quema y lo oscuro se sigue leyendo) */
   vec3 col = dif * E + S + f0 * metal * E * .55; col += alb * C.b * 6. * uLat; o = vec4(col, 1.); }`;
 /** Lo último: el héroe en su sitio, el resplandor de cada llama, y pocos colores con trama, como todo. */
-export const F_FIN = /* glsl */ `${CAB} layout(location = 0) out vec4 o; uniform sampler2D uC, uHeT, uD; uniform vec4 uHeR, uFl[9], uVi; uniform vec2 uTam, uHeH; uniform float uT, uExp, uPt;
+export const F_FIN = /* glsl */ `${CAB} layout(location = 0) out vec4 o; uniform sampler2D uC, uHeT, uD; uniform vec4 uHeR, uFl[9], uVi; uniform vec2 uTam, uHeH; uniform float uT, uExp, uPt, uOf;
 vec3 aces(vec3 x) { return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
 float trama4(vec2 p) { ivec2 q = ivec2(p) & 3; int a = q.x ^ q.y; return (float(((a & 1) << 3) | ((q.y & 1) << 2) | (a & 2) | ((q.y & 2) >> 1)) + .5) / 16.; }
-void main() { ivec2 px = ivec2(gl_FragCoord.xy); vec2 p = vec2(px) + .5; vec4 C = texelFetch(uC, px, 0); vec3 c = C.rgb;
+void main() { ivec2 px = ivec2(gl_FragCoord.xy) + ivec2(0, int(uOf)); vec2 p = vec2(px) + .5; vec4 C = texelFetch(uC, px, 0); vec3 c = C.rgb;
   for (int i = 0; i < 9; i++) if (uFl[i].w > .01) { vec2 d = (p - uFl[i].xy) / uFl[i].z; float l = dot(d, d); if (l > 420.) continue; c += vec3(.62, .26, .07) * uFl[i].w * (exp(-l * .16) * .26 + exp(-sqrt(l) * .42) * .045); }
   c *= uExp; c = pow(aces(c), vec3(1. / 2.2)); float l = dot(c, vec3(.299, .587, .114)); c = mix(c, c * c * (3. - 2. * c), .40); c = max(c - .010, 0.) / .990; vec2 v = (p / uTam - uVi.xy) * uVi.zw; c *= 1. - .50 * smoothstep(.25, 1.15, dot(v, v)); float t = trama4(p) - .5, L = max(max(c.r, c.g), c.b), q2 = floor(L * 26. + t + .5) / 26.; c *= L > .001 ? q2 / L : 0.; c = floor(c * 48. + t * .55 + .5) / 48.;
   if (uHeH.y > .5) { ivec2 q = px - ivec2(uHeR.xy); if (q.x >= 0 && q.y >= 0 && q.x < int(uHeR.z) && q.y < int(uHeR.w) && C.a < uHeH.x) { vec4 h = texelFetch(uHeT, q, 0); c = mix(c, h.rgb, h.a > .98 ? 1. : 0.) + (h.a < .98 ? h.rgb * h.a * .8 : vec3(0.)); } }

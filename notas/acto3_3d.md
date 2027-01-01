@@ -235,7 +235,7 @@ URL=... node juego/herramientas/acto3d/selva_mueve.cjs ceiba /tmp/x pc "33;700;1
 
 **Falta.** Un tambor grabado con dos voces claras (sigue siendo `jefe_tambor` a dos tonos y nadie lo ha oído), y la voz de los monos y de los bambúes (son `silbido` y `madera` con otro tono). Los cuerpos ya son los suyos (abajo, «Los cuerpos de la Selva»): falta que uno toque el tambor con las manos y que duerman en las hamacas (se acuestan donde están). Verla en un iPhone y en una tarjeta de verdad.
 
-## Las Cavernas Inundadas (`a3_inundadas`), en gris (1 ene 2027)
+## Las Cavernas Inundadas (`a3_inundadas`), vestida y todavía cerrada (1 ene 2027)
 
 **La idea: la campana mueve el agua, y se juega entera con una ley: el agua viene a lo que canta.** Cada piedra que suena es una colada que cuelga de la pared sobre un ojo de agua. Se le pega y el agua va hasta su punta y ahí se queda. La larga canta grave y su punta está en el fondo: el agua baja. La corta canta agudo y su punta
 está arriba: el agua sube. La campana de Bocaferro es una piedra más, que camina: el agua la sigue a la altura a la que él la lleve. Por eso Ixel dice «sigue el sonido, pero no cantes». No se explica nunca en pantalla.
@@ -248,7 +248,12 @@ le obedece solo a uno.
 | `mundo3d/inundadas_forma.ts` | **todas** las medidas: `AGUA` (-4, 0 y 3,6), `TRAZOS` (la cueva, trazo por trazo), `ARCOS`, `FLOTAN`, `RESBALAN`, `PIEDRAS`, `CIERRAN`, `FIRMES`, `UNEN`. Mover algo es tocar acá |
 | `mundo3d/mapas/a3_inundadas.ts` | el plano: lugares, cofres, quién anda, luces. Lleva `gris = true` |
 | `mundo3d/guion_inundadas.ts` | la marea, el canto, la ronda de la campana, a quién lleva el agua, los ahogados, los atajos, la escena de la nave y la sala |
-| `mundo3d/inundadas_obras.ts` | lo que se ve en gris: canoas, troncos, balsas, piedras, el arco, las lenguas de cal, las tapas. **Es lo que cambia quien la vista** |
+| `mundo3d/inundadas_luz.ts` | **la luz, lo primero**: `FOCOS` (un renglón por luz), `HOYO` (la única columna), el aire y las rayas de cal |
+| `mundo3d/inundadas_talla.ts` | con qué se talla: la malla fina, la colada, la cortina, la poza, las losas pintadas, el canto de cal y el cordón |
+| `mundo3d/inundadas_lugares.ts` | los diez lugares, lo que no se mueve |
+| `mundo3d/inundadas_obras.ts` | lo que se mueve: canoas, troncos, balsas, las piedras que cantan, lo que cierra los atajos. Y el arco y las lenguas de cal |
+| `mundo3d/inundadas_vida.ts`, `inundadas_suena.ts` | peces, cangrejos, murciélagos, goteras, hilos de agua y de luciérnaga, y a qué suena (`hornear/sonido/inundadas3d.py`) |
+| `mundo3d/inundadas_gris.ts` | las obras en gris, con `__inundadasGris` antes de cargar |
 | `mundo3d/nivel_agua.ts`, `Marea` | nueva, para cualquier tierra: pisos a muchas alturas, lo que flota, arcos por arriba y por abajo, el pie de los tajos cerrado solo, y `orilla` (por dónde lleva el agua a quien levanta, sin cruzar la roca) |
 
 **Tres aguas.** El fondo está a -3,8, lo de en medio de -0,6 a 0,6, las cornisas de paso a 2,8 (con la alta, a la rodilla: lo que dice el texto de entrada) y lo alto de 4,4 para arriba. Se camina con 1,5 encima.
@@ -290,18 +295,54 @@ cambiando el agua, los 120 quedan en piso firme y con salida a pie. Con enemigos
 cuarta corrida la cortó el reloj de la prueba antes de que llegara, así que no está probado cuánto es lo más que puede tardar. En la sala, sin esquivar: buscándole la baja (6 combates) dura 41 s y cuesta 1,3 vidas de daño y 1,5 pociones, sin muertes; dejándole su agua (6), 38 s, 1,7 vidas, 2,3 pociones y una muerte; con la alta (3), 52 s y 1 vida. El guion cuesta 0,05 ms por cuadro y 1,4 en el peor, mientras el agua se mueve. En el teléfono cabe todo (16 texturas el
 programa que más pide). En la página de verdad: la campana del principio, la escena de la nave con la cámara siguiéndolo, y la salida a la Garganta de la Selva, sin errores. La entrada caminando desde la Selva no se pudo probar ahí (la Selva no corría en esa prueba): es la misma boca de siempre.
 
-**Lo que le toca al que la vista.**
-- Las medidas no se mueven: la punta de cada piedra es exactamente el agua que llama, y eso se tiene que ver. El verdín llega hoy hasta la alta: faltan las rayas de cal a -4 y a 0 en todas las paredes, y cada punta goteando sobre su ojo de agua.
-- **Lo que enseña sin palabras** está en bruto (`signos`, en `inundadas_obras.ts`): las manos de la boca a tres alturas y, en Los que Cantan, tres figuras con la boca abierta y el agua en la boca, y una cuarta, más chica, con la boca tapada. Talladas de verdad tienen que ser lo primero que se mira: sin eso la ley solo se aprende pegando.
-- La Nave Honda es la catedral: el hoyo del techo, la lluvia en un solo sitio y la única columna de luz, sobre el órgano. En el balcón y en la Ventana la vista ya se abre (`__mirador3d`).
-- Los cuerpos: el trol del pantano y Bocaferro (hoy el ogro), con la campana colgada a unas 5 celdas del piso, que es lo que dice la ley. Al ahogado le faltan `dormir` (secarse y caer) y `dormir_sale` (pararse con el agua): hoy se arman con el final de su muerte y su salida del estanque (`acuesta`, en el guion), y si el cuerpo los trae, los suyos mandan.
-- Los bordes del sur y del este no tienen pared: con la alta el agua pide un cordón de cal que la contenga. El agua se dibuja solo encima de lo que tiene piso (`tiende`), una sola para toda la cueva.
-- La Garganta de la Selva es la otra cara de la boca: la misma soga, la misma agua, y la luz del salto.
-- El sonido: la piedra suena con la campana de siempre a otra altura (0,62, 0,94 y 1,52) más un golpe de piedra. Pide su propia voz de piedra.
-- Para abrirla a la gente se quita `gris` de `mapas/a3_inundadas.ts` y la boca de la Selva se abre sola.
+### Vestida (1 ene 2027)
 
-**Flojo.** Está oscura y las cornisas se confunden con la roca: es gris. Lo que flota sube derecho y atraviesa un poco su muelle al bajar. Un enemigo en lo alto y otro al pie de un tajo se pueden pegar si están a menos de dos celdas (el juego no mira alturas). Medido solo con la arcanista: falta pasarle los otros héroes y ver si el de cerca sufre
-la alta. El que entiende y sube por los que cantan se salta el puerto entero. Nadie la oyó ni la vio en un iPhone.
+**La luz se compuso antes de tallar nada.** Casi toda está pintada en una lámina (`Campo`, 256 x 256 puntos): el color y cuánta hay en cada sitio, hecha al cargar con los focos de `FOCOS` y la roca que les tapa el paso. No cuesta ni una luz ni un dibujo, y es igual en el teléfono. De qué lado viene sale de hacia dónde crece, así que
+las cosas tienen forma y lo mojado brilla. Cada foco tiene en su lugar la cosa que lo da: hongos, hilos de luciérnaga, un farol, velas, el fuego de la despensa, un ojo de agua. **Mover una luz es cambiar su renglón.** Lo que se pisa lleva siempre una claridad pareja por debajo: por eso el camino se lee sin nada al lado.
+
+**La única columna** (`HOYO`) es la luz de lejos de siempre pasada por un agujero calculado en la tarjeta (`soloHoyo` en `luz.ts`, y lo mismo en el agua): no hay techo ni sombra de techo. Lejos de la nave esa sombra ni se hace, y de ahí sale que la cueva pida la mitad de dibujos que en gris.
+
+**Lo que enseña, sin una palabra.** En la losa de la boca hay tres piedras que cuelgan, una larga, una mediana y una corta. A cada una le pegan unas manos, le salen los anillos del golpe y el agua le llega a la punta: las manos quedan a tres alturas por eso. En Los que Cantan, a cada uno el agua le llega justo a la boca, la tenga donde la tenga, y
+el cuarto, con la boca tapada, está seco. Son mallas de un punto cada siete centésimas de celda, con relieve de verdad.
+
+**El canto de cal** corre por el borde de toda cornisa (`cantos`): es la línea que dice por dónde se camina. **El cordón** (`cordon`) es el dique a ras de la alta, del lado de uno, donde la cueva no tiene pared. Los dos salen solos del plano: si cambia una altura, se acomodan. **Las rayas de cal** van en toda la roca, a las tres alturas (`uRayas`).
+
+**La piedra que canta.** Vibra entera, sacude sus gotas, el polvo y el agua saltan en un anillo que se abre por el piso, alumbra un momento y la vista se abre nueve segundos para mirar entero lo que viene (con un enemigo encima, no). Su voz es de piedra: los parciales de una barra, que mueren enseguida, y una nota que le nace adentro
+(92,5, 123,5, 185 y 277 Hz, en quintas). El agua que entra cae por las paredes, la que se va escurre de cada canto, el aire que empuja mece la red y la tela, y los murciélagos salen con él.
+
+**La primera vez en la nave** la vista va a la columna sola y a la lluvia casi cuatro segundos, y recién después suena la campana y se lo ve a él.
+
+**Lo que flota** llega con su peso, se pasa un poco y vuelve, y al bajar se corre a lo largo para no clavarse en su muelle (el que tiene muelle en las dos puntas no puede: ahí todavía roza).
+
+**Lo medido.** Diez lugares por héroe, en PC, contra el Bosque (entre paréntesis el peor sitio). «Despega» es cuánto cambia el color de un lado al otro de la silueta.
+
+| | claridad: Bosque | acá | contraste: Bosque | acá | despega: Bosque | acá |
+|---|---|---|---|---|---|---|
+| cazadora | 80 (66) | 104 (80) | 53 (42) | 78 (52) | 16 (12) | 21 (16) |
+| monje | 80 (64) | 96 (72) | 57 (35) | 86 (52) | 26 (19) | 32 (26) |
+| arcanista | 93 (78) | 120 (101) | 54 (38) | 75 (57) | 24 (18) | 29 (25) |
+| alquimista | 115 (105) | 126 (112) | 46 (39) | 61 (40) | 29 (17) | 24 (16) |
+
+Es con la media. Con la alta la arcanista da 124 (101) y la cazadora 104 (79), con la baja 116 (98) y 96 (82). Lo único flojo es el alquimista, que despega menos que en el Bosque: su ropa clara se parece a la cal.
+**Lo que cuesta.** De 83 a 250 llamadas en PC (el Bosque, 600) y de 83 a 170 en el teléfono, con 0,2 a 0,6 millones de triángulos (el Bosque, 1,4). En el teléfono cabe todo: 16 texturas el programa que más pide, y no es de acá. Tallarla entera tarda de 0,8 a 1,5 s en la nube, según lo cargada que esté (plantar la Selva, 0,8).
+**Los bots del gris, sobre la vestida.** `marea`: 60 sitios, los 60 quedan en piso firme. `recorre`: camina todo, toca las piedras y abre los tres atajos en 920 s. A la alcoba de las gradas no llegó en ninguna de las dos corridas (en gris fallaba en una de tres): es la balsa chica, que pide la media. Hay que mirarlo. `entiende` **no termina**: se traba a los 41 a 45 s en la zanja, bajo el arco (155, 108, con la baja y el paso libre), porque `bocaferro` llama a `ve`, que contesta en el momento que no hay camino y el reloj no avanza. Pasa igual con `__inundadasGris` y antes de los cuerpos nuevos no pasaba, así que no es de la ropa. Falta mirarlo, y con él `jefe`.
+
+**Pruebas.**
+```
+URL=... node juego/herramientas/acto3d/inundadas_mira.cjs /tmp/x.png pc baja,media,alta diez        # los diez lugares con cada agua en una lámina, con llamadas, triángulos y claridad. CERCA=450x290 (de cerca) ABRE=1.5 (de lejos) ENEM=1
+URL=... node juego/herramientas/acto3d/claridad.cjs - pc a3_inundadas arcanista "nave:128,113.5:__inundadas3.ya('alta')"
+SAL=/tmp/wav python juego/hornear/sonido/inundadas3d.py                                                # los sonidos, y cada uno en wav para oírlo
+```
+
+**Lo que se aprendió.**
+- Color liso en un molde: clase 9, no 0. La 0 lo multiplica por un punto de la lámina de piezas, y en una tierra sin piezas de pixel ese punto es pardo oscuro: pozas, hongos y velas salían negros (`claro` lo cambia solo).
+- Un borde hecho celda por celda se junta por las esquinas y se suaviza como una línea. Si se saltan los lados que miran atrás antes de suavizar, en diagonal queda partido en dientes: se saltan después.
+- Lo muy alto de una sala se asoma por abajo de la pantalla en otra. `uCorta` lo deshace (se pone en `aguaEn`).
+- Una punta que se pierde en lo negro a la vista parece quemada: que se pierda fuera de la pantalla.
+
+**Falta.** Oírla con oídos de verdad y verla en un iPhone. Que alguien que no leyó nada mire la boca y Los que Cantan y diga qué pasa si le pega a la piedra. Los cuerpos (Bocaferro, hoy el ogro, los trols, y al ahogado `dormir` y `dormir_sale`, que hoy se arman con `acuesta`, en el guion). Para abrirla se quita `gris` de `mapas/a3_inundadas.ts` y
+la boca de la Selva se abre sola.
+**Flojo.** Un enemigo en lo alto y otro al pie de un tajo se pueden pegar si están a menos de dos celdas (el juego no mira alturas). La pelea está medida solo con la arcanista. El que entiende y sube por los que cantan se salta el puerto entero.
 
 ## El agua viva (1 ene 2027)
 

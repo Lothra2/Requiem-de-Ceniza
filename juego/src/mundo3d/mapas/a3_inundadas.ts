@@ -5,9 +5,13 @@ import { adentroDe, capasCon } from '../temas3d';
 import { Plano, PISO, VACIO, type P2 } from './plano';
 import { BOCA, CIERRAN, cierra, cueva, H, PIEDRAS, RESBALAN, SITIOS, W } from '../inundadas_forma';
 import { anotaInundadas, sobre } from '../guion_inundadas';
+import { aire, enGris, HOYO } from '../inundadas_luz';
 
-/** En gris: piedra y barro prestados. La luz es fría y viene de lo que alumbra solo; el agua la pone la marea. */
-export const TEMA: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'barro_rojo', 1: 'tierra_cueva', 3: 'revoque', 4: 'losa_cripta', 7: 'roca_cueva' }), pisos: [[[0, 1], [6, 0.5, 1]], [[1, 1], [4, 0.55, 1]], [[6, 1], [1, 0.6, 1]], [[3, 1], [1, 0.4, 1]], [[6, 1], [0, 0.5, 1]]], sube: 9, hondo: 6, deshace: 3, charcos: 0, libro: 'cueva', mojado: 0.72, amb: (A) => { adentroDe(A, { luna: 0.8, c: [0.66, 0.92, 1.08], cielo: 1.9, niebla: 0.007, nc: [0.02, 0.038, 0.042], exp: 1.5 }); A.vin = 0.6; A.sat = 1; A.espejo = 0.3; } };
+/** En gris: piedra y barro prestados (`__inundadasGris`). */
+const GRIS: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'barro_rojo', 1: 'tierra_cueva', 3: 'revoque', 4: 'losa_cripta', 7: 'roca_cueva' }), pisos: [[[0, 1], [6, 0.5, 1]], [[1, 1], [4, 0.55, 1]], [[6, 1], [1, 0.6, 1]], [[3, 1], [1, 0.4, 1]], [[6, 1], [0, 0.5, 1]]], sube: 9, hondo: 6, deshace: 3, charcos: 0, libro: 'cueva', mojado: 0.72, amb: (A) => { adentroDe(A, { luna: 0.8, c: [0.66, 0.92, 1.08], cielo: 1.9, niebla: 0.007, nc: [0.02, 0.038, 0.042], exp: 1.5 }); A.vin = 0.6; A.sat = 1; A.espejo = 0.3; } };
+/** Vestida: cal blanca y mojada donde se pisa, roca negro verdoso alrededor, barro que brilla en el fondo. La luz, en inundadas_luz.ts. */
+const VESTIDA: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'tierra_cueva', 1: 'turba', 3: 'encalado', 4: 'toba_piso', 6: 'cascajo', 7: 'roca_cueva', 12: 'toba', 13: 'encalado' }), pisos: [[[0, 1], [6, 0.34, 1]], [[4, 1], [3, 0.7, 1]], [[6, 1], [0, 0.5, 1]], [[3, 1], [6, 0.3, 1]], [[6, 1], [3, 0.5, 1]]], sube: 9, hondo: 6, deshace: 1.6, charcos: 0, libro: 'cueva', mojado: 0.78, vara: 0.85, amb: (A) => { adentroDe(A, { luna: 1, c: [0.66, 0.92, 1.08], cielo: 1, niebla: 0.007, nc: [0.01, 0.02, 0.02], exp: 1.5 }); aire(A); } };
+export const TEMA: Tema3D = enGris() ? GRIS : VESTIDA;
 /** Ya se entra por la Garganta de la Selva. Mientras se viste, solo con `__acto3`. */
 export const gris = true;
 const N = (es: string, en: string): [string, string] => [es, en];
@@ -40,6 +44,7 @@ export function plano(def: DefZona, semilla: number): Plano {
   { const Q: P2[] = []; for (let v = 0; v < 4; v++) for (let u = 0; u < 6; u++) Q.push([119 + u * 4.4 + (v % 2), 179 + v * 4.2]); p.pelea('D', [['ahogado', 24]], { forma: 'puntos', puntos: Q, mira: [0, 1], id: 'filas' }); }
   // (dos secretos: no contárselo a Rick. Uno lo abre la piedra partida; el otro se ve con un agua y se saca con otra)
   p.cofre([92, 171], 'cerrado', { id: 'com_cofre_herrado', escondido: true }); p.mec('in_gancho', [91, 168], { id: 'gancho' }); { const co = p.cofre([134, 195], 'cerrado', { id: 'cofre_noble', escondido: true }); p.mec('in_demas', [134, 194], { id: 'demas', dato: { cofre: co } }); }
+  if (!enGris()) { /* la columna: el sol de afuera que cabe por el hoyo (la luz de verdad es la de lejos, inundadas_luz.ts; esto es el aire que se ve) */ p.haz([HOYO.x - 0.5, HOYO.z - 0.5], { r: 4.6, r1: 3.4, h: 24, c: [0.8, 0.88, 0.76], luz: 0, k: 1.15, ix: (HOYO.de.x / HOYO.de.y) * 24, iz: (HOYO.de.z / HOYO.de.y) * 24 }); p.haz([12, 91], { r: 3.4, r1: 2.2, h: 12, c: [0.6, 0.82, 0.74], luz: 0, k: 0.75, ix: -5, iz: 1.5 }); return p; }
   p.haz([131, 112], { r: 3.4, r1: 2.2, h: 20, c: [0.62, 0.86, 1.02], luz: 16, k: 1.3, ix: -2, iz: 2 }); p.haz([14, 92], { r: 3.2, r1: 2, h: 13, c: [0.72, 0.9, 0.86], luz: 11, k: 0.9, ix: 4, iz: 1 });
   for (const [x, y] of [[21, 82], [36, 80], [17, 108], [48, 123], [30, 132], [42, 157], [56, 133], [80, 141], [60, 168], [86, 130], [97, 104], [110, 84], [127, 79], [146, 83], [156, 97], [156, 120], [140, 138], [113, 126], [70, 70], [84, 76], [60, 79], [96, 62], [110, 30], [128, 36], [133, 58], [156, 31], [172, 32], [170, 101], [170, 81], [184, 80], [196, 58], [222, 60], [228, 84], [200, 98], [190, 92], [196, 129], [212, 138], [207, 112], [172, 126], [113, 172], [140, 164], [126, 192], [146, 186], [120, 178], [166, 172]] as P2[]) p.pon('cue2_hongos_luz', (x + y) % 3 ? 'azul' : 'verde', [x, y], { bloquea: false });
   return p;

@@ -14,7 +14,8 @@ export const comunes = {
   uT: { value: 0 }, uViento: { value: new T.Vector4(0.7, 0.3, 0.5, 0) }, uEstado: { value: null as T.Texture | null }, uMapa: { value: new T.Vector4(1, 1, 0, 0) }, uAlto: { value: null as T.Texture | null }, uAtlas: { value: null as T.Texture | null }, uAtlasT: { value: new T.Vector2(1, 1) },
   /** lo alto que se corta delante del que juega: desde qué altura, qué tan cerca de uno (x + z) y si se corta */ uCorta: { value: new T.Vector3(1e6, 0, 0) }, uRuido: { value: null as T.Texture | null }, uSC: { value: null as T.Texture | null }, uSN: { value: null as T.Texture | null }, /** la ventana: el héroe (punto del mundo dibujado x, y; hondura) y qué tan abierta */ uVentana: { value: new T.Vector4(0, 0, 0, 0) }, /** medio ancho y medio alto de la ventana, en puntos del dibujo */ uVentanaR: { value: new T.Vector2(46, 60) }, /** cuánto musgo cría la roca (nada bajo tierra) */ uMusgo: { value: 1 }, /** la cámara de cine: su lugar, y 1 si está a ras del piso */ uOjo: { value: new T.Vector4(0, 0, 0, 0) }, uPisa: { value: Array.from({ length: 12 }, () => new T.Vector4(0, -99, 0, 0)) },
   /** el desierto (desierto3d.ts): qué huecos son arena (bits), cuánto corre, cuánto destella y si hay huellas; hacia dónde sopla; y la lámina de las huellas */ uArena: { value: new T.Vector4(0, 0, 0, 0) }, uRumbo: { value: new T.Vector2(1, 0) }, uHuella: { value: null as T.Texture | null },
-  /** el agua de la tierra (agua3d.ts): a cuánto está, hasta dónde mojó, hasta dónde llega el verdín viejo y si va subiendo; y en qué rectángulo */ uAguaN: { value: new T.Vector4(-99, -99, -99, 0) }, uAguaR: { value: new T.Vector4(0, 0, 0, 0) },
+  /** el agua de la tierra (agua3d.ts): a cuánto está, hasta dónde mojó, hasta dónde llega el verdín viejo y si va subiendo; y en qué rectángulo */ uAguaN: { value: new T.Vector4(-99, -99, -99, 0) }, uAguaR: { value: new T.Vector4(0, 0, 0, 0) }, /** las rayas de cal que deja el agua en la roca (inundadas_luz.ts): a qué tres alturas, y cuánto se ven */ uRayas: { value: new T.Vector4(0, 0, 0, 0) },
+  /** el aura del templario (poderes_templario3d_b.ts): dónde (x, z), hasta dónde, y cuánto calma el aire; y hacia dónde lo empuja */ uAura: { value: new T.Vector4(0, 0, 0, 0) }, uAuraV: { value: new T.Vector4(0, 0, 0, 0) },
 };
 
 export const RUIDO_GLSL = /* glsl */ `
@@ -27,13 +28,15 @@ float fb3(vec3 p) { return rn3(p) * .6 + rn3(p * 2.1 + 5.3) * .28 + rn3(p * 4.3 
 `;
 /** El viento en un lugar: una ráfaga que cruza el campo (uViento: rumbo x, rumbo z, fuerza, racha). */
 export const VIENTO_GLSL = /* glsl */ `
-uniform vec4 uViento;
-vec2 vientoEn(vec2 p, float t) { vec2 d = normalize(uViento.xy); float o = rn(p * .055 - d * t * .9) , r = rn(p * .21 - d * t * 2.3 + 11.); return d * (uViento.z * (.35 + 1.3 * o * o) + uViento.w * r) + vec2(-d.y, d.x) * (r - .5) * .35 * (uViento.z + uViento.w); }
+uniform vec4 uViento, uAura, uAuraV;
+vec2 vientoEn(vec2 p, float t) { vec2 d = normalize(uViento.xy); float o = rn(p * .055 - d * t * .9) , r = rn(p * .21 - d * t * 2.3 + 11.), au = uAura.z > 0. ? 1. - smoothstep(uAura.z - 1.1, uAura.z + .2, length(p - uAura.xy)) : 0.; return uAuraV.xy * au * (.75 + .5 * r) + (1. - au * uAura.w) * (d * (uViento.z * (.35 + 1.3 * o * o) + uViento.w * r) + vec2(-d.y, d.x) * (r - .5) * .35 * (uViento.z + uViento.w)); }
 `;
 
 /** Lo que moja el agua de la tierra: x, mojado (se seca de arriba abajo); y, el verdín que cría lo que pasa meses abajo; z, la raya clara que deja arriba. */
 export const MOJA_GLSL = /* glsl */ `
-uniform vec4 uAguaN, uAguaR;
+uniform vec4 uAguaN, uAguaR, uRayas;
+/** Las rayas de cal: una gorda donde el agua se queda, dos finas de los años secos, y lo que escurre. Lo plano no las lleva. */
+float rayasDe(vec3 p, float ny) { if (uRayas.w <= 0. || ny > .9) return 0.; float q = p.x * .9 - p.z * 1.1, r = rn(vec2(q * .5, 3.)) * .26 + rn(vec2(q * 2.3, p.y * .7)) * .2 - .23, k = 0.; for (int i = 0; i < 3; i++) { float h = i == 0 ? uRayas.x : i == 1 ? uRayas.y : uRayas.z, d = p.y - h - r * .55; if (abs(d) > 1.7) continue; float e = rn(vec2(q * 4.7, float(i) * 9. + 2.)), po = .55 + .45 * rn(vec2(q * 7.1, p.y * 5.)); k = max(k, smoothstep(.2, .08, abs(d)) * po); k = max(k, .5 * smoothstep(.07, .015, abs(d + .42)) * po); k = max(k, .32 * smoothstep(.055, .01, abs(d + .72)) * po); k = max(k, .62 * step(.55, e) * smoothstep(-.15 - (e - .5) * 2.9, 0., d) * step(d, 0.) * po); } return k * uRayas.w * smoothstep(.9, .62, ny); }
 vec3 mojaDe(vec3 p) { if (uAguaR.z <= uAguaR.x || p.x < uAguaR.x || p.z < uAguaR.y || p.x > uAguaR.z || p.z > uAguaR.w) return vec3(0.); float al = max(uAguaN.y, uAguaN.z); if (p.y > al + .5) return vec3(0.); float r = rn(vec2(p.x * 1.9 + p.z * 1.3, p.y * 1.1 + p.z * .5)), t = uAguaN.y + .08 + r * .2, v = uAguaN.z + (r - .4) * .34; return vec3(smoothstep(t + .03, t - .07, p.y), uAguaN.z < -90. ? 0. : smoothstep(v + .02, v - .5, p.y), uAguaN.z < -90. ? 0. : 1. - smoothstep(.02, .07, abs(p.y - v - .05))); }
 `;
 
@@ -195,7 +198,7 @@ ${COTA_FM}#ifdef ROPA
 ${HERIDA_FM}#ifdef CUERPO
   if (uMojaY.y > 0.) { float w = smoothstep(.07, -.07, vW.y - uMojaY.x - (rn3(vW * vec3(6., 2.2, 6.)) - .5) * .34) * uMojaY.y; c.rgb = max(mix(vec3(dot(c.rgb, vec3(.3, .59, .11))), c.rgb, 1. + .3 * w), 0.) * (1. - .16 * w); m.x = mix(m.x, .16, w * .8); } /* (el que salió del agua: oscuro y con brillo hasta donde le llegó) */
 #else
-  { vec3 a = mojaDe(vW); if (a.x + a.y + a.z > 0.) { float L = dot(c.rgb, vec3(.3, .59, .11)); c.rgb = mix(c.rgb, vec3(.05, .062, .028) + L * vec3(.42, .5, .3), a.y * mix(.3, .9, smoothstep(.3, .7, rn(vW.xz * 1.3 + vW.y * 1.9) * .6 + rn(vW.zx * 4.1 - vW.y * 3.3) * .4))); c.rgb = mix(c.rgb, c.rgb * 1.35 + .02, a.z * .55 * (1. - a.x)); c.rgb *= 1. - .42 * a.x; m.x = mix(m.x, .38, a.x * (.6 + .25 * n.y)); } } /* (lo que estuvo bajo el agua: verdín, la raya, y mojado hasta que se seca) */
+  { vec3 a = mojaDe(vW); if (a.x + a.y + a.z > 0.) { float L = dot(c.rgb, vec3(.3, .59, .11)); c.rgb = mix(c.rgb, vec3(.05, .062, .028) + L * vec3(.42, .5, .3), a.y * mix(.3, .9, smoothstep(.3, .7, rn(vW.xz * 1.3 + vW.y * 1.9) * .6 + rn(vW.zx * 4.1 - vW.y * 3.3) * .4))); c.rgb = mix(c.rgb, c.rgb * 1.35 + .02, a.z * .55 * (1. - a.x)); c.rgb *= 1. - .42 * a.x; m.x = mix(m.x, .38, a.x * (.6 + .25 * n.y)); } float ry = rayasDe(vW, n.y); if (ry > 0.) c.rgb = mix(c.rgb, vec3(.66, .64, .53), ry); } /* (lo que estuvo bajo el agua: verdín, la raya, y mojado hasta que se seca) */
 #endif
   /* la lluvia: lo que mira arriba se moja, se oscurece y brilla */
   float moja = uMojado * poroso * (1. - m.y) * (.45 + .55 * smoothstep(-.2, .7, n.y)); c.rgb *= 1. - .3 * moja * m.x; m.x = mix(m.x, m.x * .42 + .05, moja * (.6 + .4 * rn3(vW * 1.7)));

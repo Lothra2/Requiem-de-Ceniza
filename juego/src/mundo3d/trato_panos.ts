@@ -112,6 +112,8 @@ export const PANOS: Record<string, ((L: Lamina, S: Sitio) => void)[]> = {
   ysolde: [(L, S) => trasYsolde(L, S), (L, S) => mesa(L, S, [54, 36, 38], 5), (L, S) => terciopelo(L, S), (L, S) => mostrador(L, S, [72, 44, 42], 8, false)],
   barzin: [(L, S) => trasBarzin(L, S), (L, S) => mesa(L, S, [94, 68, 44], 13), (L, S) => lana(L, S, 'fragua'), (L, S) => mostrador(L, S, [122, 86, 52], 17)],
   nahla: [(L, S) => trasNahla(L, S), (L, S) => mesa(L, S, [88, 58, 40], 4), (L, S) => lana(L, S, 'unguentos'), (L, S) => mostrador(L, S, [108, 66, 42], 6, false)],
+  /* (Yhuantl: la vela remendada del que arregla barcos, y el toldo verde de la que vive debajo del monte) */ jorun: [(L, S) => carpa(L, S, [96, 74, 56], [116, 104, 84], 21, 0.55, 5, true), (L, S) => mesa(L, S, [74, 62, 50], 21), (L, S) => lona(L, S), (L, S) => mostrador(L, S, [94, 76, 58], 19)],
+  tlalli: [(L, S) => carpa(L, S, [50, 64, 46], [74, 84, 58], 25, 0.5, 8), (L, S) => mesa(L, S, [86, 66, 44], 15), (L, S) => lana(L, S, 'unguentos'), (L, S) => mostrador(L, S, [104, 82, 54], 12, false)],
   lona: [(L, S) => carpa(L, S, [84, 78, 68], [102, 94, 80], 29, 0.4, 1), (L, S) => mesa(L, S, [78, 60, 44], 9), (L, S) => lona(L, S), (L, S) => mostrador(L, S, [98, 74, 52], 3)],
 };
 /** El baúl, igual: de a pedazos, para no trabar el cuadro al armarlo. */ export const BAUL: ((L: Lamina, S: Sitio) => void)[] = [cofre];

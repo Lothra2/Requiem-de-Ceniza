@@ -8,7 +8,7 @@ const TOMA = [
   /^assets\/(manifiesto\.json|fx\/efectos_pfx\.json|portada\/portada\.json|voz\/indice\.json)$/, /^assets\/voz\/(arcanista|monje|alquimista|cazadora)(_[hm])?\/(es|en)\/[^/]+$/, // (con un héroe nuevo en 3D: sumar su voz)
   /^prueba\/icono(_180)?\.png$/, /^prueba\/mov\/b\/((manifiesto|poses_poder)\.json|b_thor_\d_0\.[0-9a-f]+\.webp)$/, /^prueba\/mov\/extra\/(manifiesto\.json|discos\/discos\.json|fx\/fx_columna_botin\.webp)$/,
   /^prueba\/mov\/extra\/pz\/(pz\.json|(arma|oro|gema|botin)_[^/]+\.webp)$/, /^prueba\/mov\/extra\/iconos\/(obj\/)?[^/]+$/, /^prueba\/mov\/extra\/audio\/((orquesta|bucles)\/)?(?!final_|intro\.)[^/]+$/,
-  /^prueba\/mov\/extra\/portada\/((ilustrada|nombre|jefes)\/[^/]+|pixel3\/urraca_vuelo\.png|pelis\/a[123]\.webp)$/, /^prueba\/mov\/extra\/(hud|portales|letra)\/[^/]+$/, // (con el acto 3 en 3D: sumar la carta a4)
+  /^prueba\/mov\/extra\/portada\/((ilustrada|nombre|jefes)\/[^/]+|pixel3\/urraca_vuelo\.png|pelis\/a[1234]\.webp)$/, /^prueba\/mov\/extra\/(hud|portales|letra)\/[^/]+$/, // (la carta de cada acto que se pisa y la del que sigue: con el acto 4 en 3D, sumar la a5)
 ];
 const out = {}, anda = (q, pre) => { for (const e of readdirSync(q).sort()) { const p = q + '/' + e, rel = pre + e; if (statSync(p).isDirectory()) { if (!/^(prueba\/mov\/(forja|vivo|b3d|fx)|assets\/.*atlas)$/.test(rel)) anda(p, rel + '/'); } else if (TOMA.some((r) => r.test(rel))) { const c = readFileSync(p); out[rel] = [createHash('sha1').update(c).digest('hex').slice(0, 12), c.length]; } } };
 anda(DE + '/public/assets', 'assets/'); anda(DE + '/public_prueba', 'prueba/'); writeFileSync(SALE, JSON.stringify(out).replace(/\],/g, '],\n') + '\n');

@@ -11,7 +11,7 @@ import './nucleo/imagen_cerrada'; // (antes que nada: las imágenes que el telé
 import { PRUEBA, ACTO3D, quitarCruda } from './prueba';
 import { alista3d, entrar3d, m3, precarga as precarga3d, puede3d, salir3d } from './mundo3d/escena3d';
 import { separaGrupos } from './mundo3d/separa3d';
-import { heroeActo1, heroeActo2, conLlaves } from './mundo3d/demo';
+import { heroeActo1, heroeActo2, heroeActo3, conLlaves } from './mundo3d/demo';
 import { cerrando as cerrando3d, pasoCierre as pasoCierre3d, empezarCierre as empezarCierre3d, hayCierre as hayCierre3d, cartelActo as cartelActo3d, cartelVivo as cartelVivo3d } from './mundo3d/cierres3d';
 import { armaElige, resumenDe, pasoElige } from './mundo3d/elige3d';
 import { abreMenu3d, cierraMenu3d, menuSangre, pasoMenu3d } from './mundo3d/menu3d';
@@ -20,8 +20,8 @@ import { abrePausa3d, cierraPausa3d, dicePausa3d, enPausa3d, fotoPausa3d, pasoPa
 import { abreOpciones3d, enOpciones3d, pasoOpciones3d } from './mundo3d/opciones3d';
 import { cierraPregunta3d, enPregunta3d, pasoPregunta3d } from './mundo3d/pregunta3d';
 import type { Foto } from './mundo3d/losa3d';
-import { prepararLlegada as prepararLlegada3d, llegando as llegando3d, pasoLlegada as pasoLlegada3d, veloHud as veloHud3d, partidas3d, enPortada as enPortada3d } from './mundo3d/llegada';
-import { caminoCerrado, avisoDe, empiezaEn } from './mundo3d/muestra';
+import { prepararLlegada as prepararLlegada3d, llegando as llegando3d, pasoLlegada as pasoLlegada3d, veloHud as veloHud3d, partidas3d, enPortada as enPortada3d, vieneEnBarco, oscuroBarco } from './mundo3d/llegada';
+import { caminoCerrado, avisoDe, empiezaEn, abreActo3 } from './mundo3d/muestra';
 import { ponHeroe3d, nombre3d, sinCuerpo3d } from './mundo3d/heroes3d';
 import { dibujarCaida as caida3d } from './mundo3d/caida3d';
 import './mundo3d/puntero3d'; import { elegirBlanco } from './mundo3d/puntero_blanco';
@@ -389,6 +389,7 @@ let llego3d = false; // (acto 1 en 3D: la llegada sin corte sale una vez por vis
 async function irAZona(id: string, entrada: string) {
   reiniciarAhorro();
   if (!j) return;
+  const barco = ACTO3D && vieneEnBarco(j, id); if (barco) entrada = 'barco'; // (acto 1 en 3D: la primera vez al Muelle se llega en el barco de Oyá, mundo3d/llegada_barco.ts)
   soltarAnticipo(); anticipado = null;
   estado = 'zona'; tEstado = 0; cargaK = 0; cargaMsg = TT(ZONAS[id].nombre); cargaActo = ZONAS[id].acto; empezarCarga(cargaActo);
   cerrarPaso(); // (los sonidos y las voces esperan a que la zona esté abierta: nucleo/red.ts)
@@ -415,7 +416,7 @@ async function irAZona(id: string, entrada: string) {
   if (ZONAS[id].tipo === 'mazmorra' && !ZONAS[id].jefe) setTimeout(() => Sonido.efecto('presagio' as any, { vol: (ZONAS[id] as any).casa ? 0.7 : 0.9 }), 900);
   { const sj = ZONAS[id].jefe ? MONSTRUOS[ZONAS[id].jefe!]?.sprite : undefined; soltarJefes3d(sj); if (sj && tieneCuerpo3d(sj) && !puede3d(id)) await esperarJefe3d(sj, 9000); } // (los jefes son cuerpos 3D en vivo: se bajan y se calientan con la pantalla del viaje puesta)
   if (ZONAS[id].jefe === 'aun_saar') await esperarAun(6000); else aunFuera(); // (el cuerpo en vivo del dios: se baja y se calienta con la pantalla del viaje puesta, y suelta la tarjeta al salir)
-  const en3d = puede3d(id); if (en3d) { ponHeroe3d(j.heroe.d.clase); await entrar3d(j.zona, (k) => { cargaK = k; }); separaGrupos(j); if (ACTO3D && !llego3d) { llego3d = true; await prepararLlegada3d(j, directo3d); } await alista3d(undefined, j); precarga3d(j.zona); } else salir3d(); // (acto 1 en 3D: el mundo lo arma mundo3d/escena3d.ts)
+  const en3d = puede3d(id); if (en3d) { ponHeroe3d(j.heroe.d.clase); await entrar3d(j.zona, (k) => { cargaK = k; }); separaGrupos(j); if (ACTO3D && (!llego3d || barco)) { llego3d = true; await prepararLlegada3d(j, directo3d || barco); } await alista3d(undefined, j); precarga3d(j.zona); } else salir3d(); // (acto 1 en 3D: el mundo lo arma mundo3d/escena3d.ts)
   sellosHistoria(j); const atl = en3d ? new Set<string>() : atlasZona(id);
   // primero soltar lo viejo que no hace falta (partidas largas: sin esto el navegador se queda sin recursos)
   // En el teléfono y el iPad se suelta TODO lo que la zona nueva no usa, aunque se haya visto recién: Safari del iPhone
@@ -1195,7 +1196,7 @@ function paso(dt: number) {
   switch (estado) {
     case 'carga': pantallaCarga(cargaK, cargaMsg, tiempo); break;
     case 'zona': if (calentarMundo > 0 && j) { const jc = j; try { enMundo(() => dibujarMundo(jc, 0, tiempo)); } catch { /* se pinta de verdad al entrar */ } calentarMundo--; (window as any).__mundoCalentado = ((window as any).__mundoCalentado ?? 0) + 1; if (calentarHud && j) { calentarHud = false; hudEscondido(j); } }
-      if (!pantallaViaje(cargaK, cargaMsg, tiempo, cargaActo)) pantallaCarga(cargaK, cargaMsg, tiempo); break;
+      if (!oscuroBarco(dt, cargaK, IDI === 1) && !pantallaViaje(cargaK, cargaMsg, tiempo, cargaActo)) pantallaCarga(cargaK, cargaMsg, tiempo); break;
     case 'entreacto': {
       entreT += dt;
       if (((entreActo > 0 && PELICULAS[entreActo] && conPelicula(entreActo)) || dibujarEntreacto(entreActo, entreT, j ? finalDe(j.heroe.d) : undefined)) || (entreT > 0.5 && (E.clicIzq || pulso('Escape') || pulso(' ') || pulso('Enter')))) {
@@ -1540,7 +1541,7 @@ async function arrancar() {
     await esperarPortada();
   } catch (e) { console.error(e); cargaMsg = 'Error: ' + e; return; }
   prepararHud();
-  if (ACTO3D) { ganchos(); const qs = new URLSearchParams(location.search), de = qs.get('heroe'), dos = qs.get('acto') === '2'; /* (?heroe=monje: para probar con otro héroe; si no hay partida suya, la pone adelante. &acto=2: la de prueba del acto 2) */ const suya = (h: DatosHeroe) => h.clase === de && (!dos || String(h.id).startsWith('acto2-')); if (de && !(heroes[0] && suya(heroes[0]))) { const i = heroes.findIndex(suya); heroes.unshift(i >= 0 ? heroes.splice(i, 1)[0] : dos ? heroeActo2(de) : heroeActo1(de)); } if ((!heroes.length || sinCuerpo3d(heroes[0])) && !(window as any).__sinElegir3d) { await aElegir3d(false); return; } await jugar3d(heroes[0] ?? heroeActo1()); return; } // (la primera vez se elige con quién y se llega por el arco, después junto al fuego)
+  if (ACTO3D) { ganchos(); const qs = new URLSearchParams(location.search), de = qs.get('heroe'), dos = /^[23]$/.test(qs.get('acto') ?? ''), nace = qs.get('acto') === '3' ? heroeActo3 : heroeActo2; /* (?heroe=monje: para probar con otro héroe; si no hay partida suya, la pone adelante. &acto=2 o 3: la de prueba de ese acto) */ const suya = (h: DatosHeroe) => h.clase === de && (!dos || String(h.id).startsWith('acto' + qs.get('acto') + '-')); if (de && !(heroes[0] && suya(heroes[0]))) { const i = heroes.findIndex(suya); heroes.unshift(i >= 0 ? heroes.splice(i, 1)[0] : dos ? nace(de) : heroeActo1(de)); } if ((!heroes.length || sinCuerpo3d(heroes[0])) && !(window as any).__sinElegir3d) { await aElegir3d(false); return; } await jugar3d(heroes[0] ?? heroeActo1()); return; } // (la primera vez se elige con quién y se llega por el arco, después junto al fuego)
   let vista = false; try { vista = localStorage.getItem('marca.intro') === '1'; } catch { /* */ }
   estado = vista ? 'menu' : 'intro'; tEstado = 0; introT = 0; if (!vista) { if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(guionIntro(), hi); prepararIntroDe(hi); } else precargarCine('intro', 0); introEspera = Sonido.mudo(); }
   aplicarMusicaEstado(); ganchos();
@@ -1548,12 +1549,12 @@ async function arrancar() {
 /** (28 dic 2026) La página del acto 1 en 3D sale a su propia portada, no a la pantalla de héroes del juego de siempre (mostraba la arcanista de antes y dejaba crear clases que acá no tienen cuerpo). `__salidaVieja` lo de antes. */
 function aLaPortada3d() { (window as any).__sinGuardar = true; const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;background:#020204;z-index:60;opacity:0;transition:opacity .35s'; document.body.appendChild(v); requestAnimationFrame(() => requestAnimationFrame(() => { v.style.opacity = '1'; })); setTimeout(() => location.reload(), 450); }
 /** (acto 1 en 3D) Se juega con esta partida: pasa a ser la primera de la lista. `directo`: viene de elegir héroe, la llegada no espera otro toque. */
-async function jugar3d(d: DatosHeroe, directo = false) { conLlaves(d); const i = heroes.indexOf(d); if (i > 0) heroes.splice(i, 1); if (i !== 0) heroes.unshift(d); guardarPartidas(); ponerPartidas3d(d); llego3d = false; directo3d = directo; const c = JSON.parse(JSON.stringify(d)); c.zona = empiezaEn(d).id; delete c.pos; await empezarPartida(c); }
+async function jugar3d(d: DatosHeroe, directo = false) { conLlaves(d); abreActo3(d); const i = heroes.indexOf(d); if (i > 0) heroes.splice(i, 1); if (i !== 0) heroes.unshift(d); guardarPartidas(); ponerPartidas3d(d); llego3d = false; directo3d = directo; const c = JSON.parse(JSON.stringify(d)); c.zona = empiezaEn(d).id; delete c.pos; await empezarPartida(c); }
 let directo3d = false;
 /** (28 dic 2026) La pantalla para elegir con quién se juega (mundo3d/elige3d.ts): la primera visita, y desde la portada. Todas las partidas viven en la lista de siempre: empezar de cero pone una nueva adelante y no borra ninguna. */
 async function aElegir3d(vuelve: boolean) {
   j = null; cerrarPaneles(); estado = 'zona'; tEstado = 0; cargaK = 0; cargaActo = 1; cargaMsg = TT(['La última fogata', 'The Last Campfire']); empezarCarga(1); cerrarPaso(); await new Promise((r) => setTimeout(r, 30));
-  await armaElige(heroes, IDI, { juega: (clase, d, acto) => { if (!d) { d = acto === 2 ? heroeActo2(clase) : heroeActo1(clase); if (heroes.some((h) => h.id === d!.id)) d.id = 'acto1-' + Date.now().toString(36); } void jugar3d(d, true); }, vuelve: vuelve ? () => aLaPortada3d() : null }, (k) => { cargaK = k; });
+  await armaElige(heroes, IDI, { juega: (clase, d, acto) => { if (!d) { d = acto === 3 ? heroeActo3(clase) : acto === 2 ? heroeActo2(clase) : heroeActo1(clase); if (heroes.some((h) => h.id === d!.id)) d.id = 'acto1-' + Date.now().toString(36); } void jugar3d(d, true); }, vuelve: vuelve ? () => aLaPortada3d() : null }, (k) => { cargaK = k; });
   Sonido.musica(MUSICA_ACTO(1, 'pueblo') as any); Sonido.ambiente('lluvia'); while (tEstado < 0.5) await new Promise((r) => setTimeout(r, 30)); estado = 'elige3d'; tEstado = 0; abrirPaso();
 }
 /** (28 dic 2026) El menú de la página del acto 1 en 3D: el espejo de sangre (mundo3d/menu3d.ts). Sale antes de que baje nada del juego: eso se trae por detrás, y lo que se elige lo espera. No sale con `?heroe=`, ni en las pruebas que

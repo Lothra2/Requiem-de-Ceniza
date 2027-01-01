@@ -29,5 +29,15 @@ export function heroeActo2(clase = 'arcanista'): DatosHeroe {
   for (const id of [...(ROPA[d.clase] ?? ROPA.monje), 'yelmo_cruzado', 'turbante_desierto', 'guanteletes_malla', 'botas_montar', 'cinturon_malla']) try { const o = crearObjeto(36, 'raro', (b) => b.id === id); if (o.base !== id) continue; o.identificado = true; if (!o.stats.some((q) => q[0] === 'reduc_req')) o.stats.push(['reduc_req', 90] as any); meterEnBolsa(d, o); } catch { /* sin esa base */ }
   return d;
 }
+/** El mismo héroe a las puertas del Muelle de Kesh: los dos primeros actos hechos, otros seis niveles, y en la bolsa ropa de esa altura para probarse. Todavía no llegó en el barco (`llegoYhuantl3d`): lo primero que ve es esa toma. No toca la partida de nadie. */
+export function heroeActo3(clase = 'arcanista'): DatosHeroe {
+  const d = heroeActo2(clase), q = d as any, ni = 42; d.id = 'acto3-' + d.clase + '-' + Date.now().toString(36); d.nivel = ni; d.acto = 3; d.zona = 'a3_muelle'; d.oro = 14000; d.actosHechos = [1, 2]; q.llegoYhuantl3d = 0; for (const m of MISIONES) if (m.acto === 2) (d.misiones as any)[m.id] = 3; d.viajes = [...d.viajes, 'a2_dunas', 'a2_ruinas', 'a2_tumbas1', 'a3_muelle'];
+  const P: Record<string, [number, number, number, number]> = { arcanista: [0, 4, 10, 16], monje: [4, 12, 14, 0], alquimista: [0, 14, 10, 6], cazadora: [0, 16, 10, 4] }, [f, e, v, n] = P[d.clase] ?? P.monje; q.fue += f; q.des += e; q.vit += v; q.ene += n; d.puntosHab = 12;
+  const S = SALIDA[d.clase] ?? SALIDA.arcanista, de = (b: any) => b.arma === S.arma && b.nivel >= 30; { const o = crearUnico(ni, true, de) ?? crearUnico(ni, false, de); if (o) { o.identificado = true; d.equipo.arma = o; } }
+  d.bolsa = []; meterEnBolsa(d, pila(crearPocion('vida', 3), 10)); d.cinturon = [pila(crearPocion('vida', 3), 4), pila(crearPocion('vida', 3), 4), pila(crearPocion('mana', 3), 4), pila(crearPocion('mana', 3), 4)];
+  const ROPA: Record<string, string[]> = { arcanista: ['vestido_luto', 'placas_templo'], monje: ['placas_templo', 'vestido_luto'], alquimista: ['placas_templo', 'vestido_luto'], cazadora: ['cuero_tachonado_ronda', 'placas_templo'] };
+  for (const id of [...(ROPA[d.clase] ?? ROPA.monje), 'yelmo_ahogada', 'mascara_funeraria', 'guanteletes_ahogada', 'botas_ahogada', 'cinturon_malla']) try { const o = crearObjeto(ni, 'raro', (b) => b.id === id); if (o.base !== id) continue; o.identificado = true; if (!o.stats.some((q) => q[0] === 'reduc_req')) o.stats.push(['reduc_req', 90] as any); meterEnBolsa(d, o); } catch { /* sin esa base */ }
+  return d;
+}
 /** Los caminos al Refugio están cerrados y sin la curandera no hay quien venda llaves: una sola vez se le dan seis, para los cofres que las piden. */
 export function conLlaves(d: DatosHeroe) { const q = d as any; if (!q.viste3d) { q.viste3d = 1; if (d.clase === 'arcanista') q.traje3d ??= 'mio'; } /* (la arcanista de antes de los trajes sigue como estaba: con la percha del inventario se ve lo que lleva) */ if (q.llaves3d) return; q.llaves3d = 1; meterEnBolsa(d, crearLlave(6)); }

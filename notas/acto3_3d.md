@@ -1,6 +1,7 @@
 # El acto 3 en 3D (Yhuantl)
 
-Solo se abre con `window.__acto3 = true` puesto **antes** de cargar la página (`BANDERAS=__acto3` en `banco.cjs`, `palanca.cjs` y `acto.cjs`). Sin la bandera el juego no se entera: ni la tierra está en `PLANOS` ni cambia el aviso del río. Las tierras se anotan en `mapas/acto3.ts`.
+**Abierto para todos desde el 1 de enero de 2027: el Muelle y la Selva** (ver «Se abre Yhuantl», al final). Las tierras se anotan en `mapas/acto3.ts`, una fila por tierra, y de esa lista sale todo: qué se pisa, a dónde se viaja y qué bocas están cerradas. La que todavía se levanta lleva `gris: true` en su fila y solo se pisa con
+`window.__acto3 = true`, puesto **antes** de cargar la página (`BANDERAS=__acto3` en `banco.cjs`, `palanca.cjs` y `acto.cjs`). `window.__sinActo3 = true` quita el acto entero: la partida que ya estuvo allá abre en Sahrim y no pierde nada.
 
 ## El Muelle de Kesh (`a3_muelle`), vestido (1 ene 2027)
 
@@ -84,7 +85,7 @@ Menos triángulos que el Oasis y un 16 % más de llamadas: son las cosas que se 
 **Lo que le toca al que siga.**
 - No tocar `TABLAS` ni `suelo` sin volver a correr las dos pruebas. Lo que se ponga encima de las tablas toma su altura solo (`p.extra.sobre`), pero **lo que va sobre la balsa y el barco va en su molde** (`balsa`, `barco`), porque sube y baja. Los `BULTOS` y `HONDOS` son lo que no se atraviesa. Las casas de la orilla baja y los puestos están contra el agua para no tapar el camino.
 - Cuerpos prestados: Oyá (yusra), Tlalli (lys), Jorun (brannoc), Ixel (odran), en `SUPLENTE` de `actores.ts`. Los nueve vecinos llevan en `de` quién es cada uno.
-- Lo que dice `m3s_idolo` («el río cerrado», «el río está abierto») habla de cruzar el río: hoy no mueve el nivel. Decidirlo antes de escribir más.
+- Lo que dice `m3s_idolo` («el río cerrado», «el río está abierto») habla de **cruzar**, no del nivel, y desde el 1 de enero el agua obedece sin cambiar una letra: si el ojo se lo queda Oyá, la tribu cierra el río (flechas con trapo rojo en la soga, y las dos canoas no cruzan: a la Selva se va por las tablas). Si vuelve al ídolo, las canoas siguen cruzando (`cerrado` en `canoa`, `guion_muelle.ts`).
 - La llegada desde el Oasis tiene que usar la entrada `barco`. El viaje, la muerte y el portal, `centro` y `portal`.
 - **Falta.** Los cuerpos propios (cada vecino hace lo suyo con los gestos de su cuerpo prestado: el pescador, el marinero y el cargador solo esperan o caminan). Verla en un iPhone y en una tarjeta de verdad, y que alguien oiga el tambor, el hierro y el crujido del barco (son sonidos que ya estaban, con otro tono). La vista abierta desde lo alto de la ceiba no se retrató con el pueblo vestido: el banco no abre la vista.
 
@@ -365,3 +366,46 @@ lado); Tlalli pegada a su cantero; Ixel donde estaba. Lo que suena y salta con c
 - Rayas que se lean de cerca: la tela entera abajo y las rayas como otra pieza encima, cortadas con `corta` y corridas 2 mm (`camisa_rayas`). Pintadas por punto quedan borrosas.
 - `menton_sale` va en metros (0,0035), no de 0 a 1. Alguien muy encorvado reparte lo que levanta la cabeza entre `neck_01` y `Head`.
 - `cuerpos_hoja.cjs` tiene `"solo": 1`: saca a la gente de la tierra para que no se meta en la foto.
+
+## Se abre Yhuantl (1 ene 2027)
+
+Lo que se juega hoy: cerrar el acto 2, llegar en el barco de Oyá, hablar con los cuatro del Muelle, cruzar la Selva, y encontrar las tres bocas cerradas por la historia.
+
+| archivo | qué tiene |
+|---|---|
+| `mundo3d/llegada_barco.ts` | la llegada: `VISTAS` (los encuadres, contados como si el barco ya estuviera amarrado: la cámara navega con él), `va(t)` (cuánto río le falta), `DICE` (lo que dice ella), el amanecer (`aire`), las luces del pueblo de lejos (`Luces`, un solo dibujo) y `seVa` (ella baja y camina hasta su sitio) |
+| `mundo3d/llegada.ts` | quién llega así (`vieneEnBarco`), el viaje a oscuras (`oscuroBarco`) y lo que se lee (`dice`) |
+| `mundo3d/bocas_selva.ts` | las tres bocas: `cierraBocas` (el plano) y `garganta`, `cosida`, `calzada` (lo que se mueve) |
+| `mundo3d/muestra.ts` | dónde abre cada partida (`empiezaEn`, `enActo3`, `abreActo3`), lo que dicen las bocas (`DICE_BOCA`), por qué no se pasa (`POR_QUE`) y el cierre de siempre (`CIERRE`) |
+| `mundo3d/muelle_obras.ts` | `VAIVEN.barco.va` (corrido río abajo), `amarra` (0 suelto: la planchada en alto, el puente de sogas colgando, sin cabos), los cabos aparte (`cabos`) y el timón de caña |
+
+**La llegada.** Trece segundos sin un corte: la proa, el farol del palo, ella en el timón, la vista que sube con un golpe largo del tambor mientras la niebla se abre y el pueblo queda entero abajo, y de ahí baja hasta el héroe y Thor en la cubierta. El barco de la toma es el del juego, corrido 37 celdas río abajo por `a`, con todo lo que lleva (`M.tablas`
+dice a qué altura se pisa mientras está corrido). El latido arranca en `FASE` para que el golpe largo caiga en la apertura: con cada golpe el barco se levanta, los faroles del pueblo bajan y la niebla se adelgaza. El sol sale detrás del pueblo a 9 grados y sube a los 34 del juego mientras baja la vista. Se ve una vez por héroe (`llegoYhuantl3d`, campo opcional), por la
+entrada `barco`, y un toque la acorta. Con el río ya medio o bajo (una partida que viene de más lejos) no hay barco que entre: se llega como siempre. `__sinBarco3d` la quita.
+- **La costura con la película del acto 2**: la película termina con la Marca latiendo y unos tambores que nadie toca. El viaje es lo mismo: lo negro, la Marca a ese compás y los tambores, con el río debajo (`oscuroBarco` en lugar de la pantalla de carga), y de ahí abre la proa.
+- Al terminar, ella suelta el timón y se va caminando por el muelle hasta su sitio (`seVa`, por `__quietos3`): si le hablas en el camino, se queda a contestar y después sigue.
+
+**Quién la ve.** `empiezaEn` abre en el Muelle a quien ya entregó `m2_rey`, hoy o hace un mes, o ya estuvo en el acto 3, y `abreActo3` le pone el Muelle en los viajes. El que va por el 1 o por el 2 no cambia en nada. En la pantalla de elegir, «Otro acto» ofrece el II y el III (`heroeActo3`: nivel 42, los dos actos hechos y ropa de esa altura). En la dirección, `?heroe=monje&acto=3`.
+
+**Las tres bocas.** Cada una se entiende sin leer: en la Garganta el agua llega al dintel, la soga de la bajada sigue para adentro, y cada diez segundos suena una campana y los aros salen de ahí; la Hondonada está cerrada a puntadas nuevas y una aguja de hueso asoma, da otra y se vuelve a meter (si te acercas, todo tiembla); y la calzada del Manglar se hunde en un río negro
+con los mojones cada vez más abajo y algo que le nada en contra. El héroe dice una cosa la primera vez (`DICE_BOCA`) y el cierre de siempre va una sola vez por partida. `bocas3d` (campo opcional) recuerda cuáles vio: el rastreador lleva hasta la boca que toca y recién después dice por qué no se pasa.
+**El que construya esas tres tierras no toca nada de esto**: al poner su fila en `mapas/acto3.ts` sin `gris`, `sinPaso` deja de cerrar esa boca, el suelo vuelve a estar como lo hizo la Selva y el umbral se prende. Para probar las bocas cerradas con las tierras ya puestas, `__bocasCerradas`.
+
+**La dificultad** (`sim.mjs`, los héroes tal como los arma `heroeActo2` en las Ruinas y `heroeActo3` en la Selva, pociones cada cien bajas; el ruido es grande, hasta un tercio entre corridas iguales):
+
+| | la arcanista | el monje | Lavit | la cazadora |
+|---|---|---|---|---|
+| las Ruinas (acto 2) | 3,7 | 3 a 5 | 8 a 10 | 4 a 6 |
+| la Selva | 5,0 | 4,3 | 11,4 | 6,6 |
+| la Selva, acostándolos con el tambor | 4,5 | 4,5 | 7,8 | 8,5 |
+
+Nadie muere y la peor pelea los deja entre el 35 y el 45 % de la vida. Los cazadores salen todos a la redonda y eso le duele mucho más al que tira de lejos: por eso la Selva tiene su propia medida por héroe (`CLASE_EN` en `nivel3d.ts`). `IDIOMA=1` es el que les toca «una luna» y los pelea acostados: en 48 corridas, un 13 % menos de pociones. El que
+pasa de largo no pelea con ninguna de las seis cuadrillas.
+
+**Sin internet**: lo del acto 3 son 37 archivos y 10,9 MB de los 252 que baja todo (1.796 archivos). En `acto1_compartido.json` entró la carta del acto 4 (la que sigue): con el acto 4 en 3D, sumar la 5.
+
+**Probado**: `yhuantl.cjs pc|movil` (en la página armada, con toques de verdad; `CASOS=khamer,vieja,uno,sin,azar`), `limites.cjs movil` con `ZONAS=a3_muelle,a3_selva` (16 texturas el programa que más pide, que es el tope del iPhone), `selva_plano.mjs` con las bocas cerradas (nadie encerrado: todo lo demás se alcanza). `llegada_barco.cjs` saca la toma cuadro por cuadro con el reloj en la mano, y con `"alba": 1` la vuelta corta de las demás veces (`Alba3D`: de
+espaldas al tambor de la plaza, con el cielo del alba).
+
+**Flojo.** Nadie lo vio en un iPhone ni en una tarjeta de verdad, y nadie oyó la llegada (son sonidos que ya estaban: el tambor, el río, la madera, la campana). La espuma de la proa es la del agua de siempre más salpicadura: de muy cerca se queda corta. El pasado del idioma no cambia tanto las pociones si igual decides pelearlos a todos. Los textos nuevos (`DICE_BOCA`, `POR_QUE`, lo de la canoa, y lo que dicen Tlalli y Jorun en su tienda, `trato_gente.ts`) esperan que Rick los lea.
+

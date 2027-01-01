@@ -2379,6 +2379,7 @@ export function cambiarAgresivo(j: Juego) {
 // (objetos de Diablo 2) lo que la interfaz de los objetos nuevos necesita de acá
 registrarUI({ ui, rejilla: rejillaObjetos, origen: () => origenPanel });
 (window as any).__abrirTienda = (tipo: 'herrero' | 'curandera' | 'vidente') => { const j = (window as any).__juego?.(); if (j) abrirTienda(j, tipo); };
+(window as any).__rumbo = () => { const j = (window as any).__juego?.(); return j ? rumboMision(j) : null; }; // (las pruebas: a dónde manda el rastreador)
 (window as any).__hablarCon = (id: string) => { const j = (window as any).__juego?.(); if (j) hablarCon(j, id); };
 void lineasD2;
 /** Lo de siempre, para que el inventario nuevo (mundo3d/inventario3d.ts) haga exactamente lo mismo: las cuentas, las reglas de cada clic y los botones de la ficha. */

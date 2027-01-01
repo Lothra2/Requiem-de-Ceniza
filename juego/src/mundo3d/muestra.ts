@@ -1,19 +1,36 @@
 // Lo propio de la página del acto 1 en 3D mientras las demás tierras se levantan: qué tierras ya se pisan, el aviso de los caminos que todavía no, y dónde se empieza. Las misiones, la gente y el despertar junto al fuego son los del juego.
 import { ACTO3D } from '../prueba';
 import type { DatosHeroe } from '../juego/heroe';
+import { PLANOS3 } from './mapas/acto3';
 
 /** Las tierras que ya se pueden pisar (las que están jugadas de punta a punta). `__todas3d` las abre todas. */
 export const ABIERTAS = new Set(['a1_refugio', 'a1_paramo', 'a1_guarida1', 'a1_guarida', 'a1_pastor', 'a1_bosque', 'a1_mina1', 'a1_mina2', 'a1_cementerio', 'a1_cripta', 'a1_abadia1', 'a1_abadia2', 'a1_cata1', 'a1_pozo',
   'a2_oasis', 'a2_dunas', 'a2_escarabajos', 'a2_oasis_muerto', 'a2_nombres1', 'a2_nombres2', 'a2_ruinas', 'a2_sol', 'a2_tumbas1', 'a2_tumbas2']); // (28 dic 2026: el acto 1 entero, y el 2)
-const abierta = (id: string) => ABIERTAS.has(id) || !!(globalThis as any).__todas3d || (!!(globalThis as any).__acto3 && (id === 'a3_muelle' || id === 'a3_selva'));
+const G = globalThis as any, abierta = (id: string) => ABIERTAS.has(id) || !!G.__todas3d || !!PLANOS3[id]; // (las del acto 3, las que ya tienen mapa: mapas/acto3.ts)
 /** ¿Ese camino lleva a una tierra que todavía no está en 3D? */
 export const caminoCerrado = (_de: string, a: string) => ACTO3D && !abierta(a);
 export const AVISO: [string, string] = ['Ese camino todavía se está levantando. Pronto.', 'That road is still being raised. Soon.'];
-/** Lo mismo, según a dónde iba: al entregar la última misión del acto 2, Qadir manda a Yhuantl y esa tierra es del acto que viene. */
-export const avisoDe = (a: string): [string, string] => (/^a[12]_/.test(a) ? AVISO : ['El río a Yhuantl todavía se está levantando. Velmora y Sahrim quedan abiertas para ti.', 'The river to Yhuantl is still being raised. Velmora and Sahrim stay open to you.']);
-/** Lo que dice el rastreador cuando la misión manda a una tierra que todavía no se pisa. */
-export const pasoCerrado = (a: string): [string, string] | null => (ACTO3D && a && !abierta(a) ? ['Esa tierra todavía se está levantando', 'That land is still being raised'] : null);
+/** El cierre de siempre, cuando el camino que sigue no existe todavía. */
+export const CIERRE: [string, string] = ['El camino que sigue todavía no se abre. Lo que ya ganaste es tuyo: aquí queda mucho que buscar.', 'The road ahead is not open yet. What you won is yours: there is still much to find here.'];
+/** Lo mismo, según a dónde iba. En Yhuantl las bocas cerradas hablan solas (bocas_selva.ts): esto es para quien llegue por otro lado. */
+export const avisoDe = (a: string): [string, string] => (/^a[12]_/.test(a) ? AVISO : a === 'a3_muelle' ? ['El río a Yhuantl todavía se está levantando. Velmora y Sahrim quedan abiertas para ti.', 'The river to Yhuantl is still being raised. Velmora and Sahrim stay open to you.'] : DICE_BOCA[a] ?? CIERRE);
+
+// ------------------------------------------------------------------ las tres bocas de la Selva
+/** Qué boca de la Selva lleva a cada tierra de más allá. */
+export const BOCA_DE: Record<string, string> = { a3_inundadas: 'a3_inundadas', a3_nido: 'a3_nido', a3_pantano: 'a3_pantano', a3_hundida1: 'a3_pantano', a3_hundida2: 'a3_pantano', a3_templo1: 'a3_pantano', a3_templo2: 'a3_pantano' };
+/** Lo que dice el héroe al encontrarlas. */
+export const DICE_BOCA: Record<string, [string, string]> = { a3_inundadas: ['Suena adentro, debajo de toda esa agua. Así no se entra.', 'It rings inside, beneath all that water. No way in like this.'], a3_nido: ['Este hilo es nuevo. Alguien está cosiendo desde adentro.', 'This thread is new. Someone is sewing from the inside.'], a3_pantano: ['El río se tragó la calzada. Está negro, y corre hacia acá.', 'The river swallowed the causeway. It is black, and it runs this way.'] };
+/** Por qué no se pasa, para el que ya lo vio: lo dice el rastreador en lugar de mandarlo otra vez. */
+const POR_QUE: Record<string, [string, string]> = { a3_inundadas: ['La Garganta está llena de agua hasta el techo', 'The Throat is flooded to the ceiling'], a3_nido: ['La Hondonada está cosida desde adentro', 'The Hollow is sewn shut from within'], a3_pantano: ['El río negro tapa la calzada del Manglar', 'The black river covers the Mangrove causeway'] };
+/** Las bocas que este héroe ya encontró cerradas (`bocas3d`, campo opcional de la partida). */
+export const bocasVistas = (d: DatosHeroe | undefined): string[] => ((d as any)?.bocas3d as string[] | undefined) ?? [];
+/** Lo que dice el rastreador cuando la misión manda a una tierra que todavía no se pisa. En Yhuantl primero te lleva hasta la boca que toca, y recién después de verla dice por qué no se pasa. */
+export const pasoCerrado = (a: string): [string, string] | null => { if (!ACTO3D || !a || abierta(a)) return null; const b = BOCA_DE[a]; if (!b || !PLANOS3.a3_selva) return ['Esa tierra todavía se está levantando', 'That land is still being raised']; return bocasVistas(G.__juego?.()?.heroe.d).includes(b) ? POR_QUE[b] : null; };
 /** Dónde se empieza: la primera vez, la llegada al Páramo por el arco. Después, junto al fuego del pueblo del acto en que va. */
 /** ¿Ya va por Sahrim? (entregó el acto 1 o ya estuvo allá) */
 export const enActo2 = (d: DatosHeroe) => ((d as any).acto ?? 1) >= 2 || (d.misiones as any)?.m1_abadesa === 3;
-export function empiezaEn(d: DatosHeroe): { id: string; entrada?: string } { const q = d as any; if (enActo2(d)) return { id: 'a2_oasis' }; if (q.llego3d || (globalThis as any).__enRefugio) return { id: 'a1_refugio' }; return { id: 'a1_paramo' }; }
+/** ¿Ya va por Yhuantl? (entregó el acto 2, hoy o hace un mes, o ya estuvo allá) */
+export const enActo3 = (d: DatosHeroe) => !!PLANOS3.a3_muelle && (((d as any).acto ?? 1) >= 3 || (d.misiones as any)?.m2_rey === 3);
+/** Al abrir una partida que cerró el acto 2 antes de que hubiera a dónde ir: el Muelle entra en sus viajes. No se pierde ni se cambia nada más. */
+export function abreActo3(d: DatosHeroe) { if (enActo3(d) && Array.isArray(d.viajes) && !d.viajes.includes('a3_muelle')) d.viajes.push('a3_muelle'); }
+export function empiezaEn(d: DatosHeroe): { id: string; entrada?: string } { const q = d as any; if (enActo3(d)) return { id: 'a3_muelle' }; if (enActo2(d)) return { id: 'a2_oasis' }; if (q.llego3d || (globalThis as any).__enRefugio) return { id: 'a1_refugio' }; return { id: 'a1_paramo' }; }

@@ -6,6 +6,7 @@ import { capasCon } from '../temas3d';
 import { Plano, PISO, BORDE, type P2 } from './plano';
 import { ABUELA, ARBOLES, bulto, cel, H, monte, pant, PUENTE, REJA, suelo, tablaEn, TAMBORES, TRAMPAS, W } from '../selva_forma';
 import { anotaSelva, sobre } from '../guion_selva';
+import { cierraBocas } from '../bocas_selva';
 import { lomo, selvaDe } from '../selva_obras';
 import { Color } from 'three';
 import { REBOTE, vieja } from '../selva_luz';
@@ -53,5 +54,6 @@ export function plano(def: DefZona, semilla: number): Plano {
   const cz = (s: P2, n: number, id: string) => p.pelea(s, [['cazacabezas', n]], { id, r: 4, surge: 'piso', vista: 0, espera: 'nadie' }); cz(c(-92, -44), 4, 'vigia'); cz(c(-102, 46), 4, 'colgados'); cz(c(-6, -58), 4, 'troncos'); cz(c(34, 12), 5, 'ceiba'); cz(c(86, 44), 5, 'campo'); cz(c(64, -46), 5, 'idolo');
   p.pelea(c(-80, 66), [['jabali_demonio', 3]], { r: 3, hace: 'come' }).pelea(c(-66, -96), [['murcielago_gigante', 4]], { r: 4 }).pelea(c(20, -120), [['jabali_demonio', 4]], { r: 4 }).pelea(c(44, 98), [['arana_cueva', 6]], { r: 5 }).pelea(c(-42, 90), [['jabali_demonio', 3]], { r: 3, hace: 'duerme' }).pelea(c(4, 110), [['diablillo', 4], ['brujo_diablillo', 1]], { r: 4, hace: 'charla' }).pelea(c(88, -82), [['jabali_demonio', 3]], { r: 3 }).pelea(c(46, -90), [['diablillo', 4]], { r: 3, surge: 'techo' }).pelea(c(-12, 60), [['diablillo', 3], ['brujo_diablillo', 1]], { r: 4, surge: 'techo' });
   p.pelea(c(134, 24), [['jabali_demonio', 1]], { id: 'grande', r: 1, calidad: 2, nombre: N('El Grande', 'The Great One'), mas: 1 }).pelea(c(124, -16), [['cazacabezas', 5]], { id: 'guardia', r: 3, surge: 'piso', vista: 0, espera: 'nadie', calidad: 1 });
+  cierraBocas(p); // (las tierras que todavía no existen: su boca sale cerrada, y se ve por qué)
   return p;
 }

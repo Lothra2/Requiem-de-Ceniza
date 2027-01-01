@@ -1,10 +1,12 @@
-// Las tierras del acto 3 (Yhuantl), como las de acto2.ts. Mientras se levantan solo se abren con `__acto3` (notas/acto3_3d.md): sin la bandera el juego no se entera.
+// Las tierras del acto 3 (Yhuantl), como las de acto2.ts. Las que están en la lista se juegan: lo que pregunta si una tierra existe (`puede3d`, muestra.ts, las tres bocas de la Selva) mira acá, así que una tierra nueva se abre sola al ponerle su fila.
+// La que todavía se levanta lleva `gris: true` y solo se pisa con `__acto3`. `__sinActo3` (antes de abrir la página) quita el acto entero y la partida sigue abriendo en Sahrim.
 import { TEMAS, type Tema3D } from '../temas3d';
 import type { DefZona } from '../../mundo/zona';
 import type { Plano } from './plano';
 import * as muelle from './a3_muelle';
 import * as selva from './a3_selva';
 
-const T: Record<string, { TEMA: Tema3D; plano: (def: DefZona, semilla: number) => Plano }> = { a3_muelle: muelle, a3_selva: selva };
+interface Fila { TEMA: Tema3D; plano: (def: DefZona, semilla: number) => Plano; /** en obra: solo con `__acto3` */ gris?: boolean }
+const G = globalThis as any, T: Record<string, Fila> = { a3_muelle: muelle, a3_selva: selva };
 export const PLANOS3: Record<string, (def: DefZona, semilla: number) => Plano> = {};
-for (const id in T) { TEMAS[id] = T[id].TEMA; PLANOS3[id] = T[id].plano; }
+if (!G.__sinActo3) for (const id in T) if (!T[id].gris || G.__acto3) { TEMAS[id] = T[id].TEMA; PLANOS3[id] = T[id].plano; }

@@ -389,6 +389,7 @@ entrada `barco`, y un toque la acorta. Con el río ya medio o bajo (una partida 
 
 **Las tres bocas.** Cada una se entiende sin leer: en la Garganta el agua llega al dintel, la soga de la bajada sigue para adentro, y cada diez segundos suena una campana y los aros salen de ahí; la Hondonada está cerrada a puntadas nuevas y una aguja de hueso asoma, da otra y se vuelve a meter (si te acercas, todo tiembla); y la calzada del Manglar se hunde en un río negro
 con los mojones cada vez más abajo y algo que le nada en contra. El héroe dice una cosa la primera vez (`DICE_BOCA`) y el cierre de siempre va una sola vez por partida. `bocas3d` (campo opcional) recuerda cuáles vio: el rastreador lleva hasta la boca que toca y recién después dice por qué no se pasa.
+Sobre el río negro no da el sol (`claros` en `selva_luz.ts` quita ese claro mientras la boca está cerrada): la bruma con luz encima lo dejaba color arena, y no era el agua.
 **El que construya esas tres tierras no toca nada de esto**: al poner su fila en `mapas/acto3.ts` sin `gris`, `sinPaso` deja de cerrar esa boca, el suelo vuelve a estar como lo hizo la Selva y el umbral se prende. Para probar las bocas cerradas con las tierras ya puestas, `__bocasCerradas`.
 
 **La dificultad** (`sim.mjs`, los héroes tal como los arma `heroeActo2` en las Ruinas y `heroeActo3` en la Selva, pociones cada cien bajas; el ruido es grande, hasta un tercio entre corridas iguales):
@@ -408,4 +409,3 @@ pasa de largo no pelea con ninguna de las seis cuadrillas.
 espaldas al tambor de la plaza, con el cielo del alba).
 
 **Flojo.** Nadie lo vio en un iPhone ni en una tarjeta de verdad, y nadie oyó la llegada (son sonidos que ya estaban: el tambor, el río, la madera, la campana). La espuma de la proa es la del agua de siempre más salpicadura: de muy cerca se queda corta. El pasado del idioma no cambia tanto las pociones si igual decides pelearlos a todos. Los textos nuevos (`DICE_BOCA`, `POR_QUE`, lo de la canoa, y lo que dicen Tlalli y Jorun en su tienda, `trato_gente.ts`) esperan que Rick los lea.
-

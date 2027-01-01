@@ -527,7 +527,7 @@ Se elige junto al fuego y se juegan los dos actos con ella. `window.__sinCazador
 - **Lo flojo**: nadie la vio en un iPhone ni con una tarjeta de verdad. Contra la Abadesa gasta el doble de pociones que la arcanista (9 contra 4) con el jugador automático. En las seis tierras queda del lado lento de los cuatro. Junto al fuego, en el iPad, su nombre y el de la arcanista quedan casi pegados cuando se mira a otro.
 
 ## El templario (1 ene 2027): el cuerpo, el traje, la espada y el escudo
-El quinto. Detrás de `window.__templario3d = true` (puesta **antes** de que cargue la página: la leen `heroes3d.ts`, `fichas.ts` y `mapas/fogata.ts` al abrir). Sin ella no se ofrece y una partida suya sale con el cuerpo de la arcanista, como hasta hoy. La primera parte fue su cuerpo, su traje y `quieto`,
+El quinto. Está por omisión desde su estreno (ver abajo). `window.__sinTemplario3d`, **antes** de que cargue la página, lo quita (la leen `heroes3d.ts`, `fichas.ts`, `poderes_clase.ts` y `mapas/fogata.ts` al abrir). Donde estas notas dicen «detrás de `__templario3d`», hoy es «sin `__sinTemplario3d`». La primera parte fue su cuerpo, su traje y `quieto`,
 `caminar` y `correr`. La segunda, todos sus movimientos: ya no queda ninguno prestado (ver «Todos los movimientos del templario»).
 
 | Archivo | Qué tiene |
@@ -570,10 +570,10 @@ El quinto. Detrás de `window.__templario3d = true` (puesta **antes** de que car
 - **La tela de un clip en bucle**: su fila en `TELA`. La capa está cosida a la espalda hasta la cintura, donde la aprieta el cinto de atrás (`ATADA`), y de ahí para abajo vuela. Es la más pesada de las capas: con `aire` de 0,75 al andar y 1,45 al correr ya se mueve.
 - **La mirada y la boca**: `Z.ojos`, `Z.parpadea` y `Z.boca(m, grados)`.
 - **Para el ropero**: el yelmo va en el grupo `pelo` (con cualquier casco se va) y debajo queda `pelo_bajo`, la cabeza con el pelo corto. La corona y la máscara piden `pelo`: con él tienen que pedir `pelo_bajo`, o salen encima del yelmo. Sin `ROPA=todas` el archivo sale sin las 38 prendas.
-- **Lo que todavía le falta en las tablas por clase** (sin su renglón no se cae nada, sale con lo de otro): `MODO` en `inv_gestos.ts`, `DIBUJOS` en `hab_dibujos.ts` (el fondo de sus habilidades), `CLASE` en `nivel3d.ts`, `PELO` y `MARCA` en `cierre_acto2.ts` y la ropa de muestra en `demo.ts` (su equipo de salida ya está). `EMPUNAN`, `GUARDIAS`, `GORDA` y sus gestos ya están. El de `elige3d.ts` ya está: ese sí tumbaba la pantalla.
+- **Las tablas por clase, todas** (lo que hay que llenar para el que sigue; sin su renglón no se cae nada, sale con lo de otro, salvo `DICE` en `elige3d.ts`, que tumba la pantalla): `MODO` en `inv_gestos.ts`, `DIBUJOS` en `hab_dibujos.ts` (el fondo de sus habilidades), `CLASE` en `nivel3d.ts`, `PELO` y `MARCA` en `cierre_acto2.ts`, `SALIDA`, `P` y `ROPA` en `demo.ts`, `SITIOS` en `mapas/fogata.ts`, `PROPIOS` en `ui/iconos_oleo.ts`, `EMPUNAN`, `GUARDIAS`, `GORDA`, sus gestos, `PO` y `SALVA` en `sim.mjs` y su voz en `compartido.mjs`.
 
 ### Todos los movimientos del templario (1 ene 2027)
-Ninguno es prestado: 52, 95 segundos, 4,5 MB el archivo. Pesa: la cadera manda, los hombros contestan, el escudo es lo primero que llega y la espada lo último que se va.
+Ninguno es prestado: 52, 95 segundos, 4,5 MB el archivo (hoy son 53, con el rezo junto al fuego). Pesa: la cadera manda, los hombros contestan, el escudo es lo primero que llega y la espada lo último que se va.
 
 **Un golpe nace en el pie** (`Filo` en `heroe_templario_espada.py`). Se escribe parte por parte, cada una con sus claves: los pies, la cadera (giro y lugar), el tronco, la cabeza, el puño, la hoja y el escudo. Las curvas siguen de largo en las claves del medio (`cur`) y solo frenan donde dan la vuelta: por eso nada se ve armado de poses.
 - **El filo siempre va por delante, por construcción**: cada tajo vive en un plano (`filo(plano, grados)`: 0 al frente, 90 hacia el plano, 180 atrás) y mientras la hoja va rápido los nudillos se acomodan solos a su camino. Medido: 0 a 4 grados en todos los que cortan.
@@ -623,6 +623,49 @@ Le quedan las 38 prendas (37 cosidas a su medida y su propio escudo). `ROPA=toda
 **Lo nuevo de la prueba**: `mezclas_ropa.py escudo|atras <c3d> [clips]` (cuántos cm le salen por la cara al escudo, en el brazo o en la espalda) y `sueltas` (un casco, unos guantes o un cinto encima de su propio traje, que es lo que más se ve en las primeras horas). `armas.cjs pc templario`: una espada corta, una maza rara, una espada legendaria y un mandoble, con su poder, su escudo, el inventario y otra tierra, todo bien y sin armar un programa nuevo en la tarjeta.
 
 **Lo flojo de su ropero**: el lugar del escudo es uno por movimiento, calculado para lo más gordo que pueda llevar, así que con poca ropa en algunos golpes queda a 4 o 5 cm del brazo (se ve solo desde atrás). En `morir_1`, `levantarse` y `canalizar` la ropa todavía le corta la cara, y en `elegido` un instante, cuando lo levanta. Con pieles y capa, tres o cuatro mechones salen por el paño en la espalda (es la peor mezcla, 1,9 %), y al correr asoma una puntita del ribete del tabardo al lado del cuello. Con capa no van las púas de las hombreras, como en la cazadora. El canto oscuro de día es solo de él. Nadie lo vio en un iPhone ni con una tarjeta de verdad.
+
+### El estreno del templario (1 ene 2027)
+Se elige junto al fuego y se juegan los tres actos con él. `window.__sinTemplario3d` (antes de cargar) lo quita: quedan los otros cuatro con cada cosa en su sitio de antes, y una partida suya se guarda tal cual, la pantalla lo dice y ofrece a los demás.
+
+| Archivo | Qué tiene |
+|---|---|
+| `mapas/fogata.ts` | Su sitio (`f` 1,5, `d` 8,15): un paso más atrás que los otros, el que cierra la ronda. La arcanista y Lavit ceden medio paso, la mesa se arrima a Lavit y el carromato se va (su lona clara quedaba justo detrás de él) |
+| `enseres3d.ts`, `hermano` | Detrás de él, hacia lo oscuro, las espadas de los que enterró: la tierra removida y la espada en la cabecera, que es la cruz que le tocó a cada uno. Una con un jirón de su sobreveste y la vela que él le prendió, otra con el yelmo en el pomo, otra con su rosario, la última ladeada y comida de óxido |
+| `elige3d.ts` | Con cinco la vista se corre a la derecha y en una pantalla cuadrada se aleja más (`aire5`). Los nombres se acomodan solos: dos nunca se tocan ni se salen, en ningún aparato. Quien tenga `fogata_2` la hace cada dos vueltas de `fogata` |
+| `heroe_templario_vida.py`, `fogata_2` | Su movimiento 53 (8,6 s): deja de limpiar la hoja, la clava delante y le apoya la frente en el pomo. Reza por los que enterró, la boca apenas se mueve, y la vuelve a acostar. El lugar de la espada se calcula de dónde le queda la frente |
+| `hab_dibujos.ts`, `grulla` | El dibujo de sus habilidades: la grulla de la vigilia, la que monta guardia en una pata con una piedra en la otra, que si se duerme se le cae y la despierta. La piedra es la brasa de donde sale todo, las plumas son espadas y los canales suben por las alas y por el cuello. `__grullaVieja`, la tracería |
+| `icono_espada.py` | El cuadro del botón del golpe (`golpe_templario.webp`) mientras llega la foto de lo que lleva en la mano |
+| `demo.ts` | Su partida nueva |
+
+- **Su partida nueva**: nivel 30, su espada de nivel 18 para arriba y siempre el escudo del templo (`izqBase`: al azar le tocaba una rodela dorada del tamaño de un plato), con **el brío prendido desde el primer cuadro** (`aura`). En el teléfono, los tres botones son la embestida, la campana y el cielo abierto, con el golpe sagrado en el de poder: entra, los pone de rodillas y les abre el cielo encima. Reparte como los otros (150 puntos): 20 a la energía, porque con 59 de maná se le iba en cinco golpes.
+- **Al salir por el arco ya trae luz**: la lámpara de la vigilia no se le apaga nunca (como la brasa de la cazadora, `entrada3d.ts`).
+- **La Marca le arde debajo de la cruz** en el final de los dos actos (`MARCA` y `PELO` en `cierre_acto2.ts`), y el yelmo entra entero en el cuadro también en el acto 1 (`Marca3D.encuadra`). Sobre la cruz roja se nota menos que en los otros.
+- **De paso**: en esa pantalla la tecla Enter y el espacio no elegían desde el estreno de la cazadora (habían quedado detrás de un comentario).
+
+**El balance** (`sim.mjs`, tres semillas de 200 s por héroe y tierra; bajas por minuto y pociones cada cien bajas):
+
+| | arcanista | Rick | Lavit | cazadora | templario |
+|---|---|---|---|---|---|
+| Páramo | 33 · 2,7 | 29 · 4,8 | 27 · 2,6 | 26 · 4,5 | 25 · 3,3 |
+| Cementerio | 19 · 0 | 23 · 13 | 22 · 3,2 | 22 · 2,3 | 21 · 4,3 |
+| Catacumbas | 24 · 0,4 | 22 · 0,5 | 21 · 1,9 | 21 · 0 | 17 · 1,7 |
+| Dunas | 24 · 7,9 (dos muertes) | 18 · 3,3 | 19 · 12 | 15 · 17 | 15 · 14 |
+| Ruinas | 22 · 3,7 | 18 · 5,6 | 15 · 5,4 | 15 · 2 | 16 · 1,8 |
+| Galerías | 21 · 7,9 | 18 · 4,5 | 16 · 5,5 | 16 · 0 | 17 · 0 |
+| Selva | 12 · 3,3 | 12 · 7,3 | 12 · 6 | 12 · 3,5 | 11 · 2,8 |
+| Inundadas (sin su agua) | 18 · 23 | 22 · 5,9 | 15 · 15 (una muerte) | 14 · 14 | 17 · 2,4 |
+
+Entre una corrida y otra igual hay hasta un tercio de diferencia. Él baja a los suyos un sexto más despacio que el promedio de los otros y gasta la mitad: es lo que se buscaba. **Los jefes** (`JEFE=1`): de 16 a 47 s contra 15 a 66 los demás. La Abadesa le dura 108 s (74 a la arcanista, 89 a la cazadora) con 7 pociones, y Khamer-Ul 81 (68 a Lavit), sin una muerte.
+- **`MEDIDA` en `nivel3d.ts`**: lo que le toca a cada uno donde su medida de siempre no alcanza, por tierra o por acto entero (`a1`). `PEGAN=.6,1,1.5` en `sim.mjs` prueba la misma tierra con varias medidas de una vez, así se buscan.
+- **Lavit**: gastaba de dos a cinco veces las pociones de los otros en diez tierras (las Ruinas 14 cada cien bajas contra 3, los Nombres Borrados 20 contra 9, el segundo piso 19 contra 11, las Galerías hondas 20 contra 8, el templo del Sol 19 contra 10, los Escarabajos 15 contra 7). Solo se le bajó lo que le pegan, tierra por tierra: hoy 5, 9, 10, 13, 10 y 3. Lo demás de él no se tocó.
+- Los bots (`bot.cjs`, `abadesa_bot.cjs`, `khamer_bot.cjs`) y el simulador ya saben pelear como él: embisten si están lejos y caminan hasta el que tienen delante.
+
+- **Sin internet** suma 10,2 MB: el cuerpo 5,9, sus sonidos 2,7, su voz 1,4 (las dos) y el código. La bajada entera son 269,5 MB en 1.912 archivos. Bajada de punta a punta en modo teléfono y abierta con el servidor apagado.
+- **Probado en la página armada** (`estreno.cjs` con `HEROE=templario`): elegirlo con toques de verdad en modo teléfono, iPad y PC, la llegada, seguir, sin él (quedan cuatro, lo dice y su partida sigue igual), una partida vieja de nivel 14, subir de nivel, los paneles y la caída, y solo suena su voz. 200 acciones al azar en modo teléfono entre la Selva y las Inundadas sin un error. Los bots, sin una muerte y sin trabarse: el Páramo (40 bajas en 134 s), la Cripta (38, cuatro pociones), las Dunas (33), la Selva de punta a punta (`MAS='&heroe=templario&acto=3' selva_bot.cjs`), la Abadesa y Khamer-Ul dos de dos cada uno.
+- **La tarjeta de un iPhone**: las 27 tierras abiertas de los tres actos y los menús con él, lo que más 16 texturas (`limites.cjs`, en tandas de tres tierras con `ZONAS=`, que una tanda larga no termina). **La memoria** en modo teléfono: 240 MB en el Páramo (239 con Lavit) y 320 en la Cripta (299).
+- **Las películas con él** (los dos finales y la llegada en barco, cuadro por cuadro): el escudo y la capa no atraviesan nada, y el brío le deja la hoja al rojo también ahí.
+
+**Lo flojo**: nadie lo vio en un iPhone ni con una tarjeta de verdad, y nadie oyó nada. En la Cripta pesa 21 MB más que Lavit. Es el más lento de los cinco limpiando una tierra, sobre todo las Catacumbas y las Dunas. El bot gasta una poción de maná cada cuatro o cinco segundos si no para de usar poderes: con los golpes de siempre en el medio le alcanza, pero eso lo dice una cuenta y no una persona. Las medidas de Lavit y las suyas salen del simulador, que no esquiva. En las Inundadas el simulador no mueve el agua, así que ahí la medida vale menos. El cartel de la pantalla de elegir le tapa las piernas al que se elige, como a los otros. La última fogata no se la mostré a alguien que no supiera nada.
 
 ## Los poderes del templario (1 ene 2027): la espada
 Los ocho de la espada, sus dos pasivas y el tajo de siempre, detrás de `window.__templario3d` (con `window.__templarioPoderesViejos`, también antes de cargar, vuelven los comunes). El daño, los tiempos y a quién le toca son de `mundo.ts`: acá solo se ve y se oye.

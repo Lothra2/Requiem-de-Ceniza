@@ -52,17 +52,17 @@
  "luces": {
   "luz_cuerno": {
    "color": [
-    2.5,
-    1.2,
-    0.46
+    4.6,
+    2.1,
+    0.76
    ],
-   "alcance": 7
+   "alcance": 8
   }
  },
  "vara": {
   "hueso": "arco",
   "mano": "hand_l",
-  "largo": 0.72,
+  "largo": 0.8,
   "punta": [
    0,
    0.05,
@@ -70,7 +70,7 @@
   ],
   "pie": [
    0,
-   -0.72,
+   -0.8,
    0
   ],
   "luz": "luz_cuerno"
@@ -87,8 +87,8 @@
   "tira": "hand_r",
   "muesca": [
    0.0,
-   0.664,
-   -0.147
+   0.737,
+   -0.1776
   ],
   "descanso": [
    0.024,
@@ -128,9 +128,29 @@
  "cadenas": [
   {
    "huesos": [
+    "tela_tira_a_1"
+   ],
+   "rigidez": 60,
+   "peso": 1.1,
+   "viento": 0.45,
+   "freno": 0.4,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_tira_b_1"
+   ],
+   "rigidez": 60,
+   "peso": 1.1,
+   "viento": 0.45,
+   "freno": 0.4,
+   "fija": true
+  },
+  {
+   "huesos": [
     "cuelga_cuerno_1"
    ],
-   "rigidez": 58,
+   "rigidez": 320,
    "peso": 2.0,
    "viento": 0.03,
    "freno": 0.42
@@ -156,10 +176,9 @@
   {
    "huesos": [
     "pelo_cola_1",
-    "pelo_cola_2",
-    "pelo_cola_3"
+    "pelo_cola_2"
    ],
-   "rigidez": 46,
+   "rigidez": 180,
    "peso": 1.1,
    "viento": 0.1,
    "freno": 0.46
@@ -167,10 +186,9 @@
   {
    "huesos": [
     "pelo_trenza_1",
-    "pelo_trenza_2",
-    "pelo_trenza_3"
+    "pelo_trenza_2"
    ],
-   "rigidez": 74,
+   "rigidez": 230,
    "peso": 1.1,
    "viento": 0.1,
    "freno": 0.46

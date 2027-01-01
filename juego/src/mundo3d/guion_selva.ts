@@ -10,7 +10,7 @@ import type { V3 } from './moldes3d';
 import { abreCopas } from './crece_glsl';
 import { comunes } from './materia';
 import { ABUELA, AGUA, cel, GRAN, H, LATIDO, lim, mz, pant, POSTES, REJA, SALTO, ss, suelo, tablaEn, TABLAS, TAMBORES, TOQUES, TRAMPAS, VADOS, W, type P2, type Toque } from './selva_forma';
-import { abuelaM, Banco, cede, copas, cuerdaPaso, cuna, escalaRollo, escalaSogas, fondoFoso, lazoArmado, lazoSuelto, marca, mataViva, poste, rejaRaices, rodillo, S2, sogaDelPie, suelta, tapaFoso, tronco, troncoSeco } from './selva_obras';
+import { abuelaM, Banco, cede, copas, cuerdaPaso, cuna, escalaRollo, escalaSogas, fondoFoso, lazoArmado, lazoSuelto, marca, mataViva, poste, rejaRaices, rodillo, S2, sogaDelPie, suelta, tapaFoso, tapan, tronco, troncoSeco } from './selva_obras';
 import { lugares, type Lugares } from './selva_lugares';
 import { VidaSelva } from './selva_vida';
 
@@ -43,7 +43,7 @@ const RIO = { ola: 0.1, bebe: [0.8, 0.5, 1] as V3, turbia: [0.012, 0.03, 0.018] 
 /** Cuánto dura cada golpe de tambor cuando tocan ellos. */
 const LARGO = 0.72, CORTO = 0.34, VEL = 4.6;
 function selva(g: Guion3D, m: Mec): Cosa {
-  const M = g.M, z = M.z, P = g.P as Plano; z.lluvia = false; /* (ya paró: sin esto relampagueaba de día) */ obra(g); m.e = 1;
+  const M = g.M, z = M.z, P = g.P as Plano; z.lluvia = false; /* (ya paró: sin esto relampagueaba de día) */ obra(g); { const T = tapan(); (M as any).tapaMas = (x: number, y: number, w: number) => T(...pant(x, w), y); } m.e = 1;
   const ag = aguaVieja() ? null : new AguaViva(M, { x0: 20, z0: 30, x1: 168, z1: 275, nivel: AGUA, ...RIO, marco: (() => { const [x, w] = cel(-60, -10), l = Math.SQRT1_2; return { x: x - 130 * -l, z: w - 130 * l, c: -l, s: l, L: 262, A: 52 }; })(), solidos: () => PARTEN, lecho: (a, b) => lechoDe(M, a, b) }); VI = new VidaSelva(g, (x, y, f) => ag?.anillo(x, y, f));
   const lib = (i: number) => z.bloq[i] === 0 || z.bloq[i] === 3, ce = (x: number, y: number) => Math.floor(y) * W + Math.floor(x);
   const TR = TRAMPAS.map((t) => { const p = cel(t.a, t.b); return [p[0], p[1], ce(p[0], p[1])] as [number, number, number]; });
@@ -110,7 +110,7 @@ function selva(g: Guion3D, m: Mec): Cosa {
   (S as any).tuyo = (j: Juego, pat: string, x: number, y: number) => { const q = (Object.keys(TOQUES) as Toque[]).find((k) => TOQUES[k] === pat); for (const p of PO) if (p.q === q) p.t = [0, 1, 2, 3].map((i) => M.tiempo + i * 0.12) as any; if (q) { S.suena = null; S.corte = null; obedece(j, q, x, y, true); return; } if (pat === LATIDO) { S.tregua = true; obedece(j, 'luna', x, y, true); return; } const c = S.cuad.filter((e) => e.id !== 'guardia' && e.modo === 'hojas' && vivos(e).length).sort((e, f) => Math.hypot(medio(e)[0] - x, medio(e)[1] - y) - Math.hypot(medio(f)[0] - x, medio(f)[1] - y))[0]; if (c) { pasa(c, 'oye', 1e9, x, y); c.sabe = 0.8; } };
   /** Los del gran tambor salen por la reja: a dormir o a pelear. */
   (S as any).guardia = (j: Juego, pelea: boolean) => { const c = S.cuad.find((e) => e.id === 'guardia'); if (!c) return; c.casa = cel(150, -17); c.ms.forEach((q, i) => { const p = claro(...cel(147 + (i % 3) * 1.6, -19 + i * 1.3)) ?? c.casa; sale(j, q, p[0], p[1]); q.objetivo = pelea ? j.heroe : null; }); c.visto = j.t + 20; if (pelea) pasa(c, 'caza'); else { pasa(c, 'luna', 1e9, ...c.casa); } };
-  M.extra.push({ paso() { /* nada */ }, tira() { G.__mirador3d = 0; abreCopas.uTecho.value = 1e6; comunes.uCorta.value.z = 0; G.__callaSelva = false; const C = G.__camCine; if (C?.mio) C.on = C.mio = false; } } as any);
+  M.extra.push({ paso() { /* nada */ }, tira() { G.__mirador3d = 0; abreCopas.uTecho.value = 1e6; comunes.uCorta.value.z = 0; G.__callaSelva = false; (M as any).tapaMas = undefined; const C = G.__camCine; if (C?.mio) C.on = C.mio = false; } } as any);
   const mira = { t: -1 }; G.__selva3 = { get S() { return S; }, toque: (q: Toque, tuyo = true) => { const j = G.__banco?.j ?? G.__juego?.(), t = cercano(j.heroe.x, j.heroe.y); obedece(j, q, t[0], t[1], tuyo); }, grande, cuad: () => S.cuad.map((c) => ({ id: c.id, modo: c.modo, n: vivos(c).length, x: +medio(c)[0].toFixed(1), y: +medio(c)[1].toFixed(1), sabe: +c.sabe.toFixed(2) })), hacia, suelo, cel, pant };
   return { m,
     paso(dt, j) { const h = j.heroe; if (!listo) { listo = true; paso.x = h.x; paso.y = h.y; arma(j); elGrande(j); } oye(j, dt); suenaPaso(j, dt); if ((tRuido += dt) >= 0.1) { piensa(j, tRuido); tRuido = 0; } marcas(j); { const [a, b] = pant(h.x, h.y); CO!.paso(dt, a, b, S.arriba, h.x, h.y); LU!.paso(dt, j); { let pe = 0; for (const c of S.cuad) if (vivos(c).length && c.modo !== 'hojas' && c.modo !== 'luna') pe = Math.max(pe, c.sabe); VI!.paso(dt, j, pe); } const t = abreCopas.uTecho, q = S.arriba ? 0.8 : 7.5; t.value = t.value > 99 ? q : t.value + (q - t.value) * Math.min(1, dt * 3); comunes.uCorta.value.set(M.altura(h.x, h.y) + t.value, h.x + h.y, G.__camCine?.on ? 0 : 1); }

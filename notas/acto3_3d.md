@@ -126,7 +126,10 @@ Cruzarla peleando, con dos semillas: **sin idioma** 82 y 116 s, con 9 y 49 s de 
 **Lo que se aprendió (sirve para otra tierra grande).**
 - `p.extra.selva` en una tierra grande pide `anda` (a qué altura se anda, o NaN), `agua`, `hojas` y `ralo`. Los árboles que solo piden un tamaño (`talla`) comparten molde, y las lianas van por trozos.
 - **El techo.** Lo que está más cerca de uno que el que juega no pasa de cierta altura: `abreCopas.uTecho` (los árboles que crecen) y `comunes.uCorta` (todas las piezas). 7,5 celdas en el suelo y 0,8 arriba de las copas, donde la ceiba tapaba el nido. La sombra sigue entera. Las pone el guion y las apaga al salir.
+- Lo alto que no es árbol (chozas, nidos, pasarelas, el cuero grande) se le dice al motor en `tapan()`, si no la ventana no se abre y el héroe se pierde detrás.
+- Las raíces que cruzan el claro de la ceiba (`RASTRERAS`) levantan la tierra con ellas (`lomo`, en `p.extra.altura`): se pisan, no se atraviesan.
 - Con el sol directo en el aire se ve todo blanco: el dosel tiene que cubrir también el río. Los `soles` van uno por claro, de 3 celdas a lo sumo, y uno chico por cada cosa que hay que leer.
+- El agua con copas encima (`copas`) cuenta menos sol en el aire de arriba (`agua3d.ts`): antes las manchas de sol salían grises.
 - `zona.lluvia` venía prendida del dato y relampagueaba de día: el guion la apaga.
 - Lo que va en la orilla pide su sitio en `ORILLAS` o `RALO`: si no, el monte le crece encima.
 

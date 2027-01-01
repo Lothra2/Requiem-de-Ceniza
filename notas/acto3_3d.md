@@ -489,8 +489,8 @@ para en una pata y solo mueve la cabeza, de un tirón, camina dejando la cabeza 
 
 **Lo probado** (1 ene). En el banco, con la lógica de verdad: 40 s de pelea contra tres de cada uno sin errores (también con `movil=1`), el sacudón, el choque y el pararse, la muerte, la escena de la nave entera (bebe, corre, trepa de -3,8 a 0,4 sin saltos) y los ahogados al bajar y subir el agua. Andando y corriendo los pies no patinan (0 mm).
 
-**Flojo.** Nadie los oyó ni los vio en un iPhone. La bruja y el hombre de la ciénaga se miraron en las Inundadas, porque el Manglar todavía no existe. Con la luz verde de la cueva el musgo y el barro gris se acercan. El hombre no tiene carga propia (en la embestida corre). La lengua y las manos atraviesan a veces las plumas. La pelea
-de los bots de las Inundadas no se volvió a medir con los cuerpos nuevos. Láminas en `/tmp/w/acto3d/cuerpos2/`.
+**Flojo.** Nadie los oyó ni los vio en un iPhone. La bruja y el hombre de la ciénaga se miraron en las Inundadas, porque el Manglar todavía no existe. Con la luz verde de la cueva el musgo y el barro gris se acercan. El hombre no tiene carga propia (en la embestida corre). La lengua y las manos atraviesan a veces las plumas. De
+los bots de las Inundadas se corrió uno solo con los cuerpos nuevos (la sala con su agua: 50 s, 1,5 vidas, 2 pociones, sin muertes, como antes). Láminas en `/tmp/w/acto3d/cuerpos2/`.
 
 ## La gente del Muelle (1 ene 2027)
 

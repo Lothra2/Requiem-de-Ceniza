@@ -73,9 +73,9 @@ Se pone la primera al lado de lo publicado y se mide lo que costó cada una con 
 
 ### Paso 2. El orden, por lo que más se nota con menos gasto
 **Estado, 2 de enero, 2:00 de Vietnam.** Publicado (`6379c0b9`): todo el número 1 y el 2 de abajo, **los menús de adentro enteros** con las quince caras nuevas de la gente, la cazadora completa, y del **acto 3** la llegada en barco, el Muelle de Kesh, la Selva y **las Cavernas Inundadas** con la campana de Ixel y sus dos finales. Quedan dos bocas cerradas por la historia hasta que sus tierras se abran (`mapas/acto3.ts`, `gris: true`).
-Hecho y sin abrir todavía: el Nido de la Araña, vestido (falta abrirlo: `nido_abre`), el Manglar en gris y vistiéndose, y el templario (cuerpo, 52 movimientos, espada y auras, detrás de `__templario3d`; su fe y su ropero en marcha).
+Hecho y sin abrir todavía: el Nido de la Araña, vestido (falta abrirlo: `nido_abre`), y el Manglar en gris y vistiéndose. El templario ya se elige junto al fuego y se juega en los tres actos (1 de enero, «El estreno del templario» en `acto1_3d_heroes.md`; `__sinTemplario3d` lo quita).
 En marcha: el plano de las Calles de la Ciudad Hundida.
-Lo que sigue, con su encargo ya escrito en `juego/herramientas/acto3d/maquina/encargos/`: `nido_abre`, `manglar_abre`, `templario_estreno`, `hundida2_gris`, `templo_gris`, `madre_cienaga`, `vecinos_muelle`, `menu_afuera`, y de `clips_flojos` la arcanista. Después, vestir y abrir la tanda 3, la película y la paridad del acto 1.
+Lo que sigue, con su encargo ya escrito en `juego/herramientas/acto3d/maquina/encargos/`: `nido_abre`, `manglar_abre`, `hundida2_gris`, `templo_gris`, `madre_cienaga`, `vecinos_muelle`, `menu_afuera`, y de `clips_flojos` la arcanista. Después, vestir y abrir la tanda 3, la película y la paridad del acto 1.
 1. **Los enemigos que piensan y el que te estudia** (abajo). Es puro código, no hay que esculpir nada, y se siente en cada pelea de los dos actos que ya están.
 2. **Las armas en los otros dos héroes** (3F), **el puntero** (3E), **Thor como en sus fotos** (3C) y la caminada de guardia.
 3. **El inventario**, y después los demás menús de adentro (sección 2) y lo que falte del de afuera (1C).
@@ -117,6 +117,7 @@ Rick, 31 dic: «incluye al final la revisión con la técnica para el nivel 1, n
 | Lo que cuelga se pierde en lo oscuro y no termina cortado en el aire (`hebra`, 2 ene) | por revisar: cadenas y sogas altas | por revisar |
 | El agua que sube y baja, y que se pisa a cualquier altura (`nivel_agua.ts`, 1 ene) | no va: su agua es el arroyo | por revisar: el Oasis |
 | El momento del impacto en los poderes (núcleo blanco, borde oscuro, el otro vuela, deja huella; 2 ene, `templario_fe_2`) | revisar poder por poder en la arcanista, el monje, Lavit y la cazadora, con una prueba a ciegas | igual |
+| Agua entre el barro con una sola cuenta para el piso, lo que crece en la orilla y el reflejo de cada luz (`extra.charco`, `turba`; 2 ene) | el Páramo, el Camposanto y el Bosque con lluvia: charcas que reflejan antorchas y relámpagos, con su junco y su hojarasca | el Oasis y la orilla del río |
 | La prueba a ciegas: alguien que no sabe nada mira cuatro tomas y dice qué pasa | **falta**: ninguna tierra del acto 1 la tuvo | **falta** |
 
 (El acto 1 salió de buscar en el código el 31 de diciembre y no de jugarlo. El 2, de lo aprobado el 28. Lo confirma quien haga la pasada.)

@@ -6,6 +6,7 @@ import { Plano, PISO, BORDE, type P2 } from './plano';
 import { cel, deBarco, DEL_BARCO, ESCALA, ESPEJO, ESTACADA, H, mapa, MARINEROS, pant, QUE, TRAGAN, W } from '../manglar_forma';
 import { anotaManglar, sobre } from '../guion_manglar';
 import { aire, enGris } from '../manglar_luz';
+import { charcoEn } from '../manglar_ruido';
 
 /** En gris, con lo que ya había: turba y musgo en lo firme, barro liso y claro por donde llama la voz, corteza en las raíces, tablas en el barco. La tormenta encima: poca luz, fría, y la de las luciérnagas. */
 export const TEMA: Tema3D = { forma: 'campo', capas: capasCon({ 0: 'turba', 1: 'tierra_cueva', 3: 'musgo_sombra', 4: 'losa_cripta' }), pisos: [[[0, 1], [3, 0.95, 1]], [[1, 1], [0, 0.35, 1]], [[8, 1], [3, 0.5, 1]], [[10, 1], [0, 0.25, 1]], [[0, 1], [1, 0.3, 1]]], sube: 1.2, hondo: 2.2, deshace: 2, charcos: 0.5, libro: 'selva', mojado: 0.9,
@@ -17,7 +18,7 @@ const N = (es: string, en: string): [string, string] => [es, en];
 export function plano(def: DefZona, semilla: number): Plano {
   const p = new Plano(def, 'a3_pantano', '', semilla, { W, H }), M = mapa(), c = (a: number, b: number): P2 => { const q = cel(a, b); return [Math.floor(q[0]), Math.floor(q[1])]; }, B = (q: P2): P2 => c(...deBarco(q[0], q[1])); anotaManglar(); p.extra.sobre = sobre; p.extra.manglar = M;
   const pinta: Record<number, number> = { [QUE.hondo]: 4, [QUE.isla]: 0, [QUE.fango]: 1, [QUE.raiz]: 2, [QUE.vado]: 2, [QUE.barco]: 3, [QUE.calzada]: 0, [QUE.espejo]: 4, [QUE.tronco]: 4, [QUE.tabla]: 3, [QUE.choza]: 0, [QUE.fuera]: 4 };
-  for (let o = 0; o < W * H; o++) { p.cel[o] = M.pisa[o] ? PISO : BORDE; p.mat[o] = pinta[M.que[o]]; } p.extra.altura = (x: number, y: number) => M.alto[y * W + x];
+  for (let o = 0; o < W * H; o++) { p.cel[o] = M.pisa[o] ? PISO : BORDE; p.mat[o] = pinta[M.que[o]]; } p.extra.altura = (x: number, y: number) => M.alto[y * W + x]; if (!enGris() && !(globalThis as any).__turbaSeca) p.extra.charco = (x: number, y: number) => (M.que[Math.max(0, Math.min(H - 1, Math.floor(y))) * W + Math.max(0, Math.min(W - 1, Math.floor(x)))] === QUE.isla ? charcoEn(x, y) : 0);
   for (const [n, a, b] of [['E', -161, 0], ['R', -120, 1], ['V', -80, -42], ['W', -71, 52], ['O', -29, 10], ['D', -26, 92], ['B', -7, -49], ['A', 25, 47], ['U', 40, -91], ['M', 60, -5], ['J', ESPEJO.a, ESPEJO.b], ['N', 106, -58], ['T', 104, 60], ['1', -115, -49], ['2', -126, 41], ['3', -24, -110], ['4', 62, 94], ['5', 79, -38], ['6', 8, 112], ['7', 70, 31]] as [string, number, number][]) p.punto(n, ...c(a, b));
   // ------------------------------------------------------------------ por dónde se llega y se sale
   p.punto('s', ...c(-172, 0)).salida('a3_selva', 's', 'camino', [1, -1], 9); p.punto('h', ...c(115, -64)).salida('a3_hundida1', 'h', 'baja', [-1, 0.2], 7); p.punto('t', ...c(113, 66)).salida('a3_templo1', 't', 'baja', [-0.2, 1], 7);

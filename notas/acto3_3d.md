@@ -609,6 +609,8 @@ URL=... JS="__banco.cada=()=>{__manglar3.S.v=7;__manglar3.S.tuyo=10}" node juego
 - **Las letras se abren alrededor de uno** (`LetrasVivas.yo`), y la ventana de los troncos es más ancha.
 - **Lo alto que se corta**, en una tierra a oscuras, se apaga y se va a jirones (`uCorta.z` en 2): no se ve la trama de puntos, parece un tronco roto.
 - Los que Contestaron llevan cada uno su ropa y su tamaño.
+- **La turba viva** (`__turbaSeca` la quita): el claro era un campo liso con un ruido encima. Ahora hay agua entre la turba, charcas y los hilos que las juntan. Una sola cuenta (`charcoEn`, `manglar_ruido.ts`) la usan el piso (`plano.extra.charco`, que cualquier tierra puede dar), lo que crece (`turba`, `manglar_talla.ts`: raíces que salen a
+  respirar como dedos, junco en cada orilla, retoños de mangle y la hojarasca que flota) y el reflejo de las luciérnagas, que se dibujan otra vez pegadas a cada charca a la altura de su piso (`uEsp` en 2, `manglar_coro.ts`). El agua va negra y espejada (`cueva.w` en `luz.ts`): con la luz del sitio devuelta pareja parecía pintura verde.
 
 ## Las Calles de la Ciudad Hundida (`a3_hundida1`), en gris y cerrada (1 ene 2027)
 

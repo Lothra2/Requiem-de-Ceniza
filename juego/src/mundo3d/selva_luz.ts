@@ -1,0 +1,82 @@
+// Dónde entra el sol en la Selva. Antes salía de mil copas puestas al azar y manchaba todo igual, como tela de camuflaje. Ahora se compone: un claro grande donde importa (el lugar, el tambor, el poste, el vado), una seguidilla de
+// manchas que va diciendo por dónde sigue el camino, y todo lo demás bajo un techo cerrado, en sombra tranquila. Lo menudo, las frondas, solo en el borde entre los dos.
+//   El techo es una lámina que no se ve nunca: solo tira sombra (y de ahí salen los haces). Está quieta, así la luz del piso no hierve con el viento ni al caminar. De paso dice a qué le llega el sol, para que lo demás no gaste en sombras que nadie ve.
+//   Se mide como selva_forma.ts: `a` a la derecha, `b` hacia abajo. Un rayo de sol pasa por el mismo punto del techo para todas las alturas: por eso cada claro dice a qué altura tiene que llegar. `__selvaLuzVieja` antes de cargar, la de antes.
+import * as T from 'three';
+import { calidad } from './luz';
+import { MARGEN, fbm2 } from './terreno';
+import { azar, type Molde } from './taller';
+import { Repite, type Copia, type Matriz } from './arboleda3d';
+import type { Obra } from './crece3d';
+import type { Mundo3D } from './escena3d';
+import { H, POSTES, S2, SENDAS, TAMBORES, W, cel, lim, ss, suelo } from './selva_forma';
+
+/** Hacia dónde queda el sol (a la derecha, alto y un poco del lado de uno: le da en la cara al que juega). */
+export const SOL = new T.Vector3(0.58, 0.74, -0.33).normalize(), vieja = () => !!(globalThis as any).__selvaLuzVieja;
+/** Cuánto se corre hacia el sol, por celda de alto. */ const CX = SOL.x / SOL.y, CZ = SOL.z / SOL.y, CA = (CX - CZ) * S2, CB = (CX + CZ) * S2;
+/** Un claro del techo: dónde da (a, b), medio ancho y medio fondo, cuánto girado (grados) y a qué altura (si no se dice, el suelo de ahí). */
+export interface Claro { a: number; b: number; ra: number; rb: number; g?: number; h?: number; /** cuánto entra y sale su borde (las rendijas, casi nada) */ k?: number }
+
+/** Los claros grandes: uno por lugar, con lo que hay que mirar adentro. */
+const LUGARES: [number, number, number, number, number?, number?][] = [
+  /* puerta */ [-157, 0.5, 6.4, 4.4], /* postes */ [-116, -5, 8.6, 6.4, 8], [-110, -9, 3, 2.6], /* vigia */ [-92, -48, 7.6, 5.6, -10],
+  /* colgados */ [-104, 37.4, 8.4, 5], [-97, 46, 3.4, 2.6, 30], /* playa */ [-87, 66, 8, 5, -14], /* faroles */ [-137, 32.4, 5.6, 4], /* hamacas */ [-66, -97, 7.4, 5.2],
+  /* los vados y el tronco que cruza */ [-55, 9, 9, 5.4, -4], [-41, -62.5, 6.6, 4.4], [-57, 38.6, 7.4, 3.4, -6], /* el río, dos veces más, para que se vea correr */ [-58, 72, 4.6, 6, 20], [-30, -88, 4, 5, 30],
+  /* lo alto: los nidos y el medio de las sogas */ [-74, -38, 5, 4.4, 0, 8], [-52, -33.8, 7, 4, 10, 7], [-30, -30, 5, 4.4, 0, 8.4], [20, -18, 5.6, 4.4, 0, 9], [40, -7, 5, 3.6, 30, 7.6], [58, 4, 5, 4.4, 0, 8.2], [72, 18, 4.4, 4, 0, 7.4], [32, -42, 4.6, 4.2, 0, 9],
+  /* la ceiba madre: el más grande de todos, al pie, y otro donde cruzan las raíces */ [23, 1.5, 12, 7.4, 6], [37, 8, 5, 3.6, 24], /* troncos */ [-7, -62, 8, 5.2, 14],
+  /* garganta */ [19, -122, 8.6, 6, -8], /* idolo */ [67, -55, 8, 6.2], [60, -47.6, 3.6, 2.6, -30], /* campamento: el fuego se queda en la sombra, que es donde se ve arder. El sol, en la choza grande y en los postes */ [94.6, 33.4, 6, 4.4, 20], [76, 46, 5.4, 4, -24],
+  /* el claro que cede */ [-15, 53, 8.6, 5.6, 12], /* hilos: el más oscuro, una sola rendija */ [45, 97.6, 4.6, 3.4], /* guarida */ [133, 22, 6.4, 4.4], /* gran tambor */ [120.4, -28, 9, 6, -6],
+  /* flor: un foco y nada más */ [42, -95.4, 6, 4.6, 12], /* remanso */ [-46, 91, 6, 4.2, -12], /* bambu */ [2, 111, 6.4, 4.4], /* espejo */ [85.4, -89.4, 5.6, 5, 24], /* la cuesta, por donde baja el tronco */ [4.4, -83, 4.6, 4, 20], /* la reja y la salida */ [140, -18.4, 5, 4.2], [160, -13, 5.4, 3.8], [-9, -131, 6, 4.4],
+];
+/** Hacia dónde se ve de canto un haz (en grados y el través): el plano del sol y del ojo. */ const RG = 90 - (Math.atan2(0.612372 * Math.SQRT2 - CB * 0.5, CA * 0.5) * 180) / Math.PI, RU = [Math.cos((RG * Math.PI) / 180), Math.sin((RG * Math.PI) / 180)];
+/** Las manchas del camino: cada catorce celdas, a lo largo de la senda, un poco a un lado y a otro. */
+export function claros(): Claro[] { const L: Claro[] = LUGARES.map(([a, b, ra, rb, g, h]) => ({ a, b, ra, rb, g, h })), R = azar(31); /* (cada poste y cada tambor, el suyo: les tiene que dar en la cara, no en los pies) */ for (const q of POSTES) L.push({ a: q.a, b: q.b + 0.9, ra: 3.1, rb: 2.7, h: suelo(q.a, q.b + 1).h + 1.1, k: 0.3 }); for (const q of TAMBORES) L.push({ a: q.a - (q.id === 't_campo' ? 1.4 : 0), b: q.b + 0.8, ra: q.id === 't_campo' ? 3.4 : 4.2, rb: 3.4, h: suelo(q.a, q.b + 1.5).h + 1.1 }); const n0 = L.length; for (const s of SENDAS) { let d = 7; for (let k = 0; k + 1 < s.L.length; k++) { const p = s.L[k], q = s.L[k + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]), w = Math.atan2(q[1] - p[1], q[0] - p[0]); while (d < l) { const t = d / l, e = (R() - 0.5) * 1.8, a = p[0] + (q[0] - p[0]) * t - Math.sin(w) * e, b = p[1] + (q[1] - p[1]) * t + Math.cos(w) * e; if (L.every((c, i) => Math.hypot((a - c.a) / (i < n0 ? c.ra + 5.4 : 15), (b - c.b) / (i < n0 ? c.rb + 4.6 : 14)) > 1)) L.push({ a, b, ra: 3.5 + R() * 1.1, rb: 2.3 + R() * 0.7, g: (w * 180) / Math.PI }); d += 7; } d -= l; } }
+  /* las rendijas: dos o tres a cada lado de los grandes, largas en el rumbo en que uno mira el haz de canto. De ahí salen las varas de luz en el aire, y en el piso, lo menudo del borde */ for (const c of L.slice(0, n0)) { if (c.ra < 5) continue; for (const s of [-1, 1]) { let d = Math.hypot(c.ra * RU[0], c.rb * RU[1]) + 1.9 + R() * 0.8; for (let i = 0; i < (s < 0 ? 2 : 3); i++) { const e = (R() - 0.5) * c.rb * 0.9; L.push({ a: c.a + s * d * RU[0] - RU[1] * e, b: c.b + s * d * RU[1] + RU[0] * e, ra: 0.34 + R() * 0.26 * (1 - i * 0.2), rb: (3.6 + R() * 2.6) * (1 - i * 0.16), g: RG, h: c.h, k: 0.1 }); d += 1.7 + R() * 1.5; } } } return L; }
+
+const PASO = 0.5, FUERA = MARGEN + 16, ALTO = 25, NADA = -9;
+/** El techo: dónde está abierto (positivo, celdas hasta el borde) y dónde cerrado. */
+export class Techo {
+  n: number; d: Float32Array; /** cuánto entra y sale el borde, por punto */ k: Float32Array; /** cuánto sol hay alrededor: lo que rebota en las hojas y la tierra */ rebote: T.DataTexture; lugar: T.Vector4;
+  constructor(alto: (x: number, z: number) => number) {
+    const n = (this.n = Math.ceil((Math.max(W, H) + FUERA * 2) / PASO) + 1), D = (this.d = new Float32Array(n * n).fill(NADA)), TA = (this.k = new Float32Array(n * n));
+    for (const c of claros()) { const h = c.h ?? Math.max(suelo(c.a, c.b).h, -0.7), a0 = c.a - CA * h, b0 = c.b - CB * h, [x, z] = cel(a0, b0), g = ((c.g ?? 0) * Math.PI) / 180, cg = Math.cos(g), sg = Math.sin(g), ta = Math.sqrt(c.ra * c.rb), kk = c.k ?? lim(0.35, 1, ta / 6), al = Math.max(c.ra, c.rb) * 1.5 + 3, i0 = Math.max(0, Math.floor((x - al + FUERA) / PASO)), i1 = Math.min(n - 1, Math.ceil((x + al + FUERA) / PASO)), j0 = Math.max(0, Math.floor((z - al + FUERA) / PASO)), j1 = Math.min(n - 1, Math.ceil((z + al + FUERA) / PASO));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const X = i * PASO - FUERA - x, Z = j * PASO - FUERA - z, u = (X - Z) * S2, v = (X + Z) * S2, e = (1 - Math.hypot((u * cg + v * sg) / c.ra, (v * cg - u * sg) / c.rb)) * ta, o = j * n + i; if (e > D[o]) { D[o] = e; TA[o] = kk; } } }
+    /* (el borde no es un óvalo: entra y sale como la copa de verdad, más en los grandes) */ for (let o = 0; o < D.length; o++) { if (D[o] < -3.6 || D[o] > 3.6) continue; /* (más adentro o más afuera el borde no llega) */ const x = (o % n) * PASO, z = Math.floor(o / n) * PASO, k = TA[o]; D[o] += (fbm2(x * 0.17, z * 0.17, 41) - 0.5) * 5.6 * k + (fbm2(x * 0.62, z * 0.62, 43) - 0.5) * 1.5 * k; }
+    // lo que rebota: el sol que hay en el piso, emborronado a unas cinco celdas
+    const m = 128, la = (Math.max(W, H) + MARGEN * 2) / m; let A = new Float32Array(m * m), B = new Float32Array(m * m); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const x = (i + 0.5) * la - MARGEN, z = (j + 0.5) * la - MARGEN; A[j * m + i] = ss(-0.6, 1.6, this.en(x, alto(x, z), z)); }
+    const r = Math.max(1, Math.round(3.2 / la)); for (let v = 0; v < 3; v++) { for (const [dx, dy] of [[1, 0], [0, 1]]) { for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { let s = 0; for (let k = -r; k <= r; k++) s += A[lim(0, m - 1, j + dy * k) * m + lim(0, m - 1, i + dx * k)]; B[j * m + i] = s / (2 * r + 1); } const q = A; A = B; B = q; } }
+    this.rebote = new T.DataTexture(Uint8Array.from(A, (q) => Math.min(255, q * 255)), m, m, T.RedFormat, T.UnsignedByteType); this.rebote.minFilter = this.rebote.magFilter = T.LinearFilter; this.rebote.needsUpdate = true; this.lugar = new T.Vector4(-MARGEN, -MARGEN, 1 / (la * m), 1);
+  }
+  /** Cuántas celdas le faltan al punto (x, y, z) para el borde de su sol: positivo, le da. */
+  en(x: number, y: number, z: number) { const i = lim(0, this.n - 1, Math.round((x - CX * y + FUERA) / PASO)), j = lim(0, this.n - 1, Math.round((z - CZ * y + FUERA) / PASO)); return this.d[j * this.n + i]; }
+  /** ¿Su sombra se ve? Algo de alto `al` y medio ancho `r` parado en (x, z). */
+  toca(x: number, y: number, z: number, al: number, r: number) { for (let k = 0; k <= 4; k++) if (this.en(x, y + (al * k) / 4, z) > -r) return true; return false; }
+  /** La lámina, en trozos: lo cerrado de una pieza y, en la orilla, las frondas que asoman. Cada trozo con su lugar (para no dibujar el que no se ve). */
+  trozos(): { m: Molde; x: number; z: number }[] {
+    const n = this.n, D = this.d, L: { m: Molde; x: number; z: number }[] = [], K = 128, CI = -0.6, hx = CX * ALTO, hz = CZ * ALTO, R = azar(907);
+    for (let J = 0; J < n - 1; J += K) for (let I = 0; I < n - 1; I += K) { const x0 = (I + K / 2) * PASO - FUERA, z0 = (J + K / 2) * PASO - FUERA, p: number[] = [], ix: number[] = [], pt = (x: number, z: number, y = 0) => { p.push(x - x0 + (y * CX), y, z - z0 + (y * CZ)); return p.length / 3 - 1; }, poli = (...q: [number, number][]) => { const o = q.map((c) => pt(c[0], c[1])); for (let k = 2; k < o.length; k++) ix.push(o[0], o[k - 1], o[k]); };
+      for (let j = J; j < Math.min(J + K, n - 1); j++) { const z = j * PASO - FUERA; let de = -1; for (let i = I; i <= Math.min(I + K, n - 1); i++) { const fin = i === Math.min(I + K, n - 1), q = fin ? null : [D[j * n + i], D[j * n + i + 1], D[(j + 1) * n + i + 1], D[(j + 1) * n + i]], c = !!q && q.every((e) => e < CI); if (c) { if (de < 0) de = i; continue; } if (de >= 0) { const a = de * PASO - FUERA, b = i * PASO - FUERA; poli([a - 0.02, z - 0.02], [b + 0.02, z - 0.02], [b + 0.02, z + PASO + 0.02], [a - 0.02, z + PASO + 0.02]); de = -1; } if (!q || q.every((e) => e >= CI)) continue;
+          /* (la orilla: el pedazo cerrado de esta casilla, y de ahí salen las frondas) */ const x = i * PASO - FUERA, E: [number, number][] = [[x, z], [x + PASO, z], [x + PASO, z + PASO], [x, z + PASO]], P: [number, number][] = []; for (let k = 0; k < 4; k++) { const a = q[k], b = q[(k + 1) % 4], A = E[k], B = E[(k + 1) % 4]; if (a < CI) P.push(A); if (a < CI !== b < CI) { const t = (CI - a) / (b - a); P.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); } } if (P.length > 2) poli(...P);
+          if (R() > (calidad.movil ? 0.3 : 0.46)) continue; const gx = q[1] + q[2] - q[0] - q[3], gz = q[2] + q[3] - q[0] - q[1], gl = Math.hypot(gx, gz) || 1, w = Math.atan2(gz / gl, gx / gl) + (R() - 0.5) * 1.5, la = (0.7 + R() * R() * 2.3) * lim(0.3, 1, this.k[j * n + i] * 2), cu = (R() - 0.5) * 0.5; let X = x + PASO * R() - Math.cos(w) * 0.5, Z = z + PASO * R() - Math.sin(w) * 0.5, an = w, y = R() * 2.5; let X0 = X, Z0 = Z, im = false; for (let s = 0, lado = 1; s < la + 0.5; s += 0.31, lado = -lado, im = !im) { const X1 = X + Math.cos(an) * 0.31, Z1 = Z + Math.sin(an) * 0.31, nx = -Math.sin(an) * 0.035, nz = Math.cos(an) * 0.035; if (im) { const o = [pt(X0 + nx, Z0 + nz, y), pt(X1 + nx, Z1 + nz, y), pt(X1 - nx, Z1 - nz, y), pt(X0 - nx, Z0 - nz, y)]; ix.push(o[0], o[1], o[2], o[0], o[2], o[3]); X0 = X1; Z0 = Z1; } const h = an + lado * (0.75 + R() * 0.45), l = (0.42 + R() * 0.34) * (1 - 0.35 * (s / (la + 0.5))), b = l * 0.24, cx = Math.cos(h), cz = Math.sin(h); { const o = [pt(X1, Z1, y), pt(X1 + cx * l * 0.45 - cz * b, Z1 + cz * l * 0.45 + cx * b, y), pt(X1 + cx * l, Z1 + cz * l, y), pt(X1 + cx * l * 0.45 + cz * b, Z1 + cz * l * 0.45 - cx * b, y)]; ix.push(o[0], o[1], o[2], o[0], o[2], o[3]); } X = X1; Z = Z1; an += cu * 0.31 + (R() - 0.5) * 0.16; } } }
+      if (!ix.length) continue; const v = p.length / 3, ce = (k: number) => new Array(v * k).fill(0); /* (la sombra lee lo mismo que la de cualquier pieza: sin viento y sin quemarse) */ L.push({ m: { p, n: ce(3), uv: ce(2), c: ce(4), d: ce(2), i: [], s: ix, alto: 1, an: p.slice(), fa: ce(1) }, x: x0 + hx, z: z0 + hz }); }
+    return L;
+  }
+  /** Las piezas puestas: dónde va cada una y su esfera (selva3d.ts las anota al plantarlas). */ piezas: { a: T.InstancedBufferAttribute; c: T.Vector3; x: number; z: number; y: number }[] = []; private esta = ALTO;
+  /** El techo baja o sube a lo largo del sol: en el piso no cambia nada, pero lo que queda por encima de él está a pleno sol. */
+  sube(y: number) { if (Math.abs(y - this.esta) < 0.02) return; this.esta = y; const d = y - ALTO; for (const p of this.piezas) { const q = p.a.array as Float32Array; q[0] = p.x + CX * d; q[1] = y; q[2] = p.z + CZ * d; p.a.needsUpdate = true; p.c.set(q[0], p.y + d, q[2]); } }
+  tira() { this.rebote.dispose(); }
+}
+/** La copa de la Ceiba Madre, un paraguas de siete copas de ceiba sobre sus brazos. Jugando no entra nunca en el cuadro, así que solo existe cuando la vista sube a mirarla entera (guion_selva.ts). */
+export class CopaMadre {
+  private R: Repite; private L: T.Mesh[] = [];
+  constructor(M: Mundo3D, moldes: { m: Molde; q: Matriz }[]) {
+    const s = M.arboles[0], R = azar(611), ra = (s.m as Obra).ramas ?? []; this.R = new Repite(M.pz, M.pz.grupo); this.R.m.uniforms.uTecho = { value: 1e6 }; this.R.m.uniforms.uAbre = { value: new T.Vector4(150, 96, 0, 1) }; /* (a ella no la corta ni la abre nadie) */
+    const Q = moldes.map(({ m, q }): Matriz => { const a = q.base.index!.array, fa = m.fa!, I: number[] = []; for (let i = 0; i < a.length; i += 3) if (fa[a[i]] >> 8 > 1) I.push(a[i], a[i + 1], a[i + 2]); const g = new T.BufferGeometry(); for (const k in q.base.attributes) g.setAttribute(k, q.base.attributes[k]); { /* (a pleno sol, sin nadie que le dé sombra, se leía plana: lo de adentro y lo de abajo va oscuro, y solo el lomo de cada copa queda encendido) */ const c0 = q.base.getAttribute('color').array as Uint8Array, c = new Uint8Array(c0.length); for (let i = 0; i < c.length / 4; i++) { const x = m.p[i * 3], y = m.p[i * 3 + 1], z = m.p[i * 3 + 2], k = 0.24 + 0.5 * ss(-0.5, 0.75, (y - 12.6) / 4.4) * (0.55 + 0.45 * ss(1.5, 7.5, Math.hypot(x, z))); c[i * 4] = c0[i * 4] * k * 0.92; c[i * 4 + 1] = c0[i * 4 + 1] * k; c[i * 4 + 2] = c0[i * 4 + 2] * k * 1.1; c[i * 4 + 3] = c0[i * 4 + 3]; } g.setAttribute('color', new T.BufferAttribute(c, 4, true)); } g.setIndex(new T.BufferAttribute(m.p.length / 3 > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); return { ...q, base: g }; }), C: Copia[][] = Q.map(() => []), n = (s as any).n ?? 0, pon = (x: number, y: number, z: number, ta: number) => { const k = Math.floor(R() * Q.length); C[k].push({ x, y: y - 16.8 * 0.6 * ta, z, giro: R() * 6.28, talla: ta, n }); }; /* (`y`: de dónde salen sus ramas) */
+    pon(s.x, s.y + 20.8, s.z, 1.3); for (let k = 2; k < ra.length; k += 3) { const p = ra[k].p; pon(s.x + p[0] * 1.12, s.y + p[1] - 1 + (k % 2) * 0.8, s.z + p[2] * 1.12, 0.84 + R() * 0.3); } Q.forEach((q, k) => { if (C[k].length) { const o = this.R.pon(q, C[k], false); o.visible = false; this.L.push(o); } });
+  }
+  ve(si: boolean) { for (const o of this.L) o.visible = si; }
+  tira() { this.R.tira(); }
+}
+/** Lo que rebota de donde da el sol (va en `Ambiente.rebote`, luz.ts): la lámina la pone el techo cuando se planta. */ export const REBOTE = { c: new T.Color(), cuerpo: new T.Color(), calma: new T.Vector2(0.05, 0.6), t: null as T.Texture | null, m: new T.Vector4() };
+/** El techo que está puesto. */ export const techo = { t: null as Techo | null, pon(q: Techo | null) { techo.t = q; REBOTE.t = q?.rebote ?? null; if (q) REBOTE.m.copy(q.lugar); } };
+export const ALTO_TECHO = ALTO;

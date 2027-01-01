@@ -4,6 +4,7 @@ import type { Juego } from '../juego/mundo';
 import type { Guion3D, Movil } from './guion3d';
 import type { Luz } from './luz';
 import { calidad } from './luz';
+import { vieja } from './selva_luz';
 import { CL, marco, type V3 } from './moldes3d';
 import { roca, sumarMoldes, type Sitio } from './taller';
 import { NUBE } from './volumen';
@@ -17,7 +18,7 @@ interface Fuego { x: number; y: number; z: number; s: number; r: number; c: V3; 
 export interface Lugares { paso(dt: number, j: Juego): void; luces(L: Luz[], hx: number, hz: number): void; /** el cuero de la casa: lo golpean por la boca ancha o por la angosta */ gran(larga: boolean): void }
 export function lugares(g: Guion3D, B: Banco): Lugares {
   const M = g.M, mo = calidad.movil, F: Fuego[] = [], V: ((dt: number, j: Juego, a: number, b: number) => void)[] = []; let nf = 2420, GR: Parche | null = null;
-  const fuego = (k: Obrero, u: number, y: number, d: number, s: number, r = 0, c: V3 = [5, 2.4, 0.8]) => { const [a, b] = k.ab(u, d), [x, z] = cel(a, b); F.push({ x, y: k.y + y, z, s, r, c, id: nf++ }); }, movil = (sem: number, f: (k: Tallista) => void) => suelta(g, sem, f), lejos = (a: number, b: number, A: number, C: number) => Math.hypot(a - A, b - C);
+  const fuego = (k: Obrero, u: number, y: number, d: number, s: number, r = 0, c: V3 = [5, 2.4, 0.8]) => { const [a, b] = k.ab(u, d), [x, z] = cel(a, b); F.push({ x, y: k.y + y, z, s, r, c: vieja() ? c : (c.map((e) => e * 0.6) as V3) /* (de día el fuego no le gana al sol) */, id: nf++ }); }, movil = (sem: number, f: (k: Tallista) => void) => suelta(g, sem, f), lejos = (a: number, b: number, A: number, C: number) => Math.hypot(a - A, b - C);
   // ------------------------------------------------------------------ piezas que se repiten
   const cuenco = (k: Tallista, u: number, y: number, d: number, r: number, ti: V3 = TI.barro) => { k.usa(0, ti); k.asp = 185; k.torno(u, y, d, [[r * 0.5, 0], [r * 0.92, r * 0.45], [r, r * 0.8], [r * 0.86, r * 0.78], [r * 0.5, r * 0.36], [0.01, r * 0.3]], 9, { liso: true }); k.asp = 210; };
   const farol = (k: Obrero, u: number, y: number, d: number, vivo: boolean, e = 1) => { k.usa(0, TI.hierro); k.metal = 120; k.asp = 120; k.caja(u - 0.22 * e, y, d - 0.22 * e, u + 0.22 * e, y + 0.09 * e, d + 0.22 * e, { b: 0.02 }); k.torno(u, y + 0.62 * e, d, [[0.27 * e, 0], [0.2 * e, 0.12 * e], [0.06 * e, 0.24 * e], [0.02, 0.34 * e]], 6, { gira: 0.4 }); for (const s of [1, -1]) for (const q of [1, -1]) k.tubo([[u + s * 0.18 * e, y, d + q * 0.18 * e], [u + s * 0.18 * e, y + 0.64 * e, d + q * 0.18 * e]], 0.026 * e, 4); k.metal = 0; k.tubo([[u - 0.1, y + 0.9 * e, d], [u, y + 1.08 * e, d], [u + 0.1, y + 0.9 * e, d]], 0.02, 4); k.usa(0, vivo ? [255, 190, 96] : [46, 44, 40]); k.brilla = vivo ? 150 : 0; k.caja(u - 0.13 * e, y + 0.1 * e, d - 0.13 * e, u + 0.13 * e, y + 0.56 * e, d + 0.13 * e, { b: 0.02 }); k.brilla = 0; k.asp = 210; };

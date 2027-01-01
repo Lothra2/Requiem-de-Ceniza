@@ -168,12 +168,14 @@ Cruzarla peleando, con dos semillas: **sin idioma** 82 y 116 s, con 9 y 49 s de 
 - **El techo.** Lo que está más cerca de uno que el que juega no pasa de cierta altura: `abreCopas.uTecho` (los árboles que crecen) y `comunes.uCorta` (todas las piezas). 7,5 celdas en el suelo y 0,8 arriba de las copas, donde la ceiba tapaba el nido. La sombra sigue entera. Las pone el guion y las apaga al salir.
 - Lo alto que no es árbol (chozas, nidos, pasarelas, el cuero grande) se le dice al motor en `tapan()`, si no la ventana no se abre y el héroe se pierde detrás.
 - Las raíces que cruzan el claro de la ceiba (`RASTRERAS`) levantan la tierra con ellas (`lomo`, en `p.extra.altura`): se pisan, no se atraviesan.
-- Con el sol directo en el aire se ve todo blanco: el dosel tiene que cubrir también el río. Los `soles` van uno por claro, de 3 celdas a lo sumo, y uno chico por cada cosa que hay que leer.
+- Con el sol directo en el aire se ve todo blanco: el dosel tiene que cubrir también el río. Los `soles` van uno por claro, de 3 celdas a lo sumo, y uno chico por cada cosa que hay que leer. (Así era la primera vuelta: ahora lo lleva el techo, abajo.)
 - El agua con copas encima (`copas`) cuenta menos sol en el aire de arriba (`agua3d.ts`): antes las manchas de sol salían grises.
 - `zona.lluvia` venía prendida del dato y relampagueaba de día: el guion la apaga.
 - Lo que va en la orilla pide su sitio en `ORILLAS` o `RALO`: si no, el monte le crece encima.
 
 **Lo que cuesta** (banco, ocho sitios, tarjeta de mentira; miles de triángulos y llamadas por cuadro con sombras):
+
+(Esta tabla y la línea de abajo son de la primera vuelta. Con el techo, el peor de los doce lugares en PC hace 439.)
 
 | | la Selva | el Bosque del acto 1 |
 |---|---|---|
@@ -183,6 +185,52 @@ Cruzarla peleando, con dos semillas: **sin idioma** 82 y 116 s, con 9 y 49 s de 
 La selva entera se planta en 0,6 a 1,3 s en esta máquina. El sitio más caro de los retratados es La Flor que Espera (845 llamadas en PC): muchas copias de pocas matas por trozo.
 
 **Lo probado vestida** (1 ene): el bot pasa entero (31 sitios, 1 939 celdas, nadie encerrado de 260, los cuatro toques, las trampas, la reja mal y bien), las mismas 21 637 y 948 celdas, el héroe se ve en 130 sitios al azar en PC y en teléfono (`arboles.cjs`, `SOLO=ve`, apuntado a `a3_selva`), y `limites.cjs movil` cabe en la Selva y en las 14 del acto 1.
+
+### La luz de la Selva, compuesta (1 ene 2027, segunda vuelta)
+
+Antes el sol salía de mil copas puestas al azar y manchaba todo igual, como tela de camuflaje. Ahora hay un **techo**: una lámina que no se ve nunca, quieta, que solo tira sombra. Dice dónde entra el sol y de ahí salen los haces. Un claro grande por lugar, uno chico por poste y por tambor, una mancha cada quince celdas que va diciendo por dónde sigue el camino, y todo lo demás en sombra tranquila. Lo menudo (las frondas y las rendijas) solo en el borde. `__selvaLuzVieja = true` antes de cargar deja la de antes entera.
+
+| archivo | qué tiene |
+|---|---|
+| `mundo3d/selva_luz.ts` | `LUGARES` (los claros grandes: a, b, medio ancho, medio fondo, giro y a qué altura tiene que dar), `claros()` (suma los postes, los tambores, las manchas del camino y las rendijas), `Techo` (`en(x, y, z)` dice cuántas celdas faltan para el borde del sol, `toca` si la sombra de algo se va a ver, `sube` lo baja o lo sube), `CopaMadre` y `REBOTE` |
+| `luz.ts` (`Ambiente`) | `rebote` (lo que rebota de donde da el sol, con una lámina de 128 que dice cuánto hay en cada sitio; lo que les llega siempre a los cuerpos, más a la ropa oscura que a la clara; y `calma`, que empareja el piso lejos de los claros), `filo` (la raya de un punto del lado del sol, en héroes y enemigos) y `brumaH` (a través de cuánta niebla se ve al héroe). Una tierra que no los pide queda igual que siempre |
+| `mapas/a3_selva.ts` | `LUZ_2`: los números de la luz |
+| `selva3d.ts` | con `p.extra.selva.techo`, las sombras van aparte y en trozos grandes: los árboles tiran solo la de su tronco y sus ramas, y nada que esté en la sombra tira sombra |
+
+**Mover un claro** es cambiar su renglón en `LUGARES`. Un rayo de sol pasa por el mismo punto del techo a cualquier altura: por eso lo que está en alto (los nidos a 8 celdas) pide su claro con su altura, si no el sol le pasa por al lado. Las rendijas van largas en el plano del sol y del ojo (`RG`): así cada una se ve como una vara de luz en el aire y no como niebla.
+
+**La Ceiba Madre, entera.** La primera vez que un héroe llega (se guarda en `d.visto3d`, opcional), la vista sube y se aleja dos segundos y medio y vuelve en uno. Con dar un paso, vuelve con él. La copa (`CopaMadre`: siete copas de las ceibas de siempre sobre sus brazos, oscuras por dentro) existe solo en ese momento, porque jugando no entra nunca en el cuadro, y el techo baja a 12 celdas para que ella quede a pleno sol sin que en el piso cambie nada. En el teléfono la vista se abre menos y sube más. `__otraVez` la repite, `__sinVistazos` la quita.
+
+**Lo que se movía duro, corregido.** El tronco cae con su peso, rebota dos veces, salta en lo desparejo y al final la tierra lo frena. La escala y el puente se quedan meciendo un momento después del golpe, y la vista acompaña el pie de la escala (cae detrás del tronco y desde arriba no se veía). Las pasarelas se mecen solas con las ráfagas. Las ranas se agachan, saltan estiradas y salpican, y están en lo despejado de la orilla. Los pájaros son guacamayas: salen de a una de la copa, batiendo como locas, y después planean. Las hormigas son 24 y llevan pétalos de las ofrendas.
+
+**Lo medido** (`claridad.cjs`, cuatro héroes en los doce lugares, PC). Entre paréntesis, el peor sitio. «Despega» es cuánto cambia el color de un lado al otro de la silueta.
+
+| | claridad: Bosque | antes | ahora | contraste: Bosque | antes | ahora | despega: Bosque | antes | ahora |
+|---|---|---|---|---|---|---|---|---|---|
+| cazadora | 80 (66) | 92 (69) | 133 (125) | 53 (42) | 42 (35) | 46 (41) | 16 (12) | 15 (11) | 19 (14) |
+| monje | 80 (64) | 90 (67) | 132 (124) | 57 (35) | 41 (34) | 46 (39) | 26 (19) | 22 (17) | 23 (15) |
+| arcanista | 93 (78) | 106 (90) | 150 (141) | 54 (38) | 43 (31) | 44 (36) | 24 (18) | 24 (16) | 30 (23) |
+| alquimista | 115 (105) | 126 (98) | 164 (153) | 46 (39) | 44 (39) | 45 (32) | 29 (17) | 20 (15) | 22 (17) |
+
+La claridad de los cuatro queda por encima del promedio del Bosque en los doce lugares. El contraste todavía se queda corto en la tierra roja al sol con los de ropa clara o naranja (el alquimista en Los Postes 32 contra 39 y en el Gran Tambor 35, la arcanista en Los Postes y el Campamento, el monje en Los Postes por color): ellos brillan tanto como el piso. El cuadro entero pasó de 61 a 67 de claridad y lo negro de 3 % a 2 %. En 24 sitios al azar la cazadora da 119 (el peor 100).
+**Que no titile** (`titila.cjs`, cuánto cambia la luz del piso por cuadro): en Los Postes, de 5,8 a 1,4, y los puntos que saltan de 10,6 % a 2,7 %. En Los Colgados sigue en 2,9: es el fuego del tambor.
+**Lo que cuesta.** La Flor, de 834 llamadas a 362. El peor de los doce, 439 (el Bosque, 522). En el teléfono, de 125 a 222.
+**Lo pendiente que se corrió.** `arboles.cjs` con `SOLO=mapa`: el Bosque y el Páramo son el mismo mapa. `selva_cruza.cjs`, semilla 7: con idioma 111 s, 9 de pelea y ninguna poción. Sin él, 77 s, 8 de pelea y 1 poción. `selva_bot.cjs` camina todo (260 probados, nadie encerrado) y el idioma bien abre la reja.
+
+**Pruebas.**
+```
+URL=... node juego/herramientas/acto3d/claridad.cjs /tmp/x pc a3_selva cazadora doce      # cuánto se lee el héroe y cuánto cuesta cada sitio. `tabla antes.json ahora.json` los compara con el Bosque
+URL=... node juego/herramientas/acto3d/titila.cjs pc "-117,-3;28,2"                       # cuánto cambia la luz del piso de un cuadro al otro, parado y andando
+URL=... node juego/herramientas/acto3d/selva_mueve.cjs /tmp/x.png pc pasarela,rana,pajaros,tronco,tronco_fin,hormigas    # lo que se mueve, por cuadros
+URL=... node juego/herramientas/acto3d/selva_mueve.cjs ceiba /tmp/x pc "33;700;1500;3900"                               # la llegada a la Ceiba
+```
+
+**Lo que se aprendió.**
+- Una copa que tira la sombra de cada hoja es ruido, no luz. La forma grande se dibuja a mano y la hoja solo asoma en el borde.
+- Para que el héroe no quede oscuro al sol no alcanza con subir el sol: el piso sube con él. Sube lo que le llega a él (`REBOTE.cuerpo`, `filo`), baja lo que brilla el piso (`calma`) y se abre la bruma a su paso (`niebla.abre`). La piel y la ropa clara tienen tope: si no, la cara queda blanca.
+- Las luces quietas y chicas (hongos, la flor) tiraban sombra cada una por sus cinco caras: eran 237 de las 845 llamadas de La Flor. `mansa` en la luz se la quita.
+- Cada sitio que se mira sale de un número de `claros()`: después de tocar `LUGARES`, mirar que los postes y los tambores sigan con sol (`__selva3` en la consola, `techo.en`).
+
 
 **Falta.** Un tambor grabado con dos voces claras (sigue siendo `jefe_tambor` a dos tonos y nadie lo ha oído), y la voz de los monos y de los bambúes (son `silbido` y `madera` con otro tono). Los cuerpos ya son los suyos (abajo, «Los cuerpos de la Selva»): falta que uno toque el tambor con las manos y que duerman en las hamacas (se acuestan donde están). Verla en un iPhone y en una tarjeta de verdad.
 

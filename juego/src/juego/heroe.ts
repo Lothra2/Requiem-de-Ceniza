@@ -72,6 +72,8 @@ export interface DatosHeroe {
   /** La vitalidad que le dieron las misiones (no se devuelve al reiniciar los puntos). */
   vitDon?: number;
   /** La hoja de vida: lo que no sale del guardado, contado desde que existe (juego/hoja.ts, todo acotado). */
+  /** (3D) las vistas que ya se le mostraron una vez, para no repetirlas */
+  visto3d?: string[];
   hoja?: import('./hoja').HojaVida;
 }
 export interface CadaverGuardado { zona: string; x: number; y: number; t: number; equipo: Partial<Record<Casilla, Objeto>>; armas2?: { arma?: Objeto; izq?: Objeto } }

@@ -9,6 +9,7 @@ import type { ArbolS, ObraSelva } from './selva3d';
 import { astillas, obra, raiz, vara, type Obra, type Pt } from './crece3d';
 import { piel, type OpSelva } from './crece_selva';
 import { ruido } from './terreno';
+import { Techo, vieja } from './selva_luz';
 
 export const TAU = Math.PI * 2, S2 = Math.SQRT1_2;
 /** De qué color es cada cosa de ellos (128: la pintura tal cual). Madera mojada, soga de fibra, hueso, cal, jade y barro. */
@@ -52,7 +53,7 @@ export function selvaDe(sue: Uint8Array, al: Float32Array, tab: Float32Array): O
   const PE: V3[] = [[44, 34, 28], [60, 44, 34], [30, 26, 25], [96, 88, 78], [128, 120, 108]]; for (let i = 0; i < (calidad.movil ? 18 : 34); i++) { const w = -0.5 + (i / 33) * 4.2, r = 7 + (i % 3) * 1.5 + R() * 0.8, a = CEIBA.a + Math.cos(w) * r, b = CEIBA.b + Math.sin(w) * r * 0.9; cu(a, b, tierra(CEIBA.a, CEIBA.b) + 13.2 + (i % 2), 5.4 + R() * 4.4, 0.085, PE[Math.floor(R() * 5)]); }
   for (const [id, w, r] of ORILLAS) { const [a, b] = orilla(id, w, 0.9); if (r > 1.5) sol(a, b + 0.4, 1.3); } sol(-92, 66.4, 1.8); sol(66, -55.6, 2.3); sol(120, -28, 2.6);
   const ralo: ObraSelva['ralo'] = RALO().map(([a, b, r]) => { const [x, y] = cel(a, b); return { x, y, r }; });
-  return { arboles: A, soles, hongos: hg, lianas: li, hojas: [1, 0.45, 0.16, 0.24], hasta: 24, muro: [10.5, 14.5], sogas: [150, 46], dosel: 1.15, ralo, anda: (x, y) => { const o = y * W + x; return x < 0 || y < 0 || x >= W || y >= H ? NaN : sue[o] ? al[o] : tab[o] > -90 ? tab[o] : NaN; }, agua: (x, y) => suelo(...pant(x, y)).rio };
+  return { techo: vieja() ? undefined : (alto) => new Techo(alto), arboles: A, soles, hongos: hg, lianas: li, hojas: [1, 0.45, 0.16, 0.24], hasta: 24, muro: [10.5, 14.5], sogas: [150, 46], dosel: 1.15, ralo, anda: (x, y) => { const o = y * W + x; return x < 0 || y < 0 || x >= W || y >= H ? NaN : sue[o] ? al[o] : tab[o] > -90 ? tab[o] : NaN; }, agua: (x, y) => suelo(...pant(x, y)).rio };
 }
 
 // ------------------------------------------------------------------ la Ceiba Madre: el árbol que manda. Del tamaño de una iglesia, con paredes de raíz más altas que una persona y cuartos entre una y otra
@@ -137,7 +138,7 @@ class Colgante {
   }
   paso(dt: number, a: number, b: number, arriba: boolean, x: number, z: number) {
     const m = this.m, [p, e] = m.q.L, dx = e[0] - p[0], dy = e[1] - p[1], t = ((a - p[0]) * dx + (b - p[1]) * dy) / (dx * dx + dy * dy), d = Math.abs((a - p[0]) * dy - (b - p[1]) * dx) / m.l, va = arriba && t > 0 && t < 1 && d < m.q.an, f = Math.min(dt, 0.04); if (va) { const v = Math.abs(t - m.t) * m.l; m.t += (t - m.t) * Math.min(1, dt * 14); this.cru += v; if (this.cru > 1.7) { this.cru = 0; m.vy += 0.9; m.vr += (Math.random() < 0.5 ? -1 : 1) * 0.5; if (Math.random() < 0.5) this.g.suena('madera', x, z, 0.16, 0.55 + Math.random() * 0.3); } }
-    const q = va ? 0.42 : 0; m.vy += ((q - m.y) * 46 - m.vy * 3.4) * f; m.y += m.vy * f; m.vr += (-m.r * 30 - m.vr * 1.5 + Math.sin(this.g.M.tiempo * 0.9 + m.l) * 0.16) * f; m.r += m.vr * f; if (Math.abs(a - (p[0] + e[0]) / 2) > m.l / 2 + 26 || Math.abs(b - (p[1] + e[1]) / 2) > m.l / 2 + 40) return;
+    const q = va ? 0.42 : 0; m.vy += ((q - m.y) * 46 - m.vy * 3.4) * f; m.y += m.vy * f; { /* (solas, las mece el aire: una ráfaga cada tanto, cada una a su hora. Con alguien encima el peso las aquieta) */ const T = this.g.M.tiempo, ra = Math.max(0, Math.sin(T * 0.37 + m.l)) ** 3; m.vr += (-m.r * 30 - m.vr * 1.5 + Math.sin(T * 1.3 + m.l * 3) * (va ? 0.5 : 2.8 + ra * 6)) * f; if (!va) m.vy += Math.sin(T * 1.9 + m.l * 5) * (1 + ra * 3) * f; } m.r += m.vr * f; if (Math.abs(a - (p[0] + e[0]) / 2) > m.l / 2 + 26 || Math.abs(b - (p[1] + e[1]) / 2) > m.l / 2 + 40) return;
     const at = this.o.o.geometry.getAttribute('position'), Q = at.array as Float32Array, { P, T: TT, D } = this; for (let i = 0; i < TT.length; i++) { const w = forma(TT[i], m.t), c = 4 * TT[i] * (1 - TT[i]), s = m.r * c; Q[i * 3] = P[i * 3] + this.tr[0] * s * 0.5; Q[i * 3 + 1] = P[i * 3 + 1] - m.y * w + D[i] * s * 0.22; Q[i * 3 + 2] = P[i * 3 + 2] + this.tr[1] * s * 0.5; } at.needsUpdate = true;
   }
 }

@@ -1,0 +1,251 @@
+{
+ "id": "diablillo",
+ "talla": 1.0,
+ "agacha": 0.15,
+ "alto": 1.02,
+ "peso": 0.45,
+ "giraMax": 14,
+ "notaApaga": "dormido suelta lo que lleva",
+ "grupos": {
+  "1": "la olla de sombrero y el cucharón",
+  "2": "el saco de lo robado y el hueso",
+  "3": "el farol del Muelle en la cola",
+  "4": "la corona de cucharas y el collar de llaves del que más robó",
+  "51": "la liana (solo mientras baja)"
+ },
+ "nota": "El diablillo de la fronda. Lo que lleva es robado. `cacique` es el campeón (peso 0).",
+ "variantes": [
+  {
+   "n": "olla",
+   "grupos": [
+    1
+   ],
+   "peso": 4
+  },
+  {
+   "n": "saco",
+   "grupos": [
+    2
+   ],
+   "peso": 4,
+   "talla": 1.04
+  },
+  {
+   "n": "farol",
+   "grupos": [
+    3
+   ],
+   "peso": 3,
+   "talla": 0.95
+  },
+  {
+   "n": "cacique",
+   "grupos": [
+    2,
+    3,
+    4
+   ],
+   "peso": 0,
+   "talla": 1.06
+  }
+ ],
+ "enMano": {
+  "bajar": [
+   0,
+   99
+  ]
+ },
+ "luces": {
+  "luz_farol": {
+   "color": [
+    3.4,
+    1.55,
+    0.42
+   ],
+   "alcance": 6.5,
+   "llama": 0,
+   "grupo": 3,
+   "nota": "el farol del Muelle, en la cola"
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.2
+  },
+  "espera": {
+   "clip": "quieto_2",
+   "mezcla": 0.2,
+   "cada": [
+    4,
+    11
+   ],
+   "nota": "se rasca y se huele los dedos"
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.06,
+   "nota": "un brinco (chilla)"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.05,
+    "prob": 3
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.05,
+    "prob": 2,
+    "nota": "un trompo entero"
+   }
+  ],
+  "lanzar": {
+   "clip": "lanzar",
+   "mezcla": 0.07,
+   "nota": "evento suelta"
+  },
+  "rodear": {
+   "izquierda": {
+    "clip": "rodear_l",
+    "mezcla": 0.1
+   },
+   "derecha": {
+    "clip": "rodear_r",
+    "mezcla": 0.1
+   }
+  },
+  "finta": {
+   "clip": "finta",
+   "mezcla": 0.05,
+   "nota": "se burla"
+  },
+  "huir": {
+   "clip": "huir",
+   "mezcla": 0.1
+  },
+  "cuclillas": {
+   "clip": "cuclillas",
+   "mezcla": 0.3
+  },
+  "charlar": {
+   "clip": "charlar",
+   "mezcla": 0.25,
+   "nota": "se ríe a carcajadas"
+  },
+  "dormir": {
+   "clip": "dormir",
+   "mezcla": 0.3,
+   "sale": "dormir_sale"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.04
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.04
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.1
+  },
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0
+  },
+  "bajar": {
+   "clip": "bajar",
+   "mezcla": 0,
+   "nota": "colgado de la liana (surge techo)"
+  },
+  "caer": {
+   "clip": "caer",
+   "mezcla": 0.05
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.05
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.05
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.2,
+   "nota": "a dos patas",
+   "zancada": 1.183,
+   "natural": 2.46
+  },
+  {
+   "clip": "correr",
+   "desde": 3.2,
+   "nota": "a tres patas",
+   "zancada": 2.453,
+   "natural": 6.13
+  },
+  {
+   "clip": "rodear_l",
+   "suelta": true,
+   "lado": 1,
+   "zancada": 1.226,
+   "natural": 2.92
+  },
+  {
+   "clip": "rodear_r",
+   "suelta": true,
+   "lado": -1,
+   "zancada": 1.226,
+   "natural": 2.92
+  },
+  {
+   "clip": "huir",
+   "suelta": true,
+   "zancada": 2.54,
+   "natural": 7.06
+  }
+ ],
+ "mezclaMarchas": 0.1,
+ "cadenas": [
+  {
+   "huesos": [
+    "cola_1",
+    "cola_2",
+    "cola_3",
+    "cola_4",
+    "cola_5"
+   ],
+   "rigidez": 85,
+   "peso": 0.5,
+   "viento": 0.12,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "pelo_ol_1",
+    "pelo_ol_2"
+   ],
+   "rigidez": 150,
+   "peso": 0.3,
+   "viento": 0.3,
+   "freno": 0.35
+  },
+  {
+   "huesos": [
+    "pelo_or_1",
+    "pelo_or_2"
+   ],
+   "rigidez": 150,
+   "peso": 0.3,
+   "viento": 0.3,
+   "freno": 0.35
+  }
+ ]
+}

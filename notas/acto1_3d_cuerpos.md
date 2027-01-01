@@ -27,6 +27,9 @@ Todos: `quieto`, `quieto_2`, `alerta`, `caminar`, `correr`, `atacar_1`, `atacar_
 `dormir`, `cuclillas`, `rezar`, `comer`, `charlar`, `agarrar`. Los de cada uno van en el encargo. Lo que se separa del cuerpo (huesos que vuelan a armarse) usa `pistas` del clip (corrimiento por hueso), ver `clips` en `cuerpo.ts`.
 La muerte: por omisión el motor suelta el cuerpo como muñeco de física y le corta partes. Con `"cortes": false` en la ficha corre `morir_1` entero y se queda en el último cuadro: para el que se desarma, se deshace o flota.
 
+Más enganches, desde la Selva (1 ene 2027, el detalle en `acto3_3d.md`, «Los cuerpos de la Selva»): `clips` en una variante cambia unos movimientos por otros, `man_embestida` y `man_pisoton` llenan el aviso de la maniobra hasta su evento `golpe`, `agacha` mide cuánto baja con los gestos de la
+mente el que ya anda agachado, `colgado` y `bajar`/`caer` (con `surge: 'techo'`), y el tercer nivel de un enemigo sale de `de_cerca` en `cazacabezas.py`. `cuerpos_hoja.cjs` arma la lámina de aprobar dentro de la tierra de verdad.
+
 ## Lo que costó en el Páramo y no se repite
 - **Primero la silueta.** Se reconoce en negro, a 75 puntos de alto, en medio segundo y en los 8 rumbos. Una idea fuerte por cuerpo, asimetría, cabeza y manos 1,15 a 1,25 veces. Los adornos chicos no se ven: se gastan los
   triángulos en el contorno.

@@ -184,7 +184,7 @@ La selva entera se planta en 0,6 a 1,3 s en esta máquina. El sitio más caro de
 
 **Lo probado vestida** (1 ene): el bot pasa entero (31 sitios, 1 939 celdas, nadie encerrado de 260, los cuatro toques, las trampas, la reja mal y bien), las mismas 21 637 y 948 celdas, el héroe se ve en 130 sitios al azar en PC y en teléfono (`arboles.cjs`, `SOLO=ve`, apuntado a `a3_selva`), y `limites.cjs movil` cabe en la Selva y en las 14 del acto 1.
 
-**Falta.** Un tambor grabado con dos voces claras (sigue siendo `jefe_tambor` a dos tonos y nadie lo ha oído), y la voz de los monos y de los bambúes (son `silbido` y `madera` con otro tono). Los cuerpos propios: cazacabezas (colgar de un pie, dormir en hamaca, tocar), jabalí y diablillo siguen prestados. Verla en un iPhone y en una tarjeta de verdad.
+**Falta.** Un tambor grabado con dos voces claras (sigue siendo `jefe_tambor` a dos tonos y nadie lo ha oído), y la voz de los monos y de los bambúes (son `silbido` y `madera` con otro tono). Los cuerpos ya son los suyos (abajo, «Los cuerpos de la Selva»): falta que uno toque el tambor con las manos y que duerman en las hamacas (se acuestan donde están). Verla en un iPhone y en una tarjeta de verdad.
 
 ## El agua viva (1 ene 2027)
 
@@ -252,3 +252,46 @@ Crecer todo lo de una tierra: unos 0,3 s en esta máquina (17 moldes del acto 1,
 **Trampas.** `ramita` y `hoja` solo se ven con el material de `Repite` (arboleda3d.ts): un molde con ellas no va por `sumarMoldes`, va por `plantaUno`. `cansa` alto mata brazos enteros y la copa se queda en un mechón: 0,03 a 0,05. `cede` se calcula con lo grueso que es el pie (`P.base`). Lo que cuelga de un árbol sale de `arbolDeAntes(..., true)`, que solo mide: no cambiarle el azar. El alto de cada molde es el de antes porque de él dependen los que se plantan alrededor.
 
 **Falta.** Verlo en un iPhone y en una tarjeta de verdad. El crujido de la rama y el roce de las hojas (nadie les puso sonido). Las cuevas y el Nido pueden usar `raiz` y las lianas tal cual.
+
+## Los cuerpos de la Selva (1 ene 2027)
+
+Cuatro cuerpos propios en lugar del bandido, el lobo y el sátiro. `__selvaPrestada` vuelve a los de antes. La lógica y sus tiempos no cambian: los movimientos se estiran a lo que ella diga.
+
+| cuerpo | la idea, en una línea | taller (`herramientas/acto3d/cuerpos/`) | variantes |
+|---|---|---|---|
+| `cazacabezas` | un cazador: barro claro para que no lo huelan, una máscara con un solo ojo (la mitad que ve, blanca; la ciega, quemada y cosida) y el otro ojo pintado en la espalda, para que nada se le acerque por detrás | `cazacabezas.py`, `cazacabezas_clips.py` | `lanza`, `cerbatana` (sopla por la boca de la máscara), `lanza_b`, `ojo` (el que manda) |
+| `jabali_demonio` | todo el peso en los hombros, cuatro colmillos y una crin de punta clara. El `grande` (con `variante3d`) lleva musgo, un helecho, hongos, un ojo ciego, un colmillo partido y una lanza vieja con las mismas vueltas de cal que las de los cazadores | `jabali_demonio.py`, `jabali_clips.py` | `pardo`, `gris`, `colmillon` (campeón), `grande` |
+| `diablillo` | chico, pálido, la cara pelada y colorada, las manos de hollín. Todo lo que lleva es robado: la olla de sombrero, el saco, el farol del Muelle agarrado con la cola (de ahí su fuego) | `diablillos.py`, `diablillos_clips.py` | `olla`, `saco`, `farol`, `cacique` |
+| `brujo_diablillo` | el mismo bicho metido en la calavera de un pájaro, con capa de plumas y un sonajero con brasas (`luz_sonajero`) | los mismos, `brujo_diablillo` | `brujo`, `viejo` |
+
+**Cómo se mueve cada uno.** El cazacabezas acecha con la punta del pie primero, sale de la hojarasca subiendo solo la máscara, se golpea el pecho corto, corto, corto, largo (el toque de «un hombre», con las voces de los tambores), tira y se saca otra lanza de la espalda, descansa en una pierna y habla con la mano.
+El jabalí hoza, escarba dos veces antes de embestir, se para de manos para el pisotón, se sienta cuando se estrella y muere de trompa, siguiendo de largo por el peso. El diablillo corre en tres patas con lo robado en alto, araña de un brinco, pega girando entero, te da la espalda y se da nalgadas, y baja de los
+árboles por una liana. El brujo anda a saltitos, baila tres pisotones para llamar a los suyos y huye agarrándose la calavera.
+
+**Lo que pesa** (triángulos por variante; los del 1 y el 2 se cuentan con todas sus variantes juntas, como los trae el archivo):
+
+| | de jugar | teléfono | de cerca | archivo | movimientos |
+|---|---|---|---|---|---|
+| cazacabezas | 11,0 a 11,6 mil | 3,6 a 3,9 mil | máscaras, 1,6 veces | 890 KB | 26 |
+| jabalí, el Grande | 7,7 y 10,4 mil | 1,9 y 2,6 mil | (las bestias llevan dos) | 759 KB | 19 |
+| diablillo | 7,2 a 8,7 mil | 2,3 a 3,1 mil | 1,9 veces | 780 KB | 24 |
+| brujo | 10,0 a 10,3 mil | 3,4 a 3,6 mil | 1,5 veces | 887 KB | 26 |
+| bandido, lobo, sátiro | 18,2, 20,8 y 13,5 mil (todo) | 6,7, 5,3 y 5,5 mil | no | 890, 887 y 645 KB | 23, 21 y 27 |
+
+**Los enganches nuevos sirven para cualquier cuerpo** (`actores.ts`, `mente_ve3d.ts`):
+- `clips` en una variante de la ficha cambia unos movimientos por otros: `{ "atacar_1": "soplar_1" }`.
+- `man_<maniobra>` (`man_embestida`, `man_pisoton`, ...): lo que hace mientras la lógica avisa va hasta su evento `golpe`, y lo que sigue es cómo se recoge.
+- `agacha` en la ficha (0 a 1): cuánto se agacha con los gestos de la mente el que ya anda agachado. Sin eso se le doblaba la rodilla al revés.
+- `e.cuelga3d` (el lazo) usa el clip `colgado`, y `e.echado3d` (el toque de la luna) el clip `dormir`.
+- `bajar` y `caer` con `surge: 'techo'` en el plano. Lo que va en `enMano` (grupos 51 a 54) solo se ve en esos clips: la liana.
+- Los sonidos y lo que salta, en `cuerpos_selva.ts` (`GESTOS_SELVA`), y ahí `grandeAnda`: el Grande cerca hace temblar el piso y soltar hojas de arriba (`__sinTemblorGrande`).
+- Los proyectiles del cazacabezas son su lanza o su dardo (`poderes3d.ts`).
+
+- El Grande duerme de panza (`echado`): con el musgo arriba parece una loma entre los huesos. Al despertar se levanta en 1,25 s y mientras no anda ni pega (`levantaGrande`).
+
+**Lo probado** (1 ene): los dos bots de la Selva pasan igual que antes (31 sitios, 1 940 celdas, nadie encerrado de 260, los cuatro toques, las trampas, la reja mal), cruzarla peleando sin idioma da 76 s con 5 de pelea, y el registro de la pelea de verdad usa todos sus movimientos (surgir, soplar, tirar, rodear, retroceder, escarbar,
+galopar, el pisotón, la liana, la caída). Andando, los pies no patinan nada (0 cm/s contra el piso), y corriendo se corren de 2 a 30 cm/s solo en el cuadro en que despegan.
+
+**Flojo.** El color de las pieles es uno solo por cuerpo (lo que cambia entre dos cazacabezas es la máscara, las plumas y el arma). Las uñas y los dedos del que cuelga de la liana no cierran sobre ella (la mano es la misma del reposo). El brujo apoya los sonidos que ya había (`rio_huesos`, `llamada`): nadie los ha oído. Nada de esto se vio en un iPhone.
+
+**Mirarlos sin abrir el juego.** `cuerpos_hoja.cjs salida.jpg hoja.json` posa los cuerpos que se le pidan dentro de la tierra de verdad, de cerca y al tamaño del juego, en una sola lámina (también caídos como muñeco y con el nivel del teléfono). Láminas en `/tmp/w/acto3d/cuerpos3/`.

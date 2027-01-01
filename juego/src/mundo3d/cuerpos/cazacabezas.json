@@ -1,0 +1,247 @@
+{
+ "id": "cazacabezas",
+ "talla": 1.0,
+ "alto": 1.9,
+ "peso": 0.8,
+ "agacha": 0.3,
+ "notaApaga": "dormido lo que lleva queda en el suelo",
+ "apagaEn": {
+  "dormir": [
+   1,
+   2
+  ]
+ },
+ "vuelveEn": {
+  "dormir_sale": 0.3
+ },
+ "grupos": {
+  "1": "la lanza y las dos de repuesto",
+  "2": "la cerbatana y el carcaj de dardos",
+  "3": "la máscara clara y el abanico de plumas",
+  "4": "la máscara colorada y la cola de plumas",
+  "5": "lo del que manda: el jade, las cabezas y las plumas largas"
+ },
+ "nota": "El cazador de Yhuantl. `ojo` es el que manda (peso 0). La cerbatana pega con sus propios clips (`clips` en la variante). `colgado`: del pie en un lazo de la Selva.",
+ "variantes": [
+  {
+   "n": "lanza",
+   "grupos": [
+    1,
+    3
+   ],
+   "peso": 5
+  },
+  {
+   "n": "cerbatana",
+   "grupos": [
+    2,
+    4
+   ],
+   "peso": 4,
+   "talla": 0.96,
+   "clips": {
+    "atacar_1": "soplar_1",
+    "atacar_2": "soplar_2"
+   }
+  },
+  {
+   "n": "lanza_b",
+   "grupos": [
+    1,
+    4
+   ],
+   "peso": 2,
+   "talla": 1.03
+  },
+  {
+   "n": "ojo",
+   "grupos": [
+    1,
+    3,
+    5
+   ],
+   "peso": 0,
+   "talla": 1.02
+  }
+ ],
+ "luces": {},
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.25
+  },
+  "espera": {
+   "clip": "quieto_2",
+   "mezcla": 0.3,
+   "cada": [
+    9,
+    20
+   ],
+   "nota": "en una pierna, apoyado en la lanza"
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.08,
+   "nota": "se golpea el pecho: corto, corto, corto, largo (eventos pecho, pecho_2, pecho_3, pecho_4)"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.07,
+    "prob": 3,
+    "nota": "por encima del hombro, y se saca otra de la espalda"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.07,
+    "prob": 2,
+    "nota": "por abajo, de costado"
+   }
+  ],
+  "rodear": {
+   "izquierda": {
+    "clip": "rodear_l",
+    "mezcla": 0.14
+   },
+   "derecha": {
+    "clip": "rodear_r",
+    "mezcla": 0.14
+   }
+  },
+  "finta": {
+   "clip": "finta",
+   "mezcla": 0.06,
+   "nota": "amaga (evento amaga)"
+  },
+  "huir": {
+   "clip": "huir",
+   "mezcla": 0.14
+  },
+  "cuclillas": {
+   "clip": "cuclillas",
+   "mezcla": 0.35,
+   "sale": "cuclillas_sale"
+  },
+  "charlar": {
+   "clip": "charlar",
+   "mezcla": 0.35,
+   "nota": "habla con la mano"
+  },
+  "dormir": {
+   "clip": "dormir",
+   "mezcla": 0.35,
+   "sale": "dormir_sale"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.04
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.04
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.12
+  },
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0,
+   "nota": "sale de la hojarasca: primero la máscara"
+  },
+  "colgado": {
+   "clip": "colgado",
+   "mezcla": 0.15
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.07,
+    "nota": "de espaldas"
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.07,
+    "nota": "de rodillas y de cara"
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 4.2,
+   "nota": "acecha",
+   "zancada": 2.847,
+   "natural": 2.59
+  },
+  {
+   "clip": "correr",
+   "desde": 4.2,
+   "zancada": 4.774,
+   "natural": 7.96
+  },
+  {
+   "clip": "rodear_l",
+   "suelta": true,
+   "lado": 1,
+   "zancada": 2.146,
+   "natural": 2.24
+  },
+  {
+   "clip": "rodear_r",
+   "suelta": true,
+   "lado": -1,
+   "zancada": 2.146,
+   "natural": 2.24
+  },
+  {
+   "clip": "retroceder",
+   "suelta": true,
+   "zancada": 2.19,
+   "natural": 2.33
+  },
+  {
+   "clip": "huir",
+   "suelta": true,
+   "zancada": 4.599,
+   "natural": 8.84
+  }
+ ],
+ "mezclaMarchas": 0.16,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_a_1",
+    "tela_a_2",
+    "tela_a_3"
+   ],
+   "rigidez": 24,
+   "peso": 1.0,
+   "viento": 0.55,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_b_1",
+    "tela_b_2",
+    "tela_b_3"
+   ],
+   "rigidez": 24,
+   "peso": 1.0,
+   "viento": 0.55,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "pelo_c_1",
+    "pelo_c_2"
+   ],
+   "rigidez": 170,
+   "peso": 0.35,
+   "viento": 0.6,
+   "freno": 0.35
+  }
+ ]
+}

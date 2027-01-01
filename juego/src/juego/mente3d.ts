@@ -36,6 +36,9 @@ export const CABEZAS: Record<string, Cabeza> = {
   chacal: { busca: ['huele', 12], avisa: 1, oficio: 'atras', mapa: 'borde', aprende: ['abre'] },
   satiro: { busca: ['huella', 10], oficio: 'corta', mapa: 'esquina rodea borde', aprende: ['espera'], cae: 'furia', crece: 1 },
   arana_cueva: { busca: ['oye', 6], mapa: 'esquina rodea', aprende: ['abre'], fuego: 1 }, escorpion_gigante: { busca: ['oye', 8], mapa: 'esquina borde', aprende: ['abre'] }, murcielago_gigante: { fuego: 1 },
+  // los de la Selva. El cazacabezas caza como cazador: te lee la huella, busca lo alto, te espera en la esquina y avisa a los suyos (con la mano: no habla). El jabalí te huele y se planta. El diablillo te rodea y huye si cae el que manda. El brujo, siempre detrás
+  cazacabezas: { busca: ['huella', 18], avisa: 1, oficio: 'alto', mapa: 'esquina rodea borde', aprende: ['ladea', 'espera'], cae: 'corre' }, jabali_demonio: { busca: ['huele', 9], oficio: 'puerta', mapa: 'borde', aprende: ['ladea'], cae: 'furia' },
+  diablillo: { busca: ['oye', 7], avisa: 1, oficio: 'corta', mapa: 'esquina rodea brasero', aprende: ['abre', 'espera'], cae: 'corre', crece: 1 }, brujo_diablillo: { busca: ['mira', 4], oficio: 'atras', mapa: 'brasero borde', aprende: ['ladea', 'abre'], cae: 'corre' },
   // los que tienen hambre: siguen la sangre y saltan desde la esquina
   necrofago: { busca: ['huele', 12], oficio: 'corta', mapa: 'esquina rodea', aprende: ['abre'], cae: 'furia', fuego: 1 }, desollado: { busca: ['huele', 10], oficio: 'corta', mapa: 'esquina brasero', aprende: ['abre'], cae: 'furia', crece: 1 },
   // los muertos: no hablan, no huyen, se tapan del fuego. El arquero sube, el de la lápida lo cubre, la momia no se apura y te tapa la puerta

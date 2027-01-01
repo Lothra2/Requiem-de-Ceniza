@@ -69,12 +69,12 @@ def _afina(v, t, co, ma, w, q):
         if q == 1.0 or not (h.min(1) > .0019).any(): break
     i = cKDTree(v).query(j[0])[1]; AFINO.append((len(t), len(j[2]), q))
     return j[0], j[2], j[4], j[5], w if isinstance(w, str) or callable(w) else np.asarray(w, float)[i]
-def acera(p, nombre, hace, grupo, parte=10, **k):
+def acera(p, nombre, hace, grupo, parte=10, afina=DE_CERCA, **k):
     """Lo duro, cada pedazo atado a lo suyo: `hace(fi)` da [(V, T, color, materia, canto, hueso | tabla | función de los puntos)], 0 para jugar y 1 de cerca."""
     def arma(fi):
         A = [[] for _ in range(6)]; o = 0
         for v, t, co, ma, an, w in hace(fi):
-            v = np.asarray(v, float); v, t, co, ma, w = _afina(v, t, co, ma, w, DE_CERCA) if fi and len(t) >= 140 else (v, t, co, ma, w); n = len(v); W = p.tabla(n, **{w: 1.0}) if isinstance(w, str) else np.asarray(w(v) if callable(w) else w, float); W = np.pad(W, ((0, 0), (0, p.nb - W.shape[1]))); ce_ = v.mean(0); v, N, t, q = C.cantos(v, t, an, np.concatenate([np.broadcast_to(np.asarray(co, float), (n, 3)), np.broadcast_to(np.asarray(ma, float), (n, 4)), W], 1))
+            v = np.asarray(v, float); v, t, co, ma, w = _afina(v, t, co, ma, w, afina) if fi and afina and len(t) >= 140 else (v, t, co, ma, w); n = len(v); W = p.tabla(n, **{w: 1.0}) if isinstance(w, str) else np.asarray(w(v) if callable(w) else w, float); W = np.pad(W, ((0, 0), (0, p.nb - W.shape[1]))); ce_ = v.mean(0); v, N, t, q = C.cantos(v, t, an, np.concatenate([np.broadcast_to(np.asarray(co, float), (n, 3)), np.broadcast_to(np.asarray(ma, float), (n, 4)), W], 1))
             z0 = np.linalg.norm(N, axis=1) < .5; N[z0] = u_(v[z0] - ce_ + 1e-6)
             for a, x in zip(A, (v, N, t + o, q[:, :3], q[:, 3:7], q[:, 7:])): a.append(x)
             o += len(v)
@@ -110,7 +110,7 @@ def hombreras(p, M):
             q = [(.215, .345, .0235, .0300), (.325, .440, .0185, .0250), (.420, .530, .0140, .0205)]; Wl = [p.tabla(1, **{f'clavicle_{l}': a, f'upperarm_{l}': 1 - a}) for a in (.22, .08, 0)]
             for k, f_ in enumerate(q): L_ += [(*x[:5], (lambda Wk: (lambda v: np.repeat(Wk, len(v), 0)))(Wl[k])) for x in tejas(r_, 'upperarm', s, Fb, [f_], (-102, 102), (9, 15)[fi], fi, p.s0 + 30 + 7 * k + s, 'x', clavos_=bool(fi))]
             return L_
-        acera(p, f'hombrera_{l}', hace, 'propio_torso', 0, piso=.58, liviana=.34)
+        acera(p, f'hombrera_{l}', hace, 'propio_torso', 0, afina=0, piso=.58, liviana=.34)                     # (la copa va entera: es lo que más se mira, y aligerada se le asomaba un pedazo de la cara de adentro)
 def codales(p, M):
     """El codal: la copa puntuda en el codo con su ala, a medio camino entre el brazo y el antebrazo."""
     e, c = p.e, p.c

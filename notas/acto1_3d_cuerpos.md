@@ -102,4 +102,6 @@ Desde que la charla y la tienda acercan la cara (un tercio de la pantalla), las 
 
 **Cuánto cuestan**: entre 6 y 156 KB más por cuerpo (Odrán, Brannoc y Tomás son los que más, por el pelo). El nivel de jugar queda en los 9.600 triángulos de siempre, salvo Qadir (10.484) y Barzin (11.519), que ya pasaban. Huesos, clips y grupos, los mismos. El parpadeo tapa de 70 puntos de ojo a menos de 10 en la mayoría (a Tomás, Oyá y Tlalli les queda una rendija de un cuarto a un tercio). Rehacer uno entero son 80 segundos: `SALE=<donde>.c3d PY odran.py armar clips` (sin `SALE`, al juego).
 
+**De lejos**, medido en la ventana de la cabeza a la medida del juego (misma pose y luz): entre 8 % menos y 9 % más de claridad que antes, el liviano entre 12 % menos (Jorun, que tenía una nube blanca por barba) y 13 % más. El pelo blanco y el rubio hay que pintarlos más claros de lo que se ve de cerca: la sombra propia de las mechas los come.
+
 **Lo flojo**: las mechas sueltas de los bordes titilan un poco al girar la cabeza (sin suavizado, una punta de un punto aparece y se va). El peinado de Oyá, el de Tlalli y el de Nahla son los de antes: solo cambió la cara. Nadie las vio en un iPhone de verdad.

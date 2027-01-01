@@ -5,7 +5,7 @@ import math, numpy as np
 import gente as G, gente_rostro as RS, gente_pelo as PE, cara_vida as CV, comun_cuerpos as C
 from comun_cuerpos import u_, sm, mez, rn, cel, qnor
 c3 = n3 = lambda *a: np.array(a, float)
-ROJOS = (c3(.235, .112, .066), c3(.475, .262, .145), c3(.690, .455, .270)); CASTANO = (c3(.095, .058, .040), c3(.215, .135, .085), c3(.370, .245, .155)); PLATA = (c3(.420, .420, .425), c3(.690, .690, .680), c3(.890, .890, .875)); NEGRO = (c3(.040, .032, .032), c3(.088, .070, .066), c3(.215, .180, .165))
+ROJOS = (c3(.235, .112, .066), c3(.475, .262, .145), c3(.690, .455, .270)); CASTANO = (c3(.095, .058, .040), c3(.215, .135, .085), c3(.370, .245, .155)); PLATA = (c3(.620, .615, .600), c3(.860, .855, .835), c3(.985, .980, .955)); NEGRO = (c3(.040, .032, .032), c3(.088, .070, .066), c3(.215, .180, .165))
 # ---------------------------------------------------------------- por dónde nace la barba
 def cachete_en(ax, q, sube=0.0): return np.interp(ax, [0, 14, 24, 32, 42, 52, 60, 67, 72], n3(q['yb'] - 11, q['yb'] - 9, q['yb'] + 2, q['yb'] + 14, q['yb'] + 25, q['yb'] + 38, q['yb'] + 54, q['yb'] + 76, q['yb'] + 82)) + sube
 def zona_barba(q, sube=0.0, abajo=-8.0, atras=-16.0, patilla=6.0):
@@ -53,8 +53,8 @@ def odran(p, ropa=None, cinto=None):
     y1 = (p.w('spine_01', (0, 1.030, 0)) if cinto is None else cinto)[1]; cae_ = lambda P, t: u_(np.stack([-.0024 * P[:, 0], -1.0 + 0 * P[:, 0], .10 * (1 - t) + 0 * P[:, 0]], 1)); baja = lambda P: np.interp(np.abs(P[:, 0]), [0, 30, 60], [430, 360, 235]) * np.interp(P[:, 1], [-118, -60, -20], [1, .95, .62])
     def pesos(V, t, W0, P0):
         X = PE.al_mundo(q, V); yc = q['h'](n3(0, -.100, .06))[1]; u = np.clip((yc - X[:, 1]) / (yc - y1), 0, 1.2); W = p.tabla(len(V), Head=np.clip(1 - u * 2.6, 0, 1), spine_03=np.clip(1 - np.abs(u - .42) / .40, 0, 1), spine_02=np.clip(1 - np.abs(u - .74) / .32, 0, 1), spine_01=np.clip((u - .60) / .40, 0, 1)); k = sm(.0, .10, u)[:, None]; return W0 * (1 - k) + W * k
-    PE.mechones(p, q, 'barba', zona_barba(q, sube=-2, patilla=2), baja, 8.2, B, sep=10.4, alma=(18, 12, 380), dado=5, n=7, sombra=.88, sentido=lambda P, N: por_la_piel(abajo(P) + [0, 0, .5], N, .45), hacia=cae_, cae=.42, aire=9.0, rizo=5.5, vueltas=2.2, junta=.60, cada=5, revuelto=.7, debajo=ropa, pesos=pesos, piso=.70, poca=(.32, 1.25, 6))
-    PE.mechones(p, q, 'bigote', col=B, dado=6, **tapa_bigote(q, 74, 6.4, n=7, rizo=1.5)); PE.mechones(p, q, 'pelo', zona_pelo(q, 26, hasta=42, frente=26), lambda P: 215 + 30 * np.sin(P[:, 2] * .2), 7.6, B, sep=10.4, alma=(14, 10, 190), dado=7, n=6, sombra=.86, sentido=lambda P, N: por_la_piel(abajo(P) + N * .3, N, .35), cae=.45, aire=5, rizo=3.5, vueltas=1.6, junta=.78, cada=6, revuelto=.5, debajo=ropa, piso=.68, tope=130, pesos=lambda V, t, W0, P0: cae_al_pecho(p, q, V, W0)); return q
+    PE.mechones(p, q, 'barba', zona_barba(q, sube=-2, patilla=2), baja, 8.2, B, sep=10.4, alma=(18, 12, 380), dado=5, n=7, sombra=1.15, sentido=lambda P, N: por_la_piel(abajo(P) + [0, 0, .5], N, .45), hacia=cae_, cae=.42, aire=9.0, rizo=5.5, vueltas=2.2, junta=.60, cada=5, revuelto=.7, debajo=ropa, pesos=pesos, piso=.70, poca=(.32, 1.25, 6))
+    PE.mechones(p, q, 'bigote', col=B, dado=6, **tapa_bigote(q, 74, 6.4, n=7, rizo=1.5, sombra=1.1)); PE.mechones(p, q, 'pelo', zona_pelo(q, 26, hasta=42, frente=26), lambda P: 215 + 30 * np.sin(P[:, 2] * .2), 7.6, B, sep=10.4, alma=(14, 10, 190), dado=7, n=6, sombra=1.15, sentido=lambda P, N: por_la_piel(abajo(P) + N * .3, N, .35), cae=.45, aire=5, rizo=3.5, vueltas=1.6, junta=.78, cada=6, revuelto=.5, debajo=ropa, piso=.68, tope=130, pesos=lambda V, t, W0, P0: cae_al_pecho(p, q, V, W0)); return q
 def lys(p, ropa=None):
     """La novicia: diecinueve, la cara redonda todavía, las pecas, los ojos verdes que no duermen desde la noche de la brasa y las cejas que se le quedaron preguntando."""
     col = CASTANO
@@ -65,12 +65,12 @@ def lys(p, ropa=None):
     PE.mechones(p, q, 'pelo', lambda P, N: zona_pelo(q, -2)(P, N) * sm(-45, -25, P[:, 2]) * (np.abs(P[:, 0]) > 1.5), lambda P: np.interp(np.abs(P[:, 0]), [0, 70], [128, 62]), 8.4, (col[0] * 1.5, col[1] * 1.45, col[2] * 1.25), sep=10.0, dado=3, n=6, sentido=lambda P, N: por_la_piel(lado(P, 0), N, .10), hacia=lado, cae=.55, pega=2.4, aire=2.5, junta=.35, revuelto=.5, tope=170, sombra=.95); return q
 def tomas(p, ropa=None):
     """El Mudo: nueve años, los ojos enormes que vieron caer lo que dibuja, la nariz de botón, los cachetes tiznados con sus propios dedos y el pelo rubio que nadie le corta."""
-    col = (c3(.215, .150, .085), c3(.470, .360, .200), c3(.680, .565, .350))
+    col = (c3(.420, .310, .175), c3(.700, .560, .330), c3(.930, .800, .540))
     q = RS.cara(p, c3(.695, .550, .475), sexo=.92, yn=-38.5, yb=-54.5, yc=-91, ancho=.985, quijada=.93, menton=.84, frente=4, craneo_alto=.95, ceno=-3, hundido=-1, pomulo=-.5, cachete=4.0, arruga=0, bolsa=.28, surco=0, oreja=1.10, orejas_fuera=2.5, cuello=.62, asim=(.8, .3), rugoso=.05, filtro=.8,
         ojos=dict(alto=6.4, bajo=5.9, sube=.2, pega=4.8, globo=15.0, pliegue=.7), nariz=dict(sale=10.5, puente=-2.5, giba=-1.5, grueso=.72, punta=5.8, aleta=12.6, cae=-2.0, torcida=0), boca=dict(medio=18.5, arriba=.85, abajo=.95, baja=.1), iris=c3(.320, .455, .565), ojera=.9, rubor=1.1, pecas=.85, pestanas=.55, labio=c3(.540, .300, .265),
         ceja=dict(col=c3(.330, .235, .130), g=.62, alza=1.0, ceno=-.5), piel_pelo=[(lambda q: zona_pelo(q), col[1] * .8, .9)], extra=CV.ensucia(tizne=.45, ceniza=.20))
     co = n3(6, 98, -28); fuera = lambda P: u_(P - co)
-    PE.mechones(p, q, 'pelo', zona_pelo(q, -3), lambda P: np.interp(P[:, 2], [-90, 20, 75], [92, 78, 54]), 7.6, col, sep=10.6, alma=(26, 9, 220), dado=5, n=6, sentido=lambda P, N: por_la_piel(fuera(P) + [.25, -.2, 0], N, .45), cae=.30, pega=2.5, aire=6, rizo=3.0, vueltas=1.1, junta=.66, cada=6, revuelto=1.3, piso=.70, adentro=.25); return q
+    PE.mechones(p, q, 'pelo', zona_pelo(q, -3), lambda P: np.interp(P[:, 2], [-90, 20, 75], [92, 78, 54]), 7.6, col, sep=10.6, alma=(26, 9, 220), dado=5, n=6, sentido=lambda P, N: por_la_piel(fuera(P) + [.25, -.2, 0], N, .45), cae=.30, pega=2.5, aire=6, rizo=3.0, vueltas=1.1, junta=.66, cada=6, revuelto=1.3, piso=.70, adentro=.20, sombra=1.15); return q
 def ciro(p, ropa=None):
     """El penitente: cuarenta mal comidos, los pómulos que le sostienen la cara, la barba de una semana, los ojos hundidos que se te van a las manos y una costra donde se rascó."""
     col = (c3(.080, .062, .054), c3(.170, .132, .108), c3(.300, .250, .210))

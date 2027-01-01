@@ -64,8 +64,8 @@ def pone(p, q, nombre, capas, pesos, M=(.55, 0, .14, 0), piso=.62, nivel=0, part
     def j(c): V, N, T, K, A, I, W = c; return (al_mundo(q, V), N @ q['R'].T, T, np.full(len(T), parte * 1000), np.clip(K, 0, 1), np.tile(np.asarray(M, float), (len(V), 1)), np.asarray(A, float), I, W, np.ones(len(V)))
     P = {k: j(c + pesos(c)) for k, c in capas.items()}; a = P['poca']; V, N, T = a[:3]; m = Mata(nombre, V, N, T, a[4], M, (a[7], a[8]), parte, 0, 1.0, 9999, None, .01, 1.0, 60.0); m.T = G.derecho(V, N, T); m.poca = (V, N, m.T) + a[3:]; b = P.get('mucha'); m.mucha = None if b is None else (b[0], b[1], G.derecho(b[0], b[1], b[2])) + b[3:]; m.nivel, m.piso = nivel, piso; A_, B_ = a[6], None if b is None else b[6]
     def luego(m):
-        j = list(m.j); j[6] = A_ * (.55 + .45 * j[6]); m.j = tuple(j)
-        if getattr(m, 'jf', None) is not None: j = list(m.jf); j[6] = B_ * (.55 + .45 * j[6]); m.jf = tuple(j)
+        j = list(m.j); j[6] = np.minimum(1, A_ * (.55 + .45 * j[6])); m.j = tuple(j)
+        if getattr(m, 'jf', None) is not None: j = list(m.jf); j[6] = np.minimum(1, B_ * (.55 + .45 * j[6])); m.jf = tuple(j)
     m.luego = luego; p.L.append(m); return m
 def tinta(t, tono, lado, col, cana=None, blanco=c3(.70, .68, .64), raiz=.42):
     """El color a lo largo: la raíz honda, la punta clara, cada mechón con el suyo, y un borde más oscuro que el otro para que se separe del vecino."""
@@ -82,7 +82,7 @@ def mechones(p, q, nombre, raiz, largo, ancho, col, sep=5.0, dado=1, sentido=Non
         gu = [int(np.argmin(P0[:, 1]))]; dd = np.linalg.norm(P0 - P0[gu[0]], axis=1)
         for _ in range(min(m, alma[0]) - 1): gu.append(int(np.argmax(dd))); dd = np.minimum(dd, np.linalg.norm(P0 - P0[gu[-1]], axis=1))
         k = C.Carne(p.c.esq, p.c.base, p.c.e); kk = q['k'] / 1000; [k.tubo(al_mundo(q, Q[i] - O[i] * alma[1] * .35), np.interp(np.linspace(0, 1, n), [0, .3, .7, 1], [.75, 1.0, .85, .30]) * alma[1] * kk, k=.0065) for i in gu]; Va, Na, Ta, _ = k.malla(.0038); Pa = q['ma'](Va); j = cKDTree(Q.reshape(-1, 3)).query(Pa)[1]; ia, ta = j // n, (j % n) / (n - 1.0); Wa = W0_(q, I)[ia] if pesos is None else pesos(Pa, ta, q['W'][I][ia], P0[ia]); Wa = np.pad(Wa, ((0, 0), (0, max(0, p.nb - Wa.shape[1])))); h_ = .5 + .5 * rn(Pa * [1, .22, 1], .28, 900 + dado, 2); os_, ba, cl = (np.asarray(x, float) for x in col); Ka = mez(mez(os_ * .8, ba * .85, .25 + .55 * h_ * sm(0, .5, ta)), cl * .8, .30 * h_ * sm(.4, 1, ta))
-        z_ = p.mete(nombre + '_alma', Va, Na, Ta, Ka, M, Wa, alma[2], 1, 0, None, .016, .36, piso=.25); z_.luego = lambda m: setattr(m, 'j', m.j[:6] + (m.j[6] * sombra * .72,) + m.j[7:])
+        z_ = p.mete(nombre + '_alma', Va, Na, Ta, Ka, M, Wa, alma[2], 1, 0, None, .016, .36, piso=.25); z_.luego = lambda m: setattr(m, 'j', m.j[:6] + (np.minimum(1, m.j[6] * sombra * .80),) + m.j[7:])
     tab = {}; o = r.permutation(m); k0 = max(6, int(m * poca[0])); k1 = max(5, int(m * lejos[0]))
     def pe(c):
         V, t, i = tab[id(c[0])]; W = W0[i] if pesos is None else pesos(V, t, W0[i], P0[i]); W = np.pad(W, ((0, 0), (0, max(0, p.nb - W.shape[1])))); return C.mejores(W / np.maximum(W.sum(1, keepdims=True), 1e-9), np.arange(W.shape[1]))

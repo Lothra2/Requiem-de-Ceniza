@@ -19,12 +19,21 @@ function hoja(clase: string): ImageBitmap | HTMLImageElement | null {
 }
 export interface Oleo { im: CanvasImageSource; x: number; y: number; l: number }
 /** (El acto 1 en 3D) Lo que no tenía cuadro y ahora sí: el golpe de la arcanista es la cabeza de la vara que lleva en la mano (herramientas/acto3d/icono_vara.py). */
-/* (1 ene 2027: y el de la cazadora su arco, icono_arco.py. Los demás siguen con el de la arcanista: les falta el suyo) */
-const PROPIOS: Record<string, string> = { ataque: 'golpe_arcanista.webp', 'ataque cazadora': 'golpe_cazadora.webp' }, propios = new Map<string, HTMLImageElement | 'baja'>();
+/* (1 ene 2027: y el de la cazadora su arco, icono_arco.py. Es lo que se ve mientras llega la foto de lo que lleva en la mano) */
+const PROPIOS: Record<string, string> = { 'ataque arcanista': 'golpe_arcanista.webp', 'ataque cazadora': 'golpe_cazadora.webp' }, propios = new Map<string, HTMLImageElement | 'baja'>();
 const quienPega = () => (G.__juego?.()?.heroe?.d?.clase ?? '') as string;
-/** De quién es el cuadro de un poder que cada uno tiene a su manera (para la clave de los íconos guardados). */ export const oleoDeQuien = (id?: string) => { const k = id + ' ' + quienPega(); return id && PROPIOS[k] ? k : id ?? ''; };
+/** (1 ene 2027) El botón del golpe es el arma que llevas puesta: la misma foto de la bolsa (mundo3d/cosas3d.ts) sobre el humo tibio de los otros cuadros. Rick y Lavit tenían ahí la vara de la arcanista. Cambia sola al cambiar de arma. `__golpeViejo` la quita. */
+const GOLPES = new Map<string, Oleo & { k: string }>();
+function enMano(): (Oleo & { k: string }) | null {
+  const o = ACTO3D && !G.__golpeViejo ? G.__juego?.()?.heroe?.d?.equipo?.arma : null, C = G.__cosas3d; if (!o || !C) return null; const f = C.formaDe(o); if (!f) return null; const k = `mano|${f.k}|${o.forja ? 'forja' : o.rareza}`, ya = GOLPES.get(k); if (ya) return ya;
+  const L = 192, m = 9, q = C.fotoCosa(o, L - 2 * m, L - 2 * m) as (HTMLCanvasElement & { som: HTMLCanvasElement; pad: number }) | null; if (!q) return null; const c = document.createElement('canvas'); c.width = c.height = L; const x = c.getContext('2d')!; x.fillStyle = '#070404'; x.fillRect(0, 0, L, L);
+  const bra = (cx: number, cy: number, r: number, a: number, col: string) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.5, `rgba(${col},${a * 0.36})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(0, 0, L, L); };
+  bra(88, 104, 112, 0.5, '150,62,22'); let s = 7; const az = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; for (let i = 0; i < 26; i++) { const a = az() * 6.283, r = 18 + az() * 62; bra(92 + Math.cos(a) * r, 100 + Math.sin(a) * r * 0.9, 12 + az() * 26, 0.05 + az() * 0.1, az() < 0.7 ? '176,80,30' : '92,40,26'); } // (el humo de icono_vara.py, tibio y siempre el mismo)
+  x.drawImage(q.som, m - q.pad, m - q.pad); x.drawImage(q, m, m); const v = { im: c, x: 0, y: 0, l: L, k }; GOLPES.set(k, v); if (GOLPES.size > 12) GOLPES.delete(GOLPES.keys().next().value!); return v;
+}
+/** De quién es el cuadro de un poder que cada uno tiene a su manera (para la clave de los íconos guardados). */ export const oleoDeQuien = (id?: string) => { if (id === 'ataque') { const v = enMano(); if (v) return v.k; } const k = id + ' ' + quienPega(); return id && PROPIOS[k] ? k : id ?? ''; };
 function propio(id: string): Oleo | null {
-  const k = oleoDeQuien(id), f = PROPIOS[k]; if (!f) return null; const h = propios.get(k); if (h) return h === 'baja' ? null : { im: h, x: 0, y: 0, l: 192 };
+  if (id === 'ataque') { const v = enMano(); if (v) return v; } const k = id + ' ' + quienPega(), f = PROPIOS[k]; if (!f) return null; const h = propios.get(k); if (h) return h === 'baja' ? null : { im: h, x: 0, y: 0, l: 192 };
   propios.set(k, 'baja'); const im = new Image(); im.onload = () => propios.set(k, im); im.onerror = () => { setTimeout(() => propios.delete(k), 8000); }; im.src = (import.meta.env.DEV ? '/acto1/iconos/' : new URL('../acto1/datos/iconos/', document.baseURI).href) + f; return null;
 }
 /** El cuadro de un poder, si ya bajó (si no, lo pide). */

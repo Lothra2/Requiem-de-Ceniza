@@ -1,0 +1,15 @@
+# Encargo: el menú de afuera, el último escalón
+
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`; en `notas/plan_3d.md` «Qué es AAA para Rick», «1C. El menú de afuera, un escalón más» y «La vara de los menús, afuera y adentro»; en `notas/acto1_3d.md` lo del menú de sangre (`grep -n "altar\|menú" notas/acto1_3d.md`); y **`notas/secreto_hilo.md`** (es un secreto de la historia: no se le cuenta a Rick, no se nombra en los commits ni en las notas que él lee).
+
+Lo que hay le gusta a Rick («quedó espectacular»): el altar, el nombre en llamas, el de la máscara. **No se rehace nada de eso.** Archivos: `altar3d.ts`, `menu3d.ts`, `coro3d.ts`, `elige3d.ts`, `fogata3d.ts`, `entrada3d.ts`. Mira una vez cómo está hoy en PC y en iPhone antes de tocar.
+
+1. **Es tu partida.** El altar guarda lo que hiciste, con cosas puestas ahí, sin una letra: la campana rajada de Santa Oria al cerrar el acto 1, la arena en los rincones y una rosa del desierto al cerrar el 2, la máscara que ya se rompe un poco más con cada uno, el collar de Thor si lo tienes, y el arma que llevas apoyada donde él estuvo de rodillas. El que vuelve entiende dónde quedó de una mirada. Deja el lugar listo para los actos que vienen (agua y una semilla del 3, hielo del 4, ceniza del 5, coral del 6) con una lista, no con siete casos sueltos.
+2. **Sin cortes.** Del altar a elegir héroe se llega con la cámara: gira, sale por la puerta de la nave y afuera está la fogata con los cuatro. Y al juego se entra hundiéndose en la sangre del altar, hasta salir en la tierra donde te quedaste. Ni un cuadro en negro ni una pantalla de carga que no sea parte de la toma. Con un toque se acorta. En un iPhone no pueden estar las dos escenas enteras en memoria: mide y suelta.
+3. **Vive solo.** Algo distinto cada 10 a 20 segundos, y que al tercer minuto todavía sorprenda: una polilla que da vueltas y se quema, una gota que cae y hace anillo, un trueno lejos que alumbra el vitral y deja ver algo que no estaba, el viento que acuesta las llamas, una rata que cruza, Thor que se echa a dormir al pie del altar si tu héroe lo tiene. Él reacciona a cada cosa, apenas.
+4. **La música entra con el primer cirio y crece con las velas.** Las palabras suenan a piedra al pasar y a hierro al elegir. Nada se corta de golpe.
+5. Lo del secreto que va en el menú (cuáles cirios se prenden, en qué orden y con qué nota), a la vista y sin una palabra que lo explique.
+
+El primer cuadro tiene que seguir saliendo igual de rápido que hoy (mídelo antes y después, en modo teléfono). Banderas: `__altarSinPartida`, `__menuConCortes`, `__menuQuieto`.
+
+**Se aprueba** con láminas en `/tmp/w/acto3d/afuera/`: el altar sin partida, con el acto 1 y con el 2, en PC y en iPhone; la ida a la fogata en seis cuadros y la entrada a la sangre en seis; y una tira de tres minutos con lo que pasa solo. `limites.cjs movil menus`, cien idas y vueltas entre el menú, elegir y jugar sin que suba la memoria, y la partida que no cambia. Puerto 5335, página 4213. Notas: «El menú, el último escalón» en `notas/acto1_3d.md`.

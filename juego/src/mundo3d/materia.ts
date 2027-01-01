@@ -10,7 +10,7 @@ export const TIPO = { pieza: 0, suelo: 40, hierba: 80, agua: 120, cuerpo: 160, h
 /** Lo que comparten todos los programas: el reloj, el viento, el estado del mundo (quemado, hielo, sangre, agua) y el tamaño del mapa. */
 export const comunes = {
   uT: { value: 0 }, uViento: { value: new T.Vector4(0.7, 0.3, 0.5, 0) }, uEstado: { value: null as T.Texture | null }, uMapa: { value: new T.Vector4(1, 1, 0, 0) }, uAlto: { value: null as T.Texture | null }, uAtlas: { value: null as T.Texture | null }, uAtlasT: { value: new T.Vector2(1, 1) },
-  uRuido: { value: null as T.Texture | null }, uSC: { value: null as T.Texture | null }, uSN: { value: null as T.Texture | null }, /** la ventana: el héroe (punto del mundo dibujado x, y; hondura) y qué tan abierta */ uVentana: { value: new T.Vector4(0, 0, 0, 0) }, /** medio ancho y medio alto de la ventana, en puntos del dibujo */ uVentanaR: { value: new T.Vector2(46, 60) }, /** cuánto musgo cría la roca (nada bajo tierra) */ uMusgo: { value: 1 }, /** la cámara de cine: su lugar, y 1 si está a ras del piso */ uOjo: { value: new T.Vector4(0, 0, 0, 0) }, uPisa: { value: Array.from({ length: 12 }, () => new T.Vector4(0, -99, 0, 0)) },
+  /** lo alto que se corta delante del que juega: desde qué altura, qué tan cerca de uno (x + z) y si se corta */ uCorta: { value: new T.Vector3(1e6, 0, 0) }, uRuido: { value: null as T.Texture | null }, uSC: { value: null as T.Texture | null }, uSN: { value: null as T.Texture | null }, /** la ventana: el héroe (punto del mundo dibujado x, y; hondura) y qué tan abierta */ uVentana: { value: new T.Vector4(0, 0, 0, 0) }, /** medio ancho y medio alto de la ventana, en puntos del dibujo */ uVentanaR: { value: new T.Vector2(46, 60) }, /** cuánto musgo cría la roca (nada bajo tierra) */ uMusgo: { value: 1 }, /** la cámara de cine: su lugar, y 1 si está a ras del piso */ uOjo: { value: new T.Vector4(0, 0, 0, 0) }, uPisa: { value: Array.from({ length: 12 }, () => new T.Vector4(0, -99, 0, 0)) },
   /** el desierto (desierto3d.ts): qué huecos son arena (bits), cuánto corre, cuánto destella y si hay huellas; hacia dónde sopla; y la lámina de las huellas */ uArena: { value: new T.Vector4(0, 0, 0, 0) }, uRumbo: { value: new T.Vector2(1, 0) }, uHuella: { value: null as T.Texture | null },
   /** el agua de la tierra (agua3d.ts): a cuánto está, hasta dónde mojó, hasta dónde llega el verdín viejo y si va subiendo; y en qué rectángulo */ uAguaN: { value: new T.Vector4(-99, -99, -99, 0) }, uAguaR: { value: new T.Vector4(0, 0, 0, 0) },
 };
@@ -117,7 +117,10 @@ in vec3 vN, vW; in vec4 vC, vM; uniform float uTipo, uT, uMojado; uniform sample
 in vec2 vUv; uniform sampler2D uAtlas; uniform vec2 uAtlasT;
 #endif
 #ifdef PIEZA
-flat in vec4 vObj; flat in float vClase; in float vNegro; precision highp sampler2DArray; uniform sampler2DArray uSC, uSN; uniform vec4 uVentana; uniform vec2 uVentanaR; uniform float uMusgo;
+flat in vec4 vObj; flat in float vClase; in float vNegro; precision highp sampler2DArray; uniform sampler2DArray uSC, uSN; uniform vec4 uVentana; uniform vec2 uVentanaR; uniform float uMusgo; uniform vec3 uCorta;
+#endif
+#ifdef CRECE
+in float vTecho;
 #endif
 #ifdef PARTES
 flat in float vParte, vPrende; uniform float uPrende; uniform vec4 uPrendeC; /* el cristal de la vara: apagado hasta que lo enciende (y de qué color, si no es el suyo: las vendas del monje) */
@@ -143,6 +146,7 @@ ${PELO_FM}${CRECE_FM}#ifdef PIEZA
   { vec2 iso = vec2((vW.x - vW.z) * 16., (vW.x + vW.z) * 8. - vW.y * 19.5959);
     /* lo alto que tapa al héroe se abre: un óvalo tramado, solo en lo que está más cerca que él */
     if (uVentana.w > 0.) { vec2 e = (iso - uVentana.xy) / uVentanaR; float r = dot(e, e); if (r < 1. && dot(vW, vec3(.61237, .5, .61237)) > uVentana.z + 1.6) { ivec2 q = ivec2(floor(iso)) & 3; float B = float((q.x ^ q.y) & 1) * .5 + float(((q.x >> 1) ^ (q.y >> 1)) & 1) * .125 + float(q.y & 1) * .25 + float((q.y >> 1) & 1) * .0625 + .03; if (B < uVentana.w * smoothstep(1., .45, r)) discard; } }
+    /* lo muy alto que queda delante se deshace en trama (la Selva, uCorta: a qué altura del mundo y desde qué suelo) */ if (uCorta.z > .5 && vW.y > uCorta.x) { ivec2 q = ivec2(gl_FragCoord.xy) & 3; if (float((q.x ^ q.y) & 1) * .5 + float(((q.x >> 1) ^ (q.y >> 1)) & 1) * .125 + float(q.y & 1) * .25 + float((q.y >> 1) & 1) * .0625 + .03 < smoothstep(uCorta.x, uCorta.x + 4., vW.y) * smoothstep(-1., 2.5, vW.x + vW.z - uCorta.y)) discard; }
     int cl = int(vClase + .5); if (cl > 0 && cl < 9) /* (9: sin pintura, su color tal cual) */ { ivec2 k = cl == 2 ? ivec2(floor(iso)) & 511 : ivec2(floor(vUv)) & 511; int capa = cl == 2 ? 7 : cl + (cl > 2 ? 6 : 7); vec4 A = texelFetch(uSC, ivec3(k, capa), 0), Bn = texelFetch(uSN, ivec3(k, capa), 0); vec2 pe = Bn.xy * 2. - 1.; pe /= sqrt(max(1. - dot(pe, pe), .05)); float hp = -(pe.x - pe.y) * .5, hq = -(pe.x + pe.y) * .5; c.rgb = vC.rgb * A.rgb * 2.; ao *= Bn.w; m.x = Bn.z;
       if (cl == 2) { vec3 R = vec3(.7071, 0., -.7071), U = normalize(vec3(-.25, 1., -.25)); n = normalize(n * 1.2 - R * hp * .7 + U * hq * .7); float mu = smoothstep(.45, .8, n.y + (A.a - .5) * .5 + (rn3(vW * .7) - .5) * .7); vec4 M = texelFetch(uSC, ivec3(k, 3), 0); c.rgb = mix(c.rgb, M.rgb * vec3(.85, .95, .8), mu * .85 * uMusgo); }
       else { vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vUv), uy = dFdy(vUv); float de = ux.x * uy.y - ux.y * uy.x; if (abs(de) > 1e-6) { vec3 Tg = normalize((dx * uy.y - dy * ux.y) / de), Bg = normalize((dy * ux.x - dx * uy.x) / de); n = normalize(n - Tg * hp * .8 - Bg * hq * .8); } } } }

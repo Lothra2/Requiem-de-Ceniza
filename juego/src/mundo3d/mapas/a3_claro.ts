@@ -6,9 +6,8 @@ import { TEMAS, capasCon, type Tema3D } from '../temas3d';
 import { Plano, type P2 } from './plano';
 import { PLANOS } from './index';
 import type { ObraSelva } from '../selva3d';
+import { LUZ_SELVA } from './a3_selva';
 
-/** La luz de media mañana debajo de las copas: poca que venga de todos lados, y el sol en tajadas. La usa la Selva entera. */
-export const LUZ_SELVA: Tema3D['amb'] = (A) => { A.lunaD.set(0.58, 0.74, -0.33).normalize(); /* (desde atrás y a la derecha: las hojas se ven encendidas y los haces cruzan la pantalla) */ A.lunaC.setRGB(2.9, 2.5, 1.68); A.cielo.setRGB(0.25, 0.38, 0.335); A.suelo.setRGB(0.1, 0.125, 0.08); A.relleno.setRGB(0.38, 0.48, 0.38); A.niebla.den = 0.0165; A.niebla.alto = 8; A.largoAire = 16; A.niebla.ruido = 0.45; A.niebla.luna = 0.3; A.niebla.c.setRGB(0.006, 0.014, 0.012); A.lluvia = 0; A.exp = 1.4; A.sat = 1.08; A.vin = 0.6; A.espejo = 0.5; A.bajo.set(-60, -90, 0); A.alcance = 110; };
 export const TEMA: Tema3D = { forma: 'campo', capas: capasCon({ 0: 'hojarasca', 3: 'musgo_sombra', 4: 'losa_cripta' }), pisos: [[[0, 0.6], [3, 1.1, 1], [1, 1.05, 1]], [[1, 1], [2, 0.8, 1], [0, 0.55, 1]], [[3, 1], [0, 0.5, 1]], [[4, 1], [3, 0.75, 1]]], sube: 2.4, hondo: 2.6, deshace: 3, charcos: 0.8, libro: 'muelle', mojado: 0.62, lluvia: false, hierba: false, ventana: [84, 100], amb: LUZ_SELVA };
 const HOJAS = 0, BARRO = 1, MUSGO = 2;
 export function plano(def: DefZona, semilla: number): Plano {

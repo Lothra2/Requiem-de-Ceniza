@@ -48,7 +48,7 @@ URL=http://127.0.0.1:<puerto>/ node juego/herramientas/acto3d/muelle_bot.cjs <al
 - Lo que dice `m3s_idolo` («el río cerrado», «el río está abierto») habla de cruzar el río: hoy no mueve el nivel. Decidirlo antes de escribir más.
 - La llegada desde el Oasis tiene que usar la entrada `barco`. El viaje, la muerte y el portal, `centro` y `portal`.
 
-## La Selva de Yhuantl (`a3_selva`), plano en gris (1 ene 2027)
+## La Selva de Yhuantl (`a3_selva`), vestida (1 ene 2027)
 
 **La idea: te cazan a ti, y se hablan con tambores.** 275 x 275 celdas giradas 45 grados: en pantalla es un rombo ancho. Se mide como el Muelle (`a` a la derecha, `b` hacia abajo, desde el medio del mapa). Se abre con `__acto3`.
 
@@ -58,7 +58,11 @@ URL=http://127.0.0.1:<puerto>/ node juego/herramientas/acto3d/muelle_bot.cjs <al
 |---|---|
 | `mundo3d/selva_forma.ts` | **todas** las medidas: `CLAROS`, `SENDAS`, `RIO_L`, `VADOS`, `TABLAS` (las copas), `TOQUES`, `TAMBORES`, `POSTES`, `TRAMPAS`, `ARBOLES`. Mover algo es tocar acá |
 | `mundo3d/mapas/a3_selva.ts` | el plano: celdas, cruces, salidas, lugares, cofres, quién caza |
-| `mundo3d/guion_selva.ts` | el cruce de arriba y abajo, el agua, el ruido, las cuadrillas, los tambores, las trampas, la reja, el Grande y la obra en bultos (`obra`) |
+| `mundo3d/guion_selva.ts` | el cruce de arriba y abajo, el agua, el ruido, las cuadrillas, los tambores, las trampas, la reja, el Grande |
+| `mundo3d/selva_obras.ts` | lo tallado: `Obrero` (un cantero puesto en un sitio: `u` a la derecha, `y` arriba, `d` hacia uno), `poste`, `tronco` (el tambor) y su `Parche` (el cuero que se hunde), las pasarelas que se mecen (`Colgante`, `cede`), nidos, rampas, trampas, la reja, la `ceibaMadre`, y qué monte se pide (`selvaDe`, `ORILLAS`, `RALO`) |
+| `mundo3d/selva_lugares.ts` | cada lugar con lo suyo, en el orden del mapa. Las cosas van con `orilla(claro, grados, fuera)`: el borde de ese claro en ese rumbo |
+| `mundo3d/selva_vida.ts` | mariposas, hormigas, monos, ranas, luciérnagas, y los pájaros que salen de donde empezaron a cazarte |
+| `herramientas/acto3d/suelos_selva.py` | barro rojo, tierra roja pisada, el cuero (abajo, con manos) y la talla (seis frisos con signos propios) |
 
 **Tres alturas.** El suelo (0 a 1), las raíces y lomas (2 a 5) y las copas (7,4 a 9). A las copas se sube en tres sitios: la Loma del que Mira, la raíz de la Ceiba Madre y el Campamento. **Se pasa por arriba y por abajo del mismo sitio**: las celdas de un cruce son de los dos pisos y `cruce` abre y cierra
 sus bordes según por dónde va el héroe. Lo usan él y los cazadores que salen arriba. Sirve para cualquier tierra con puentes sobre caminos (`p.extra.cruce`, `p.extra.tablas`).
@@ -97,17 +101,45 @@ A mano: `__selva3.cuad()` dice qué hace cada cuadrilla, `__selva3.toque('agua')
 Cruzarla peleando, con dos semillas: **sin idioma** 82 y 116 s, con 9 y 49 s de pelea y 0 y 10 pociones. **Con idioma** 106 y 128 s, con 7 y 27 s de pelea y 0 y 1 pociones: se tarda más (hay que ir a los tambores) y se sangra mucho menos. La arcanista del laboratorio es de nivel 30 y la tierra de 23.
 «Al río» vacía la selva en unos 28 s (las seis cuadrillas). Llamarlos al tambor del Claro que Cede tumba entre 5 y 13 en los fosos y mata entre 3 y 8. En Los Colgados y en la Cuesta caen 1 o 2: los lazos y el tronco pesan menos que los fosos, falta ponerlos mejor. El guion cuesta de 0,15 a 0,5 ms por cuadro en el banco.
 
-**Lo que le toca al que la decore.**
-- No tocar `CLAROS`, `SENDAS`, `TABLAS` ni `RIO_L` sin volver a correr las pruebas.
-- **Los árboles**: `ARBOLES` ya trae sitio, especie (los nombres de `crece_selva.ts`), alto y radio del tronco. **Los tres que mandan** son la Ceiba Madre (20, -9, tronco de 6,6 de radio y 46 de alto), el matapalo de la Loma (-83, -66, 34 de alto) y el matapalo del Gran Tambor (139, -44, 36 de alto). En el guion son
-  troncos cortados (`obra`, «los árboles que irían»). `p.extra.selva` todavía no se pide: al pedirlo se quitan `gris` y las matas de bulto, y las copas tienen que abrirse donde tapan (el nido de la ceiba queda detrás del tronco, y las pasarelas a 9 de alto).
-- Las matas grises de la orilla van puestas bajas del lado de la cámara y altas atrás. Lo que se mueve cuando anda un cazador son doce matas sueltas (`MATAS`): tienen que ser iguales a las quietas.
-- Los postes se leen de frente: nada delante. La figura y las marcas van talladas, y que tiemblen soltando polvo. El mismo par de marcas está en las bocas de cada tambor.
-- Que se vea lo que se llevaron en el Campamento (`RESTOS`): remos, un farol, la cuerda de una campana. En la Playa, la canoa del Muelle.
-- **El sonido**: hoy el golpe es `jefe_tambor` a dos tonos y `madera`. Hace falta un tambor grabado con dos voces claras. Nadie lo ha oído.
-- Cuerpos prestados (`SUPLENTE` en `actores.ts`): cazacabezas de bandido, jabalí de lobo (el Grande, al doble), diablillo de sátiro. Los cazacabezas necesitan colgar de un pie, dormir en hamaca, correr agachados y tocar.
-- Haces de luz en los claros, el resto en sombra verde. El agua tiene `copas: 0.4`. La Garganta pide el salto de verdad (hoy es una sábana gris) y `uRemo` donde cae.
-- La dureza (`nivel3d.ts`) está puesta a ojo: medirla con `sim.mjs`.
+**Cómo quedó vestida.** El monte es el del claro (`p.extra.selva`), con la misma luz (`LUZ_SELVA`, ahora en `a3_selva.ts`). Donde hay hoja caída, suena, y donde la tierra roja está pelada, no: el piso dice por dónde se anda callado. Cada lugar tiene una idea:
+
+| lugar | qué se ve |
+|---|---|
+| El Claro de los Postes y los otros once postes | un tronco con la cara quemada, la figura y las cuatro marcas en hueso. Cada uno tiene su sol, y cuando suena lo suyo la marca tiembla y suelta polvo |
+| los tambores | un tronco doblado como un cuerno: a la izquierda la boca ancha con una barra, a la derecha la angosta con un punto (las mismas marcas). El cuero se hunde de verdad y salta el polvo |
+| El Último Farol | tres faroles apagados por el camino y el último prendido en el suelo. De ahí sale un rastro de arrastre, una bota, y dos ojos de cal en un tronco |
+| Los Colgados | la viga con sus tres sogas vacías y la cuarta, las botas y la mancha debajo, y seis envueltos en hojas en la orilla |
+| La Playa de la Canoa | la canoa chica con su garza de juguete, el remo mordido, y pisadas de niño que entran al monte y no vuelven |
+| La Loma del que Mira | la hierba aplastada con la forma de uno, el biombo con rendijas y la silla en el árbol. Parado ahí la vista se abre |
+| Las Hamacas | doce que se mecen y echan vaho, una de niño con su muñeca |
+| El Camino de las Copas | tablones cosidos uno por uno. Se hunden donde pisas y siguen meciéndose (lo que se ve y lo que se pisa son la misma cuenta, `cede`) |
+| La Ceiba Madre | ocho raíces como paredes, el cuarto de las ofrendas con sus máscaras, las trenzas que cuelgan, y raíces a ras que cruzan el claro y dicen hacia dónde queda |
+| La Cuesta de los Troncos | la cama de donde cuelga el que rueda, los surcos, la pila que espera turno |
+| El Claro que Cede | el rastrillo de ramitas y el canasto: alguien empareja las hojas |
+| El Ídolo Tuerto | el ojo de jade mira al río, el otro es un hueco con una soga y un gancho de hierro. Alrededor, trece figuritas de espaldas que se tapan los ojos |
+| El Campamento Vacío | tres chozas sobre zancos, y lo del Muelle ordenado: remos y faroles por tamaño, ocho pares de botas del más grande al más chico, el badajo de la campana de la entrada |
+| El Gran Tambor | un cuero entre dos árboles con las manos de todos, y dos marcas gastadas de tanto golpe |
+| La Flor que Espera | un capullo cerrado. A siete celdas se abre y suelta polen |
+| La Piedra Mojada, El Remanso, Los Bambúes | la piedra negra con su espiral y el agua que le baja; ropa doblada y pisadas que entran al agua; cañas que se rozan y silban |
+| La Hondonada de los Hilos, La Garganta, Donde Duerme el Grande | telas y un tambor de ellos envuelto en seda, con calaveras para no pasar; la peña y el salto; los huesos en fila, del más chico al más largo |
+
+**Lo que se aprendió (sirve para otra tierra grande).**
+- `p.extra.selva` en una tierra grande pide `anda` (a qué altura se anda, o NaN), `agua`, `hojas` y `ralo`. Los árboles que solo piden un tamaño (`talla`) comparten molde, y las lianas van por trozos.
+- **El techo.** Lo que está más cerca de uno que el que juega no pasa de cierta altura: `abreCopas.uTecho` (los árboles que crecen) y `comunes.uCorta` (todas las piezas). 7,5 celdas en el suelo y 0,8 arriba de las copas, donde la ceiba tapaba el nido. La sombra sigue entera. Las pone el guion y las apaga al salir.
+- Con el sol directo en el aire se ve todo blanco: el dosel tiene que cubrir también el río. Los `soles` van uno por claro, de 3 celdas a lo sumo, y uno chico por cada cosa que hay que leer.
+- `zona.lluvia` venía prendida del dato y relampagueaba de día: el guion la apaga.
+- Lo que va en la orilla pide su sitio en `ORILLAS` o `RALO`: si no, el monte le crece encima.
+
+**Lo que cuesta** (banco, ocho sitios, tarjeta de mentira; miles de triángulos y llamadas por cuadro con sombras):
+
+| | la Selva | el Bosque del acto 1 |
+|---|---|---|
+| teléfono | 351 mil, 201 (el peor 512 mil, 276) | 571 mil, 254 (712 mil, 300) |
+| PC | 1.210 mil, 519 (el peor 1.364 mil, 588) | 1.387 mil, 510 (1.418 mil, 522) |
+
+La selva entera se planta en 0,6 a 1,1 s en esta máquina.
+
+**Falta.** Un tambor grabado con dos voces claras (sigue siendo `jefe_tambor` a dos tonos y nadie lo ha oído), y la voz de los monos y de los bambúes (son `silbido` y `madera` con otro tono). Los cuerpos propios: cazacabezas (colgar de un pie, dormir en hamaca, tocar), jabalí y diablillo siguen prestados. El latido en la plaza del Muelle. Verla en un iPhone y en una tarjeta de verdad.
 
 ## El agua viva (1 ene 2027)
 

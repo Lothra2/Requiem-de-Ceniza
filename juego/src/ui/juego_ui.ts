@@ -2,6 +2,7 @@
 // cofre, tiendas, diálogos, piedras de viaje, misiones, mapa y menú.
 import { pasoCerrado } from '../mundo3d/muestra';
 import { mundo3dDe, puede3d } from '../mundo3d/escena3d';
+import { bajando3d } from './pide3d';
 import { hudPintado, marcoMinimapa, misionPintada, penumbra, aroMinimapa, placaEnemigo } from './hud_piezas';
 import { vozAbajo } from './historia_ui';
 import { panelHoja, botonHoja, tituloFicha, opcionesHeroePropio, usarOlvido, marcasCaida } from './heroe_propio';
@@ -635,6 +636,7 @@ export function dibujarPaneles(j: Juego, t: number) {
     if ((p === 'tienda' || p === 'cofre') && (globalThis as any).__trato3d?.panel(j, t)) continue; // (el trato nuevo. `__tiendaVieja` la tienda y el baúl de siempre)
     if ((p === 'dialogo' && (globalThis as any).__charla3d?.panel(j, t)) || (p === 'viaje' && (globalThis as any).__viaje3d?.panel(j, t)) || (p === 'misiones' && (globalThis as any).__misiones3d?.panel(j, t))) continue; // (`__charlaVieja`, `__viajeViejo` y `__misionesViejas` los de siempre)
     if (p === 'inv' && (globalThis as any).__inv3d?.panel(j, t)) continue; // (el inventario nuevo. `__inventarioViejo` este de siempre)
+    if (bajando3d(p, () => rectPanel(lado))) continue; // (el panel nuevo todavía baja: se pide ya y entra la piedra a oscuras, nunca el de hierro)
     const [x0, y0, , ] = rectPanel(lado), k = escPanel();
     // el panel se dibuja en su tamaño de siempre y se escala; la entrada se pasa al mismo espacio
     ctx.save(); ctx.translate(x0, y0); ctx.scale(k, k);
@@ -702,6 +704,7 @@ function recorteMovil(r: [number, number, number, number], s: number, dx: number
 }
 function panelesMovil(j: Juego, t: number) {
   if ((globalThis as any).__inv3d?.panel(j, t)) { alLadoMovil(j, t); return; } // (el inventario nuevo: héroe, hueco y bolsa juntos. Con la tienda o el baúl abiertos, ellos a la izquierda y la bolsa a la derecha)
+  for (const p of [ui.der, ui.izq]) if (p && bajando3d(p, () => [0, 0, W, H])) { ui.sobreUI = true; return; } // (todavía baja: la piedra a oscuras)
   const u = ui as any, D = Math.max(44, Math.ceil(DEDO())), m = 8, RW = Math.max(150, Math.round(D * 2.6));
   // (tanda 4: el velo era de 0,985 y por debajo se transparentaban el mundo y los mensajes, «Lona remendada…» bajo «Remedios»: ahora tapa del
   //  todo. `__veloFinoViejo` lo de antes)

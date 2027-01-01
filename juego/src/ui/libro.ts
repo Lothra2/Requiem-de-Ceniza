@@ -741,6 +741,7 @@ function irA(hoja: number) {
 export function abrirLibro(d: DatosHeroe) {
   if (est.fase !== 'cerrado') return;
   if ((globalThis as any).__libro3d?.abre(d)) { avisoHud.nuevo = false; return; }
+  { const g = globalThis as any; if (g.__acto3d && !g.__libro3d && !g.__libroViejo && !g.__libroPedido) { g.__libroPedido = true; void import('../mundo3d/libro3d').then(() => abrirLibro(d), () => abrirLibro(d)); return; } } // (recién abierta la página el libro de verdad todavía baja: se pide y se abre apenas llega, en vez de mostrar el de pixel)
   est.d = d; est.fase = 'abriendo'; est.t = 0; est.vuelta = null; est.escr.clear(); est.quema = null; est.humo = [];
   est.geo = calcGeo(); est.firma = ''; armar(d, est.geo);
   const hayNuevo = est.vistas.some((h) => h.nuevas > 0);

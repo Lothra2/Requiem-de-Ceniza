@@ -1,0 +1,16 @@
+# Encargo: el inventario, segunda parte: que viva
+
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`; en `notas/plan_3d.md` «Qué es AAA para Rick» y «La vara de los menús, afuera y adentro»; en `notas/acto1_3d.md` la sección «El inventario» entera. Mira una vez `/tmp/w/acto3d/inventario/pc.jpg` y `iphone.jpg`. La primera parte (commit `7671656`) está aprobada: el hueco, la bolsa, la ficha y los gestos se quedan.
+
+En este orden:
+1. **Nunca sale el panel viejo.** Hoy, si se abre antes de que la mesa esté armada, sale el de hierro. Tiene que salir siempre la losa: si falta armarla, entra a oscuras en el mismo cuadro y los cirios se prenden a medida que está, sin trabar. Y que se arme de las primeras cosas al cargar la tierra, no de las últimas.
+2. **Las palabras cavadas se leen a dos metros.** Hoy «II», «III», «ORDENAR», «TRAJE», la X y los rótulos de abajo casi no se ven (piedra sobre piedra). Labio de abajo encendido por la vela, hondo de verdad, un hilo de sangre quieta en el fondo. 12 puntos o más en el teléfono, y mide el contraste contra su fondo (4,5 a 1 o más) en los cinco tamaños de pantalla. A 1280 × 720 los números llevan sus palabras, no dibujitos. En 667 × 375 las casillas llegan a 44 puntos (el hueco puede achicarse o correrse).
+3. **Thor.** Su hueco tiene su forma de verdad (sale de su cuerpo, como el de los héroes), con el collar y la barda en su sitio, y él echado o parado al lado, vivo (`thor_vivo.ts`), a la luz de los mismos cirios. Se llega tocando la huella, y se vuelve igual. Su vida, su daño y su nivel, abajo. El **Ceniciento** igual, con lo que lleva. Sin paneles de hierro.
+4. **Con la tienda o el baúl abiertos** (los de siempre, que después cambia otro) la bolsa es la nueva también en teléfono y iPad. Comprar, vender, guardar y sacar, probado con toques.
+5. **Suena a lo que es**: cuero, tela, hierro, malla, vidrio con líquido, pergamino, moneda, hueso, piedra, joya. Al tomar, al soltar, al calzar y cuando no cabe (un golpe sordo). Abrir es la losa que se corre y los cirios que prenden. Con lo que ya trae el juego (mira `audio/banco.ts` y qué hay en sus grupos) y lo que se pueda hacer por código. Tres versiones de cada uno para que no se repitan, medido contra la pelea. Nada pagado.
+6. **Él se entera**: al ponerle guantes se mira las manos, prueba el filo o el peso del arma nueva, resopla con una armadura pesada, se acomoda el yelmo, y con un legendario la brasa se aviva y él se lleva la mano al pecho. Corto, encima de su respiración, nunca estorba ni hace esperar. Mira lo que llevas en la mano mientras lo arrastras.
+7. **Su momento para contar**, uno solo: la primera vez que se pone algo con nombre propio, su línea de historia (la que ya tiene en los datos) aparece cavada en la losa y se va llenando. Un segundo y medio, y se puede ignorar.
+
+Bandera `__inventarioViejo` sigue volviendo al de antes. La partida no se toca (un campo opcional para el punto 7 si hace falta).
+
+**Se aprueba** con `inventario.cjs pc|movil|ipad` en TODO BIEN con lo nuevo sumado (Thor, el Ceniciento, la tienda y el baúl, 200 gestos al azar contando objetos), las láminas de Thor y del Ceniciento en PC y en iPhone, una de las letras antes y después a su tamaño real, y una tira de seis reacciones del héroe. Láminas en `/tmp/w/acto3d/inventario2/`. Puerto 5318, página 4203 con tu propia carpeta de armado.

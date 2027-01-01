@@ -10,7 +10,7 @@ n3 = lambda *a: np.array(a, float); RA = math.radians; PUESTO = .40             
 # ---------------------------------------------------------------- los colores: el acero claro (es el más claro de los cinco), el latón sucio, el cuero con grasa, la sangre de antes de ayer
 ACERO = (c3(.600, .592, .580), c3(.940, .925, .895), c3(.235, .212, .195)); OXIDO = c3(.430, .262, .165); OXIDO_H = c3(.190, .105, .070)
 LATON = (c3(.470, .372, .232), c3(.790, .660, .440), c3(.165, .120, .072)); CUERO = (c3(.262, .176, .132), c3(.440, .322, .248), c3(.088, .056, .044)); NEGRO = (c3(.215, .180, .160), c3(.420, .368, .330), c3(.068, .054, .048))
-SANGRE, SANGRE_C = c3(.250, .046, .036), c3(.400, .085, .064); BARRO = c3(.330, .258, .190); BLANCO = (c3(.640, .598, .525), c3(.820, .780, .700), c3(.320, .275, .225)); ROJO = (c3(.335, .124, .110), c3(.458, .196, .168), c3(.180, .068, .062)); MADERA = (c3(.305, .215, .150), c3(.505, .388, .285), c3(.110, .074, .052))
+SANGRE, SANGRE_C = c3(.205, .078, .056), c3(.318, .136, .098); BARRO = c3(.330, .258, .190); BLANCO = (c3(.640, .598, .525), c3(.820, .780, .700), c3(.320, .275, .225)); ROJO = (c3(.335, .124, .110), c3(.458, .196, .168), c3(.180, .068, .062)); MADERA = (c3(.305, .215, .150), c3(.505, .388, .285), c3(.110, .074, .052))
 
 # ================================================================ la mesa del herrero
 def suelda(V, T, *A):
@@ -263,9 +263,14 @@ def cruz_escudo(x, y, dado=801):
 def pinta_tabla(x, y, V, s0, blanco=BLANCO):
     """Las tablas blancas del escudo: la veta, las rajas, la pintura que se cae y deja la madera, los golpes y la sangre."""
     n1, n2, v1 = rn(V, 7, s0, 3), rn(V, 30, s0 + 1, 2), rn(np.stack([x * 62, y * 5.5, 0 * x], 1), 1, s0 + 2, 3); K = mez(blanco[0], blanco[1], np.clip(.55 + .7 * n1 + .4 * v1, 0, 1)); K = mez(K, blanco[2], np.clip(.55 * sm(.15, .6, -v1 + .2 * n2) + .30 * sm(.1, .6, -n1), 0, .85)); ca = sm(.34, .56, rn(np.stack([x * 24, y * 9, 0 * x], 1), 1, s0 + 3, 3) + .35 * v1); K = mez(K, mez(MADERA[0], MADERA[1], sm(-.3, .5, v1)), .9 * ca); ra = sm(.0022, .0006, np.abs(x + .004 * np.sin(y * 31 + 1) - .092) ) * sm(-.02, -.18, y) + sm(.0020, .0006, np.abs(x + .0035 * np.sin(y * 27) + .118)) * sm(-.22, -.08, y); K = mez(K, MADERA[2] * .7, np.clip(ra, 0, 1)); K = mez(K, BARRO, .60 * sm(-.32, -.54, y + .10 * n1)); return K, ca
-def sangre_en(V, x, y, s0, fuerza=1.0):
-    """Salpicada y corrida hacia abajo: dónde hay sangre seca, de 0 a 1."""
-    c_ = cel(np.stack([x * 1.0, y * .55, 0 * x], 1), 13.0, s0); g = sm(.34, .20, c_[:, 0] + .10 * rn(V, 40, s0 + 1, 2)) * (c_[:, 2] > .52); return fuerza * np.clip(g + sm(.36, .60, rn(V * [1, .42, 1], 12, s0 + 2, 3)), 0, 1)
+def _dado(a, b=0.0, c=0.0): return np.modf(np.abs(np.sin(a * 12.9898 + b * 78.233 + c * 3.731) * 43758.5453))[0]
+def sangre_en(V, x, y, s0, fuerza=1.0, racimo=.50):
+    """Sangre de hace días: dónde pegó, lo que corrió hacia abajo hasta secarse y, alrededor, lo que salpicó. Nada redondo: cada chorro nace ancho, baja hecho un hilo y termina en su gota, y la salpicadura es menuda y va de a montones. De 0 a 1."""
+    w = .0042 * rn(V, 21, s0, 2) + .0016 * rn(V, 75, s0 + 3, 2); g = np.zeros(len(V)); mo = rn(V * [1, .62, 1], 4.6, s0 + 8, 2)
+    for k, (an, al, hay, go) in enumerate(((13.0, 2.7, .46, 1.0), (23.0, 4.1, .40, .62), (41.0, 5.3, .26, .42))):
+        a = (x + w * (1 + .3 * k)) * an + 3.7 * k + s0 % 7; co = np.floor(a); fx = np.abs(a - co - .5 - .22 * (_dado(co, 5, s0) - .5)) / an; b = y * al + 5 * _dado(co, 1, s0); ro = np.floor(b); h, h2 = _dado(co, ro + 2, s0 + k), _dado(co, ro + 9, s0 + k); d = (.95 - (b - ro)) / (.28 + .64 * h2); an_ = (.0150 * np.clip(1 - d * 2.1, 0, 1) ** 1.3 + .0030 + .0016 * np.exp(-((d - .95) / .05) ** 2)) * go * (.75 + .6 * h2) * sm(0, .07, d); g = np.maximum(g, sm(.0016, -.0014, fx - an_) * (d > 0) * (d < 1) * (h < hay * sm(-.45, .25, mo)))
+    for k, (f_, r0, r1) in enumerate(((44, .10, .42), (83, .10, .38))): c_ = cel(np.stack([x + .6 * w, y * .58, 0 * x], 1), f_, s0 + 31 + k); g = np.maximum(g, sm(.05, -.05, c_[:, 0] + .10 * rn(V, 120, s0 + 33, 1) - (r0 + (r1 - r0) * c_[:, 2] ** 3)) * (c_[:, 2] > racimo - .42 * sm(-.05, .45, mo)) * sm(-.30, .05, mo))
+    return fuerza * np.clip(g, 0, 1)
 def escudo(fi):
     """De cometa, blanco con su cruz, curvado, el canto de hierro viejo con sus remaches y mordido. La cara mira a +Z, arriba es +Y; el origen, donde pasa el antebrazo por detrás."""
     O = []; n, m = ((13, 13), (41, 57))[fi]; u = np.linspace(-1, 1, n); vv = np.linspace(0, 1, m) ** .96; X = np.zeros((n, m, 3)); tope = lambda x: ESC_P - (ESC_P - ESC_A) * np.abs(x)

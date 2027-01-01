@@ -12,7 +12,7 @@ import { GESTOS } from './gestos_de';
 
 const R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), TAU = Math.PI * 2, KM = () => (calidad.movil ? 0.5 : calidad.tope ? 1.6 : 1), ARDE = 17;
 /** Los que respiran (y echan vaho): los muertos no. */
-const VIVOS = new Set(['arcanista', 'monje', 'alquimista', 'cazadora', 'thor', 'bandido', 'penitente', 'lobo_sombrio']);
+const VIVOS = new Set(['arcanista', 'monje', 'alquimista', 'cazadora', 'templario', 'thor', 'bandido', 'penitente', 'lobo_sombrio']);
 export class Gestos3D {
   private vaho = new Map<Actor, number>(); private brasa: { t: number; sopla: boolean } | null = null; private humo = 0;
   constructor(public M: Mundo3D) {

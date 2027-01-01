@@ -2,6 +2,7 @@
 // Es cómo se ve: ni la velocidad, ni el daño, ni a quién se le pega pasan por acá. `__sinGuardia` vuelve a lo de antes.
 //   - Entra con uno que lo persigue a menos de `CERCA` celdas. Sale medio segundo después de que no quede ninguno a menos de `LEJOS`.
 //   - El corte: el que CORRE alejándose (a más de `HUYE` grados del más cercano, más de un suspiro) da la espalda y corre como siempre. Caminando, o corriendo de lado o hacia él, no se la da nunca.
+import { amaga, bloquea, placas } from './templario3d';
 import type { Ent, Juego, Monstruo } from '../juego/mundo';
 import type { Actor, Suceso } from './actores';
 import type { Clip } from './cuerpo';
@@ -45,7 +46,7 @@ function pasaAAndar(a: Actor, E: Estado, mez: number): void {
   const c = a.c, q = a as any, v = Math.hypot(E.vx, E.vz); let n = '', mejor = 9; for (const s of ['caminar', 'correr']) { const k = c.md.clips.get(s); if (!k?.zancada) continue; const r = Math.abs(Math.log(Math.max(0.2, v) / ((k.zancada * c.talla) / k.dur))); if (r < mejor) { mejor = r; n = s; } } const k = c.md.clips.get(n); if (!k) return; const [l, D] = ciclo(k); q.fase = (((l + E.c.fase * D) / k.dur) % 1 + 1) % 1; q.pisoL = q.fase; q.andaba = n; c.pon(n, mez, q.fase * k.dur); c.arriba.vel = 0;
 }
 /** Lo que se le pide al cuerpo este cuadro: dónde está, a qué va y con qué. */
-function pide(a: Actor, E: Estado, sale: Suceso[], j: Juego): Orden { const o = E.o, s = a.e.sacud as any; o.sx = o.sz = 0; if (s) { const q = (j.t - s.t) / 0.24; if (q >= 0 && q < 1) { const k = (1 - q) * (1 - q) * 0.42 * (s.k ?? 1); o.sx = s.dx * k; o.sz = s.dy * k; } } /* (lo mismo que corre el actor) */ o.x = a.x + o.sx; o.z = a.z + o.sz; o.giro = a.giro; o.vx = E.vx; o.vz = E.vz; o.susto = E.susto; const w = a.c.arma3d as any; o.arma = !w || w.suya || (w.h?.fa?.manos === 2 && !w.nueva) || w.h?.fa?.calza || w.h?.fa?.par ? 'suya' : 'una'; o.pisa = (x, z, _i, f) => sale.push({ tipo: 'pisa', x, y: a.y, z, f: f * 0.8, a }); return o; }
+function pide(a: Actor, E: Estado, sale: Suceso[], j: Juego): Orden { const o = E.o, s = a.e.sacud as any; o.sx = o.sz = 0; if (s) { const q = (j.t - s.t) / 0.24; if (q >= 0 && q < 1) { const k = (1 - q) * (1 - q) * 0.42 * (s.k ?? 1); o.sx = s.dx * k; o.sz = s.dy * k; } } /* (lo mismo que corre el actor) */ o.x = a.x + o.sx; o.z = a.z + o.sz; o.giro = a.giro; o.vx = E.vx; o.vz = E.vz; o.susto = E.susto; const w = a.c.arma3d as any; o.arma = !w || w.suya || (w.h?.fa?.manos === 2 && !w.nueva) || w.h?.fa?.calza || w.h?.fa?.par ? 'suya' : 'una'; o.pisa = (x, z, _i, f) => { sale.push({ tipo: 'pisa', x, y: a.y, z, f: f * 0.8, a }); placas(a, sale, f * 0.6); }; if (a.id === 'templario') bloquea(a, E, j, sale, (o.amaga = amaga(a, j))); /* (templario3d.ts) */ return o; }
 const capa = (a: Actor, E: Estado, mez: number) => { const L = a.c.capas; L.push({ c: E.c.clip, t: 0, vel: 0, w: 0, sube: 1 / mez }); if (L.length > 4) L.splice(0, L.length - 4); };
 /** Frenar en seco, sin pelea: los pies se plantan donde están y el cuerpo sigue un poco de largo, cada uno con su peso. Dura lo que un suspiro y después se para como siempre. `__frenaVieja`. */
 function frena(a: Actor, E: Estado, dt: number, sale: Suceso[], j: Juego): boolean {

@@ -11,6 +11,7 @@ const SALIDA: Record<string, Salida> = {
   arcanista: { arma: 'baculo', mas: { ene: 70, vit: 60, des: 20 }, der: 'bola_fuego', atajos: ['bola_fuego', 'meteoro', 'nova_escarcha', 'rayo_cadena', 'muro_fuego', 'ventisca', 'tempestad', 'combustion', 'paso_tormenta', 'furia_firmamento'] },
   monje: { arma: 'garras', mas: { des: 60, vit: 70, fue: 20 }, der: 'puno_rayo', atajos: ['puno_rayo', 'patada_voladora', 'palma_dragon', 'ciclon', 'mil_palmas', 'paso_viento', 'campana_interior', 'loto_dorado', 'puno_dios', 'ojo_tifon'] },
   alquimista: { arma: 'ballesta', mas: { des: 70, vit: 55, ene: 25 }, der: 'bomba_ignea', atajos: ['bomba_ignea', 'frasco_rayo', 'frasco_helado', 'nube_toxica', 'bomba_cluster', 'torreta', 'virote_explosivo', 'elixir', 'gran_crisol', 'virote_dragon'], izq: 'libro' },
+  templario: { arma: 'espada', desde: 18, mas: { fue: 60, vit: 75, des: 20 }, der: 'golpe_sagrado', atajos: ['golpe_sagrado', 'carga', 'golpe_escudo', 'celo', 'juicio', 'aura_fuerza', 'saeta_fe', 'campana_penitencia', 'sentencia_final', 'cielo_abierto'], izq: 'escudo' },
   cazadora: { arma: 'arco', desde: 20, mas: { des: 75, vit: 55, ene: 20 }, der: 'flecha_certera', atajos: ['llamar_halcon', 'flecha_ignea', 'lluvia_flechas', 'andanada', 'picada', 'flecha_helada', 'mina_brasa', 'jabalina_rayo', 'flecha_cometa', 'caceria_salvaje'] }, // (los tres primeros son los del teléfono: el halcón, el fuego y el cielo)
 };
 export function heroeActo1(clase = 'arcanista'): DatosHeroe {

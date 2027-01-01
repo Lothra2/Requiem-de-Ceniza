@@ -503,8 +503,8 @@ Se elige junto al fuego y se juegan los dos actos con ella. `window.__sinCazador
 - **Lo flojo**: nadie la vio en un iPhone ni con una tarjeta de verdad. Contra la Abadesa gasta el doble de pociones que la arcanista (9 contra 4) con el jugador automático. En las seis tierras queda del lado lento de los cuatro. Junto al fuego, en el iPad, su nombre y el de la arcanista quedan casi pegados cuando se mira a otro.
 
 ## El templario (1 ene 2027): el cuerpo, el traje, la espada y el escudo
-El quinto. Detrás de `window.__templario3d = true` (puesta **antes** de que cargue la página: la leen `heroes3d.ts`, `fichas.ts` y `mapas/fogata.ts` al abrir). Sin ella no se ofrece y una partida suya sale con el cuerpo de la arcanista, como hasta hoy. Esta es la primera parte: su cuerpo, su traje y `quieto`,
-`caminar` y `correr`. Los otros trece movimientos que el juego le pide (`PRESTADOS` en sus clips: los tres golpes, lanzar, canalizar, aturdido, rodar, morir, levantarse y las cuatro heridas) son de relleno, para que se pueda jugar sin que se caiga nada: **la segunda parte los cambia todos**, y al hacer uno se borra de ahí.
+El quinto. Detrás de `window.__templario3d = true` (puesta **antes** de que cargue la página: la leen `heroes3d.ts`, `fichas.ts` y `mapas/fogata.ts` al abrir). Sin ella no se ofrece y una partida suya sale con el cuerpo de la arcanista, como hasta hoy. La primera parte fue su cuerpo, su traje y `quieto`,
+`caminar` y `correr`. La segunda, todos sus movimientos: ya no queda ninguno prestado (ver «Todos los movimientos del templario»).
 
 | Archivo | Qué tiene |
 |---|---|
@@ -512,7 +512,11 @@ El quinto. Detrás de `window.__templario3d = true` (puesta **antes** de que car
 | `cuerpos/heroe_templario_cara.py` | La cabeza en milímetros: la cara, los ojos, la ceja, la barba y el bigote pelo por pelo, el pelo corto de debajo del yelmo. La boca abre (`quijada`) |
 | `cuerpos/heroe_templario_acero.py` | La mesa del herrero (`lamina`, `copa`, `tejas`, `ribete`, `clavos`, `acera`) y todo lo que es lámina: yelmo, hombreras, codales, brazales, guanteletes, rodilleras, grebas, escarpes. Y la espada y el escudo |
 | `cuerpos/heroe_templario_tela.py` | La cota, la sobreveste con su cruz, las faldas, los cintos, la lámpara, la capa |
-| `cuerpos/heroe_templario_clips.py` | `Temple` (lo que sabe hacer con la espada y el escudo), los tres movimientos suyos y los trece de relleno (`PRESTADOS`) |
+| `cuerpos/heroe_templario_clips.py` | `Temple` (lo que sabe hacer con la espada y el escudo), y estar, andar y correr |
+| `cuerpos/heroe_templario_espada.py` | `Filo` (un golpe parte por parte), la cadena de tres y la pareja rápida |
+| `cuerpos/heroe_templario_vida.py` | Las esperas, lo que recibe, caer y levantarse, cubrirse, el portal, la fogata y cuando lo eligen |
+| `cuerpos/heroe_templario_poderes.py` | Uno por poder (`PODERES` va a la ficha) |
+| `mundo3d/templario3d.ts`, `gestos_templario.ts` | Lo que un clip no puede saber: en qué tajo va, el escudo que busca el golpe, de qué lado recibe el que recibe, el gesto del aura y sus placas |
 | `cuerpos/mira_hoja.py` | El cuerpo al lado de su hoja, de frente, de lado y de atrás, a la misma altura, en tres segundos y sin navegador. **Mirarlo antes de pulir nada.** Para otro héroe es un renglón en `HOJAS` |
 | `mundo3d/cota_glsl.ts` | La cota anilla por anilla y el acero golpeado, dibujados por la tarjeta |
 | `templario.cjs` | `cinco` (los cinco y su contraluz), `cabezas`, `rumbos`, `poderes` (los treinta suyos y treinta al azar: errores y huesos locos), `limites movil 1` y `limites movil menus` (lo que le pide a la tarjeta de un iPhone: cabe) y los de `cazadora.cjs` con él (`cara`, `junto`, `pies`, `claridad`) |
@@ -542,4 +546,40 @@ El quinto. Detrás de `window.__templario3d = true` (puesta **antes** de que car
 - **La tela de un clip en bucle**: su fila en `TELA`. La capa está cosida a la espalda hasta la cintura, donde la aprieta el cinto de atrás (`ATADA`), y de ahí para abajo vuela. Es la más pesada de las capas: con `aire` de 0,75 al andar y 1,45 al correr ya se mueve.
 - **La mirada y la boca**: `Z.ojos`, `Z.parpadea` y `Z.boca(m, grados)`.
 - **Para el ropero**: el yelmo va en el grupo `pelo` (con cualquier casco se va) y debajo queda `pelo_bajo`, la cabeza con el pelo corto. La corona y la máscara piden `pelo`: con él tienen que pedir `pelo_bajo`, o salen encima del yelmo. Sin `ROPA=todas` el archivo sale sin las 38 prendas.
-- **Lo que todavía le falta en las tablas por clase** (sin su renglón no se cae nada, sale con lo de otro): `EMPUNAN` en `armas3d.ts` (otra arma en la mano), `GUARDIAS` en `guardia_cuerpo.ts` (la guardia de pelea), `gestos_de.ts`, `GORDA` en `tela_choca3d.ts` (lo gordo de sus piernas contra la tela), `MODO` en `inv_gestos.ts`, `DIBUJOS` en `hab_dibujos.ts` (el fondo de sus habilidades), `CLASE` en `nivel3d.ts`, `PELO` y `MARCA` en `cierre_acto2.ts` y la ropa de muestra en `demo.ts`. El de `elige3d.ts` ya está: ese sí tumbaba la pantalla.
+- **Lo que todavía le falta en las tablas por clase** (sin su renglón no se cae nada, sale con lo de otro): `MODO` en `inv_gestos.ts`, `DIBUJOS` en `hab_dibujos.ts` (el fondo de sus habilidades), `CLASE` en `nivel3d.ts`, `PELO` y `MARCA` en `cierre_acto2.ts` y la ropa de muestra en `demo.ts` (su equipo de salida ya está). `EMPUNAN`, `GUARDIAS`, `GORDA` y sus gestos ya están. El de `elige3d.ts` ya está: ese sí tumbaba la pantalla.
+
+### Todos los movimientos del templario (1 ene 2027)
+Ninguno es prestado: 52, 95 segundos, 4,5 MB el archivo. Pesa: la cadera manda, los hombros contestan, el escudo es lo primero que llega y la espada lo último que se va.
+
+**Un golpe nace en el pie** (`Filo` en `heroe_templario_espada.py`). Se escribe parte por parte, cada una con sus claves: los pies, la cadera (giro y lugar), el tronco, la cabeza, el puño, la hoja y el escudo. Las curvas siguen de largo en las claves del medio (`cur`) y solo frenan donde dan la vuelta: por eso nada se ve armado de poses.
+- **El filo siempre va por delante, por construcción**: cada tajo vive en un plano (`filo(plano, grados)`: 0 al frente, 90 hacia el plano, 180 atrás) y mientras la hoja va rápido los nudillos se acomodan solos a su camino. Medido: 0 a 4 grados en todos los que cortan.
+- **La cadena**: `atacar_1` de hombro derecho a cadera izquierda, `atacar_2` el revés que sube por donde bajó, `atacar_3` el que cae de arriba con las dos manos. Cada uno **termina donde empieza el que sigue** (`H1`, `H2_`, `H3`), y los `_sigue` salen de ahí: no vuelve al reposo. El pie del escudo avanza una vez y queda (`LA`), el otro empuja, sale al costado y vuelve. `cadenaDe` (`templario3d.ts`) arranca siempre por el primero.
+- **El rápido**: con menos de 0,5 s por golpe (`RAPIDO`) pasa a `rapido_1` y `rapido_2`, de muñeca y cadera, uno termina donde empieza el otro.
+- **Girar un pie es girarlo sobre la bola** (`bola`): el talón sale para afuera y la punta no se mueve. **Bajar la hoja desde la guardia se hace por fuera** (`baja_`, `sube_`, `por_la_izquierda`): de una postura a la otra por el camino corto le pasaba por la cabeza.
+- **La punta clavada** es `clava=[(desde, hasta, lugar)]`, y soltar la espada es ponerle `m.pon('arma', ...)` en todos los cuadros y mezclar solo el brazo.
+
+| movimiento | qué hace |
+|---|---|
+| `quieto_2` a `quieto_5` | clava la espada y le da dos tirones a la correa del escudo. Saca la hoja de un tirón por el puño izquierdo, dos veces, y la mira contra la luz. Algo sonó en la puerta: ojos, cabeza, hombros, y no viene nadie. Se apoya con las dos manos en el pomo y por un segundo se le caen los hombros |
+| `herido_*`, `aturdido` | el escudo ya está ahí, el hombro lo aguanta y vuelve. Se agarra de la espada clavada para no irse al piso |
+| `morir_1`, `levantarse` | una rodilla, la espada clavada, la otra rodilla, sostiene, y recién ahí se va de costado: **la espada queda de pie**. Al levantarse la busca y se sube por ella |
+| `rodar` | no rueda: se mete entero detrás del escudo y embiste medio paso |
+| `entrada`, `fogata`, `elegido` | cinco pasos, saluda con la hoja delante de la cara y la clava (`enciende`). Vela sus armas de rodillas, el escudo al lado. Se sube por la espada, toma el escudo y da el paso |
+| `golpe_sagrado`, `celo`, `filo_alba` | besa la guarda y la baja casi a plomo. Tres sin tomar aire (`golpe`, `golpe_2`, `golpe_3`). Dos dedos recorren la hoja (`dedos`, `enciende`) y sale de revés, abriéndose |
+| `carga`, `golpe_escudo` | seis pasos que tiemblan (de `golpe` a `cae`, que es como lo lleva el motor). Con todo el cuerpo detrás |
+| `corte_sello`, `juicio`, `sentencia_final` | el palo de la cruz (`traza`) y el travesaño (`golpe`), y queda con los brazos en cruz. Al cielo con un brazo y cae con una rodilla, la hoja clavada. Se cuelga, la sube en puntas de pie y se deja caer con ella |
+| `espadas_votivas`, `juramento`, `coro` | la clava, la suelta y abre los brazos. La espada al revés hecha cruz. Los brazos abiertos, la cabeza atrás, canta, y baja todo junto |
+| `rezo`, `saeta`, `martillo`, `egida`, `campana`, `cielo` | el pomo en la frente. El puño en la mejilla y la empuja. Una vuelta entera por encima del yelmo. El escudo al cielo y de punta al piso. Le pega a su propio escudo, que tiembla. Un tajo lento en el cielo |
+| `aura_*` (siete) | el puño de la espada en el pecho y la otra mano que se abre, cada una para donde va lo suyo |
+
+**Su guardia** (`GUARDIAS`, `hierro`): los dos brazos salen de la postura con que arranca `atacar_1`, así del paso al tajo no salta nada. De tres cuartos, el escudo hasta el mentón, la hoja por encima del hombro, pasos cortos que no cruzan los pies. **El escudo va hacia el que está por pegarle antes de que llegue** (`amaga`: lee cuánto le falta al golpe de cada enemigo), lo recibe con el hombro, resbala y vuelve con resorte. Lo que para con el escudo también lo siente, con chispas (`bloquea`).
+**Al que recibe se le nota de qué lado vino** (`sesga`): el empujón se tuerce 65 grados para donde iba la hoja y el pecho se le va con ella, de 11 a 18 grados. Solo se ve, la lógica no se entera.
+**Las auras**: la lógica las prende sin pedirle nada al cuerpo. `prendeAura` ve que cambió y hace el gesto, si está parado. Si se mueve o pega se corta.
+**Sus placas suenan** en cada pisada (`placas` en `sonido.ts`), andando, corriendo y en guardia, 0,075 s después del pie.
+**Lo que equipa** (`EMPUNAN.templario`): con una mano (`DE_UNA`) pega con su propia cadena, con lo demás con los golpes de la familia sobre sus piernas. El escudo que lleve va en su hueso `escudo`, y con un arma de dos manos el suyo pasa a la espalda, por afuera de la capa (`escudoAtras`).
+**Banderas**: `__cadenaVieja`, `__escudoQuieto`, `__sinLado`, `__auraMuda`, `__placasMudas`.
+
+**Con números**: el pie apoyado en los ocho rumbos 0,006 celdas por segundo de media y 0,02 lo peor. Nunca se aparta más de 1 grado de darle la cara. Cada golpe y cada poder resbala de 1 a 5 cm en total. La hoja, lo más cerca de una pierna, 0 cm al pasar la molinete (`atacar_1_sigue`), y en los demás libre. El escudo toca el muslo hasta 2 cm al arrodillarse. 150 poderes al azar en modo teléfono, sin un error.
+**Mirarlo**: `arma.mjs clips` y `guardia` ya saben de él (`templario` o `templario:mandoble_verdugo`). En el juego, `caza_filma.cjs` con `"heroe": "templario"` y `"antes": "window.__templario3d = true;"`.
+
+**Lo flojo**: `quieto_3` limpia la hoja con el puño cerrado, no con un pliegue de verdad: la capa no llega a la mano. Con las dos manos en alto (`atacar_3`, `sentencia_final`) el escudo le tapa la cara un instante desde su izquierda. Al correr, las tiras de abajo de la capa pasan por el escudo que lleva en la espalda. En `espadas_votivas` el escudo roza el pecho 1 cm un cuadro. `lanzar`, `canalizar` y `rodar` casi no se usan. Los efectos de sus poderes todavía no existen: son otro encargo. Los sonidos nadie los oyó, y nadie lo vio en un iPhone ni con una tarjeta de verdad.

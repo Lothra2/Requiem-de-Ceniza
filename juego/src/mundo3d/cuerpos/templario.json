@@ -20,26 +20,82 @@
   ]
  },
  "poderes": {
-  "golpe_sagrado": "atacar_1",
-  "celo": "atacar_1",
-  "filo_alba": "atacar_2",
-  "carga": "atacar_3",
-  "corte_sello": "atacar_2",
-  "juicio": "atacar_3",
-  "espadas_votivas": "atacar_1",
-  "sentencia_final": "atacar_3",
-  "golpe_escudo": "atacar_2",
-  "juramento_renovado": "atacar_1",
-  "coro_sellos": "atacar_1",
-  "rezo_alivio": "atacar_1",
-  "saeta_fe": "atacar_1",
-  "martillo_bendito": "atacar_2",
-  "egida_alba": "atacar_1",
-  "campana_penitencia": "atacar_3",
-  "cielo_abierto": "atacar_1"
+  "golpe_sagrado": "golpe_sagrado",
+  "celo": "celo",
+  "filo_alba": "filo_alba",
+  "carga": "carga",
+  "corte_sello": "corte_sello",
+  "juicio": "juicio",
+  "espadas_votivas": "espadas_votivas",
+  "sentencia_final": "sentencia_final",
+  "golpe_escudo": "golpe_escudo",
+  "juramento_renovado": "juramento",
+  "coro_sellos": "coro",
+  "rezo_alivio": "rezo",
+  "saeta_fe": "saeta",
+  "martillo_bendito": "martillo",
+  "egida_alba": "egida",
+  "campana_penitencia": "campana",
+  "cielo_abierto": "cielo",
+  "aura_fuerza": "aura_fuerza",
+  "aura_oracion": "aura_oracion",
+  "aura_espinas": "aura_espinas",
+  "aura_firmeza": "aura_firmeza",
+  "aura_llama": "aura_llama",
+  "aura_presteza": "aura_presteza",
+  "aura_conviccion": "aura_conviccion"
  },
  "acciones": {
-  "espera": []
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "cada": [
+     7,
+     14
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.34
+   },
+   {
+    "clip": "quieto_3",
+    "cada": [
+     7,
+     14
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.34
+   },
+   {
+    "clip": "quieto_4",
+    "cada": [
+     7,
+     14
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.34
+   },
+   {
+    "clip": "quieto_5",
+    "cada": [
+     7,
+     14
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.34
+   }
+  ]
  },
  "luces": {
   "luz_lampara": {

@@ -47,7 +47,7 @@ def armar(ropa=None, solo=None):
     p = persona(); M = RO.Medida(p, {**CUERPO, 'cabeza': None}); TC.pon_cara(p); TC.pon_ojos(p); TC.pon_pelos(p, GR); AC.yelmo(p, M); dice('la cabeza y el yelmo')
     AC.guanteletes(p, M); TT.cota(p, M); dice('la cota'); V0, W0, c = TT.sobreveste(p, M); TT.ribete_cuello(p, M, V0, W0, c); TT.cuello_capa(p, M); dice('la sobreveste'); AC.hombreras(p, M); AC.codales(p, M); AC.brazales(p, M); AC.piernas(p, M); AC.escarpes(p, M); dice('el acero', {q: sum(a[2] == q for a in AC.AFINO) for q in sorted({a[2] for a in AC.AFINO})})
     RO.molde(p, M); t = TT.faldas(p, M); TT.cintos(p, M, t); TT.capa(p, M); dice('lo que cuelga'); AC.armas(p); p.esconde('cota_costado', ['sobreveste', 'cuello_capa', 'hombrera_l', 'hombrera_r', 'cota_cuello'], hondo=.09, margen=.030, hunde=.012, menos=(), margen_b=.03); filo_de_luz(p)
-    if ropa is not None: RO.viste(p, {**CUERPO, 'cabeza': cabeza(p)}, None if ropa == 'todas' else ropa); dice('el ropero:', [k for k in RO.GR if k in p.ropero], 'no entran:', [k for k in RO.PRENDAS if k not in p.ropero])
+    if ropa is not None: RO.viste(p, {**CUERPO, 'cabeza': cabeza(p)}, [q for q in RO.PRENDAS if q != 'escudo'] if ropa == 'todas' else ropa); dice('el ropero:', [k for k in RO.GR if k in p.ropero], 'no entran:', [k for k in RO.PRENDAS if k not in p.ropero])
     return p
 def cabeza(p):
     """Para el ropero: lo que ocupa su cabeza con el pelo corto y la barba (sin el yelmo, que se va con cualquier casco)."""
@@ -59,7 +59,7 @@ def medidas(p):
     return dict(espada=dict(hueso='arma', mano='hand_r', hoja=AC.HOJA, guarda=AC.PUNO_A, punta=round(AC.PUNO_A + .006 + AC.HOJA, 3), pomo=AC.POMO), escudo=dict(hueso='escudo', brazo='lowerarm_l', alto=[AC.ESC_T, AC.ESC_P], ancho=AC.ESC_W))
 def ficha(p, K):
     hay = {k['n'] for k in K}; import heroe_templario_clips as TK
-    return dict(nota='El templario. Lo escriben herramientas/acto3d/cuerpos/heroe_templario.py y heroe_templario_clips.py: no tocar a mano.', heroe=True, talla=1.0, alto=1.93, cortes=False, ropa=dict(grupos=RO.ropa_de(p, PROPIOS)['grupos'] if getattr(p, 'ropero', None) else PROPIOS), poderes=TK.PODERES, acciones=dict(espera=[dict(clip=c, cada=[7, 14], veces=[1, 1], mezcla=.30) for c in ('quieto_2', 'quieto_3', 'quieto_4') if c in hay]), luces={'luz_lampara': dict(color=[4.4, 2.5, 1.05], alcance=8)}, vara=dict(hueso='arma', mano='hand_r', largo=1.05, punta=[0, round(AC.PUNO_A + AC.HOJA, 3), 0], pie=[0, AC.POMO, 0], luz='luz_lampara'), **medidas(p), marchas=[dict(clip=c) for c in ('caminar', 'correr') if c in hay])
+    return dict(nota='El templario. Lo escriben herramientas/acto3d/cuerpos/heroe_templario.py y heroe_templario_clips.py: no tocar a mano.', heroe=True, talla=1.0, alto=1.93, cortes=False, ropa=dict(grupos=RO.ropa_de(p, PROPIOS)['grupos'] if getattr(p, 'ropero', None) else PROPIOS), poderes=TK.PODERES, acciones=dict(espera=[dict(clip=c, cada=[7, 14], veces=[1, 1], mezcla=.34) for c in ('quieto_2', 'quieto_3', 'quieto_4', 'quieto_5') if c in hay]), luces={'luz_lampara': dict(color=[4.4, 2.5, 1.05], alcance=8)}, vara=dict(hueso='arma', mano='hand_r', largo=1.05, punta=[0, round(AC.PUNO_A + AC.HOJA, 3), 0], pie=[0, AC.POMO, 0], luz='luz_lampara'), **medidas(p), marchas=[dict(clip=c) for c in ('caminar', 'correr') if c in hay])
 def escribe(p, K, prueba=False):
     """El archivo y su ficha, en su sitio o (de prueba) en la carpeta temporal."""
     for m in p.L:                                                                                      # los pesos simulados, también en el nivel de cerca

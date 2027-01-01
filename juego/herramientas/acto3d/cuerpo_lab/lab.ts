@@ -4,13 +4,13 @@ import { Actor } from '../../../src/mundo3d/actores';
 import { leerCuerpo, type Modelo } from '../../../src/mundo3d/cuerpo';
 import { recetaDe } from '../../../src/mundo3d/armas3d';
 import { A_CAMARA, ARRIBA, DERECHA } from '../../../src/mundo3d/medidas';
-export const TALLA: any = { arcanista: 1.08, monje: 1.1, alquimista: 1.09, cazadora: 1.08 }, SALIDA: any = { arcanista: 'baculo_peregrino', monje: 'ars_cestus_1', alquimista: 'ballesta_ligera', cazadora: 'arco_corto' };
+export const TALLA: any = { arcanista: 1.08, monje: 1.1, alquimista: 1.09, cazadora: 1.08, templario: 1.09 }, SALIDA: any = { arcanista: 'baculo_peregrino', monje: 'ars_cestus_1', alquimista: 'ballesta_ligera', cazadora: 'arco_corto', templario: null };
 const MD = new Map<string, Modelo>(); export function modelo(id: string) { let m = MD.get(id); if (!m) { const b = fs.readFileSync(`${process.env.RAIZ3D ?? process.env.RAIZ + '/juego'}/acto1/cuerpos/${id}.c3d`); /* (`RAIZ3D`: un cuerpo de prueba, de otra carpeta) */ MD.set(id, (m = leerCuerpo(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer))); } return m; }
 let N = 1;
 export function heroe(id: string, x = 0, y = 0, base?: string | null) {
   const md = modelo(id), e: any = { id: N++, tipo: 'heroe', x, y, dir: 's', acc: 'quieto', t: 0, dur: 1, golpeEn: 0.3, vida: 100, vidaMax: 100, destello: 0, congelado: 0, frio: 0, aturdido: 0, veneno: 0, d: { clase: id, equipo: {} }, correr: true }, a = new Actor(e, id, md, { ropa: true, talla: TALLA[id] });
   const g = (1 | (1 << 1) | (1 << 3) | (1 << 4) | (1 << 16) | (1 << 19) | (1 << 20) | (1 << 25) | (1 << 28)) >>> 0, tin = new Float32Array(128); for (let i = 0; i < 32; i++) tin.set([1, 1, 1, 0], i * 4);
-  const r = base === null ? null : recetaDe({ uid: 77, base: base ?? SALIDA[id], rareza: 'normal', w: 1, h: 3, engarces: [], stats: [], identificado: true } as any, id), cosida = !r || (r.fam === 'vacia' && id !== 'arcanista'); a.viste(g, cosida ? 1 << (44 - 32) : 0, tin, r); a.malla(0); return { a, e, r };
+  const r = base === null || (base === undefined && !SALIDA[id]) ? null : recetaDe({ uid: 77, base: base ?? SALIDA[id], rareza: 'normal', w: 1, h: 3, engarces: [], stats: [], identificado: true } as any, id), cosida = !r || (r.fam === 'vacia' && id !== 'arcanista'); a.viste(g, (cosida ? 1 << (44 - 32) : 0) | (id === 'templario' ? 1 << (45 - 32) : 0), tin, r); a.malla(0); return { a, e, r };
 }
 export const mundo = (e: any, monstruos: any[] = []) => ({ t: 0, monstruos, heroe: e, zona: null } as any); export const plano: any = { altura: () => 0 };
 export const monstruo = (x: number, y: number, mas: any = {}) => ({ id: N++, tipo: 'monstruo', x, y, estado: 'perseguir', muerto: false, vida: 10, vidaMax: 10, ...mas });

@@ -1098,6 +1098,12 @@ const EFECTOS: Record<string, Fx> = {
     golpeSordo(o, t, 180 * p, 80, 0.4, 0.08);
     return 0.5;
   },
+  /** Las placas del templario al pisar: el hierro que asienta con el peso y las láminas de los hombros que contestan medio paso tarde. */
+  placas(o, t, p) {
+    golpeSordo(o, t, 150 * p, 62 * p, 0.16, 0.05); golpeMetalico(o, t, 1480 * p, 0.1, 0.045); golpeMetalico(o, t + 0.012, 2350 * p, 0.06, 0.03); chasquido(o, t, 3100 * p, 5, 0.1, 0.018);
+    for (const d of [0.062, 0.088, 0.121]) golpeMetalico(o, t + d + Math.random() * 0.012, (1900 + Math.random() * 1300) * p, 0.045, 0.028);
+    return 0.25;
+  },
   golpe_hueso(o, t, p) {
     chasquido(o, t, 2300 * p, 6, 0.9, 0.035);
     chasquido(o, t + 0.022, 1500 * p, 5, 0.6, 0.05);

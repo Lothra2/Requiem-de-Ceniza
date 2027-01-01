@@ -19,8 +19,8 @@ function hoja(clase: string): ImageBitmap | HTMLImageElement | null {
 }
 export interface Oleo { im: CanvasImageSource; x: number; y: number; l: number }
 /** (El acto 1 en 3D) Lo que no tenía cuadro y ahora sí: el golpe de la arcanista es la cabeza de la vara que lleva en la mano (herramientas/acto3d/icono_vara.py). */
-/* (1 ene 2027: y el de la cazadora su arco, icono_arco.py. Es lo que se ve mientras llega la foto de lo que lleva en la mano) */
-const PROPIOS: Record<string, string> = { 'ataque arcanista': 'golpe_arcanista.webp', 'ataque cazadora': 'golpe_cazadora.webp' }, propios = new Map<string, HTMLImageElement | 'baja'>();
+/* (1 ene 2027: y el de la cazadora su arco, icono_arco.py, y el del templario su espada delante del escudo de la orden, icono_espada.py. Es lo que se ve mientras llega la foto de lo que lleva en la mano) */
+const PROPIOS: Record<string, string> = { 'ataque arcanista': 'golpe_arcanista.webp', 'ataque cazadora': 'golpe_cazadora.webp', 'ataque templario': 'golpe_templario.webp' }, propios = new Map<string, HTMLImageElement | 'baja'>();
 const quienPega = () => (G.__juego?.()?.heroe?.d?.clase ?? '') as string;
 /** (1 ene 2027) El botón del golpe es el arma que llevas puesta: la misma foto de la bolsa (mundo3d/cosas3d.ts) sobre el humo tibio de los otros cuadros. Rick y Lavit tenían ahí la vara de la arcanista. Cambia sola al cambiar de arma. `__golpeViejo` la quita. */
 const GOLPES = new Map<string, Oleo & { k: string }>();

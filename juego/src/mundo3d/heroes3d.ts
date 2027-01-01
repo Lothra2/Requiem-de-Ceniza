@@ -7,14 +7,15 @@ export const HEROES3D: Heroe3D[] = [
   { clase: 'alquimista', nombre: 'Lavit', talla: 1.09, genero: 'h', elige: ['Lavit, el alquimista', 'Lavit, the alchemist'], luz: [7, 5.8, 3.3] },
   /* (1 ene 2027: la cuarta. `window.__sinCazadora3d` antes de que cargue la página la quita: quedan los otros tres y una partida suya espera guardada, ver `sinCuerpo3d`) */
   ...(!(globalThis as any).__sinCazadora3d ? [{ clase: 'cazadora', nombre: 'Cazadora', talla: 1.08, elige: ['La cazadora', 'The huntress'], luz: [9.0, 6.9, 4.7] } as Heroe3D] : []),
-  /* (el quinto, mientras se termina: `window.__templario3d = true` antes de que cargue la página) */
-  ...((globalThis as any).__templario3d ? [{ clase: 'templario', nombre: 'Templario', talla: 1.09, elige: ['El templario', 'The templar'], luz: [7.6, 6.0, 4.2] } as Heroe3D] : []),
+  /* (1 ene 2027: el quinto. `window.__sinTemplario3d` antes de que cargue la página lo quita, igual que a ella) */
+  ...(!(globalThis as any).__sinTemplario3d ? [{ clase: 'templario', nombre: 'Templario', talla: 1.09, elige: ['El templario', 'The templar'], luz: [7.6, 6.0, 4.2] } as Heroe3D] : []),
 ];
 const DE = new Map(HEROES3D.map((h) => [h.clase, h]));
 export const heroe3d = (d: Pick<DatosHeroe, 'clase'> | string): Heroe3D => DE.get(typeof d === 'string' ? d : d.clase) ?? HEROES3D[0];
-/** Una partida de la cazadora con ella quitada (`__sinCazadora3d`): no se abre con el cuerpo de otra, se queda guardada y se ofrece a los demás. */
-export const sinCuerpo3d = (d?: Pick<DatosHeroe, 'clase'> | null) => d?.clase === 'cazadora' && !DE.has('cazadora');
-/** Cómo se llama el de una partida. */ export const nombre3d = (d: Pick<DatosHeroe, 'clase'>) => (sinCuerpo3d(d) ? 'Cazadora' : heroe3d(d).nombre);
+/** Los que se quitan con su bandera (`__sinCazadora3d`, `__sinTemplario3d`). Una partida de alguien que hoy no está no se abre con el cuerpo de otro: se queda guardada, se dice y se ofrece a los demás. */
+const QUITABLES: Record<string, string> = { cazadora: 'Cazadora', templario: 'Templario' };
+export const sinCuerpo3d = (d?: Pick<DatosHeroe, 'clase'> | null) => !!d && d.clase in QUITABLES && !DE.has(d.clase);
+/** Cómo se llama el de una partida. */ export const nombre3d = (d: Pick<DatosHeroe, 'clase'>) => (sinCuerpo3d(d) ? QUITABLES[d.clase] : heroe3d(d).nombre);
 /** Con quién se está jugando (lo pone main.ts antes de armar cada tierra): su cuerpo y sus poderes se piden con la tierra. */
 let AHORA = 'arcanista'; export const ponHeroe3d = (clase: string) => { AHORA = heroe3d(clase).clase; }; export const heroeAhora = () => AHORA;
 export const cuerpoHeroe = (d: Pick<DatosHeroe, 'clase'>) => heroe3d(d).clase;

@@ -852,7 +852,7 @@ puertas que no son lo mismo: la de los invitados, la de la novia (sus damas lo t
 | sala | arriba | abajo, en el agua | qué enseña |
 |---|---|---|---|
 | la Escalinata | cuarenta escalones y una pared tapada | llegan todos vestidos de fiesta. Uno solo se va, por la puerta chica, y mira atrás una vez | la primera puerta, con los dos fustes todavía a la vista |
-| el Jardín de Adentro | un estanque, una isla, un puente caído | el puente no se cayó | caminar sobre lo que solo está en el reflejo. Corriendo deja de estar |
+| el Jardín de Adentro | un estanque, una isla, un puente caído | el puente no se cayó | caminar sobre lo que solo está en el reflejo. Corriendo deja de estar (al que se cae se le dice, una vez, cómo se camina) |
 | el Salón de los Invitados | la mesa puesta, las sillas corridas | comen y bailan. Al que se queda quieto lo miran de a uno. En la mesa alta hay dos sillas vacías, arriba y abajo | los que pelean solo se ven abajo |
 | la Cocina | ganchos sin nada | el copero espera a que lo llamen, y dos sacan comida por otra puerta | una cosa, y no una puerta: la copa |
 | la Galería de los Ídolos | diez ídolos con los ojos cerrados y un nicho vacío, el que tiene Jorun | once, con los ojos abiertos. Diez miran todos a la misma pared. El que falta te mira a ti | la mirada dice dónde está la puerta |
@@ -924,11 +924,11 @@ el más lejos. Con enemigos, la arcanista del acto 3, tres corridas quieto, cinc
 
 | | quieto (mira, camina y pega cuando ve) | a las patadas (corre, pega y no mira nunca) | el que ya sabe |
 |---|---|---|---|
-| llega al trono en | 130 a 135 s | 450 a 552 s | 31 s por el puente, 24 por la puerta chica |
-| en total | 174 a 176 s | 547 a 657 s | 64 a 75 s |
-| sangra | 0,9 a 1,9 vidas | 6,6 a 8,1 vidas | 0,4 a 1 vida |
+| llega al trono en | 130 a 135 s | 450 a 581 s | 31 s por el puente, 24 por la puerta chica |
+| en total | 174 a 176 s | 547 a 692 s | 64 a 75 s |
+| sangra | 0,9 a 1,9 vidas | 6,6 a 8,7 vidas | 0,4 a 1 vida |
 | pociones | 1 a 2 | 10 a 12 | 0 a 1 |
-| ella dura | 39 a 46 s, 3 encuentros | 97 a 105 s, 6 encuentros | 33 a 43 s |
+| ella dura | 39 a 46 s, 3 encuentros | 97 a 111 s, 6 encuentros | 33 a 43 s |
 | pelea a ciegas | 13 a 17 % | 37 a 54 % | |
 | mata | 22 | 51 a 61 | 1 |
 

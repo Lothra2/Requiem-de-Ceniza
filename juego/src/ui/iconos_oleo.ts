@@ -19,9 +19,12 @@ function hoja(clase: string): ImageBitmap | HTMLImageElement | null {
 }
 export interface Oleo { im: CanvasImageSource; x: number; y: number; l: number }
 /** (El acto 1 en 3D) Lo que no tenía cuadro y ahora sí: el golpe de la arcanista es la cabeza de la vara que lleva en la mano (herramientas/acto3d/icono_vara.py). */
-const PROPIOS: Record<string, string> = { ataque: 'golpe_arcanista.webp' }, propios = new Map<string, HTMLImageElement | 'baja'>();
-function propio(k: string): Oleo | null {
-  const f = PROPIOS[k]; if (!f) return null; const h = propios.get(k); if (h) return h === 'baja' ? null : { im: h, x: 0, y: 0, l: 192 };
+/* (1 ene 2027: y el de la cazadora su arco, icono_arco.py. Los demás siguen con el de la arcanista: les falta el suyo) */
+const PROPIOS: Record<string, string> = { ataque: 'golpe_arcanista.webp', 'ataque cazadora': 'golpe_cazadora.webp' }, propios = new Map<string, HTMLImageElement | 'baja'>();
+const quienPega = () => (G.__juego?.()?.heroe?.d?.clase ?? '') as string;
+/** De quién es el cuadro de un poder que cada uno tiene a su manera (para la clave de los íconos guardados). */ export const oleoDeQuien = (id?: string) => { const k = id + ' ' + quienPega(); return id && PROPIOS[k] ? k : id ?? ''; };
+function propio(id: string): Oleo | null {
+  const k = oleoDeQuien(id), f = PROPIOS[k]; if (!f) return null; const h = propios.get(k); if (h) return h === 'baja' ? null : { im: h, x: 0, y: 0, l: 192 };
   propios.set(k, 'baja'); const im = new Image(); im.onload = () => propios.set(k, im); im.onerror = () => { setTimeout(() => propios.delete(k), 8000); }; im.src = (import.meta.env.DEV ? '/acto1/iconos/' : new URL('../acto1/datos/iconos/', document.baseURI).href) + f; return null;
 }
 /** El cuadro de un poder, si ya bajó (si no, lo pide). */

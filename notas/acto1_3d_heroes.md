@@ -282,7 +282,7 @@ Mirados uno por uno en su hoja, con sus números al lado (`arma.mjs todos <héro
 arcanista da un latigazo (17 m/s en los dedos, un cuadro). Los libros y talismanes cosidos de la izquierda van con la mano nueva y no se miraron.
 
 ## La cazadora (1 ene 2027): el cuerpo, la capa, el traje y el arco
-La cuarta. Está en el juego detrás de `window.__cazadora3d` (puesta **antes** de que cargue la página: la leen `heroes3d.ts`, `fichas.ts` y `mapas/fogata.ts` al abrir). Sin la bandera todo es como antes: su clase sale con el cuerpo de la arcanista (`SUPLENTE` en `actores.ts`). La segunda pasada le rehizo el cuerpo, la cara, la capa y los colores: la primera parecía un Robin Hood.
+La cuarta. **Está por omisión desde el 1 de enero** (ver «El estreno», al final). `window.__sinCazadora3d` (puesta **antes** de que cargue la página: la leen `heroes3d.ts`, `fichas.ts` y `mapas/fogata.ts` al abrir) la quita. Donde abajo dice «detrás de `__cazadora3d`» era la bandera de cuando se hacía: ya no existe. La segunda pasada le rehizo el cuerpo, la cara, la capa y los colores: la primera parecía un Robin Hood.
 
 | Archivo | Qué tiene |
 |---|---|
@@ -478,3 +478,23 @@ La tercera rama, detrás de la misma `window.__cazadora3d`. El daño, los tiempo
 **Medido** (en la nube, con la tarjeta de mentira): en el cuadro de cada golpe las garras quedan a 0,74 a 0,85 celdas del hueso del pecho, que es la piel del hombro, nueve de nueve. En paz, en un minuto, pasa el 71 % posado (el 50 % en su brazo) y el resto volando, y vino solo cuando ella silbó en su espera. Las gotas de la marca llegan hasta ella, 16 a la vez a lo sumo con dos marcados. 140 cosas al azar en modo teléfono sin un error, con él muriendo ocho veces en el medio, y las siete dos veces cada una en la página armada, en modo iPhone, sin un error y sin que la tarjeta arme un programa suyo al lanzarlas. Con seis enemigos, de 1,4 a 7,2 ms por cuadro de lógica y escena (la escena sola, 2,8). Blanco en pantalla, el peor cuadro: 0,04 % de noche en el Páramo. En un iPhone todo cabe: el cuerpo con la herida no suma ninguna textura y la piel de hojas pide una (`limites.cjs`).
 
 **Lo flojo**: nadie lo vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie. Mientras da vueltas no sabe de paredes ni de copas: en una tierra con muros de más de 5 celdas los cruza. Los enemigos le pegan al sitio donde la lógica lo tiene, que es el piso debajo de él. Con velocidad de lanzamiento alta la Picada dura dos décimas y de la subida casi no se ve nada. El ciervo con el lomo de frente a la cámara se lee más por las astas que por el cuerpo. El Ojo de halcón solo se ve si ella no está de espaldas. La curva de su sombra al llamarlo es de mentira (rayas oscuras en el piso) y la suya de verdad la pone la luna o el sol, así que de día se ven las dos un momento.
+
+### El estreno (1 ene 2027)
+Se elige junto al fuego y se juegan los dos actos con ella. `window.__sinCazadora3d` (antes de cargar) vuelve a los tres de antes. Una partida suya queda guardada tal cual: no se abre con el cuerpo de otra, la pantalla de elegir lo dice y ofrece a los demás (`sinCuerpo3d` en `heroes3d.ts`).
+
+| Archivo | Qué tiene |
+|---|---|
+| `mapas/fogata.ts` | Los cuatro sitios: la arcanista se corrió hacia sus velas (d -6,35) y ella se agacha entre la arcanista y Rick (d -3,05). `RAMA`: dónde clavó la rama |
+| `enseres3d.ts`, `alcandara` | La rama: la horqueta de un árbol muerto con un travesaño atado, dos astas sin emplumar, la cuerda enrollada y su seña (el hilo rojo con las plumas). El travesaño queda a 3,62 celdas: ahí se para él |
+| `mundo3d/halcon_hogar.ts` | El halcón del fuego: el mismo cuerpo, sin lógica. Mira a quien estás mirando, se acomoda las plumas, a Thor lo mira para abajo. Cuando la eligen a ella sale primero, hacia Santa Oria (`__sinHalconHogar` lo quita) |
+| `ui/iconos_oleo.ts` | El golpe de ella es su arco (`hornear`: `icono_arco.py`, la misma luz y el mismo pincel que `icono_vara.py`). Rick y Lavit siguen con la vara de la arcanista en ese botón: les falta el suyo |
+| `herramientas/acto3d/estreno.cjs` | La prueba: elegirla con toques de verdad, seguir, sin ella, una partida vieja, subir de nivel, los paneles y la caída |
+
+- Dice «Seguí mi propio rastro» al ser elegida: cierra lo que cuenta su cartel (las huellas eran las suyas).
+- **Las flechas del teclado** en la pantalla de elegir van por dónde está parado cada uno (antes, por el orden de la lista).
+- **Su partida nueva**: el halcón, la flecha de brasa y el Cielo de astas son los tres del teléfono, con la certera en el botón de poder. Su arco sale siempre de nivel 20 para arriba (`desde` en `demo.ts`): al azar le podía tocar el arco corto del nivel 1, con la décima parte del golpe. A los otros tres les pasa lo mismo con su arma (uno de cada ocho, más o menos) y no se tocó.
+- **Cuánto pegan y aguantan con ella** (`CLASE` en `nivel3d.ts`): `[0.74, 0.77, 0.68, 0.56]`. Sin eso mataba a la mitad de lo que los otros en cuatro de seis tierras. Con eso, por minuto: Páramo 25 (los otros, 25 a 34), Dunas 15 (18 a 23), Ruinas 15 (14 a 22), Galerías 15 (17 a 21).
+- **El halcón ya no cruza muros ni copas**: tres veces por segundo mide el aire en 16 rumbos alrededor de ella (`mideAire` en `halcon_vivo.ts`). Con una pared o un árbol cerca achica la vuelta de ese lado, en un pasillo la hace corta y se posa antes. En la Cripta pasaba el 9,7 % del tiempo detrás de un muro y ahora el 0,3 (`caza_c.cjs muros`). `__halconCruza` lo de antes.
+- **La Marca en su pecho** en el final del acto 2: su fila en `MARCA` y `PELO` (`cierre_acto2.ts`).
+- Los enemigos hablan de ella en femenino (`MUJER` en `mente3d.ts`).
+- **Sin internet** suma 9,7 MB: el cuerpo 6,1, el halcón y el ciervo 0,6, sus sonidos 1,5, su voz 1,2 y el código.

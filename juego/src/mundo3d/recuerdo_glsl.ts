@@ -72,6 +72,7 @@ vec4 pintado(float s, float y, float al, int id, vec3 pin) { if (id == 0) return
   if (y < 1.02) return vec4(pin * (.88 + .2 * rn(vec2(s * 1.7, y * 5.))), .96); if (y < 1.10) return vec4(pin * .36, 1.);
   if (y < 1.44) { float d = abs(fract(s / .62) - .5) * 2.; te = step(floor((y - 1.10) / .085), floor(d * 4.4) - .5); return vec4(mix(pin, dos, step(.5, fract(s / 1.24))), te * .95); }
   float f = (y - (al - 1.34)) / .80; if (f > -.09 && f < 1.09) { if (f < 0. || f > 1.) return vec4(pin * .5, 1.); float i = floor(s / .92); vec2 m = motivo(id, vec2(fract(s / .92) - .5, f)); vec3 fo = mix(vec3(.90, .83, .68), pin * 1.05 + .03, mod(i, 2.) * (id == 3 || id == 5 ? 1. : 0.)); vec3 a = id == 4 ? pin * .8 : mod(i, 2.) > .5 && (id == 3 || id == 5) ? vec3(.90, .82, .64) : pin * .82; return vec4(m.y > .5 ? dos : m.x > .5 ? a : fo, 1.); }
+  if (al > 6.5 && y > 1.9 && y < al - 1.75) { /* los muros altos: el mismo dibujo, grande, uno al lado del otro */ float an = al > 8.5 ? 3.4 : 3., hh = min(al - 4., 3.3), y2 = (y - 1.9 - max(0., (al - 3.65 - hh) * .5)) / hh; if (y2 > 0. && y2 < 1.) { float i2 = floor(s / an); vec2 m = motivo(mod(i2, 2.) > .5 ? 6 : id, vec2((fract(s / an) - .5) * 1.25, y2)); if (abs(fract(s / an) - .5) < .4 && m.x + m.y > .5) return vec4(m.y > .5 ? dos : pin * .86, .96); } }
   if (y > al + .02) return vec4(pin * (.9 + .15 * rn(vec2(s * 2., 3.))), y > al + .3 ? .0 : .92);
   return vec4(0.); }
 #endif

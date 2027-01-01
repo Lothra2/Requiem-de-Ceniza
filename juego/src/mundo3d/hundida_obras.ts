@@ -1,6 +1,7 @@
 // La Ciudad Hundida, vestida: pone cada cosa en su sitio (hundida_forma.ts) y mueve lo que se mueve. Mismo trato que el gris (`Obra`, hundida_gris.ts): el guion no sabe cuál de las dos tiene puesta. Lo quieto va en un solo banco por trozos del mapa;
 // lo que flota, lo que se abre y lo que alguien quita, suelto. El frente del recuerdo, la ola, los cangrejos y lo que lavó el agua son números que se ponen acá y los leen todos (recuerdo_glsl.ts).
 // LA PARED RESERVADA (`RESERVADO`, hundida_forma.ts) va en cal lisa, sin nada, con su agua limpia delante: no ponerle nada.
+import { BufferAttribute, type BufferGeometry } from 'three';
 import type { AguaViva } from './agua3d';
 import { AGUA, CASAS, ce, COSAS, cubierta, DOBLES, ESCALERAS, FAROLES, FLOTAN, TAMBOR, TAMBORCITOS, TAPIAS, TOLDOS, type Ciudad, type Flota } from './hundida_forma';
 import type { Noche } from './hundida_noche';
@@ -42,6 +43,7 @@ function amarra(k: Albañil, f: Flota, posa: number) { const a = (f.g * Math.PI)
 
 export function vistela(g: Guion3D, C: Ciudad, ag: AguaViva | null): Obra {
   RECUERDO.uMemo.value.set(TAMBOR.x, TAMBOR.y, -40, 1); /* (antes que la lámina: cuándo le toca a cada sitio se cuenta desde el tambor) */ const M = g.M, suelto = (sem: number, f: (k: Albañil) => void): Movil => { const k = new Albañil(sem); f(k); for (let i = 0; i < k.m.d.length; i += 2) if (k.m.d[i] === 0) k.m.d[i] = 9; return g.movil(k.m); }, FUERA = -80, O = new Obrador(M), la = new Lamina(C); M.extra.push({ paso() { /* nada */ }, tira() { la.tira(); olvida(); } } as any);
+  /* el agua, solo donde hay río, canal o calle: donde la tierra se acaba en roca no asoma ningún pedazo */ if (ag) { const Q = [[11.6, 58, 44, 290], [44, 49, 112, 290], [112, -40, 290, 290]] /* (al este y detrás del Palacio sigue la laguna) */, q = (ag as any).g as BufferGeometry; q.setAttribute('position', new BufferAttribute(new Float32Array(Q.flatMap(([a, b, c, d]) => [a, 0, b, a, 0, d, c, 0, d, c, 0, b])), 3)); q.setIndex(Q.flatMap((_, i) => [0, 1, 2, 0, 2, 3].map((e) => e + i * 4))); q.computeBoundingSphere(); }
   // ------------------------------------------------------------------ las casas
   for (const c of CASAS) { if (c.id === 'palacio') continue; const [x, z] = medio(c.r), k = O.k(300 + CASAS.indexOf(c), x, z); casa(k, C, c); if (!c.macizo && c.t > 3.6) for (const h of huecos(c)) if (h.puerta && !pegado(c, h.e, h.u)) puerta(k, c, h); } ventanas().forEach((v, i) => ventana(O.k(900 + i, v.x, v.z), v, i)); for (const e of ESCALERAS) escalera(O.k(700 + ESCALERAS.indexOf(e), ...medio(e.r)), e);
   // los arcos de azotea a azotea: la cal por arriba, la curva por abajo

@@ -726,3 +726,25 @@ gastar, y lo de adentro se funde a la vista. `__libroViejo` y `__relicarioViejo`
   inv_lab.cjs`, con `lab.dedo`, `lab.tira` y `lab.relicario`).
 - **Flojo**: nadie lo vio en un iPhone ni en un PC con tarjeta, y nadie oyó los sonidos. Las cosas con nombre giran con su foto, no en tinta. Los lugares son un mapa, no un relieve que gire. Los renglones nuevos del Códice y del relicario, en español y en inglés, esperan que
   Rick los lea.
+
+## La paridad, lo del motor (2 de enero)
+
+Lo que vieron los ojos de afuera y se arregla una vez para todas las tierras (la lista entera, en `paridad_ojos.md`). Todo vale para los actos 1, 2 y 3 salvo que se diga.
+
+| qué | dónde | para volver |
+|---|---|---|
+| Bajo tierra, donde había nada negra hay roca con sus vetas, y se ve apenas. En lo abierto el borde cae al valle con niebla | `luz.ts` (`Ambiente.macizo`, `barranco`), `temas3d.ts` | `__nadaNegra` |
+| Los enemigos llevan un filo frío y suave que los despega del piso, y el contorno de los cuerpos es la mitad de duro | `luz.ts` (`canto`, `uBorde`) | `__sinCanto`, `__bordeDuro` |
+| La luz del héroe le da un tercio menos al sitio y lo mismo a él: mandan las velas y los faroles | `escena3d.ts` (la luz `id: 1`), `luz.ts` (`Luz.mia`) | `__miLuzManda` |
+| Los rayos de luna van en hebras con polvo y dejan su mancha, y el vitral se pinta en el piso | `luz.ts` (`hazLuna`) | `__hacesTubo` |
+| Un fuego ya no quema lo que tiene al lado: la cera, el mantel y las losas conservan su dibujo | `luz.ts` (`topeFuego`) | `__velasQuemadas` |
+| Las velas: la llama es una gota y la cera se enciende por dentro arriba y se apaga en ámbar | `velas3d.ts`, `fuego.ts` (clase 3) | `__velaPlana` |
+| Las charcas de cueva tienen orilla, hondo y el techo reflejado. Las grietas de lava, el borde quemado y siguen de largo | `suelo.ts`, `guion_mina.ts` | `__vetaPartida` |
+| El vapor son hilachas y el humo de las chimeneas es humo | `volumen.ts` (clase 6), `guion_mina.ts`, `guion_bosque.ts` | `__vaporBola` |
+| Ninguna copia igual a la otra: giro, tamaño e inclinación salen del sitio donde está | `piezas.ts` (`VARIA`, `comoCayo`) | `__copiasIguales` |
+| El pasto son campos (altos y secos, bajos y verdes), con la mitad de contraste y la racha que los peina | `hierba.ts` | `__pastoRuido` |
+| El agua del Páramo tiene orilla de barro y el pasto no llega al borde | `terreno_plano.ts` (`barro`) | `__orillaSeca` |
+
+Piezas rehechas: la calavera de las Catacumbas (`calavera_boca.ts`, `__bocaPapa`), los nombres de la cripta a cincel (`cripta3d.ts`, `__letrasRectas`), la mesa del convento (`guion_claustro.ts`, `__mesaLisa`), los machones de las bóvedas (`escondites3d.ts`, `__pilaresLisos`), el molino (`paramo_obras.ts`, `__molinoBlanco`) y la textura del revoque (`suelos3.py revoque`: la de antes eran rayitas de costado y de lejos parecía corteza de abedul).
+
+Medido: claridad del héroe en el Convento con la luz nueva contra la de antes, arcanista 75 y 76, monje 61 y 60, cazadora 71 y 71, templario 131 y 131 (`claridad.cjs`). Para saber quién dibuja lo que se ve, `que_hay.cjs <zona> x,y,r`. Para mirar una tierra por sus lugares, `lugares.cjs <carpeta> <zona> 5`.

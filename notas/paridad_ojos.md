@@ -20,6 +20,8 @@ Alguien que juega mucho y no sabe nada de esto mira cinco lugares de cada tierra
 | El Convento (`a1_abadia2`) | 6,5 | 7 | la sombra de la tracería en la sala redonda. La celda del copista |
 | Las Catacumbas (`a1_cata1`) | 7 | 8 | el verdugo bajo el rayo de luz. Las columnas de cráneos |
 
+**La segunda mirada (2 de enero, 5:00, otra persona, con lo del motor puesto a medias)**: las Horcas 6, el Molino 5,5, los Ojos 4, el Camposanto 5 y 6 (la fosa), la calavera de las Catacumbas **8**, la Mina honda 5,5, la Guarida 4, el Convento 7 y su mesa **8**, la Cripta 7. Ganas: 6,5, «y por los interiores, 8». Dijo por qué afuera no llega: los objetos repartidos parejo sin un sitio a dónde mirar, el pasto con ruido de borde a borde, la luz azul del héroe que lava el piso mientras las velas no alumbran, y los contornos que hacen ver a los cuerpos pegados encima. Lo de la luz, el pasto, los contornos, las velas y el molino quedó arreglado después de esa mirada («La paridad, lo del motor» en `acto1_3d.md`). **Falta componer**: `encargos/exteriores_acto1.md` (el Páramo y el Camposanto) y `encargos/cuevas_acto1.md` (el Pastor, las Madrigueras y la Guarida).
+
 **Lo del motor, que se arregla una vez y sube todas (1 y 2, y las que vengan)**
 - **El negro.** Lo dijeron los tres, y es lo que más abarata: salas recortadas a tijera sobre la nada. Bajo tierra, lo que no se pisa es roca: tiene que verse apenas, y un abismo muestra algo abajo.
 - **Los enemigos del color del piso.** Con luz de vela todo es marrón y naranja, y los cuerpos se pierden. El filo que los despega (el del acto 3) va en todas.

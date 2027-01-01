@@ -383,6 +383,7 @@ Le quedan las 38 prendas. `ROPA=todas` las cose a su medida (40 s con lo guardad
 **Lo flojo de su ropero**: `levantarse` y `canalizar` son los peores (1,4 y 1,2 %), casi no se usan. En su propia capa queda a veces una manchita del codo (4 cm) al correr. La falda de cuero sale un poco por la capa en los tiros de lanza y de venablo. La forma del libro puede marcarse contra la capa. La correa pasa por encima de la camisa a 1 cm, porque es la misma que para el jubón. Nadie la vio en un iPhone ni con una tarjeta de verdad.
 
 ## Los poderes de la cazadora (1 ene 2027): el arco
+(La cometa y el Cielo de astas cambiaron en la lógica el mismo día: ver «La lógica que se corrigió», al final de la sección que sigue.)
 Los ocho de arco y sus dos pasivas, detrás de `window.__cazadora3d` (con `window.__cazadoraPoderesViejos`, también antes de cargar, vuelven los comunes). El daño, los tiempos y a quién le toca son de `mundo.ts`: acá solo se ve y se oye.
 
 | Archivo | Qué tiene |
@@ -402,13 +403,47 @@ Los ocho de arco y sus dos pasivas, detrás de `window.__cazadora3d` (con `windo
 **Para usarla desde otro poder**: `new Flechas(P)`, sus `haces` a la escena y a `p.lanzan`, y en cada cuadro `empieza`, lo que se dibuje con `pon`, `paso` y `termina`. `llega(estilo, x, y, z, dx, dy, dz, q, { f })` cuando se acaba el viaje, `enCuerpo` cuando entra en alguien, `enPiso`, `suelta` (una pieza que cae dando vueltas), `clavaMuerto`. Para la jabalina alcanza con sumar su punta a `talla` y a `PUNTA`. **Las otras dos ramas de ella** no arman otro taller: su archivo hace `RAMAS.push((a) => ({ nace, vuela, termina, efecto, heroe... }))` y recibe el de acá (`a.F` la flecha, `a.trazos`, `a.lenguas`, `a.colas`, `a.brasero`, `a.lumbre`, `a.congela`). Lo que pinten en su `heroe` entra en el mismo cuadro.
 
 **Los ocho**: la **certera** parte el aire (y con el nivel acuesta el pasto). La **del rastro** lleva plumas de halcón, y de la presa marcada sube un hilo de brasa más alto que el pasto mientras dura la marca. La **de brasa** toma el fuego del cuerno de la cadera (en el momento `prende` de su movimiento, como el soplido de la de escarcha, `sopla`, y los dedos por las plumas del halcón, `roza`), estalla (`Llamaradas`) y suelta llamas que caminan por el pasto con el viento: mueren en el agua con su vapor, en el muro, o antes si
-llueve. La **de escarcha** le saca el hielo por la espalda y baja al piso en ramas. El **abanico**, cada una con su blanco. La **metralla** echa esquirlas que rebotan en las paredes (una vez, y tres con el nivel). El **Cielo de astas** sube, el ambiente se calla, el piso se llena de sombras, caen siete con el primer golpe de la lógica (a los 0,4 s) y el resto desde los 0,7, hasta cien, cada una en su sitio. La
+llueve. La **de escarcha** le saca el hielo por la espalda y baja al piso en ramas. El **abanico**, cada una con su blanco. La **metralla** echa esquirlas que rebotan en las paredes (una vez, y tres con el nivel). El **Cielo de astas** sube, el ambiente se calla, el piso se llena de sombras, caen siete con el primer golpe de la lógica (al 1,1 s, con un segundo entero de silencio y sombras antes) y el resto desde los 1,4, hasta cien, cada una en su sitio. La
 **cometa** cruje, oscurece un punto el mundo, junta las brasas en la punta y deja ardiendo por donde pasa. Con Aljaba viva, después de cada tiro una flecha le crece en el carcaj.
 
 **Crecen** con `crece(hab)`, de 0 a 1 entre el nivel 1 y el 20 (`window.__cazaNivel` lo fuerza): tamaño, largo de la estela, llamas que caminan (2 a 6), ramas de hielo, esquirlas (15 a 32), flechas en la mano, y hacia el 10 algo nuevo.
 
-**Medido** (en la nube, con la tarjeta de mentira): 150 poderes al azar en modo teléfono sin un error, y 8 más en la página armada. Con diez enemigos y todo al máximo, en modo teléfono, de 2,6 a 7,2 ms por cuadro de lógica y escena, y al pintar entre nada y un 21 % más (la cometa, el peor). Ninguno arma programas de la tarjeta al tirarlo. Blanco en pantalla, el peor cuadro: 0,6 % de noche en el Páramo, 1,8 %
+**Medido** (en la nube, con la tarjeta de mentira): 150 poderes al azar en modo teléfono sin un error, y 8 más en la página armada. Con diez enemigos y todo al máximo, en modo teléfono, de 2,6 a 7,2 ms por cuadro de lógica y escena, y al pintar entre nada y un 21 % más (la cometa, el peor). Ninguno arma programas de la tarjeta al tirarlo. Blanco en pantalla, el peor cuadro: 0,6 % de noche en el Páramo, 3,8 %
 de día en las Dunas (la arena sola ya da 1) y 2,8 % en la cripta con sus velas. La flecha perdida cae a 28 celdas. `caza.cjs numeros` lo vuelve a medir.
 
-**Lo flojo**: nadie los vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie (medidos: nivel, duración y que ninguno termine cortado). El silencio del Cielo de astas es lo que deja la lógica, 0,4 s hasta los primeros siete y 0,7 hasta el resto: un segundo entero pide mover su `retraso`. La Flecha cometa dice que atraviesa todo y revienta al final, pero en `mundo.ts` lo que explota lo hace
-contra el primero que toca: se ve así. Con velocidad de ataque alta el gesto entero dura dos décimas y el fuego que pasa del cuerno a la punta casi no se ve. La flecha que crece en el carcaj es chica a la vista del juego.
+**Lo flojo**: nadie los vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie (medidos: nivel, duración y que ninguno termine cortado). Con velocidad de ataque alta el gesto entero dura dos décimas y el fuego que pasa del cuerno a la punta casi no se ve. La flecha que crece en el carcaj es chica a la vista del juego.
+
+## Los poderes de la cazadora (1 ene 2027): la lanza y las trampas
+Los ocho de su segunda rama, detrás de `window.__cazadora3d`. Con `window.__lanzaVieja` (antes de cargar) estos ocho vuelven a los comunes. Se anotan en `RAMAS` y usan el taller del arco. El daño y los tiempos son de `mundo.ts`.
+
+| Archivo | Qué tiene |
+|---|---|
+| `mundo3d/poderes_cazadora3d_b.ts` | Los ocho: la lanza, los dos venablos, las trampas que nacen, viven y revientan (`Trampera`, `window.__cazaB`) |
+| `mundo3d/trampas3d.ts` | De qué están hechas: ocho formas con un solo material (`Hierros`), la tierra removida y la que arde (`Suelos`), el tajo de aire (`Agujas`) |
+| `hornear/sonido/caza3d_b.py` | 17 sonidos (`caza_b.bin`, `caza_b_banco.json`), por código, todos con su cola |
+| `herramientas/acto3d/caza.cjs` | La misma prueba con `RAMA=b`, y dos modos nuevos: `trampas` (lo que no se ve en una foto) y `logica` (las dos correcciones, antes y ahora) |
+
+**El venablo es una flecha más** (`PUNTA.venablo` en `flecha3d.ts`, con `e` de 1,85): se clava, cuelga del muro y tiembla con las mismas funciones. Su `ardor` es trueno, no fuego. Cada uno lleva su propio objeto `Estilo`: así se lo encuentra clavado para que siga chispeando.
+
+- **Estocada**: la punta abre el aire, y los hilos del tajo se juntan del otro lado del cuerpo. El aire se ve por lo que arrastra: vaho, polvo, pasto acostado y las gotas si llueve. La sangre queda en raya en el piso, detrás de él. Con un muro cerca, lo marca.
+- **Furia de lanza**: cada punta sale en su momento del movimiento (`punza_1` a `punza_5`), cada una hacia otro lado, y las cinco se apagan a la vez: la primera espera a la última.
+- **Venablo de trueno**: dos hilos de rayo enroscados que se quiebran treinta veces por segundo (tres al crecer). Atraviesa, a cada uno se le queda el trueno en el cuerpo, y se clava a unas 11 celdas para que se vea (9 en el teléfono), o apenas detrás del que seguía si está más lejos. La lógica lo lleva hasta las 24: lo que sigue es el trueno solo, pegado al piso.
+- **Ira del cielo**: lo levanta, el rayo le baja a la punta en el momento `rayo`, y el venablo sale arrastrando la nube. Cada salto de la cadena es un rayo que baja de esa nube, con su luz y su sombra. Bajo techo se lo dan las piedras de alrededor. De día no hay fogonazo: la tormenta tapa el sol (con el fogonazo la arena quemaba un 25 % de la pantalla).
+- **Las trampas las lleva la tierra.** La lógica las pone donde se apuntó y ella está agachada en otro lado: un surco corre de su mano hasta allá en un tercio de segundo, con terrones, con la brasa asomando o con chispas, y ahí asoman. El cepo se abre cuando ella gira el seguro, y la mina prende cuando da la palmada.
+- **Cepo de dientes**: salta al hueso de abajo que tenga más cerca y se cierra ahí. Al resto de los que agarra la lógica les tira una cadena con su garra chica. Ninguno se hace estatua de hielo (`cepo3d` en el enemigo: `poderes3d.ts` y `actores.ts` lo miran): forcejea, la cadena suena, sangra. Si se muere ahí, la pierna se queda en el cepo.
+- **Trampa de chispas**: roble, seis vueltas de cobre y una bola con púas. Zumba, las chispas le suben por la espira, y el arco se estira hasta tocar al que se acerca. El cobre se calienta cuanto más tira.
+- **Mina de brasas**: el cuello de un cántaro y la tierra rajada que respira. Revienta para arriba, deja un pozo y las brasas que llueven prenden donde caen.
+- **Coto de caza**: el brazo barre y cada semilla sale cuando le toca. Donde cae, la tierra se levanta. Ningún aro.
+- **La seña**: al lado de cada una hay una pluma de halcón parada con un hilo rojo. Así marca un cazador lo suyo para no pisarlo, y así se distinguen de las del enemigo.
+- **Agua, lluvia y frío**: `corre` sigue el charco mientras haya agua y se muere en la orilla. La mina chilla con la lluvia, bajo el agua respira burbujas y revienta en vapor. En lo helado saltan astillas de hielo.
+
+**Medido** (en la nube, con la tarjeta de mentira): 150 poderes al azar en modo teléfono en el Páramo y 60 en las Dunas, sin un error, y 24 más en la página armada, en un navegador que se hace pasar por iPhone. Ninguno arma programas de la tarjeta al tirarlo. Con diez enemigos y todo al máximo, en modo teléfono, de 2,2 a 6,8 ms por cuadro de lógica y escena, y al pintar entre nada y un 9 % más (el coto, cuando
+revientan varias a la vez). Blanco en pantalla, el peor cuadro: 1,3 % de noche en el Páramo, 3,0 % de día en las Dunas (la arena sola ya da 1,5) y 1,2 % en la cripta. Las cinco puntas de la Furia están a la vez, el venablo queda clavado a 12 celdas, el cepo nunca se separa más de 0,09 celdas de la pierna y suelta cuando la lógica suelta (1,9 s), y al irse no queda ni
+una luz ni un parche. Ningún sonido termina cortado (el que peor, a 47 decibelios por debajo de su golpe). `caza.cjs trampas` lo vuelve a medir.
+
+**La lógica que se corrigió** (`mundo.ts`, con permiso, y nada más que eso):
+- **Flecha cometa**: atraviesa de verdad, le pega a cada uno y revienta al final de su alcance o contra un muro (`window.__cometaVieja` la de antes, que reventaba contra el primero). Con tres enemigos en fila a 4, 6 y 8 celdas, ahora les pega a los tres (a los 0,12, 0,24 y 0,36 s). Antes al tercero no lo tocaba.
+- **Cielo de astas**: `retraso` de 0,2 a 0,9 s (`window.__lluviaVieja` lo de antes). El primer golpe llega al 1,1 s, y antes llegaba a los 0,4.
+
+**Lo flojo**: nadie los vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie. **La cometa revienta a 29 celdas** si no hay un muro antes, y en la pantalla entran unas 14 para cada lado: en campo abierto el estallido no se ve, y contra uno solo saca un 40 % menos que antes (974 contra 1.622 de media en 24 tiros: ya no le suma la explosión). Se arregla acortándole `vida` en `disparar`, y eso es decisión de Rick o del coordinador. Las trampas están donde se apuntó aunque
+ella las entierre a sus pies: el surco lo cuenta, pero a más de 10 celdas pasa muy rápido. La base de la lógica sigue poniendo sus sonidos de siempre (`trampa`, `trueno`, `golpe_metal`) debajo de los nuevos. El cepo abierto mide 33 puntos del dibujo: en el pixel de siempre se leen la boca y los dientes, el detalle del hierro solo en Fino.

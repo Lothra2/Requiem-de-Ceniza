@@ -9,7 +9,8 @@ import { calidad, type Luz, type Pintor } from './luz';
 import { comunes, TIPO } from './materia';
 import { HACE } from './registro3d';
 import { type Cosa, type Guion3D, type Movil } from './guion3d';
-import { sumarMoldes, type Sitio } from './taller';
+import { azar, sumarMoldes, type Molde, type Sitio } from './taller';
+import { mortajaMolde } from './camposanto_obras';
 import { Cantero, altoArco, arco, marco, nor, type V3 } from './moldes3d';
 import { SUELTAN } from './obra3d';
 import { acuesta, ataud, arcon, candelabro, dePiedra, deLapida, estante, figura, graba, NOMBRES, placa, planta, rollo, sillares, trazos, velon, yacente, type Raya } from './cripta3d';
@@ -57,6 +58,14 @@ const luzDe = (f: Foco, r: number, c: V3, sombra = 6): Luz => ({ x: f.x, y: f.y 
 function agarra(M: Mundo3D, f: Foco) { M.poder.chispas(f.x, f.y, f.z, 22, 3.2, [6, 2.8, 0.8], { gr: 2, dur: 1 }); M.luz(f.x, f.y + 0.6, f.z, 14, [13, 7, 2.4], 0.7, 7); }
 
 // ------------------------------------------------------------------ la santa del estanque
+/** El fondo de la zanja: los que no podían pagar un nicho, echados uno encima de otro sobre la tierra con cal que les tiraron. `dato.z`: el ancho, `dato.x`: el largo. */
+HACE.pobres = (g, m): Cosa => {
+  const M = g.M, A = azar(1131), [lx, lz] = m.dato.mide as [number, number], x0 = m.cx + 0.5, z0 = m.cy + 0.5, Y = M.t.altura(x0, z0 + lz / 2 + 2.5), ru = (x: number, z: number) => Math.sin(x * 0.71 + z * 0.3) * 0.5 + Math.sin(x * 0.29 - z * 0.9 + 2) * 0.5, /* (contra la pared de allá, que es la que se ve: desde el borde de acá no se alcanza a ver lo que uno tiene a los pies) */ al = (x: number, z: number) => Y - 3.35 + ru(x, z) * 0.5 - 2.6 * Math.max(0, (z - z0 + 1.4) / (lz / 2)) ** 1.4 - 1.1 * Math.max(0, Math.abs(x - x0) / (lx / 2) - 0.72) * 4; if ((globalThis as any).__zanjaVacia) return { m };
+  const k = new Cantero(1131), nx = Math.round(lx / 1.4), nz = 7, V = (i: number, j: number): V3 => { const x = x0 - lx / 2 + (i / nx) * lx, z = z0 - lz / 2 + (j / nz) * lz; return [x, al(x, z), z]; }; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const [x, , z] = V(i + 0.5, j + 0.5), ca = Math.max(0, Math.min(1, ru(x * 1.9 + 7, z * 2.3) * 1.6)) * (0.7 + A() * 0.3), t = 0.86 + A() * 0.2; k.usa(0, [(46 + 40 * ca) * t, (39 + 42 * ca) * t, (31 + 42 * ca) * t]); k.asp = 246; k.cara([V(i, j), V(i, j + 1), V(i + 1, j + 1), V(i + 1, j)], [0, 1, 0]); }
+  const L: Sitio[] = [{ m: k.m, x: 0, y: 0, z: 0, giro: 0, talla: 1, id: 'm3_pobres', en: [x0, z0] }], MO: Molde[] = []; for (let s = 1; s < 9; s++) MO.push(mortajaMolde(s)); const n = calidad.movil ? 20 : 38;
+  /* (los de abajo medio tapados por la tierra, los de arriba como cayeron: nadie los acomodó) */ for (let i = 0; i < n; i++) { const ar = i > n * 0.62, x = x0 + ((i * 0.618) % 1 - 0.5) * (lx - 7), z = z0 - lz / 2 + (ar ? 1 + A() * 1.5 : 0.7 + A() * 3.1), s = 0.86 + A() * 0.22, gi = A() < 0.55 ? Math.PI / 2 + (A() - 0.5) * 1.1 : A() * 6.283; L.push({ m: MO[i % 8], x, y: al(x, z) + (ar ? 0.34 + A() * 0.2 : -0.1 - A() * 0.12), z, giro: gi, talla: s, id: 'm3_pobre', en: [x0 + Math.round((x - x0) / 14) * 14, z0] }); }
+  sumarMoldes(M.pz, L); return { m };
+};
 HACE.santa = (g, m) => {
   const M = g.M, x = m.cx + 0.5, z = m.cy + 0.5, y = M.altura(x + 7, z) - 0.3, md = modeloDe('al1_viuda'), k = new Cantero(77); k.en(marco(x, y, z, 1, 1)); k.usa(PIEDRA, [150, 158, 164]); k.torno(0, -1.4, 0, [[2.9, 0], [2.9, 1.5], [2.6, 1.7], [2.6, 1.9], [2.2, 2.05]], 12, { liso: false }); k.usa(SILLAR, [138, 146, 152]); k.torno(0, 0.62, 0, [[1.9, 0], [1.8, 0.5], [1.95, 0.6], [1.95, 0.76]], 8, { tapa: true });
   k.usa(0, [150, 156, 162]); k.asp = 205; k.torno(0, 1.36, -0.566, [[0.8, 0.05], [0.62, 1.6], [0.42, 3.2], [0.3, 4.2]], 12, { liso: true, aplasta: 0.7 }); // (piedra maciza por dentro: por la junta de un pliegue no se ve lo negro)

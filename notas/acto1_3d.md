@@ -719,3 +719,10 @@ gastar, y lo de adentro se funde a la vista. `__libroViejo` y `__relicarioViejo`
 - **Qué va a salir** (`previo`) mira las mismas reglas que `transmutar` sin tirar un dado: de lo que es al azar dice entre qué, de lo forjado dice entre cuánto y cuánto, y de lo que falta dice qué falta. Una receta nueva pide su renglón ahí (si no, no se anuncia, pero se funde igual).
 - **Trampas**: la bandera `__relicarioViejo` ya existía y quitaba el relicario del juego. En la página en 3D ahora solo cambia el panel. `azar.ts` se queda con el `Math.random` del arranque: cambiarlo después no sirve. La cinta pasa por debajo de la hoja, y en la costura la hoja
   está más honda: ninguna cinta cuelga de ahí.
+- **Medido** (en la nube, sin tarjeta): acomodar lo escrito al abrir, 10 ms, y dos cuadros del juego hasta verlo (150 a 260 ms en el laboratorio, sin el mundo). La física de una hoja, 0,08 ms por cuadro, y su malla 0,18. Pesa 29 MB en PC y 18 a 22 en el teléfono, donde no se
+  arma hasta abrirlo y se suelta a los 25 s. Los programas piden siete texturas como mucho, y `limites.cjs movil menus` dice que todo cabe.
+- **Pruebas**: `libro.cjs pc|movil|ipad [hilos,hojas,dedo,busca,codice,funde,costo | lamina]` sobre la página armada (`URL`), con ratón, teclas y dedo de verdad: cada cinta y cada renglón del índice, las setenta hojas de ida y de vuelta, llevar una a la mitad y devolverla, buscar,
+  girar un bicho, y las doce recetas contra las reglas con la misma semilla. La partida queda igual salvo `libro` y `codice3d`. La página armada pide `/prueba` y `/assets` del juego de pixel: hay que servirla con ellos al lado. El laboratorio es `libro_lab.html` (`PAG=libro_lab
+  inv_lab.cjs`, con `lab.dedo`, `lab.tira` y `lab.relicario`).
+- **Flojo**: nadie lo vio en un iPhone ni en un PC con tarjeta, y nadie oyó los sonidos. Las cosas con nombre giran con su foto, no en tinta. Los lugares son un mapa, no un relieve que gire. Los renglones nuevos del Códice y del relicario, en español y en inglés, esperan que
+  Rick los lea.

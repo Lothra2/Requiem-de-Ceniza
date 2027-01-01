@@ -742,6 +742,7 @@ Lo que vieron los ojos de afuera y se arregla una vez para todas las tierras (la
 | Las charcas de cueva tienen orilla, hondo y el techo reflejado. Las grietas de lava, el borde quemado y siguen de largo | `suelo.ts`, `guion_mina.ts` | `__vetaPartida` |
 | El vapor son hilachas y el humo de las chimeneas es humo | `volumen.ts` (clase 6), `guion_mina.ts`, `guion_bosque.ts` | `__vaporBola` |
 | Ninguna copia igual a la otra: giro, tamaño e inclinación salen del sitio donde está | `piezas.ts` (`VARIA`, `comoCayo`) | `__copiasIguales` |
+| Cinco enemigos iguales ya no están en la misma pose: cada uno arranca en otro punto de su respiro y de su paso, y lleva la espalda y la cabeza a su manera (los jefes, las bestias y las cuatro del Espejo no) | `actores.ts` (`aSuManera`), `cuerpo.ts` (`porte`) | `__mismaPose` |
 | El pasto son campos (altos y secos, bajos y verdes), con la mitad de contraste y la racha que los peina | `hierba.ts` | `__pastoRuido` |
 | El agua del Páramo tiene orilla de barro y el pasto no llega al borde | `terreno_plano.ts` (`barro`) | `__orillaSeca` |
 

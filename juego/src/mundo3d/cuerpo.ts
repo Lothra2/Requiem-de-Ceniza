@@ -84,9 +84,12 @@ export class Cuerpo {
     C.forEach((c, i) => this.muestrea(c.c, c.t, i ? c.w * c.w * (3 - 2 * c.w) : 1, i === 0)); const H = this.md.huesos, n = H.length, L = this.lq, gq = this.gq, gp = this.gp;
     this.toca?.(L, dt); this.arma3d?.brazos(L); // (con un arma de una mano los brazos van de otra forma)
     // mirar: el torso y la cabeza se van hacia donde mira
+    if (this.porte) for (const i of this.porte.keys()) this.extra.delete(i);
     if (this.mira && this.mira.w > 0.01) { const M = this.mira; for (const [h, k] of this.miraDe) this.extra.set(h, [M.giro * k * M.w, M.alza * k * M.w]); } else if (this.extra.size) this.extra.clear();
     // una postura encima de lo que hace (Thor cuando huele y cuando escarba)
     if (this.mas) { for (const [i, q] of this.mas) this.extra.set(i, q); this.habia = this.mas; } else if (this.habia) { for (const i of this.habia.keys()) this.extra.delete(i); this.habia = null; }
+    // y el porte de cada uno, que no se le quita: cinco iguales parados no están parados igual
+    if (this.porte && this.porteK > 0.01) { const w = this.porteK; for (const [i, q] of this.porte) { const a = this.extra.get(i); this.extra.set(i, a ? [a[0] + q[0] * w, a[1] + q[1] * w] : [q[0] * w, q[1] * w]); } }
     const e = METRO * this.talla, s = e, sg = Math.sin(this.giro / 2), cg = Math.cos(this.giro / 2); const G0 = Q2; { // la raíz del cuerpo: el giro, y el ladeo al doblar o arrancar
       const li = (this.inclina - this.cuesta) / 2, la = (this.ladeo + this.cuestaL) / 2; const ax = Math.sin(li), aw = Math.cos(li), bz = Math.sin(la), bw = Math.cos(la); const qx = ax * bw, qy = -ax * bz, qz = aw * bz, qw = aw * bw; G0[0] = cg * qx + sg * qz; G0[1] = cg * qy + sg * qw; G0[2] = cg * qz - sg * qx; G0[3] = cg * qw - sg * qy; }
     const de = this.reposa(); if (de) { if (de.va) mulQ(L, this.deI * 4, de.q as any, 0, L, this.deI * 4); else L.set(de.q, this.deI * 4); }
@@ -96,7 +99,7 @@ export class Cuerpo {
   }
   /** su falda contra sus piernas (tela_choca3d.ts) */ choca: { paso(c: Cuerpo, dt: number): void } | null = null; /** lo que lleva en la mano (armas3d.ts) */ arma3d: ArmaPuesta | null = null; /** retoca los giros locales antes de armar los huesos (Thor: parpadea, mira, mueve las orejas... thor_vivo.ts) */ toca: ((L: Float32Array, dt: number) => void) | null = null;
   /** a qué rumbo va cada hueso de un brazo [a su izquierda, arriba, adelante, cuánto] y cuánto baja la cadera (mente_ve3d.ts) */ brazo: Map<number, [number, number, number, number]> | null = null; hunde = 0;
-  /** [giro, alza] por hueso, encima del movimiento que lleva. */ mas: Map<number, [number, number]> | null = null; private habia: Map<number, [number, number]> | null = null; private extra = new Map<number, [number, number]>(); /** cuánto sube el piso hacia adelante y hacia su izquierda (las bestias se acuestan en la cuesta) */ cuesta = 0; cuestaL = 0; private miraDe: [number, number][] = []; private piernas: { a: number; b: number; c: number; hijos: number[] }[] = []; private baja = 0;
+  /** [giro, alza] por hueso, encima del movimiento que lleva. */ mas: Map<number, [number, number]> | null = null; /** cómo se para este y no otro (el hombro caído, la cabeza de lado), y cuánto se le nota ahora */ porte: Map<number, [number, number]> | null = null; porteK = 1; private habia: Map<number, [number, number]> | null = null; private extra = new Map<number, [number, number]>(); /** cuánto sube el piso hacia adelante y hacia su izquierda (las bestias se acuestan en la cuesta) */ cuesta = 0; cuestaL = 0; private miraDe: [number, number][] = []; private piernas: { a: number; b: number; c: number; hijos: number[] }[] = []; private baja = 0;
   /** Cada pie a la altura de su propio piso: el cuerpo baja lo que pide el pie de más abajo y las rodillas se doblan solas. */
   private asienta(dt: number, t: Terreno) {
     const gp = this.gp, gq = this.gq, H = this.md.huesos, lq = this.lq, e = METRO * this.talla, dy = this.piernas.map((p) => Math.max(-1, Math.min(1, t.altura(gp[p.c * 3], gp[p.c * 3 + 2]) - this.y))), b0 = Math.min(0, ...dy); this.baja += (b0 - this.baja) * Math.min(1, dt * 16); if (Math.abs(this.baja) < 0.012 && dy.every((q) => Math.abs(q) < 0.015)) return; for (let i = 1; i < gp.length; i += 3) gp[i] += this.baja;

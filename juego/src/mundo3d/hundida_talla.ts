@@ -5,7 +5,7 @@ import { ce, CASAS, DOBLES, ESCALERAS, QUE, TOLDOS, W, type Casa, type Ciudad, t
 import { calidad } from './luz';
 import { CL, nor, type V3 } from './moldes3d';
 import { CAL, chorro, CUERO, PAÑO, RESTO, rni, SOLO, VIDRIO } from './recuerdo_glsl';
-import { Tallista } from './selva_obras';
+import { Tallista } from './tallista';
 import { sumarMoldes, type Sitio } from './taller';
 import type { Mundo3D } from './escena3d';
 

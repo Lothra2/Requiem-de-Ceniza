@@ -3,7 +3,7 @@
 // Manda la lista de tierras (mapas/acto3.ts): el día que su mapa está, su boca sale abierta sin tocar nada acá. `__bocasCerradas` las cierra igual, para probar.
 import * as T from 'three';
 import { msg, type Juego } from '../juego/mundo';
-import { PLANOS3 } from './mapas/acto3';
+import { PLANOS3 } from './mapas/lista3';
 import { BORDE, PISO, type Mec, type Plano } from './mapas/plano';
 import { HACE, type Cosa, type Guion3D } from './guion3d';
 import { AguaViva, aguaVieja } from './agua3d';

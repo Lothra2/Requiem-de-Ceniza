@@ -2,6 +2,7 @@
 // La que todavía se levanta lleva `gris: true` y solo se pisa con `__acto3`. `__sinActo3` (antes de abrir la página) quita el acto entero y la partida sigue abriendo en Sahrim.
 import { TEMAS, type Tema3D } from '../temas3d';
 import type { DefZona } from '../../mundo/zona';
+import { PLANOS3 } from './lista3';
 import type { Plano } from './plano';
 import * as muelle from './a3_muelle';
 import * as selva from './a3_selva';
@@ -16,5 +17,5 @@ import * as templo2 from './a3_templo2';
 interface Fila { TEMA: Tema3D; plano: (def: DefZona, semilla: number) => Plano; /** en obra: solo con `__acto3` */ gris?: boolean }
 const G = globalThis as any, T: Record<string, Fila> = { a3_muelle: muelle, a3_selva: selva, a3_inundadas: inundadas, a3_nido: nido, a3_pantano: pantano, a3_hundida1: hundida1, a3_hundida2: hundida2 };
 T.a3_templo1 = templo1; T.a3_templo2 = templo2;
-export const PLANOS3: Record<string, (def: DefZona, semilla: number) => Plano> = {};
+export { PLANOS3 };
 if (!G.__sinActo3) for (const id in T) if (!T[id].gris || G.__acto3) { TEMAS[id] = T[id].TEMA; PLANOS3[id] = T[id].plano; }

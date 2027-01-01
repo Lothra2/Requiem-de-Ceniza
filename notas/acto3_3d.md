@@ -528,6 +528,10 @@ A Lavit se le bajó después un poco el daño (de 0,7 a 0,64). Nadie murió en e
 
 **Que se lea** (alguien que no sabía nada miró la boca y Los que Cantan). Las piedras que suenan parecían chorros de luz: ahora tienen su veta, el lomo en sombra y una repisa de roca de la que cuelgan. El agua en sombra es verde y el hueco negro. El canto de la cornisa es claro arriba y oscuro debajo del filo, como el borde de un piso. `__inundadasBrilla` antes de cargar lo deja como antes.
 
+**En la página armada.** `CASOS=inundadas` o `ixel` de `yhuantl.cjs` (entrar a pie desde una partida con el encargo a medias, mover el agua a golpes, guardar ahí, ganarle, las dos decisiones y el río que baja), y `CASOS=azar AZAR_EN=a3_inundadas PASOS=150` en modo teléfono con los cuatro héroes, sin un error. La partida guardada adentro abre en el Muelle, como todas. `limites.cjs movil`: 16 texturas el programa que más pide. Sin internet: la lista compartida no cambia, y lo propio de la cueva son 2,2 MB (Bocaferro, el trol y `in.bin`).
+
+**Flojo.** Nadie la jugó en un iPhone ni la oyó. En lo alto y seco, la cazadora tarda el doble con la alta que con la baja. La Ventana y la despensa se le hacen largas a quien pelea con la alta: conviene llamar la larga al entrar.
+
 ## El agua viva (1 ene 2027)
 
 Una sola agua para todo el juego: `mundo3d/agua3d.ts`. Río, ojo, pozo, laguna o arroyo son `AguaViva` con otros números, y los charcos del suelo leen las mismas ondas. `__aguaVieja = true` antes de cargar deja la de antes en todas partes.

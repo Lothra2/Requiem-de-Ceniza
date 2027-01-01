@@ -3,11 +3,11 @@ mapas enrollados a la espalda. Tiene la cara levantada, como el que escucha, y s
 
     $PY cartografo.py armar | clips | tira   (ver gente.py y al2_ropa.py)"""
 from al2_ropa import *
-import al2_cara as A2
+import al2_cara as A2, gente_cabezas as CAB, gente_pelo as PE
 PIEL = c3(.455, .305, .215); BLANCO = (c3(.600, .585, .560), c3(.860, .845, .810), c3(.270, .255, .245)); GASTADO = (c3(.170, .365, .335), c3(.350, .555, .505), c3(.060, .150, .145)); VINCHA = (c3(.110, .255, .235), c3(.235, .400, .365), c3(.040, .105, .100)); CHAL = (c3(.610, .500, .330), c3(.790, .690, .510), c3(.280, .205, .125)); PAPEL = c3(.700, .600, .420); TINTA = c3(.060, .055, .085); ROJO = c3(.780, .090, .050)
 def persona(): return G.Persona('cartografo', alto=1.74, kc=1.17, km=1.25, hombros=.94, semilla=24, postura=dict(spine_01=(5, 0, 0), spine_02=(9, 0, 0), spine_03=(12, 0, 0), neck_01=(20, 0, 0), Head=(-31, 0, 3), clavicle_l=(0, -4, 0), clavicle_r=(0, 4, 0)), pies=dict(l=(.086, .040, 13), r=(-.090, -.030, -19)))
 def talle(c, g=1.0): R.talle(c, [('pelvis', .90, -.006, .140, 1.24), ('spine_01', 1.050, .002, .121, 1.24), ('spine_02', 1.20, -.004, .130, 1.28), ('spine_03', 1.35, -.014, .142, 1.38), ('spine_03', 1.440, -.040, .108, 1.56)], gordo=g); R.hombros(c, .060 * g)
-def la_cara(p): A2.cara(p, PIEL, meta=(1320, 430), ojos_=False, ancho=.95, largo=1.08, craneo=.99, craneo_alto=1.02, frente=1.04, ceno=1.10, hundido=1.25, ojo=1.10, alto_ojo=.0036, bajo_ojo=-.0072, pliegue=1.35, bolsa=.90, ojera_h=.55, nariz=1.22, nariz_ancho=1.06, nariz_sale=1.20, giba=.45, cae=.9, punta=1.0, pomulo=1.18, cachete=.24, hueco=.55, quijada=.90, menton=.95, menton_sale=.003, oreja=1.26, cuello=.80, tendones=1.2, nuez=1.2, labio=.62, comisura=-.55, surco=1.05, arruga=1.30, ojera=.85, manchas=.9, rubor=.8, barba=.18, barba_c=(.55, .52, .49), ceja=dict(col=c3(.600, .580, .550), g=1.45, alza=.5, cae=.5, largo=1.9, claro=c3(.86, .84, .80), densa=.35)); A2.ojos(p, iris=c3(.500, .560, .600), blanco=c3(.730, .720, .690), ciego=True, mira=(0, .10))
+def la_cara(p): return CAB.cartografo(p)
 TAM, INC = (.285, .185), .30                                                                            # la tabla: medio ancho, medio hondo; cuánto se inclina para afuera
 RIO = ((-.265, -.105), (-.190, -.092), (-.130, -.030), (-.055, .022), (.030, .004), (.095, .052), (.170, .046), (.265, .105)); PUNTO = (.088, -.062)
 def tabla():
@@ -27,7 +27,7 @@ def rollos():
     for y in (-.13, .10): a = np.linspace(0, 2 * math.pi, 13)[:-1]; v, _, t, _ = C.tubo_malla(np.stack([.003 + np.cos(a) * .098, y + .012 * np.sin(a), -.010 + np.sin(a) * .066], 1), .0085, 4, abierto=False); O.append((v, t, GRANATE[1] * .85, (.85, 0, .05, 0), 60))
     return O
 def armar():
-    p = persona(); p.cuelgan = {}; e = p.e; la_cara(p)
+    p = persona(); p.cuelgan = {}; e = p.e; q_ = la_cara(p)
     entinta = lambda K, V, N, a, cv: mez(mez(K, TINTA, .80 * sm(.075, .115, a) * sm(-.55, .15, rn(V, 60, 2430, 2))), PIEL * [.62, .48, .42], .55 * sm(.35, .20, cel(V, 70, 2431)[:, 0]) * sm(.03, -.03, a))
     for l in 'lr': mano(p, l, meta=360, gordo=.90, seca=1.0, manga=-.05, ceniza=0, pinta=entinta)
     # ---- el ropón verde agua, abierto sobre el lino
@@ -47,7 +47,7 @@ def armar():
     for s, l in ((1, 'l'), (-1, 'r')): pelo_suelto(p, f'lado_{l}', [hh((.070, .042, .018), s), hh((.084, -.020, .012), s), fr_(.104 * s, 1.500, .040, .046), fr_(.116 * s, 1.390, .16, .034), fr_(.100 * s, 1.270 - .03 * (s > 0), .20, .034)], .0062, BLANCO, cuantos=7, abre=.0125, meta=230, nudos=3, dado=5 + s, ceniza=0, rizo=.0055)
     for i, (x, y) in enumerate(((-.060, 1.260), (.004, 1.200), (.064, 1.240))): pelo_suelto(p, f'atras_{"abc"[i]}', [hh((x * .8, .036, -.090)), hh((x * 1.1, -.050, -.090)), fr_(x * 1.4, 1.420, -.20, .050), fr_(x * 1.5, y, -.24, .050)], .0072, BLANCO, cuantos=7, abre=.0165, meta=210, nudos=2, dado=9 + i, ceniza=0, rizo=.0055)
     k = CA.Pelo(p.c); cq = p.masa(); A2.rostro(cq, p.kc, p.rasgos, False); cf_ = campo_de(cq); a = np.linspace(-math.pi, math.pi, 26); [k.mechon(pega([hh((math.sin(t) * .088, .050 + .012 * math.cos(t) + (i - 1) * .0130, -.014 + math.cos(t) * .098)) for t in a], cf_, (.0085 - .0010 * abs(i - 1)) * ke, 20), .0086 * ke / 1.15 * (1 + .15 * np.sin(np.arange(9) * 2.4 + i * 3)), funde=.0030, n=30) for i in range(3)]; k.mechon([hh((-.014, .036, -.108)), hh((0, .042, -.120)), hh((.014, .038, -.110))], np.array([.012, .018, .012]), n=6); V, N, T, tg, tt = k.malla(.0036); K, _ = CA.pinta_pelo(V, N, T, tg, tt, *VINCHA, 2445, ceniza=0); p.mete('cinta', V, N, T, K, MT, 'Head', 330, 1, 0, None, .016, .36, piso=.46, fina=1.8)
-    punta(p, 'cinta', [hh((-.010, .036, -.118)), hh((-.034, -.010, -.134)), hh((-.050, -.090, -.138)), hh((-.058, -.190, -.130))], .046, VINCHA, 'Head', lado=n3(1, 0, -.2), meta=80, s0=4860, nudos=2, n=11, nu=5, hondo_=.004, dado=3, rot=.014); barba_larga(p, cdf, BLANCO, largo=.225, fin=.16, grueso=.62, capas=2, bigote=.80, meta=620, patilla=1.15, sale=.020, dado=8, ceniza=0, nudos=2)
+    punta(p, 'cinta', [hh((-.010, .036, -.118)), hh((-.034, -.010, -.134)), hh((-.050, -.090, -.138)), hh((-.058, -.190, -.130))], .046, VINCHA, 'Head', lado=n3(1, 0, -.2), meta=80, s0=4860, nudos=2, n=11, nu=5, hondo_=.004, dado=3, rot=.014); CAB.barba_de(p, q_, CAB.PLATA, 185, fin=.22, cuelga=True, debajo=lambda X: cdf(X)[0], dado=8, sube=-12, patilla=-20, sep=9.0, zona=.8, alma=(10, 8, 260), bigote=46, ancho=5.8, sombra=.86)
     # ---- el chal a rayas y los mapas de la espalda
     def rayas(K, t): h = t.h; [K := mez(K, c_, .9 * sm(w * 1.3, w * .8, np.abs(h - y))) for y, w, c_ in ((.050, .010, GRANATE[0]), (.080, .005, GASTADO[0]), (.160, .010, GRANATE[0]), (.190, .005, GASTADO[0]), (.270, .010, GRANATE[0]))]; return K
     R.capa(p, debajo, p.w('neck_01', (0, 1.500, 0))[1], .086, ([0, 60, 100, 180], [.30, .33, .40, .44]), CHAL, 47, V0, W0, abre=.50, a0=58, a1=62, frunces=8, hondo_=.016, nu=84, nv=30, us=(.06, .5, .94), nudos=(.34, .66, .97), off=.012, forma=5.0, aire=.24, meta=680, rompe=(.07, .012), ceniza=0, sucio=OCRE * .8, r_alto=.06, nombre='chal', arrugas=.0045, pinta=rayas, piso=.44); Rr = f.rot((1, 0, 0), -.10) @ f.rot((0, 0, 1), .50); p.suma('rollos', rollos(), 'spine_03', p.w('spine_03', (-.035, 1.400, -.245)), Rr, piso=.46, liviana=.5, parte=10)

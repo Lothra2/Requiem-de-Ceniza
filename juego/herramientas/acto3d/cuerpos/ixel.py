@@ -4,16 +4,17 @@ Su oficio es copiar: moja la pluma en el tintero del cinto, escribe, levanta la 
 
     $PY ixel.py armar | clips | tira   (ver gente.py y al2_ropa.py)"""
 from al2_ropa import *
-import al2_cara as A2
+import al2_cara as A2, gente_cabezas as CAB, gente_pelo as PE
 PIEL = c3(.640, .440, .345); PELO = (c3(.125, .090, .066), c3(.265, .210, .168), c3(.040, .028, .022)); PARDO = (c3(.205, .192, .222), c3(.395, .375, .400), c3(.068, .062, .078)); ESCAP = (c3(.330, .215, .125), c3(.500, .360, .230), c3(.112, .070, .040))
 TINTA, PAPEL, PAPEL_V = c3(.030, .034, .070), c3(.800, .730, .570), c3(.660, .560, .390); SOGA_ = (c3(.480, .390, .250), c3(.680, .580, .400), c3(.170, .132, .080)); TRAPO = c3(.500, .130, .090)
 def persona(): return G.Persona('ixel', alto=1.78, kc=1.20, km=1.20, hombros=.87, semilla=64, postura=dict(spine_01=(0, 0, 0), spine_02=(7, 0, 0), spine_03=(11, 0, 0), neck_01=(8, 0, 0), Head=(-27, 0, 0), clavicle_l=(0, -6, 0), clavicle_r=(0, 6, 0)), brazos=dict(l=((.38, -.92, .06), (.20, -.92, .32), (.06, -.97, .22), (-.20, .16, .96)), r=((-.38, -.92, .06), (-.20, -.92, .32), (-.06, -.97, .22), (.20, .16, .96))), pies=dict(l=(.082, .035, 12), r=(-.082, -.030, -15)))
 def talle(c, g=1.0): R.talle(c, [('pelvis', .90, -.006, .130, 1.24), ('spine_01', 1.050, .002, .112, 1.20), ('spine_02', 1.20, .002, .114, 1.26), ('spine_03', 1.335, -.004, .120, 1.42), ('spine_03', 1.440, -.030, .096, 1.60)], gordo=g); R.hombros(c, .053 * g)
 def la_cara(p):
-    A2.cara(p, PIEL, meta=(1350, 430), ancho=.90, largo=1.08, craneo=1.0, ceno=.70, ceno_baja=-.20, hundido=1.18, ojo=1.10, alto_ojo=.0032, bajo_ojo=-.0070, pliegue=1.3, bolsa=.90, ojera_h=.45, nariz=1.16, nariz_ancho=.86, nariz_sale=1.10, punta=.94, giba=.30, pomulo=1.14, cachete=.08, hueco=.75, quijada=.80, menton=.86, oreja=1.26, cuello=.80, nuez=.9, labio=.62, boca=.90, comisura=-.10, surco=.70, arruga=.75, ojera=1.1, rubor=.9, barba=.45, barba_c=c3(.26, .21, .18), sudor=.3, iris=c3(.235, .200, .120), mira=(.02, -.03), ceja=dict(col=c3(.110, .080, .060), g=.85, alza=.75, ceno=-.05, arco=1.25, largo=1.0, claro=c3(.27, .21, .17)))
+    q_ = CAB.ixel(p)
     hh, Rh, ke, loc = CA.marco(p.c, p.kc)
     for m in p.L:                                                                                      # el sol en la coronilla y la nariz, y la mancha de tinta en la mejilla
         if m.nombre in ('cara', 'cara_lejos'): x, y, z = loc(m.V).T; n = rn(m.V, 60, 641, 2); m.C = mez(m.C, c3(.760, .300, .215), np.clip(.50 * sm(.070, .098, y + .006 * n) + .42 * sm(.017, .006, np.hypot(x, y + .020)) * (z > .07) + .20 * np.exp(-((np.abs(x) - .046) / .015) ** 2 - ((y + .022) / .013) ** 2) * (z > .03), 0, .8)); d = np.hypot((x + .044 + .45 * (y + .037)) / 1.0, (y + .037) / 2.3); m.C = mez(m.C, c3(.110, .105, .190), .66 * sm(.0066 + .002 * n, .0024, d) * (z > .02))
+    return q_
 def hojita(w=.105, h=.145, dado=1, comba=.014, dibujo=0):
     """Una hoja escrita, de dos caras, que cuelga del cordel por arriba (el origen). Cara a +Z."""
     rg = np.random.default_rng(dado); u, v_ = np.meshgrid(np.linspace(-.5, .5, 4), np.linspace(0, 1, 4), indexing='ij'); u, v_ = u.ravel(), v_.ravel(); V = np.stack([u * w * (1 + .05 * rg.uniform(-1, 1)), -.006 - v_ * h, comba * np.cos(u * 3.1) * (.3 + v_) + .010 * v_ ** 2 * rg.uniform(-1, 1.6)], 1); T = C.caras(4, 4)[1]; N = C.normales_de(V, T); T = T if N[:, 2].mean() > 0 else T[:, ::-1]; K = mez(PAPEL, PAPEL_V, np.clip(.25 + .9 * (np.abs(u) > .4) * .5 + .5 * (v_ > .9) + .2 * rg.normal(0, 1, len(u)), 0, .9)); O = [(V, T, K, (.90, 0, .08, 0), 80), (V - [0, 0, .0012], T[:, ::-1], K * .86, (.90, 0, .08, 0), 80)]
@@ -33,7 +34,7 @@ def pluma():
     """La pluma de garza: el origen donde la agarran los dedos, la punta hacia −Y."""
     O = [(*[C.tubo_malla([(0, -.055, 0), (0, -.030, 0), (.002, .06, 0), (.012, .215, 0)], [.0010, .0030, .0028, .0010], 4)[i] for i in (0, 2)], c3(.72, .66, .50), (.5, 0, .1, 0), 60)]; s = np.linspace(0, 1, 6); x0 = .002 + .010 * s ** 2; y = .045 + .180 * s; w = np.array([.004, .018, .022, .020, .014, .003]); V = np.concatenate([np.c_[x0 - w * .7, y - .010, 0 * s], np.c_[x0, y, 0 * s + .0015], np.c_[x0 + w, y - .016, 0 * s]]); T = np.array([z for i in range(5) for z in ((i, i + 6, i + 7), (i, i + 7, i + 1), (i + 6, i + 12, i + 13), (i + 6, i + 13, i + 7))], np.int32); K = np.tile(mez(c3(.80, .80, .78), c3(.34, .38, .44), sm(.55, 1, s)), (3, 1)); O += [(V, T, K, (.8, 0, .2, 0), 60), (V - [0, 0, .0016], T[:, ::-1], K * .9, (.8, 0, .2, 0), 60)]; return O
 def armar():
-    p = persona(); p.cuelgan = {}; e = p.e; la_cara(p); xc = p.J('spine_02')[0]; hh, Rh, ke, loc = CA.marco(p.c, p.kc)
+    p = persona(); p.cuelgan = {}; e = p.e; ros = la_cara(p); xc = p.J('spine_02')[0]; hh, Rh, ke, loc = CA.marco(p.c, p.kc)
     def tinta(K, V, N, a, cv): n = rn(V, 70, 6411, 2); K = mez(K, TINTA * 1.5, .90 * sm(.082, .112, a + .012 * n)); K = mez(K, TINTA * 1.8, .60 * sm(.25, .55, n) * sm(.02, .07, a)); return mez(K, c3(.760, .430, .330), .22 * sm(-.05, -.2, a))
     for l in 'lr': mano(p, l, meta=480, gordo=.94, seca=.75, manga=lambda V, l=l: p.a_lo_largo(V, f'lowerarm_{l}', f'hand_{l}') - .02, brazo=brazo_desnudo(p, .82), ceniza=0, pinta=tinta)
     # ---- el hábito pardo, gastado en los hombros, con la capucha echada atrás, las mangas arremangadas y el ruedo cortado a tijera
@@ -56,7 +57,7 @@ def armar():
     zf = p.c.giro_w('spine_03') @ n3(0, 0, 1)
     for i, (u, s_, w, h, di) in enumerate(((.135, 1, .150, .195, 0), (.262, 1, .190, .250, 1), (.385, 1, .150, .200, 0), (.785, -1, .180, .235, 2), (.905, -1, .150, .195, 0))): at_ = cc_[int(u * 45)]; cordon(p, f'hoja_{i}', at_, zf * s_ * [1, 0, 1], .010, hojita(w, h, 30 + i, dibujo=di), SOGA_[0], sale=.012, padre='spine_03' if u < .30 or u > .85 else 'spine_02', R=np.stack([[s_ * 1.0, 0, 0], [0, 1.0, 0], [0, 0, s_ * 1.0]], 1) @ f.rot((0, 0, 1), (-1) ** i * .10), muelle=dict(rigidez=26, peso=.7, viento=.55, freno=.35))
     # ---- la cabeza: el cerquillo, los anteojos de alambre, la pluma en la oreja
-    pelo(p, PELO, (.020, .032, .040), ((.30, 20), (.06, 22)), grueso=.0092, meta=620, ceniza=0, s0=640, revuelto=.30, dado=7, punta=.4, casco=1.0, corta=lambda q: np.minimum(.046 + .10 * np.clip(-q[:, 2], 0, 1) - q[:, 1], .052 - q[:, 2])); O = []
+    CAB.cerquillo(p, ros); O = []
     for s in (1, -1): a = np.linspace(0, 2 * math.pi, 13)[:-1]; O.append((*[C.tubo_malla([hh((.0325 * s + .0190 * math.cos(x), -.0050 + .0180 * math.sin(x), .0955 - .006 * abs(math.cos(x)) * (1 if math.cos(x) * s > 0 else 0))) for x in a], .0019, 3, abierto=False)[i] for i in (0, 2)], BRONCE_C, MB, 60)); O.append((*[C.tubo_malla([hh(z, s) for z in ((.0515, -.0020, .0900), (.0680, .0020, .0520), (.0800, .0060, .0020), (.0810, -.0060, -.0160))], .0017, 3)[i] for i in (0, 2)], BRONCE_C, MB, 60))
     O.append((*[C.tubo_malla([hh(z) for z in ((-.0140, -.0010, .0965), (0, .0030, .1030), (.0140, -.0010, .0965))], .0019, 3)[i] for i in (0, 2)], BRONCE_C, MB, 60)); p.suma('anteojos', O, 'Head', parte=1, piso=.7, liviana=.45); nitido(p, ('habito', 'faldon', 'escapulario'))
     # ---- lo de escribir: la tabla en la izquierda, la pluma en la derecha

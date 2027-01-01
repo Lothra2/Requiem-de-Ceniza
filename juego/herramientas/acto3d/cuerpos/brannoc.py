@@ -2,7 +2,7 @@
 
     $PY brannoc.py armar | clips | tira   (ver gente.py)"""
 import math, numpy as np
-import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV
+import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV, gente_cabezas as CAB, gente_pelo as PE
 from gente import C, cu, f, UNE, QUITA, u_, qmat, qnor, sm, mez, rn, ondas, campo_de, junta, curva, pega, cerco, hondo, CENIZA, c3
 from gente_gestos import onda, X_, Y_, Z_, H2, at, lugar
 n3 = lambda *a: np.array(a, float)
@@ -14,15 +14,6 @@ def brazo(c, s, g=1.13):
 def quemado(K, V, N, a, cv):
     """Los brazos: tizne, y las chispas de treinta años, blancas las viejas y rojas las nuevas."""
     n1 = rn(V, 16, 2210, 3); K = mez(K, c3(.150, .125, .115), .55 * sm(.05, .60, n1 + .4 * sm(-.45, .05, a))); ce = G.cel(V, 30, 2211)[:, 0]; q = rn(V, 7, 2212, 2); K = mez(K, c3(.800, .640, .560), .85 * sm(.30, .16, ce) * sm(-.15, .25, q)); K = mez(K, c3(.420, .150, .110), .80 * sm(.26, .14, G.cel(V, 38, 2213)[:, 0]) * sm(.05, .35, -q)); return K
-def barba(p, campo):
-    k = CA.Pelo(p.c); h, Rh, e, _ = CA.marco(p.c, p.kc); k.k.huevo(h((0, -.078, .046)), n3(.050, .046, .052) * e, Rh, k=.03, tag=5); r = np.random.default_rng(8); fr = lambda x, y, o, w='spine_03': pega(p.w(w, (x, y, .24))[None], campo, o, 20)[0]
-    for i in range(13): t = (-1 + 2 * i / 12) * 1.40; o = n3(math.sin(t) * .058, -.052 - .036 * math.cos(t), .004 + math.cos(t) * .066); k.mechon([h(o), h(o * [1.12, 1, 1.10] + [0, -.030, .010]), h(o * [.80, 1, 1.06] + [0, -.075 - .010 * (i % 2), .012]), h(o * [.52, 1, 1.0] + [0, -.112, .010])], np.array([.0170, .0250, .0230, .0110]), n=9)
-    for i in range(9): t = (-1 + i / 4) * 1.0; o = n3(math.sin(t) * .044, -.076 - .014 * math.cos(t), .026 + math.cos(t) * .064); k.mechon([h(o), h(o * [1.05, 1, 1.12] + [0, -.034, .012]), h(o * [.70, 1, 1.05] + [0, -.082, .014])], np.array([.0160, .0230, .0110]), n=8)
-    for s in (1, -1):
-        k.mechon([h(q, s) for q in ((.003, -.0440, .0980), (.022, -.0480, .0960), (.043, -.0640, .0830), (.056, -.0960, .0740), (.058, -.1280, .0700))], np.array([.0095, .0145, .0145, .0115, .0045]), n=12); k.mechon([h(q, s) for q in ((.008, -.0470, .0970), (.030, -.0580, .0880), (.050, -.0800, .0720), (.060, -.1080, .0600))], np.array([.0080, .0125, .0110, .0040]), n=9); k.mechon([h(q, s) for q in ((.0050, .0150, .0900), (.0210, .0220, .0940), (.0400, .0210, .0850), (.0570, .0090, .0640))], np.array([.0075, .0110, .0100, .0040]), n=9)
-        for i in range(3): t = math.radians(74 + 8 * i); x, z = math.sin(t) * .068, math.cos(t) * .068 + .004; k.mechon([h(q, s) for q in ((x, -.012 + .004 * i, z), (x * 1.05, -.040, z * 1.10), (x * .94, -.076, z * 1.2 + .010))], np.array([.0070, .0115, .0060]), n=7)
-        a = h((.026, -.150, .066), s); q = [a, fr(.058 * s, 1.315, .040), fr(.070 * s, 1.240, .038), fr(.066 * s, 1.165, .040)]; k.trenza(q, np.array([.034, .035, .031, .024]), 6.0); k.mechon([q[-1] + n3(0, .004, 0), q[-1] + n3(.004 * s, -.030, .010), q[-1] + n3(.002 * s, -.066, .008)], np.array([.0170, .0270, .0060]), n=6); p.anillos.append((q[-1], u_(q[-1] - q[-2])))
-    return k
 def martillo():
     """El martillo parado: el mango por Y, la cabeza arriba y la cara con que pega hacia Z."""
     V, N, T, _ = C.tubo_malla([(0, y, 0) for y in (-.150, -.05, .10, .24, .345)], [.0185, .0150, .0145, .0160, .0170], 6); O = [(V, T, c3(.330, .225, .140), (.65, 0, 0, 0), 60)]; Pf = np.array([(-.036, -.034), (.036, -.034), (.036, .034), (-.036, .034)]); R_ = lambda z, k: np.stack([Pf[:, 0] * k, .305 + Pf[:, 1] * k, 0 * Pf[:, 0] + z], 1); V, T = C.loft([R_(.092, .80), R_(.086, .98), R_(.040, .98), R_(.030, .78), R_(-.020, .78), R_(-.040, .92), np.stack([[-.036, .036, .036, -.036], [.298, .298, .312, .312], [-.104] * 4], 1)]); O.append((V, T, mez(HIERRO, HIERRO_C, sm(.060, .092, V[:, 2])[:]), METAL, 30)); return O
@@ -37,7 +28,7 @@ def yunque():
     V, T = C.loft([b(.150, .105, .47), b(.150, .105, .515), b(.095, .060, .56), b(.085, .052, .64), b(.150, .066, .72), b(.185, .068, .75), b(.185, .068, .84)]); O.append((V, T, mez(HIERRO * .9, HIERRO_C * 1.15, sm(.80, .84, V[:, 1])), METAL, 30)); q = np.linspace(0, 1, 6); V, N, T, _ = C.tubo_malla(np.stack([.17 + .27 * q, .800 + .030 * q, 0 * q], 1), .056 * (1 - q) ** .6 + .006, 8); O.append((V, T, HIERRO, METAL, 50)); return [(v * [-1, 1, 1], t[:, ::-1], *z) for v, t, *z in O]
 def armar():
     p = persona(); p.anillos = []; p.cuelgan = {}
-    A2.cara(p, PIEL, alto_ojo=.0023, bajo_ojo=-.0070, meta=(1050, 380), ancho=1.10, largo=1.02, craneo=1.02, craneo_alto=.92, ceno=1.65, ceno_baja=.75, hundido=1.15, bolsa=.35, nariz=1.12, nariz_ancho=1.42, nariz_sale=1.05, giba=.85, torcida=.9, pomulo=1.30, cachete=.75, quijada=1.22, menton=1.25, oreja=.95, cuello=1.62, labio=.9, comisura=.5, arruga=.62, ojera=.9, rubor=1.5, iris=(.30, .36, .40), rapado=(c3(.400, .265, .205), .30), ceja=dict(col=ROJO_H * 1.2, g=1.5, largo=1.25, ceno=.6), extra=CV.ensucia(tizne=.50, ceniza=.15, quema=(((-.030, .060, .060), .014, .6),)), cicatriz=(((( -.020, .052), (-.046, -.020)), .0022, .8),))
+    q_ = CAB.brannoc(p)
     guante = lambda K, V, N, a, cv: np.where((a > -.150)[:, None], mez(mez(CUERO[0] * 1.2, CUERO[1] * 1.2, np.clip(.4 + .6 * rn(V, 30, 2220, 2), 0, 1)), CUERO[2], np.clip(.9 * sm(.48, .30, cv) + .5 * sm(.04, .14, a), 0, .9)), quemado(K, V, N, a, cv))
     def puno(c, s): brazo(c, s); L = c.largo('lowerarm', s); c.tubo([c.m('lowerarm', (math.cos(t) * .048, 1 - .150 / L * .92, math.sin(t) * .048), s) for t in np.linspace(0, 2 * math.pi, 13)], .0125 * p.e, k=.006)
     p.mano('l', meta=800, gordo=1.26, seca=.3, manga=lambda V: p.a_lo_largo(V, 'upperarm_l', 'lowerarm_l') - .13, brazo=puno, pinta=guante); p.mano('r', meta=800, gordo=1.18, seca=.4, manga=lambda V: p.a_lo_largo(V, 'upperarm_r', 'lowerarm_r') - .13, brazo=brazo, pinta=quemado, mugre=.5)
@@ -67,11 +58,10 @@ def armar():
     for i, g in enumerate((-12, 14)): q = [(math.sin(x) * .050, -.075 - .060 * math.cos(x) - (.012 if abs(x) > 2 else 0), .012 * i) for x in np.linspace(-2.6, 2.6, 11)]; v, _, t_, _ = C.tubo_malla(np.array(q) @ f.rot((0, 0, 1), math.radians(g)).T, .0115, 4); O.append((v, t_, HIERRO * (1.1 + .3 * i), METAL, 50))
     R.colgado(p, 'b', P[a] + d[a] * .012, d[a], O, cae_=.030, sale=.040, cuerda=BOTA[0])
     # ---- la barba, con sus anillos de hierro
-    k = barba(p, ca); V, N, T, tg, tt = k.malla(.0034); K, Mb = CA.pinta_pelo(V, N, T, tg, tt, ROJO, ROJO_C, ROJO_H, 2600, ceniza=.45); hh = CA.marco(p.c, p.kc)[0]; X = p.cabeza_pesos(V); yc = hh((0, -.098, .06))[1]; de = V[:, 2] > p.J('Head')[2] + .01; X[de] = p.tabla(len(V), Head=1.0)[de]
+    hh = q_['h']; fr = lambda x, y, o: pega(p.w('spine_03', (x, y, .24))[None], ca, o, 20)[0]
     for l, s in (('l', 1), ('r', -1)):
-        A, B = hh((.026, -.142, .066), s), p.anillos[0 if s > 0 else 1][0]; q = np.clip(((V - A) @ (B - A)) / ((B - A) @ (B - A)), 0, 1.5); m_ = (V[:, 0] * s > 0) & (V[:, 1] < A[1] + .02) & de; hs = p.esq.cadena(f'pelo_barba{l}', 'Head', np.array([A, A * .5 + B * .5 + n3(0, 0, .014), B + n3(0, -.05, 0)])); Y = p.tabla(len(V), Head=sm(.20, .0, q)); Y[:, hs[0]] = sm(.0, .20, q) * sm(.72, .40, q); Y[:, hs[1]] = sm(.40, .72, q); X = np.pad(X, ((0, 0), (0, Y.shape[1] - X.shape[1]))); X[m_] = Y[m_] / Y[m_].sum(1, keepdims=True); p.cuelgan[f'pelo_barba{l}'] = dict(rigidez=55, peso=1.2, viento=.10, freno=.5)
-        o, dd = p.anillos[0 if s > 0 else 1]; v, _, t_, _ = C.tubo_malla(np.array([o - dd * .004 + (np.cross(dd, [0, 0, 1.0]) * math.cos(x) + np.cross(dd, np.cross(dd, [0, 0, 1.0])) * math.sin(x)) * .0215 for x in np.linspace(0, 2 * math.pi, 8)[:-1]]), .0085, 4, abierto=False); p.suma(f'anillo_{l}', [(v, t_, HIERRO_C, METAL, 50)], f'pelo_barba{l}_2', parte=1)
-    p.mete('barba', V, N, T, K, Mb, X, 1250, 1, 0, None, .016, .34, piso=.42)
+        L = [hh(n3(25, -126, 58) / 1000, s), hh(q_['trenza_de'] / 1000, s), fr(.056 * s, 1.315, .034), fr(.068 * s, 1.240, .032), fr(.065 * s, 1.165, .034)]; o, dd, _ = PE.cuelga_trenza(p, q_, f'barba{l}', L, n3(.018, .025, .028, .025, .018), CAB.ROJOS, 6.4, 2, canas=.10, dado=4 + s, cruza=.62, abre=.56); p.cuelgan[f'pelo_barba{l}'] = dict(rigidez=55, peso=1.2, viento=.10, freno=.5)
+        v, _, t_, _ = C.tubo_malla(np.array([o - dd * .004 + (np.cross(dd, [0, 0, 1.0]) * math.cos(x) + np.cross(dd, np.cross(dd, [0, 0, 1.0])) * math.sin(x)) * .0215 for x in np.linspace(0, 2 * math.pi, 8)[:-1]]), .0085, 4, abierto=False); p.suma(f'anillo_{l}', [(v, t_, HIERRO_C, METAL, 50)], f'pelo_barba{l}_2', parte=1)
     p.esconde('camisa', ('peto', 'delantal'), margen=.05); p.esconde('piernas', 'delantal', margen=.09, hunde=.010)
     # ---- el martillo, la tenaza con el hierro al rojo y (aparte, por si el taller no lo trae) su yunque
     o, A = C.lugar_puno(p.c, -1, p.km); p.esq.agrega('arma_r', 'hand_r', o, qnor(cu.qdem(A))); p.suma('martillo', martillo(), 'arma_r', o, A, meta=9999, parte=11, liviana=.6)

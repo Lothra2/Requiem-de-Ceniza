@@ -75,3 +75,31 @@ Taller `thor.py` (`ver cabeza`, `medidas`, `clips <n>`, `exportar`), sombreador 
 - **La armadura se corta sobre el cuerpo con hombros y muslos** (`molde()`), y lo que se despega va por la normal, no por el rayo: si no, el músculo le sale por el canto.
 - Lo que son aros chicos (la cadena) no se aliviana: de lejos va otra pieza, una tira, con `T` vacía en la malla de cerca.
 - Si otros están escribiendo en el mismo árbol, el laboratorio se corre sobre una copia (`git archive` más lo propio, con `node_modules`, `acto1` y `public` enlazados): lo que otro deja a medias no tumba la prueba.
+
+## Las caras de cerca (1 ene 2027): quince personas, no quince máscaras
+Desde que la charla y la tienda acercan la cara (un tercio de la pantalla), las de antes no aguantaban: barbas de una sola masa, labios de hocico, ojos hundidos en dos manchas. Las quince que hablan o venden en los actos 1 a 3 (Odrán, Lys, Brannoc, Ysolde, Tomás, Ciro, Hald, Qadir, Barzin, Nahla, el cartógrafo, Oyá, Tlalli, Jorun e Ixel) se esculpieron de nuevo, del cuello para arriba. El cuerpo, los clips y los huesos son los de siempre.
+
+| Archivo (`juego/herramientas/acto3d/cuerpos/`) | Qué tiene |
+|---|---|
+| `gente_rostro.py` | La cabeza en milímetros sobre las dos máscaras de hueso de los héroes (la del monje para los hombres, la de la cazadora para las mujeres), con rasgos: los mojones de cada tercio (`yn`, `yb`, `yc`), pómulo, quijada, `hueco`, `cachete`, `ceno`, el ojo por sus cuatro cantos (`OJOS`), la nariz (`NARIZ`), la boca (`BOCA`), `asim`, y cada arruga tallada con su surco y pintada con la misma raya (`arrugas`, `trazos`). `RS.cara(p, piel, ...)` da los rasgos completos: se los pide el pelo |
+| `gente_pelo.py` | Barba, pelo, cejas, pestañas y trenzas **mechón por mechón**: cada uno nace en la piel (`siembra`), cae con su peso sin meterse en la cara ni en la ropa (`crece`), se junta con sus vecinos en la punta (`peina`) y lleva su tono, su raíz en sombra y sus canas. `alma` es el bulto oscuro de adentro. Un tercio de los mechones es del nivel de jugar y los demás se suman de cerca |
+| `gente_cabezas.py` | **Quién es cada uno**: una función por persona, con su edad y su oficio. Para cambiar una cara se toca acá y nada más |
+| `mira_cabezas.py` | Todas juntas con la luz de la charla **sin navegador ni cuerpo** (10 s cada una): `PY mira_cabezas.py sal.png brannoc,ysolde vistas=0,35 K=540 mag=1`. `K=356` es lo que ve un PC a 1920, `viejo=1` o un `.c3d` muestra el ya escrito, `abre=` y `cierra=` mueven la quijada y los párpados |
+| `../caras.cjs` | La lámina de verdad, recortada de la charla o de la tienda: `caras.cjs sal.png charla full odran,lys`. `ANTES=<carpeta con .c3d>` pone al lado el de antes, `DE=` prueba uno sin publicarlo |
+
+**Lo que se aprendió**
+- **Se ve a unos 3 mm por punto.** La cabeza mide unos 100 puntos de alto en un PC a 1920 y unos 70 a 1280. Un poro no existe: mandan el hueso, el valor y el canto de cada cosa. Un mechón de 6 mm son dos puntos, y eso es justo un pelo bien dibujado. Más fino, titila.
+- **Un mechón se alumbra como el bulto, no como un cilindro.** Con la normal redonda cada uno agarra el filo frío de atrás y la barba parece de escamas. La de acá es casi la de la piel de abajo, girada un poco hacia adelante (`cinta`).
+- **Lo hondo se tapa a mano** (`tapa_de`, y `luego` en `gente.py`): el filo frío de la charla no mira la oclusión fina, y el tajo de la boca, los hoyos de la nariz y el canto del párpado salían celestes.
+- **La piel, menos roja de lo que parece**: la vela la enciende. Una piel de mucho color sale naranja.
+- **Una cara es alguien por el hueso**: se distinguen con la ropa tapada por los tercios, el pómulo, la quijada, la nariz y cómo cae el párpado. El color y las arrugas vienen después.
+- **Una cinta de canto desaparece.** Las mechas de los lados de la cara, acostadas sobre la piel, se ven de filo desde adelante y salían como rayitas sueltas: `cinta` las gira a medias hacia quien mira.
+- **El pelo largo no vuela con la cabeza**: de la quijada para abajo va con el pecho (`cae_al_pecho`) o cuelga de sus dos huesos (`con_cadena`, `cuelga_trenza`).
+- **Los dientes solo se ven con la boca abierta** (`muelas`, nivel de cerca): van metidos en el labio de abajo, que se baja. Cerrada, cero puntos a la vista desde nueve rumbos. Abierta 12 grados, de 2 a 16.
+- La boca quedó más abajo (como en una persona): su `largo` en `charla_gente.ts` es `-yb / 61,5`. El ojo ahora se reconoce por lo mojado (`charla_rostro.ts`): con párpados de verdad, pegados al globo, la distancia sola se llevaba también el de abajo.
+- **En el teléfono** la tienda usa ahora el nivel de cerca (`trato3d.ts`), igual que ya hacía la charla: es un busto y la malla ya está en la tarjeta. El de jugar lleva la misma cara con 1.300 triángulos.
+- **No hay bandera para volver a las de antes**: habría que guardar dos cuerpos de cada uno (12 MB más). Están en el historial (`git show <commit anterior>:juego/acto1/cuerpos/odran.c3d`).
+
+**Cuánto cuestan**: entre 6 y 156 KB más por cuerpo (Odrán, Brannoc y Tomás son los que más, por el pelo). El nivel de jugar queda en los 9.600 triángulos de siempre, salvo Qadir (10.484) y Barzin (11.519), que ya pasaban. Huesos, clips y grupos, los mismos. El parpadeo tapa de 70 puntos de ojo a menos de 10 en la mayoría (a Tomás, Oyá y Tlalli les queda una rendija de un cuarto a un tercio). Rehacer uno entero son 80 segundos: `SALE=<donde>.c3d PY odran.py armar clips` (sin `SALE`, al juego).
+
+**Lo flojo**: las mechas sueltas de los bordes titilan un poco al girar la cabeza (sin suavizado, una punta de un punto aparece y se va). El peinado de Oyá, el de Tlalli y el de Nahla son los de antes: solo cambió la cara. Nadie las vio en un iPhone de verdad.

@@ -2,7 +2,7 @@
 
     $PY tomas.py armar | clips | tira   (ver gente.py)"""
 import math, numpy as np
-import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV
+import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV, gente_cabezas as CAB, gente_pelo as PE
 from gente import C, cu, f, UNE, QUITA, u_, qmat, qmul, qinv, qrot, qeje, qnor, sm, mez, rn, ondas, campo_de, junta, curva, pega, cerco, hondo, CENIZA, c3
 from gente_gestos import onda, X_, Y_, Z_, H2, at, lugar, punto_mano
 n3 = lambda *a: np.array(a, float)
@@ -19,7 +19,7 @@ def tabla():
     raya([(.62, -.70), (.60, -.30), (.62, .06)], np.array([.034, .026, .017])); raya([(.62, .08), (.63, .26)], np.array([.019, .016])); raya([(.60, -.10), (.40, .10)], .007); raya([(.64, -.10), (.84, .12)], .007); return O
 def armar():
     p = persona(); p.cuelgan = {}
-    A2.cara(p, PIEL, alto_ojo=.0054, bajo_ojo=-.0086, surco=.0, filtro=.5, pliegue=.55, meta=(1050, 400), ancho=1.02, largo=.86, craneo=1.0, craneo_alto=.95, frente=1.0, ceno=.38, ceno_baja=-.45, hundido=.62, ojos_x=.0335, ojo=1.34, nariz=.70, nariz_ancho=.82, nariz_sale=.50, punta=.80, pomulo=.55, cachete=1.0, hueco=0, quijada=.76, menton=.76, oreja=1.22, cuello=.62, labio=1.0, boca=.80, comisura=.05, ojera=.55, rubor=1.10, pecas=.70, iris=(.30, .42, .52), ceja=dict(col=PELO_H * 1.6, g=.75, alza=1.0), extra=CV.ensucia(tizne=.55, ceniza=.40))
+    CAB.tomas(p)
     negro = lambda K, V, N, a, cv: mez(K, CARBON * 1.6, .85 * sm(.085, .150, a + .02 * rn(V, 40, 5010))); p.mano('r', meta=300, gordo=.86, seca=.12, manga=-.05, mugre=.5, pinta=negro); p.mano('l', meta=300, gordo=.86, seca=.12, manga=-.05, mugre=.4, pinta=lambda K, V, N, a, cv: mez(K, CARBON * 1.8, .55 * sm(.10, .16, a + .02 * rn(V, 40, 5011)))); e = p.e
     # ---- la camisa del padre: el cuello ancho caído de un hombro, las mangas arrolladas, y de ahí para abajo suelta hasta las rodillas
     def camisa(c): talle(c); [R.manga(c, s, (.064, .062, .066, .072), .93, .05, vuelta=.018) for s in (1, -1)]; c.tubo([c.w('spine_03', (math.sin(a) * .094, 1.446 + .040 * math.sin(a) - .030 * math.cos(a), -.020 + math.cos(a) * .092)) for a in np.linspace(0, 2 * math.pi, 19)], .012 * e, k=.010)
@@ -40,7 +40,6 @@ def armar():
     t = R.falda(p, cb, y0, .415, LINO, 60, V0, p.altura_pesos(V0), talle, vuelo=.040, frunces=7, hondo_=.012, nu=84, nv=30, n=6, nudos=(.04, .50, .97), gp=1.0, bulto=R.bulto_piernas(p, 1.0, mas=R.lista_torso(p, 1.12)), padre='spine_01', sucio=c3(.215, .185, .150), r_alto=.12, meta=900, alza=lambda th: .030 * np.cos(2 * th), rompe=(.075, .020), arrugas=.0050, nombre='faldon', piso=.36, pinta=lambda K, t: mez(K, CARBON * 2.2, .55 * sm(.20, .5, rn(t.V, 13, 5021, 3)) * (t.V[:, 2] > 0)))
     for i, (u, v, w, h, gi, col, cl) in enumerate(((.085, .55, .105, .115, 9, c3(.180, .215, .270), c3(.290, .335, .400)), (.62, .45, .110, .095, -12, c3(.330, .250, .165), c3(.450, .350, .240)))): R.remiendo(p, f'remiendo_{i}', t, u, v, w, h, gi, col, cl, dado=50 + i, alza=.0050)
     # ---- el pelo hecho un nido, la tabla contra el pecho y el carboncillo
-    k = CA.melena(p, (.072, .078, .082), filas=((1.28, 7), (.92, 13), (.52, 17), (.12, 15)), grueso=.0125, revuelto=.50, dado=5, remolino=(.012, -.02), sigue=.62, punta=.22); V, N, T, tg, tt = k.malla(.0032); K, Mb = CA.pinta_pelo(V, N, T, tg, tt, PELO, PELO_C, PELO_H, 5600, ceniza=.35); p.mete('pelo', V, N, T, K, Mb, 'Head', 1050, 1, 0, None, .016, .32, piso=.46)
     p.abraza = (p.w('spine_03', (.012, 1.165, .190)), np.stack([n3(-1, .07, 0), n3(.07, 1, 0), n3(0, 0, -1)], 1)); p.abraza = (p.abraza[0], f.rot((1, 0, 0), .10) @ np.stack([u_(p.abraza[1][:, 0]), u_(p.abraza[1][:, 1]), p.abraza[1][:, 2]], 1)); p.esq.agrega('tabla', 'spine_03', p.abraza[0], qnor(cu.qdem(p.abraza[1]))); p.suma('tabla', tabla(), 'tabla', *p.abraza, parte=11, liviana=.7, piso=.62)
     F = p.manos['r']; i = p.post.i['hand_r']; Rm = qmat(p.Qp[i]); o = p.Tp[i] + Rm @ (n3(-.030, .118, .012) * p.km * e); y = Rm @ u_(n3(-.55, .70, .45)); Rc = np.stack([u_(np.cross(y, n3(0, 0, 1))), y, np.cross(u_(np.cross(y, n3(0, 0, 1))), y)], 1); p.esq.agrega('carbon', 'hand_r', o, qnor(cu.qdem(Rc))); v, _, t_, _ = C.tubo_malla([(0, -.035, 0), (0, .0, 0), (0, .045, 0), (0, .056, 0)], [.0085, .0095, .0090, .0040], 5); p.suma('carbon', [(v, t_, CARBON, (.9, 0, 0, 0), 50)], 'carbon', o, Rc, parte=11, liviana=.6, piso=.7); return p, None
 # ---------------------------------------------------------------- los movimientos

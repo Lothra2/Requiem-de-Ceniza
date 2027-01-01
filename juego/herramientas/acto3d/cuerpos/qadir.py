@@ -3,7 +3,7 @@ odre de siempre cruzado al costado. Lleva el cuenco de bronce en la palma: antes
 
     $PY qadir.py armar | clips | tira   (ver gente.py y al2_ropa.py)"""
 from al2_ropa import *
-import al2_cara as A2
+import al2_cara as A2, gente_cabezas as CAB, gente_pelo as PE
 PIEL = c3(.420, .270, .182); BARBA = (c3(.072, .062, .064), c3(.205, .185, .180), c3(.024, .020, .024)); CANA = c3(.640, .620, .590); PELLEJO = (c3(.225, .128, .078), c3(.400, .255, .160), c3(.078, .042, .028))
 def persona(): return G.Persona('qadir', alto=1.87, kc=1.14, km=1.27, hombros=1.05, semilla=21, postura=dict(spine_01=(-1, 0, 0), spine_02=(1, 0, 0), spine_03=(3, 0, 0), neck_01=(8, 0, 0), Head=(-12, 0, 0)), pies=dict(l=(.104, .045, 14), r=(-.108, -.030, -18)))
 def talle(c, g=1.0): R.talle(c, [('pelvis', .90, -.002, .158, 1.26), ('spine_01', 1.050, .002, .143, 1.26), ('spine_02', 1.20, .002, .154, 1.30), ('spine_03', 1.35, -.008, .172, 1.42), ('spine_03', 1.445, -.034, .130, 1.58)], gordo=g); R.hombros(c, .068 * g)
@@ -17,11 +17,11 @@ def pico():
     v, _, t = C.torno([(0, .034), (.0225, .036), (.0240, .046), (.0165, .058), (.0125, .092), (.0170, .100), (.0120, .101), (.0085, .092), (0, .080)], 9); return [(v, t, mez(BRONCE, BRONCE_C, sm(.05, .10, v[:, 1])), MB, 40)]
 def chorro(): v, _, t = C.torno([(0, .086), (.0058, .084), (.0072, .02), (.0060, -.05), (.0100, -.085), (0, -.088)], 6); return [(v, t, c3(.42, .66, .72), (.05, 0, .8, .06), 90)]
 def taza(r=.026, h=.030): v, _, t = C.torno([(0, 0), (r * .5, 0), (r * .92, h * .55), (r, h), (r * .86, h * .98), (0, h * .16)], 7); return [(v @ f.rot((1, 0, 0), 2.3).T + [0, -.012, .004], t, mez(BRONCE, BRONCE_C, sm(h * .4, h, v[:, 1])), MB, 40)]
-def la_cara(p): A2.cara(p, PIEL, meta=(1280, 420), ancho=1.0, largo=1.05, craneo=1.0, ceno=1.30, ceno_baja=.25, hundido=1.10, ojo=1.02, alto_ojo=.0027, bolsa=.45, nariz=1.12, nariz_ancho=1.06, nariz_sale=1.20, giba=.70, punta=.95, cae=.45, pomulo=1.08, cachete=.52, hueco=.12, quijada=1.0, menton=1.0, oreja=.98, cuello=1.0, tendones=.4, labio=.86, comisura=-.10, surco=.55, arruga=.75, ojera=.8, rubor=.6, barba=.80, barba_c=(.095, .070, .062), iris=c3(.300, .160, .065), ceja=dict(col=c3(.050, .036, .030), g=1.25, ceno=.30, largo=1.10, claro=c3(.17, .14, .12)))
+def la_cara(p): return CAB.qadir(p)
 CEN = .040                                                                                              # de los lados del pecho, por dónde corre el bordado
 def armar():
     p = persona(); p.cuelgan = {}; e = p.e
-    la_cara(p)
+    q_ = la_cara(p)
     for l in 'lr': mano(p, l, meta=330, gordo=1.04, seca=.65, manga=-.05, ceniza=.05)
     # ---- la túnica cruda con su pechera bordada, la faja y lo que asoma de los pies
     xc = p.J('spine_02')[0]; LI = lambda d: (sm(CEN + .004, CEN - .004, d), sm(.0075, .0035, np.abs(d - CEN - .006)))
@@ -48,7 +48,7 @@ def armar():
     cd = p.masa(); debajo(cd, False); cd.tubo([p.w('spine_03', (math.sin(q) * .124, 1.480 - .040 * math.cos(q), -.032 + math.cos(q) * .112)) for q in a[::3]], .020 * e, k=.02); cdf = campo_de(cd); fr = lambda x, y, z, off, b='spine_03': pega(p.w(b, (x, y, z))[None], cdf, off, 20)[0]
     punta(p, 'turbante', [hh((-.066, .046, -.082)), hh((-.098, -.012, -.076)), fr(-.140, 1.500, -.060, .024), fr(-.165, 1.400, .110, .022), fr(-.150, 1.270, .170, .024)], .088, INDIGO, 'Head', lado=np.array([[.5, .1, -.85]] * 18) * np.linspace(1, .1, 18)[:, None] + np.array([[1.0, .2, .3]] * 18) * np.linspace(0, 1, 18)[:, None], meta=190, franjas=[(.035, .008, ORO_C * .9)], fleco=.035, dado=2, clip=dict(dureza=.34))
     # ---- la barba negra con sus dos hebras blancas
-    barba_larga(p, cdf, BARBA, largo=.150, fin=.40, canas=(CANA, .30, .09), meta=1000, bigote=1.15)
+    CAB.barba_de(p, q_, CAB.NEGRO, 150, fin=.35, cuelga=True, debajo=lambda X: cdf(X)[0], canas=lambda P: .9 * np.exp(-((np.abs(P[:, 0]) - 15) / 5.5) ** 2) * sm(-84, -98, P[:, 1]), dado=5, sube=2, patilla=8)
     # ---- la correa con las tazas, el odre y el cuenco en la palma
     cs = p.masa(); talle(cs, 1.02); csf = campo_de(cs); Pc = np.array([p.w(b, q) for b, q in (('spine_03', (.112, 1.485, -.020)), ('spine_03', (.095, 1.400, .13)), ('spine_03', (.030, 1.290, .17)), ('spine_02', (-.055, 1.190, .17)), ('spine_01', (-.140, 1.085, .13)), ('spine_01', (-.185, 1.010, .04)))]); Gb, Tb = C.banda(Pc, csf, .046 * e, .012, 4, 22, .003); V = Gb.reshape(-1, 3); N = C.normales_de(V, Tb); uq = np.tile(np.linspace(-1, 1, 4), 22); K = mez(CUERO[0], CUERO[1], np.clip(.35 + .5 * rn(V, 30, 2130, 2), 0, 1)); K = mez(K, CUERO[2], .6 * (np.abs(uq) > .9)); p.mete('correa', V, N, Tb, K, MC, R.cose_de(p, V0, W0)(V), 9999, 0, piso=.42, liviana=.5)
     for i, q in enumerate((7, 12)): c_ = Gb[q].mean(0); n_ = u_(np.cross(Gb[q, -1] - Gb[q, 0], Gb[q + 1, 0] - Gb[q, 0])); n_ = n_ * np.sign(n_[2]); cordon(p, f'taza_{"abc"[i]}', c_ + n_ * .004, n_, .030, taza(), CUERO_O[0], sale=.018, padre='spine_02' if i else 'spine_03')

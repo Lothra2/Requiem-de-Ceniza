@@ -2,7 +2,7 @@
 
     $PY ysolde.py armar | clips | tira   (ver gente.py)"""
 import math, numpy as np
-import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV
+import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV, gente_cabezas as CAB, gente_pelo as PE
 from gente import C, cu, f, UNE, QUITA, u_, qmat, qmul, qinv, qrot, qeje, qnor, sm, mez, rn, ondas, campo_de, junta, curva, pega, cerco, hondo, CENIZA, c3
 from gente_gestos import onda, X_, Y_, Z_, H2, at, lugar, punto_mano
 n3 = lambda *a: np.array(a, float)
@@ -33,7 +33,7 @@ MAZO = (.026, .092, .006)
 def marco_mazo(p): i = p.post.i['hand_l']; Rm = qmat(p.Qp[i]); return p.Tp[i] + Rm @ (n3(*MAZO) * p.km * p.e), np.stack([-Rm[:, 2], Rm[:, 0], -Rm[:, 1]], 1)                       # el mazo acostado en la palma izquierda, la cara de arriba hacia donde mira la palma
 def armar():
     p = persona(); p.cuelgan = {}; col = (VERDE, c3(.55, .07, .09), c3(.12, .20, .60), ORO_C)
-    A2.cara(p, PIEL, alto_ojo=.0036, bajo_ojo=-.0074, pestanas=1.0, kohl=.85, meta=(1100, 400), ancho=.94, largo=1.04, ceno=.85, ceno_baja=.10, hundido=1.0, ojo=1.16, bolsa=.25, nariz=1.10, nariz_ancho=.92, nariz_sale=1.18, giba=.45, punta=.88, cae=.35, pomulo=1.30, cachete=.22, hueco=.30, quijada=.90, menton=.92, menton_sale=.003, oreja=.85, cuello=.82, tendones=.35, labio=1.35, boca=1.06, comisura=.55, ojera=1.35, rubor=.8, arruga=.22, iris=(.44, .32, .10), ceja=dict(col=PELO[2] * 1.5, g=.95, alza=1.2), extra=CV.ensucia(ceniza=.30))
+    q_ = CAB.ysolde(p)
     [p.mano(l, meta=330, gordo=.88, seca=.55, manga=-.060, ceniza=.25) for l in 'lr']; e = p.e
     for l, s in (('l', 1), ('r', -1)):                                                                 # un anillo por cada promesa
         F = p.manos[l]
@@ -60,11 +60,6 @@ def armar():
     p.esconde('corpino', 'chal', margen_b=.070, hunde=.012); p.esconde('collares', 'chal', margen=.03)
     # ---- el turbante con su piedra, los mechones y los aros
     k = turbante(p); V, N, T, tg, tt = k.malla(.0034); K, Mb = CA.pinta_pelo(V, N, T, tg, tt, *TURB, 4600, ceniza=.5); Mb = np.tile([.80, 0, .05, 0.0], (len(V), 1)); hh, Rh, ke, loc = CA.marco(p.c, p.kc); p.mete('turbante', V, N, T, K, Mb, 'Head', 760, 1, 0, None, .014, .34, piso=.46)
-    k = CA.Pelo(p.c)
-    for s in (1, -1):
-        for i in range(4): k.mechon([hh(q, s) for q in ((.070 - .004 * i, .012, .034 - .020 * i), (.080, -.030, .030 - .022 * i), (.076 + .004 * (i % 2), -.075, .024 - .024 * i), (.070, -.118 - .012 * (i % 3), .020 - .026 * i))], np.array([.0070, .0095, .0085, .0025]), n=9)
-    for i in range(9): x = (-1 + i / 4) * .050; k.mechon([hh((x, .010, -.082)), hh((x * 1.15, -.050, -.090)), hh((x * 1.25, -.110, -.082 - .010 * (i % 2))), hh((x * 1.2, -.160 - .012 * (i % 3), -.074))], np.array([.0100, .0140, .0120, .0030]), n=9)
-    V, N, T, tg, tt = k.malla(.0036); K, Mb = CA.pinta_pelo(V, N, T, tg, tt, *PELO, 4700, ceniza=.15); p.mete('pelo', V, N, T, K, Mb, p.cabeza_pesos(V), 420, 1, 0, None, .014, .30, piso=.42)
     O = []; g0 = hh((0, .066, .1090)); v, _, t_ = C.torno([(0, 0), (.0200, .001), (.0235, .006), (.0200, .010), (.0165, .010)], 10); RF = np.stack([Rh[:, 0], Rh[:, 2], -Rh[:, 1]], 1); O.append((v @ RF.T + g0, t_, ORO_C, METAL, 40)); v, _, t_ = C.torno([(.0170, .008), (.0165, .012), (.0100, .0185), (0, .0205)], 8); O.append((v @ RF.T + g0, t_, VERDE, (.06, 0, .5, .42), 30)); p.suma('piedra', O, 'Head', parte=1, piso=.7, liviana=.8)
     for l, s in (('l', 1), ('r', -1)): o = hh((.0800, -.034, -.006), s); O = [(q[0] - o, *q[1:]) for q in R.anillo_en(o + n3(0, -.0230, 0), .0215, .0036, ORO_C, Rh[:, 0] * .5 + Rh[:, 2] * .9, 9)]; v, _, t_ = C.torno([(0, .0), (.0100, .0)], 6); O.append((np.array([(math.cos(a) * .0125, -.062 + math.sin(a) * .0125, 0) for a in np.linspace(0, 2 * math.pi, 7)[:-1]] + [(0, -.062, .003)]), np.array([(k_, (k_ + 1) % 6, 6) for k_ in range(6)], np.int32), ORO_C, METAL, 80)); p.esq.cadena(f'cuelga_aro{l}', 'Head', np.array([o, o + n3(0, -.05, 0)])); V, N, T, K, Mm = C.junta_piezas(O, o, np.eye(3)); p.mete(f'aro_{l}', V, N, T, K, Mm, f'cuelga_aro{l}_1', 9999, 1, piso=.55, liviana=.6); p.cuelgan[f'cuelga_aro{l}'] = dict(rigidez=60, peso=1.0, viento=.05, freno=.35)
     # ---- el mazo en la izquierda, tres cartas en la mesa y la mesa con su almohadón

@@ -2,7 +2,7 @@
 
     $PY hald.py armar | clips | tira   (ver gente.py)"""
 import math, numpy as np
-import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV
+import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV, gente_cabezas as CAB, gente_pelo as PE
 from gente import C, cu, f, UNE, QUITA, u_, qmat, qmul, qinv, qrot, qeje, qnor, sm, mez, rn, ondas, campo_de, junta, curva, pega, cerco, hondo, CENIZA, c3
 from gente_gestos import onda, X_, Y_, Z_, H2, at, lugar, punto_mano
 n3 = lambda *a: np.array(a, float)
@@ -18,7 +18,7 @@ def espada():
     return E, F
 def armar():
     p = persona(); p.cuelgan = {}; e = p.e
-    A2.cara(p, PIEL, alto_ojo=.0024, bajo_ojo=-.0070, meta=(1080, 390), ancho=1.02, largo=1.04, craneo_alto=.93, ceno=1.45, ceno_baja=.55, hundido=1.12, bolsa=.55, nariz=1.12, nariz_ancho=1.10, nariz_sale=1.12, giba=.65, torcida=-.4, pomulo=1.25, cachete=.30, hueco=.28, quijada=1.12, menton=1.10, oreja=1.0, cuello=1.18, tendones=.6, nuez=.6, labio=.72, comisura=.65, arruga=.85, ojera=1.1, rubor=1.05, iris=(.44, .50, .56), rapado=(c3(.240, .235, .232), .86), ceja=dict(col=CANA[0] * .75, g=1.15, largo=1.15, ceno=.4), extra=CV.ensucia(ceniza=.40), cicatriz=((((.046, .052), (.036, .018), (.030, -.026), (.036, -.044)), .0026, .95), (((-.050, -.060), (-.034, -.078)), .0020, .8)))
+    CAB.hald(p)
     p.mano('l', meta=300, gordo=1.08, seca=.5, manga=-.03, guante=BOTA); p.mano('r', meta=300, gordo=1.08, seca=.5, manga=-.03, guante=BOTA)
     # ---- el jubón de cuero tachonado, los brazales, las calzas y las botas altas
     def jubon(c):
@@ -46,11 +46,6 @@ def armar():
     for l, s in (('l', 1), ('r', -1)): q = pega(p.w('spine_03', (.088 * s, 1.400, .20))[None], ch, .020, 18)[0]; v, _, t_ = C.torno([(0, 0), (.030, 0), (.030, .006), (.018, .012), (0, .013)], 9); Rb = np.stack([n3(1, 0, 0), n3(0, .25, .97), n3(0, -.97, .25)], 1); V, N, T, K, Mm = C.junta_piezas([(v, t_, HIERRO_C, METAL, 35)], q, Rb); p.mete(f'broche_{l}', V, N, T, K, Mm, R.cose_de(p, V0, W0)(V), 9999, 10, piso=.6, liviana=.6)
     p.esconde('jubon', 'capa', margen=.07, margen_b=.09); p.esconde('piernas', 'faldon', margen=.07, hunde=.008)
     # ---- la barba corta
-    k = CA.Pelo(p.c); hh = CA.marco(p.c, p.kc)[0]; rn_ = np.random.default_rng(4)
-    for i in range(15): t = (-1 + 2 * i / 14) * 1.42; q = n3(math.sin(t) * .0575, -.050 - .038 * math.cos(t), .004 + math.cos(t) * .066); k.mechon([hh(q), hh(q * [1.08, 1, 1.08] + [0, -.018, .006]), hh(q * [.88, 1, 1.05] + [0, -.040 - .010 * rn_.random(), .008])], np.array([.0110, .0145, .0050]), n=6)
-    for i in range(9): t = (-1 + i / 4) * .95; q = n3(math.sin(t) * .042, -.078 - .012 * math.cos(t), .026 + math.cos(t) * .062); k.mechon([hh(q), hh(q * [1.05, 1, 1.08] + [0, -.020, .006]), hh(q * [.85, 1, 1.04] + [0, -.044, .006])], np.array([.0110, .0140, .0045]), n=6)
-    for s in (1, -1): k.mechon([hh(q, s) for q in ((.003, -.0455, .0975), (.020, -.0485, .0940), (.036, -.0600, .0820), (.045, -.0820, .0720))], np.array([.0068, .0100, .0095, .0040]), n=9)
-    V, N, T, tg, tt = k.malla(.0034); K, Mb = CA.pinta_pelo(V, N, T, tg, tt, *CANA, 6700, ceniza=.3); p.mete('barba', V, N, T, K, Mb, p.cabeza_pesos(V), 460, 1, 0, None, .014, .32, piso=.44)
     # ---- la espada y su vaina, la piedra de afilar guardada en la bolsa
     o, A = C.lugar_puno(p.c, 1, p.km); oe = o + A @ n3(0, .215, 0); E, F = espada(); p.esq.agrega('arma_l', 'hand_l', oe, qnor(cu.qdem(A))); p.suma('espada', E, 'arma_l', oe, A, parte=11, liviana=.7, piso=.5); p.esq.agrega('vaina', 'arma_l', oe, qnor(cu.qdem(A))); p.suma('vaina', F, 'vaina', oe, A, parte=11, liviana=.7, piso=.45)
     j = lambda g: int(round((g % 360) / 360 * len(P))) % len(P); a_ = j(295); R.colgado(p, 'a', P[a_] + d[a_] * .012, d[a_], R.bolsa(.100, .125, .070, CUERO[1]), cae_=.040, sale=.042, cuerda=BOTA[2]); op = p.w('pelvis', (0, .95, 0)); p.esq.agrega('piedra', 'pelvis', op); v, t_ = C.extruye([(-.018, -.050), (.018, -.050), (.018, .050), (-.018, .050)], .020); p.suma('piedra', [(v, t_, c3(.36, .37, .38), (.9, 0, 0, 0), 30)], 'piedra', op, np.eye(3), parte=11, liviana=1.0); return p, None

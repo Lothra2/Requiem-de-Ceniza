@@ -3,7 +3,7 @@ y los brazales. Templa en arena, que en Sahrim el agua es para la gente.
 
     $PY barzin.py armar | clips | tira   (ver gente.py y al2_ropa.py)"""
 from al2_ropa import *
-import al2_cara as A2
+import al2_cara as A2, gente_cabezas as CAB, gente_pelo as PE
 PIEL = c3(.385, .238, .155); NEGRO_P = (c3(.052, .040, .038), c3(.135, .105, .095), c3(.018, .014, .015)); DEL = (c3(.118, .062, .040), c3(.235, .135, .085), c3(.040, .022, .018)); FIERRO, FIERRO_C, MF = c3(.200, .200, .215), c3(.430, .435, .455), (.40, .88, 0, 0)
 def persona(): return G.Persona('barzin', alto=2.02, kc=1.12, km=1.36, hombros=1.22, semilla=23, baja=.020, postura=dict(spine_01=(0, 0, 0), spine_02=(3, 0, 0), spine_03=(4, 0, 0), neck_01=(9, 0, 0), Head=(-16, 0, 0)), brazos=dict(l=((.44, -.88, .02), (.22, -.94, .26), (.08, -.98, .18), (-.20, .16, .96)), r=((-.44, -.88, .02), (-.22, -.94, .26), (-.08, -.98, .18), (.20, .16, .96))), pies=dict(l=(.160, .055, 22), r=(-.160, -.035, -25)))
 def talle(c, g=1.0): R.talle(c, [('pelvis', .90, .004, .184, 1.24), ('spine_01', 1.04, .034, .206, 1.12), ('spine_02', 1.20, .020, .212, 1.20), ('spine_03', 1.35, -.006, .224, 1.44), ('spine_03', 1.440, -.038, .160, 1.70)], gordo=g); R.hombros(c, .082 * g, y=1.446, x=.152); [c.cap(c.w('spine_03', (.050 * s, 1.520, -.045)), c.w('clavicle', (.150, 1.458, -.030), s), .055 * g * c.e, .060 * g * c.e, k=.05) for s in (1, -1)]
@@ -19,10 +19,10 @@ def cuerpo_(c):
 def curtido(K, V, N, a, cv, s0=2310):
     """La piel de la fragua: sudor, tizne, chispas viejas (claras) y nuevas (rojas)."""
     n1 = rn(V, 12, s0, 3); K = mez(K, PIEL * .58, .50 * sm(.05, .60, n1)); K = mez(K, np.minimum(PIEL * 1.32, 1), .35 * sm(.10, .60, -rn(V, 9, s0 + 5, 3))); ce = cel(V, 30, s0 + 1)[:, 0]; q = rn(V, 6, s0 + 2, 2); K = mez(K, c3(.640, .460, .350), .70 * sm(.28, .15, ce) * sm(.0, .35, q)); return mez(K, c3(.360, .105, .070), .75 * sm(.25, .14, cel(V, 38, s0 + 3)[:, 0]) * sm(.10, .40, -q))
-def la_cara(p): A2.cara(p, PIEL, meta=(1250, 420), ancho=1.08, largo=1.02, craneo=1.02, craneo_alto=.94, ceno=1.50, ceno_baja=.45, hundido=1.10, ojo=1.0, alto_ojo=.0024, bolsa=.40, nariz=1.08, nariz_ancho=1.34, nariz_sale=1.06, giba=.95, torcida=.95, punta=1.05, pomulo=1.12, cachete=.80, hueco=0, quijada=1.12, menton=1.16, oreja=.95, cuello=1.60, labio=1.05, comisura=.20, surco=.60, arruga=.55, ojera=.7, rubor=.9, sudor=1.0, barba=.42, barba_c=(.120, .085, .072), iris=c3(.200, .110, .050), cicatriz=(((( .024, .050), (.040, -.012)), .0020, .8),), ceja=dict(col=c3(.046, .034, .030), g=1.65, ceno=.55, largo=1.25, claro=c3(.13, .10, .09)))
-def bigote(p):
+def la_cara(p): return CAB.barzin(p)
+def bigote(p, q_):
     """El bigotazo: un alma oscura y seis mechas por lado, cada una con su tono y su veta clara, que bajan por los lados de la boca, se retuercen y se juntan en la punta encerada. Y la mosca bajo el labio."""
-    h, Rh, ke, _ = CA.marco(p.c, p.kc); e = ke / 1.1; c = p.masa(); A2.rostro(c, p.kc, p.rasgos, False); cb = campo_de(c); en = lambda P, o, s: pega(np.array([h(q, s) for q in P]), cb, o * e, 18); O = []; rg = np.random.default_rng(3); n = 10; t = np.linspace(0, 1, n); af = u_(Rh @ n3(0, 0, 1)); NE, OS, ME, CL = c3(.034, .026, .024), c3(.060, .046, .040), c3(.110, .084, .070), c3(.300, .238, .190)
+    h0, Rh, ke, _ = CA.marco(p.c, p.kc); h = lambda q, s=1: h0(n3(*q) + [0, -.0085, .004], s); e = ke / 1.1; cb = PE.campo(q_); en = lambda P, o, s: pega(np.array([h(q, s) for q in P]), cb, o * e, 18); O = []; rg = np.random.default_rng(3); n = 10; t = np.linspace(0, 1, n); af = u_(Rh @ n3(0, 0, 1)); NE, OS, ME, CL = c3(.034, .026, .024), c3(.060, .046, .040), c3(.110, .084, .070), c3(.300, .238, .190)
     def pelo_(Q, r, lados, tono, claro_): v, _, T_, _ = C.tubo_malla(Q, r, lados); q = np.concatenate([np.repeat(np.linspace(0, 1, len(Q)), lados), [0, 1]]); K = mez(np.tile(tono, (len(v), 1)), claro_, .85 * sm(.02, .22, q) * sm(1.02, .72, q)); O.append((v, T_, K, (.44, 0, .22, 0), 50))
     for s in (1, -1):
         Q = curva(np.concatenate([en(((.0015, -.0495, .092), (.0185, -.0545, .088), (.0370, -.0660, .078)), .0070, s), [h(q, s) for q in ((.0590, -.0800, .0690), (.0780, -.0790, .0615), (.0935, -.0620, .0550), (.0980, -.0420, .0515), (.0915, -.0235, .0500))]]), n); d = u_(np.gradient(Q, axis=0)); w = u_(np.cross(np.broadcast_to(af, d.shape), d)) * s; o_ = u_(np.cross(d, w)); o_ = o_ * np.sign(o_ @ af)[:, None]; R_ = np.interp(t, [0, .10, .28, .48, .66, .82, .94, 1], [.0052, .0096, .0128, .0122, .0092, .0056, .0028, .0008]) * e
@@ -54,7 +54,7 @@ def cajon():
     return O
 ARENA = (.610, .335)                                                                                    # el medio del cajón: a su izquierda y un poco adelante
 def armar():
-    p = persona(); p.cuelgan = {}; e = p.e; la_cara(p); bigote(p)
+    p = persona(); p.cuelgan = {}; e = p.e; q_ = la_cara(p); bigote(p, q_)
     for l in 'lr': mano(p, l, meta=720, gordo=1.20, seca=.35, manga=lambda V, l=l: p.a_lo_largo(V, f'upperarm_{l}', f'lowerarm_{l}') - .32, brazo=brazo, pinta=curtido, ceniza=0, fina=1.6)
     # ---- el tronco sin camisa
     c = p.masa(); cuerpo_(c); V, N, T, tg = c.malla(.0052); me = np.max([p.a_lo_largo(V, f'upperarm_{l}', f'lowerarm_{l}') * p.es_manga(V, tg) for l in 'lr'], 0); y1 = p.w('spine_01', (0, .975, 0))[1]; V, T, N, me = C.recorta(V, T, np.minimum(.42 - me, (V[:, 1] - y1) * 3), N, me); N = u_(N); cv = hondo(V, N, T, 3); K = np.tile(PIEL, (len(V), 1)); K = curtido(K, V, N, 0, cv, 2360); K = mez(K, PIEL * [.52, .44, .42], .75 * sm(.47, .30, cv)); K = mez(K, np.minimum(PIEL * 1.35, 1), .35 * sm(.54, .72, cv)); xc = p.J('spine_03')[0]; pe = np.exp(-((V[:, 0] - xc) / .085) ** 2 - ((V[:, 1] - p.w('spine_03', (0, 1.375, 0))[1]) / .070) ** 2) * (N[:, 2] > .1); K = mez(K, NEGRO_P[0] * 1.3, .62 * pe * sm(-.25, .35, rn(V * [1.6, .7, 1], 95, 2365, 2))); M_ = np.tile([.50, 0, .20, 0.0], (len(V), 1)); M_[:, 0] -= .16 * sm(-.1, .5, rn(V, 7, 2366, 3)); ma = np.ravel(me) > .02; W = G.parejo(np.where(ma[:, None], p.carne_pesos(V, c), p.torso_pesos(V, c)), T); V0, W0 = V, W; p.mete('torso', V, N, T, K, np.clip(M_, 0, 1), W, 1050, 0, 0, None, .03, .36, piso=.46, fina=1.6)

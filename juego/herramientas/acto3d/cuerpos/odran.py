@@ -4,7 +4,7 @@ su mano izquierda: cerrado contra el pecho cuando habla, abierto cuando lee.
 
     $PY odran.py armar | clips [clip,clip] | mira        (ver gente.py)"""
 import math, numpy as np
-import gente as G, gente_cara as CA, gente_ropa as R, al2_cara as A2, cara_vida as CV
+import gente as G, gente_cara as CA, gente_ropa as R, al2_cara as A2, cara_vida as CV, gente_cabezas as CAB, gente_pelo as PE
 from gente import *
 n3 = lambda *a: np.array(a, float)
 PIEL = c3(.610, .478, .395); PARDO, PARDO_C, PARDO_H = c3(.372, .296, .226), c3(.525, .432, .335), c3(.168, .124, .096); LANA, LANA_C, LANA_H = c3(.285, .292, .288), c3(.415, .420, .405), c3(.130, .134, .138); CANA, CANA_C, CANA_H = c3(.560, .550, .525), c3(.745, .735, .705), c3(.250, .240, .248)
@@ -15,25 +15,6 @@ def capucha(c):
     """La capucha del manto, caída sobre la espalda, y el cuello enrollado."""
     w = c.w; t = np.linspace(0, 2 * math.pi, 25); c.tubo([w('spine_03', (math.sin(a) * .118, 1.478 - .030 * math.cos(a), -.030 + math.cos(a) * .098)) for a in t], (.034 + .008 * np.cos(t * 3 + 1)) * c.e, k=.03); c.tubo([w('spine_03', (math.sin(a) * .140, 1.452 - .034 * math.cos(a), -.036 + math.cos(a) * .118)) for a in t], (.030 + .007 * np.cos(t * 4)) * c.e, k=.02)
     Rn = c.giro_w('spine_03'); c.huevo(w('spine_03', (0, 1.430, -.165)), n3(.120, .110, .052) * c.e, Rn, k=.05); c.huevo(w('spine_03', (.012, 1.345, -.178)), n3(.070, .080, .036) * c.e, Rn, k=.05); c.huevo(w('spine_03', (0, 1.505, -.150)), n3(.080, .050, .038) * c.e, Rn @ f.rot((1, 0, 0), -.5), k=.03, op=QUITA, tag=4)
-def barba(p):
-    """La barba de cuarenta años: tres capas de mechones que bajan de la quijada y se meten bajo el cinto; los bigotes por encima; las cejas como aleros y el pelo que le queda, largo, sobre los hombros."""
-    k = CA.Pelo(p.c); h, Rh, e, _ = CA.marco(p.c, p.kc); r = np.random.default_rng(5); w = p.w; ct = p.masa(); talle(ct); campo = campo_de(ct); y1 = w('spine_01', (0, 1.040, 0))[1]; fr = lambda x, y, o: pega(n3(x, y, .20)[None], campo, o, 20)[0]
-    def baja(x0, y0, z0, a, sale, fin, g, on):                                                             # un mechón: del mentón al cinto, primero para adelante y después pegado al pecho
-        o0 = h((x0, y0, z0)); A = h((x0 * 1.10, y0 - .050, z0 + .018 + sale * .3)); ya, yb = A[1], y1 - fin; L = [o0, A]
-        for t in (.28, .52, .76, 1.0): y = ya + (yb - ya) * t; an = a * np.interp(t, [0, .28, .52, .76, 1], [.070, .086, .074, .052, .034]); q = fr(an, y, np.interp(t, [.28, .52, .76, 1], [.062, .050, .034, .018]) + sale * (1 - t * .8)); q[0] += .010 * math.sin(t * 7 + on) * (1 - .3 * t); L.append(q)
-        k.mechon(L, g, funde=.0050, n=15)
-    for i in range(11): a = -1 + 2 * i / 10; t = a * 1.25; baja(math.sin(t) * .057, -.062 - .028 * math.cos(t), .006 + math.cos(t) * .058, a, -.012, .10 + .04 * r.random(), np.array([.013, .018, .019, .017, .013, .005]), r.random() * 6)
-    for i in range(8): a = -.86 + 1.72 * i / 7; t = a * 1.0; baja(math.sin(t) * .046, -.084 - .010 * math.cos(t), .022 + math.cos(t) * .058, a * .80, .010, .02 + .07 * r.random(), np.array([.012, .0165, .0175, .015, .011, .004]), r.random() * 6)
-    for i in range(4): a = -.5 + i / 3; baja(a * .030, -.079, .083, a * .55, .026, -.06 + .05 * r.random(), np.array([.009, .014, .014, .011, .008, .003]), r.random() * 6)
-    for s in (1, -1):
-        k.mechon([h(q, s) for q in ((.003, -.0455, .0955), (.020, -.0490, .0930), (.038, -.0640, .0800), (.047, -.0960, .0740), (.044, -.1500, .0820), (.036, -.2000, .0860))], np.array([.0070, .0105, .0115, .0100, .0080, .0030]) * p.e * 1.2, n=13); k.mechon([h(q, s) for q in ((.006, -.0470, .0945), (.026, -.0560, .0860), (.044, -.0780, .0700), (.055, -.1150, .0620), (.057, -.1650, .0700))], np.array([.0060, .0095, .0100, .0080, .0030]) * p.e * 1.2, n=12)
-        k.mechon([h(q, s) for q in ((.0055, .0165, .0885), (.0220, .0245, .0915), (.0400, .0235, .0830), (.0560, .0110, .0640), (.0600, -.0020, .0560))], np.array([.0055, .0082, .0080, .0062, .0020]) * p.e * 1.2, n=10); k.mechon([h(q, s) for q in ((.0160, .0190, .0920), (.0300, .0150, .0960), (.0440, .0060, .0860))], np.array([.0050, .0060, .0020]) * p.e * 1.2, n=6)
-        for i in range(4): t = math.radians(64 + 9 * i); x, z = math.sin(t) * .070, math.cos(t) * .070 + .006; k.mechon([h(q, s) for q in ((x * .98, .012 + .006 * i, z), (x * 1.04, -.030, z * 1.05), (x * .98, -.075, z * 1.10 + .004), (x * .86, -.120, z * 1.15 + .012))], np.array([.0070, .0110, .0125, .0040]) * p.e * 1.2, n=8)
-    ch = p.masa(); talle(ch); capucha(ch); CA.rostro(ch, p.kc, p.rasgos); [ch.cap(ch.m('upperarm', (0, 0, 0), s), ch.m('upperarm', (0, 1, 0), s), .085, .075, k=.03) for s in (1, -1)]; cc = campo_de(ch); n = 23; P0, V0 = [], []
-    for i in range(n): t = math.radians(78 + 204 * i / (n - 1)); x, z = math.sin(t) * .0745, -.014 + math.cos(t) * .096; P0.append(h((x, .030 + .012 * (i % 2) + .012 * abs(math.cos(t)), z))); V0.append(Rh @ n3(math.sin(t) * .5, -1, math.cos(t) * .5 - .1))
-    B = cae(np.array(P0), np.array(V0), .36, .018, cc, .010, .72)
-    for i, b in enumerate(B): m = int(len(b) * r.uniform(.72, 1.0)); q = b[:m].copy(); q[:, 0] += .008 * np.sin(np.linspace(0, 6, m) + i * 1.7) * np.linspace(0, 1, m); k.mechon(q[::2], np.array([.0095, .0150, .0150, .0120, .0035]) * 1.12, funde=.006, n=11)
-    return k
 def libro(w, h, g, lomo=.006):
     """Un librote: tapas, lomo y hojas. Parado: X el ancho (el lomo en -X), Y el alto, Z el grueso. Da [(V, T, qué es)]: 0 tapa, 1 hojas, 2 lomo."""
     O = []; cj = lambda x0, x1, y0, y1, z0, z1: (lambda V, T: (V * [1, 1, 1] + [0, 0, (z0 + z1) / 2], T))(*C.extruye([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z1 - z0)); a, b, c = w / 2, h / 2, g / 2; t = .008
@@ -61,7 +42,7 @@ def baculo():
 def armar():
     p = persona(); L = {}
     # ---- el cuerpo
-    hh, Rh, ke, loc = A2.cara(p, PIEL, alto_ojo=.0024, bajo_ojo=-.0070, meta=(1050, 400), nariz=1.18, nariz_sale=1.30, giba=.9, cae=1.0, punta=1.1, pomulo=1.2, cachete=.15, hueco=.45, ceno=1.3, ceno_baja=.4, hundido=1.2, bolsa=.9, oreja=1.25, labio=.7, comisura=.6, arruga=1.0, ojera=1.1, rubor=1.1, extra=CV.ensucia(ceniza=.45))
+    ch = p.masa(); talle(ch); capucha(ch); [ch.cap(ch.m('upperarm', (0, 0, 0), s), ch.m('upperarm', (0, 1, 0), s), .085, .075, k=.03) for s in (1, -1)]; cq = campo_de(ch); q_ = CAB.odran(p, lambda X: cq(X)[0], p.w('spine_01', (0, 1.030, 0))); hh, Rh, ke, loc = CA.marco(p.c, p.kc)
     for l in 'lr': p.mano(l, meta=300, gordo=1.02, seca=.9, manga=-.06)
     # ---- el hábito cosido
     c = p.masa(); talle(c); [R.manga(c, s, (.066, .062, .066, .076), .97, .085) for s in (1, -1)]; V, N, T, tg = c.malla(.0050); V, N = R.pliegues(c, V, N, T, R.tramos_manga(c, .066, .0072, .038) + [(p.w('pelvis', (0, .98, -.01)), p.w('spine_03', (0, 1.42, -.01)), .19, .0065, .055, .4)]); W = p.carne_pesos(V, c); y0 = p.w('pelvis', (0, .985, 0))[1]; V, T, N, W, tg = C.recorta(V, T, V[:, 1] - y0, N, W, tg); N = u_(N); tg = np.round(tg[:, 0]).astype(int); K, n1, n2, cv = manto(V, N, T, PARDO, PARDO_C, PARDO_H, 1300, 7, .75, .6)
@@ -74,8 +55,6 @@ def armar():
     t = R.Tela(pm, 3, .0045, 1500); K = t.pinta(LANA, LANA_C, LANA_H, 1510, .75, (18, 12), LANA_H * 1.3, .10, .5, ceniza=.55); e = np.minimum(t.s, t.s.max() - t.s); g = np.minimum(t.h - R.filo(t.s, 15, .11, .040), e - .002 - .010 * np.abs(ondas(t.h, 9, 16))); R.pon_tela(p, 'manto', t, t.corta(g, K, (.96, 0, .05, 0)), 1150, borde=25.0, piso=.34)
     c = p.masa(); capucha(c); V, N, T, tg = c.malla(.0052); V, N = R.pliegues(c, V, N, T, [(p.w('spine_03', (0, 1.36, -.09)), p.w('spine_03', (0, 1.54, -.06)), .20, .0060, .045, .5)]); K, n1, _, cv = manto(V, N, T, LANA * 1.04, LANA_C * 1.04, LANA_H, 1520, 6, .8, .5); K[tg == 4] = LANA_H * .55; K = mez(K, CENIZA * 1.05, .60 * sm(.10, .70, N[:, 1] + .3 * n1)); X = p.carne_pesos(V, c, ['spine_03', 'neck_01', 'clavicle_l', 'clavicle_r', 'spine_02']); p.mete('capucha', V, N, T, K, (.96, 0, .05, 0), X, 430, piso=.36)
     # ---- la barba, el pelo y el cinto de cuerda por encima
-    k = barba(p); V, N, T, tg, tt = k.malla(.0034); K, M = CA.pinta_pelo(V, N, T, tg, tt, CANA, CANA_C, CANA_H, 1600, puntas=c3(.560, .530, .470)); X = p.cabeza_pesos(V); y = V[:, 1]; hd = p.J('Head'); fr = sm(-.02, .05, V[:, 2] - hd[2] + .06); yc = hh((0, -.095, .06))[1]; ytop, ybot = yc, y1; q = np.clip((ytop - y) / (ytop - ybot), 0, 1.2)
-    B = p.tabla(len(V), Head=np.clip(1 - q * 2.6, 0, 1), spine_03=np.clip(1 - np.abs(q - .42) / .40, 0, 1), spine_02=np.clip(1 - np.abs(q - .74) / .32, 0, 1), spine_01=np.clip((q - .60) / .40, 0, 1)); B /= np.maximum(B.sum(1, keepdims=True), 1e-9); a = (fr * sm(yc + .02, yc - .02, y))[:, None]; hu = p.tabla(len(V), Head=1.0); q2 = np.clip((yc - .01 - y) / .10, 0, 1); At = p.tabla(len(V), Head=1 - q2, spine_03=q2); X = np.where(fr[:, None] > .5, hu * (1 - a) + B * a, At); p.mete('barba', V, N, T, K, M, X, 1450, 1, 0, np.where((y > yc) & (V[:, 2] > hd[2]), 1.5, 1.0), .016, .34, piso=.46)
     P, d, th = cerco(p.c, campo_de(ct), 'spine_01', 1.036, 40, off=.022); bu = .024 * np.exp(-(np.minimum(th, 2 * math.pi - th) / .30) ** 2); L2 = [C.tubo_malla(P + d * bu[:, None] + n3(0, dy, 0), .0125, 6, .10, 90, abierto=False)[:3] for dy in (.012, -.012)]; i = 5; no = P[i] + d[i] * (bu[i] + .016); si = u_(np.cross([0, 1.0, 0], d[i])); L2 += [C.tubo_malla(curva([no + si * a + n3(0, b, 0) + d[i] * z for a, b, z in ((-.024, .014, 0), (.004, .026, .014), (.026, .0, .012), (0, -.022, .014), (-.022, .002, .020), (.008, .012, .024))], 14), .0115, 6)[:3]]
     for a, z in ((-.010, .30), (.016, .40)): q = np.array([no + si * (a * (1 + t * 1.5)) + n3(0, -z * t, .012 + .020 * math.sin(t * 2.5)) for t in np.linspace(0, 1, 9)]); L2.append(C.tubo_malla(q, [.0100] * 7 + [.0190, .0100], 5)[:3])
     V, N, T = junta(L2); K = mez(CUERDA, CUERDA_H, sm(-.15, .45, rn(V, 26, 1700, 2)) * .85); W = R.cose_de(p, Vh, Wh)(V); p.mete('cuerda', V, N, T, K, (.88, 0, 0, 0), W, 260, piso=.36, liviana=.4)

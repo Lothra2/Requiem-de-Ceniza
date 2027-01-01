@@ -4,15 +4,14 @@ Su oficio es cortar: aparta las hojas, corta una, la huele, la tira por encima d
 
     $PY tlalli.py armar | clips | tira   (ver gente.py y al2_ropa.py)"""
 from al2_ropa import *
-import al2_cara as A2
+import al2_cara as A2, gente_cabezas as CAB, gente_pelo as PE
 PIEL = c3(.425, .262, .168); CANA = (c3(.600, .585, .550), c3(.800, .790, .750), c3(.230, .215, .200)); MANTA = (c3(.640, .580, .450), c3(.800, .750, .620), c3(.290, .245, .175)); ENREDO = (c3(.085, .165, .155), c3(.170, .275, .250), c3(.028, .058, .056))
 GRANA, SAVIA, VERDE, VERDE_C = c3(.560, .105, .075), c3(.130, .300, .070), c3(.140, .290, .085), c3(.330, .500, .150); PAJA = (c3(.480, .340, .165), c3(.700, .545, .300), c3(.165, .105, .050)); OBSI = c3(.030, .034, .042)
 TIERRA_ = c3(.155, .110, .075); MH = (.62, 0, .16, 0)
 def persona(): return G.Persona('tlalli', alto=1.49, kc=1.27, km=1.28, hombros=.88, semilla=62, baja=.060, postura=dict(spine_01=(13, 0, 0), spine_02=(15, 0, 0), spine_03=(12, 0, 0), neck_01=(-6, 0, 0), Head=(-42, 0, 0), clavicle_l=(0, -5, 0), clavicle_r=(0, 5, 0)), brazos=dict(l=((.46, -.88, .10), (.26, -.90, .36), (.10, -.95, .30), (-.20, .25, .94)), r=((-.46, -.88, .10), (-.26, -.90, .36), (-.10, -.95, .30), (.20, .25, .94))), pies=dict(l=(.092, .045, 20), r=(-.092, -.030, -24)))
 def talle(c, g=1.0): R.talle(c, [('pelvis', .90, -.010, .140, 1.22), ('spine_01', 1.050, .006, .124, 1.20), ('spine_02', 1.20, .000, .124, 1.22), ('spine_03', 1.335, -.008, .128, 1.34), ('spine_03', 1.440, -.030, .100, 1.52)], gordo=g); R.hombros(c, .056 * g); [c.huevo(c.w('spine_03', (.046 * s, 1.250, .062)), n3(.050, .060, .036) * c.e * g, c.giro_w('spine_03'), k=.050) for s in (1, -1)]
 def la_cara(p):
-    A2.cara(p, PIEL, meta=(1350, 430), fina=2.2, ojos_=False, ancho=1.0, largo=.94, craneo=1.0, ceno=.80, ceno_baja=.10, hundido=1.16, ojo=1.02, alto_ojo=.0020, bajo_ojo=-.0064, sesgo=-.0006, pliegue=1.6, bolsa=1.0, ojera_h=.45, nariz=1.02, nariz_ancho=1.26, nariz_sale=.90, punta=1.12, giba=.10, cae=.10, pomulo=1.34, cachete=.30, hueco=.60, quijada=.88, menton=1.06, menton_sale=.0035, papada=0, oreja=1.16, cuello=.78, labio=.50, boca=1.06, comisura=-.10, surco=1.0, arruga=1.65, ojera=.7, manchas=.75, rubor=1.0, iris=c3(.175, .095, .040), ceja=dict(col=c3(.52, .50, .47), g=.80, alza=.30, cae=.7, largo=1.5, densa=.6, claro=c3(.78, .76, .72)))
-    a = A2.ojos(p, c3(.205, .110, .045), mira=(.02, -.01)); b = A2.ojos(p, c3(.560, .610, .620), c3(.760, .765, .740), mira=(.10, .06), ciego=True); p.L.remove(b); hh, Rh, ke, loc = CA.marco(p.c, p.kc); k = loc(a.V)[:, 0] > 0; a.C = np.where(k[:, None], b.C, a.C); a.M = np.where(k[:, None], b.M, a.M); a.V = np.where(k[:, None], b.V, a.V)
+    q_ = CAB.tlalli(p); hh, Rh, ke, loc = CA.marco(p.c, p.kc)
     for m in p.L:                                                                                      # la raya de savia que cruza el ojo de nube, y las tres de la barbilla
         if m.nombre in ('cara', 'cara_lejos'): q = loc(m.V); x, y, z = q.T; n = rn(m.V, 90, 621, 2); g = 1.35 if m.nombre == 'cara_lejos' else 1.0; r = sm(.0062 * g, .0034 * g, np.abs(x - .0335 - .0015 * np.sin(y * 70))) * sm(.072, .060, y) * sm(-.056, -.046, y) * (z > .03); ba = sum(sm(.0036 * g, .0018 * g, np.abs(x - d)) for d in (-.0105, 0, .0105)) * sm(-.070, -.074, y) * sm(-.100, -.094, y) * (z > .045); m.C = mez(m.C, SAVIA * .95, np.clip((r + ba) * (.82 + .25 * n), 0, .92))
 def hoja(P0, d, largo, ancho, col, cae_=.35, nerv=None, lado=None, n=5):

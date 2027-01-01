@@ -2,21 +2,17 @@
 
     $PY lys.py armar | clips | tira   (ver gente.py)"""
 import math, numpy as np
-import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV
+import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV, gente_cabezas as CAB, gente_pelo as PE
 from gente import C, cu, f, UNE, QUITA, u_, qmat, qmul, qinv, qrot, qeje, qnor, sm, mez, rn, ondas, campo_de, junta, curva, pega, cerco, hondo, CENIZA, c3
 from gente_gestos import onda, X_, Y_, Z_, H2, at, lugar, punto_mano
 n3 = lambda *a: np.array(a, float)
 PIEL = c3(.660, .510, .430); PELO, PELO_C, PELO_H = c3(.205, .128, .080), c3(.365, .240, .150), c3(.066, .040, .030); VEST = (c3(.360, .372, .375), c3(.495, .508, .505), c3(.145, .148, .158)); TOCA = (c3(.545, .535, .505), c3(.690, .680, .645), c3(.245, .240, .238)); DELA = (c3(.535, .480, .385), c3(.670, .615, .510), c3(.240, .200, .155)); SANGRE, HIERBA = c3(.265, .070, .050), c3(.215, .265, .120); CUERO = (c3(.255, .170, .110), c3(.390, .280, .190), c3(.095, .062, .045)); PIEDRA, PIEDRA_C = c3(.330, .325, .315), c3(.520, .510, .490)
 def persona(): return G.Persona('lys', alto=1.67, kc=1.21, km=1.20, hombros=.88, semilla=3, postura=dict(spine_01=(2, 0, 0), spine_02=(3, 0, 0), spine_03=(3, 0, 0), neck_01=(10, 0, 0), Head=(-16, 0, 0), clavicle_l=(0, -5, 0), clavicle_r=(0, 5, 0)), pies=dict(l=(.072, .030, 9), r=(-.074, -.020, -14)))
 def talle(c, g=1.0): R.talle(c, [('pelvis', .90, -.006, .150, 1.24), ('spine_01', 1.050, .000, .114, 1.22), ('spine_02', 1.20, .006, .126, 1.24), ('spine_03', 1.335, .004, .138, 1.34), ('spine_03', 1.440, -.026, .108, 1.52)], gordo=g); R.hombros(c, .058 * g); [c.huevo(c.w('spine_03', (.055 * s, 1.325, .062)), n3(.056, .054, .046) * c.e * g, c.giro_w('spine_03'), k=.045) for s in (1, -1)]
-def pelo(p, campo):
-    """Raya al medio, el pelo pegado que baja por detrás de las orejas y las dos trenzas por delante de los hombros."""
-    k = CA.Pelo(p.c); h, Rh, e, _ = CA.marco(p.c, p.kc); fr = lambda x, y, o: pega(p.w('spine_03', (x, y, .24))[None], campo, o, 20)[0]; r = np.random.default_rng(3); k.k.huevo(h((0, .028, -.022)), n3(.0790, .0860, .0900) * e, Rh, k=.02, tag=5)
-    for s in (1, -1):
-        for i in range(8): a = i / 7; k.mechon([h(q, s) for q in ((.004, .098 - .008 * a, .062 - .100 * a), (.036, .094 - .010 * a, .066 - .096 * a), (.066, .060 - .008 * a, .050 - .072 * a), (.0800, .016, .020 - .030 * a), (.0800, -.028, .004 - .016 * a), (.0720, -.058, .000 - .010 * a))], np.array([.0055, .0110, .0120, .0110, .0100, .0080]), funde=.0040, n=12)
-        for i in range(2): k.mechon([h(q, s) for q in ((.052 + .008 * i, .064, .066), (.066 + .004 * i, .030, .066 - .008 * i), (.071, -.012, .060 - .01 * i), (.066, -.052 - .020 * i, .056))], np.array([.0034, .0052, .0046, .0016]), n=9)                       # lo que se le escapa
-        q = [h((.074, -.052, .004), s), h((.080, -.105, .030), s), fr(.092 * s, 1.385, .034), fr(.096 * s, 1.270, .032), fr(.088 * s, 1.155, .034), fr(.082 * s, 1.060, .036)]; k.trenza(q, np.array([.0215, .0235, .0245, .0235, .0205, .0165]) * 1.08, 13.0); k.mechon([q[-1] + n3(0, .006, 0), q[-1] + n3(.002 * s, -.026, .008), q[-1] + n3(0, -.060, .004)], np.array([.0110, .0200, .0050]), n=6); p.trenzas[s] = q
-    return k
+def trenzas(p, campo):
+    """Por dónde bajan las dos trenzas, por delante de los hombros."""
+    h = CA.marco(p.c, p.kc)[0]; fr = lambda x, y, o: pega(p.w('spine_03', (x, y, .24))[None], campo, o, 20)[0]
+    for s in (1, -1): p.trenzas[s] = [h((.073, -.046, .000), s), h((.080, -.105, .030), s), fr(.092 * s, 1.385, .034), fr(.096 * s, 1.270, .032), fr(.088 * s, 1.155, .034), fr(.082 * s, 1.060, .036)]
 def mortero():
     """El mortero de piedra con lo que está moliendo. El fondo en el origen."""
     V, _, T = C.torno([(0, 0), (.046, 0), (.044, .012), (.058, .030), (.074, .066), (.078, .098), (.070, .101), (.062, .078), (.0, .052)], 12); K = mez(PIEDRA, PIEDRA_C, np.clip(.4 + .8 * rn(V, 40, 3301, 2) + .6 * sm(.085, .10, V[:, 1]), 0, 1)); r = np.hypot(V[:, 0], V[:, 2]); K = mez(K, HIERBA * .9, sm(.072, .060, r) * sm(.045, .055, V[:, 1])); return [(V, T, K, (.80, 0, 0, 0), 45)]
@@ -27,7 +23,7 @@ PALMA = (.012, .078, .004)
 def marco_mortero(p): i = p.post.i['hand_l']; Rm = qmat(p.Qp[i]); return p.Tp[i] + Rm @ (n3(*PALMA) * p.km * p.e), np.stack([Rm[:, 1], Rm[:, 0], -Rm[:, 2]], 1)                   # apoyado en la palma: arriba es lo que mira la palma
 def armar():
     p = persona(); p.cuelgan = {}; p.trenzas = {}
-    A2.cara(p, PIEL, alto_ojo=.0046, bajo_ojo=-.0080, pestanas=.7, meta=(1100, 400), ancho=.93, largo=.95, craneo=.98, ceno=.55, ceno_baja=-.35, hundido=.72, ojo=1.20, nariz=.86, nariz_ancho=.84, nariz_sale=.80, punta=.82, pomulo=1.0, cachete=.72, quijada=.80, menton=.80, oreja=.75, cuello=.80, labio=1.25, boca=.90, comisura=-.1, ojera=.75, rubor=1.15, extra=CV.ensucia(ceniza=.32), pecas=.55, iris=(.30, .40, .28), ceja=dict(col=PELO_H * 1.4, g=.62, alza=.5))
+    q_ = CAB.lys(p)
     [p.mano(l, meta=330, gordo=.90, seca=.12, manga=-.150, ceniza=.35, pinta=lambda K, V, N, a, cv: mez(K, HIERBA, .35 * sm(.02, .10, a) * sm(-.1, .5, rn(V, 24, 3310, 2)))) for l in 'lr']
     # ---- el corpiño con las mangas arremangadas
     def corpino(c):
@@ -50,12 +46,10 @@ def armar():
     for i, (g, r_, h_, col, br) in enumerate(((58, .0215, .078, c3(.110, .270, .120), .10), (72, .0185, .068, c3(.420, .200, .040), .12), (86, .0205, .074, c3(.330, .050, .060), .08))): a_ = j(g); R.colgado(p, 'abc'[i], P[a_] + d[a_] * .008, d[a_], R.frasco(r_, h_, col, brillo=br), cae_=.026 + .014 * (i % 2), sale=.026, cuerda=CUERO[0], grueso=.0045, piso=.5)
     a_ = j(300); R.colgado(p, 'd', P[a_] + d[a_] * .008, d[a_], R.bolsa(.080, .100, .056, HIERBA * 1.15 + .06), cae_=.028, sale=.034, cuerda=CUERO[0], grueso=.0045)
     # ---- el pelo, las trenzas y la toca
-    k = pelo(p, ca); V, N, T, tg, tt = k.malla(.0032); K, Mb = CA.pinta_pelo(V, N, T, tg, tt, PELO, PELO_C, PELO_H, 3600, ceniza=.25); hh = CA.marco(p.c, p.kc)[0]; X = p.tabla(len(V), Head=1.0)
+    hh = CA.marco(p.c, p.kc)[0]; trenzas(p, ca)
     for l, s in (('l', 1), ('r', -1)):
-        q = p.trenzas[s]; hs = p.esq.cadena(f'pelo_trenza{l}', 'Head', np.array([q[0], q[2], q[3] * .4 + q[4] * .6, q[-1] + n3(0, -.055, 0)])); L = C.camino(V, np.array(curva(np.array(q), 30)))[0] / 29; m_ = (V[:, 0] * s > 0) & (V[:, 1] < q[0][1] - .004) & (np.linalg.norm(V - curva(np.array(q), 30)[np.clip((L * 29).round().astype(int), 0, 29)], axis=1) < .075); Y = p.tabla(len(V), Head=sm(.10, .0, L)); g = np.clip((L - .02) / .30, 0, 2); w = [np.clip(1 - np.abs(g - k_), 0, 1) for k_ in (0, 1, 2)]; w[0] = np.where(g < 0, 1, w[0]); w[2] = np.where(g > 2, 1, w[2])
-        for h_, w_ in zip(hs, w): Y[:, h_] = w_ * sm(.0, .10, L)
-        X = np.pad(X, ((0, 0), (0, Y.shape[1] - X.shape[1]))); X[m_] = Y[m_] / np.maximum(Y[m_].sum(1, keepdims=True), 1e-9); p.cuelgan[f'pelo_trenza{l}'] = dict(rigidez=42, peso=1.0, viento=.12, freno=.5); o, dd = q[-1], u_(q[-1] - q[-2]); v, _, t_, _ = C.tubo_malla(np.array([o - dd * .010 + (np.cross(dd, [0, 0, 1.0]) * math.cos(x) + np.cross(dd, np.cross(dd, [0, 0, 1.0])) * math.sin(x)) * .0125 for x in np.linspace(0, 2 * math.pi, 8)[:-1]]), .0065, 4, abierto=False); p.suma(f'cinta_{l}', [(v, t_, SANGRE * 1.35, (.8, 0, 0, 0), 60)], f'pelo_trenza{l}_3', parte=1)
-    p.mete('pelo', V, N, T, K, Mb, X, 1250, 1, 0, None, .016, .34, piso=.42)
+        q = p.trenzas[s]; o, dd, _ = PE.cuelga_trenza(p, q_, f'trenza{l}', q, np.array([.0200, .0225, .0235, .0225, .0195, .0155]), CAB.CASTANO, 9.0, 3, desde=.16, meta=250, dado=6 + s)
+        p.cuelgan[f'pelo_trenza{l}'] = dict(rigidez=42, peso=1.0, viento=.12, freno=.5); v, _, t_, _ = C.tubo_malla(np.array([o - dd * .010 + (np.cross(dd, [0, 0, 1.0]) * math.cos(x) + np.cross(dd, np.cross(dd, [0, 0, 1.0])) * math.sin(x)) * .0135 for x in np.linspace(0, 2 * math.pi, 8)[:-1]]), .0065, 4, abierto=False); p.suma(f'cinta_{l}', [(v, t_, SANGRE * 1.35, (.8, 0, 0, 0), 60)], f'pelo_trenza{l}_3', parte=1)
     e = p.kc * p.e
     def cofia(c):
         h, Rh, e, _ = CA.marco(c, p.kc); c.huevo(h((0, .032, -.018)), n3(.0880, .0945, .0985) * e, Rh, k=.02); c.tubo([h((math.cos(a) * .0850, .040 + math.sin(a) * .0730, .030 + .024 * math.sin(a) ** 2 if math.sin(a) > 0 else .030 + .04 * math.sin(a))) for a in np.linspace(-.75, math.pi + .75, 21)], .0105 * e, k=.010, tag=3)

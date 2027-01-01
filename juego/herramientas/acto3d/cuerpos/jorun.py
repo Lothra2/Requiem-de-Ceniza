@@ -4,7 +4,7 @@ Martilla en el yunque de la balsa con el pulso del tambor del pueblo, largo, cor
 
     $PY jorun.py armar | clips | tira   (ver gente.py y al2_ropa.py)"""
 from al2_ropa import *
-import al2_cara as A2
+import al2_cara as A2, gente_cabezas as CAB, gente_pelo as PE
 PIEL = c3(.610, .385, .285); ROJO = (c3(.400, .135, .052), c3(.610, .255, .105), c3(.130, .042, .020)); BLANCO = c3(.720, .665, .590); LANA = (c3(.560, .375, .100), c3(.730, .550, .215), c3(.205, .130, .038))
 CAMISA = (c3(.500, .480, .420), c3(.670, .655, .595), c3(.205, .190, .165)); AZUL = c3(.120, .190, .290); MOJADO = (c3(.170, .098, .058), c3(.330, .205, .125), c3(.050, .029, .019)); PANT = (c3(.170, .175, .165), c3(.290, .300, .285), c3(.058, .060, .058)); BOTA = (c3(.235, .155, .100), c3(.400, .290, .200), c3(.078, .050, .034)); COBRE = c3(.560, .270, .140)
 MM = (.27, .02, .10, 0); AY, AZ_ = .648, .570                                                            # el cuero mojado; el yunque de la balsa: a qué alto y a cuánto de él (m)
@@ -16,10 +16,11 @@ def quemado(K, V, N, a, cv):
     """Las quemaduras viejas: manchas lisas y rosadas con el borde tostado, las chispas de toda la vida, y el hollín en las manos."""
     n, c_ = rn(V, 15, 6311, 3), rn(V, 62, 6312, 1); K = mez(K, K * [1.10, .80, .74], .50); K = mez(K, c3(.330, .140, .095), .70 * sm(.02, .10, n) * sm(.24, .16, n)); K = mez(K, c3(.860, .590, .490), .88 * sm(.14, .22, n)); K = mez(K, c3(.300, .140, .095), .75 * sm(.50, .62, c_)); K = mez(K, c3(.095, .080, .074), .55 * sm(-.01, .09, a + .03 * n) * sm(-.3, .4, c_ + .4)); return mez(K, c3(.105, .050, .040), .5 * sm(.47, .30, cv))
 def la_cara(p):
-    A2.cara(p, PIEL, meta=(1250, 420), ancho=1.06, largo=1.0, craneo=1.02, ceno=1.05, ceno_baja=.02, hundido=1.02, ojo=1.04, alto_ojo=.0026, bajo_ojo=-.0066, pliegue=1.2, bolsa=.70, ojera_h=.20, nariz=1.16, nariz_ancho=1.26, nariz_sale=1.02, punta=1.30, pomulo=1.24, cachete=1.10, hueco=.0, quijada=1.10, menton=1.05, papada=.5, oreja=1.06, cuello=1.18, labio=.85, boca=1.08, comisura=.35, surco=.85, arruga=.80, ojera=.45, pecas=.8, rubor=2.0, sudor=.6, iris=c3(.190, .330, .400), mira=(.02, -.02), ceja=dict(col=ROJO[0], g=1.35, alza=.55, ceno=.0, arco=1.15, largo=1.35, claro=BLANCO))
+    q_ = CAB.jorun(p)
     hh, Rh, ke, loc = CA.marco(p.c, p.kc)
     for m in p.L:
         if m.nombre in ('cara', 'cara_lejos'): x, y, z = loc(m.V).T; m.C = mez(m.C, c3(.700, .280, .200), .42 * sm(.030, .010, np.hypot(x, (y + .026) * 1.1)) * (z > .07) + .28 * np.exp(-((np.abs(x) - .046) / .017) ** 2 - ((y + .024) / .016) ** 2) * (z > .03))
+    return q_
 def martillo():
     """El origen donde lo agarra, el mango por Y, la cabeza arriba: un mazo de remachar, de hierro con una cincha de cobre. Pega con la cara que mira a +Z."""
     O = [palo([(0, -.105, 0), (0, .05, .002), (0, .20, -.001), (0, .340, 0)], [.0165, .0150, .0140, .0155], MADERA, MADERA_C, 63, 6, 6)]; G90 = f.rot((1, 0, 0), math.pi / 2)
@@ -30,7 +31,7 @@ def tenaza():
     for s in (1, -1): v, _, t, _ = C.tubo_malla([(s * .017, -.120, 0), (s * .013, .0, 0), (s * .004, .150, 0), (-s * .012, .205, 0), (-s * .005, .262, 0)], [.0068, .0072, .0085, .0080, .0058], 4); O.append((v, t, HIERRO * 1.2, METAL, 50))
     b = lambda y, w, h: np.array([(-w, y, -h), (w, y, -h), (w, y, h), (-w, y, h)]); v, t = C.loft([b(.235, .014, .009), b(.300, .017, .010), b(.400, .016, .008), b(.440, .007, .006)]); k = sm(.240, .330, v[:, 1]); O.append((v, t, mez(c3(.42, .07, .03), c3(1.0, .52, .14), k), (.5, .1, 0, .85), 30)); return O
 def armar():
-    p = persona(); p.cuelgan = {}; e = p.e; la_cara(p); xc = p.J('spine_02')[0]; hh, Rh, ke, loc = CA.marco(p.c, p.kc)
+    p = persona(); p.cuelgan = {}; e = p.e; ros = la_cara(p); xc = p.J('spine_02')[0]; hh, Rh, ke, loc = CA.marco(p.c, p.kc)
     for l in 'lr': mano(p, l, meta=690, gordo=1.20, seca=.45, manga=lambda V, l=l: p.a_lo_largo(V, f'upperarm_{l}', f'lowerarm_{l}') - .20, brazo=brazo, pinta=quemado, ceniza=0, fina=1.4)
     # ---- la camisa a rayas con las mangas arrancadas, el pantalón, las botas con piel de allá
     def camisa(c):
@@ -66,7 +67,7 @@ def armar():
     en_cabeza(p, 'gorro', gl, LANA, 45, 360, corta=lambda q, tg: np.where(tg == 3, .02, q[:, 1] - .0240), h=.0040, ceniza=0, piso=.48, M=(.96, 0, .22, 0), pinta=lambda K, V, N, tg, n1, cv: mez(mez(K, LANA[2], .55 * sm(.2, .9, np.abs(np.sin(np.arctan2(*(loc(V)[:, [0, 2]] + [0, .02]).T) * 15)))), AZUL * 1.1, .85 * (tg != 3) * sm(.0125, .0085, np.abs(loc(V)[:, 1] - .083)))); p.esconde('pelo', 'gorro', hondo=.05, margen=.016, hunde=.004)
     k = CA.Pelo(p.c); cd = p.masa(); camisa(cd); cdf = campo_de(cd); fr_ = lambda x, y, z, o: pega(p.w('spine_03', (x, y, z))[None], cdf, o * e, 22)[0]; q = [hh((-.010, -.010, -.098)), hh((-.030, -.060, -.112)), fr_(-.078, 1.500, -.130, .034), fr_(-.126, 1.478, .020, .034), fr_(-.128, 1.370, .24, .036), fr_(-.122, 1.235, .28, .036)]; k.trenza(q, np.array([.0240, .0275, .0285, .0275, .0250, .0185]), 8.5); k.mechon([q[-1] + n3(0, .010, 0), q[-1] + n3(0, -.030, .004), q[-1] + n3(.004, -.072, .002)], np.array([.0130, .0190, .0050]), n=6); cq = curva(np.array(q), 40); V, N, T, tg, tt = k.malla(.0036); K, Mb = CA.pinta_pelo(V, N, T, tg, tt, *ROJO, 6350, ceniza=0); L = camino(V, cq)[0] / 39
     K = mez(K, K * .25 + BLANCO * .78, sm(.38, .86, L + .05 * rn(V, 40, 6351, 2))); ip = lambda u: np.stack([np.interp(u, np.linspace(0, 1, 40), cq[:, j]) for j in range(3)], -1); Hs = p.esq.cadena('pelo_trenza', 'spine_03', np.array([ip(.58), ip(.80), ip(1.0) + n3(0, -.05, 0)])); X = p.tabla(len(V), Head=sm(.34, .12, L), spine_03=sm(.12, .34, L) * sm(.70, .54, L)); g = np.clip((L - .64) / .22, 0, 1); q_ = sm(.54, .70, L); X[:, Hs[0]] += q_ * (1 - g); X[:, Hs[1]] += q_ * g; p.mete('pelo_trenza', V, N, T, K, Mb, X, 560, 1, 0, None, .018, .36, piso=.46, fina=1.6); anota(p, 'pelo_trenza', dict(rigidez=42, peso=1.1, viento=.12, freno=.5), n=2, dureza=.30, freno=2.4, radio=.028, punta=.12); p.suma('argolla', R.anillo_en(ip(.975), .0215, .0062, HIERRO_C, u_(ip(1.0) - ip(.95)), 8, METAL), p.esq.n[Hs[1]], parte=1, piso=.5, liviana=.5)
-    m = barba(p, ROJO, largo=.062, ancho=1.22, grueso=1.22, bigote=1.7, meta=620, dado=5, ceniza=0, filas=2); x, y, z = loc(m.V).T; m.C = mez(m.C, m.C * .20 + BLANCO * .82, np.clip(sm(-.088, -.118, y) * .95 + .75 * np.exp(-(x / .020) ** 2) * sm(-.060, -.080, y) + .80 * sm(.030, .045, np.abs(x)) * sm(-.052, -.064, y) * (z > .062), 0, .95)); m.fina = 1.5; tapa_craneo(p, 'gorro', .012); nitido(p, ('camisa', 'gorro', 'delantal')); p.esconde(('camisa', 'camisa_rayas'), ('peto', 'delantal'), margen=.05); p.esconde('piernas', 'delantal', margen=.10)
+    CAB.barba_de(p, ros, (CAB.ROJOS[0], CAB.ROJOS[1], c3(.800, .730, .640)), 74, fin=.9, sep=8.2, ancho=6.6, debajo=lambda X: cdf(X)[0], dado=5, sube=0, patilla=8, rizo=3.5, vueltas=1.6, bigote=40, alma=(24, 11, 200), n=5, poca=(.24, 1.45, 4), aire=11, canas=lambda P: .55 * sm(-84, -100, P[:, 1])); tapa_craneo(p, 'gorro', .012); nitido(p, ('camisa', 'gorro', 'delantal')); p.esconde(('camisa', 'camisa_rayas'), ('peto', 'delantal'), margen=.05); p.esconde('piernas', 'delantal', margen=.10)
     # ---- el martillo en la mano; las tenazas con el hierro, que se quedan en el yunque
     o, A = C.lugar_puno(p.c, -1, p.km); p.esq.agrega('martillo', 'hand_r', o, qnor(cu.qdem(A))); p.suma('martillo', martillo(), 'martillo', o, A, parte=11, liviana=.6, piso=.5); rz = p.raiz(); ot = n3(.300, AY + .020, AZ_ - .06); p.esq.agrega('tenaza', rz, ot, QT); p.suma('tenaza', tenaza(), 'tenaza', ot, qmat(QT), parte=11, grupo=1, liviana=.7, piso=.7); return p, None
 SOGA_J = c3(.400, .320, .210); QT = qnor(cu.qdem(np.stack([np.cross(u_(n3(-.92, .0, .38)), u_(n3(.38, 0, .92))), u_(n3(-.92, .0, .38)), u_(n3(.38, 0, .92))], 1)))

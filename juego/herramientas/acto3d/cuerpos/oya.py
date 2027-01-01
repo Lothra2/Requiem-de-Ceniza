@@ -4,7 +4,7 @@ Su oficio es sondear: tira el plomo, espera mirando río arriba, lo sube a braza
 
     $PY oya.py armar | clips | tira   (ver gente.py y al2_ropa.py)"""
 from al2_ropa import *
-import al2_cara as A2
+import al2_cara as A2, gente_cabezas as CAB, gente_pelo as PE
 PIEL = c3(.345, .205, .132); PELO = (c3(.070, .050, .043), c3(.245, .182, .150), c3(.018, .013, .013))
 MAR = (c3(.090, .190, .228), c3(.215, .350, .385), c3(.027, .062, .080)); FORRO = (c3(.450, .175, .085), c3(.640, .310, .170), c3(.165, .057, .030)); LINO = (c3(.570, .510, .405), c3(.750, .695, .580), c3(.240, .205, .155))
 PANT = (c3(.255, .172, .110), c3(.400, .290, .195), c3(.088, .056, .036)); BOTA = (c3(.190, .112, .068), c3(.345, .228, .148), c3(.062, .036, .024)); AMBAR = (c3(.580, .375, .110), c3(.760, .555, .225), c3(.215, .130, .036))
@@ -21,7 +21,7 @@ def saco(c, vueltas=True):
         c.cap(m('lowerarm', (0, .62, -.014), s), m('lowerarm', (0, 1.10, -.022), s), .064 * e, .085 * e, k=.004, op=QUITA, tag=4)
 SOL = [('neck_01', .030, 1.548, -.088), ('neck_01', .072, 1.540, -.062), ('spine_03', .104, 1.508, -.006), ('spine_03', .104, 1.452, .078), ('spine_03', .088, 1.360, .142), ('spine_02', .074, 1.220, .160), ('spine_01', .072, 1.080, .158), ('pelvis', .076, .975, .162)]
 def solapas(c): [c.tubo([c.w(b, (x * s, y, z)) for b, x, y, z in SOL], n3(.026, .030, .034, .037, .033, .027, .022, .020) * c.e, k=.007, tag=3, chata=(c.giro_w('spine_03') @ u_(n3(0, .30, 1)), 1.9)) for s in (1, -1)]; c.tubo([c.w('neck_01', (x, 1.549 - 4 * x * x, -.090)) for x in np.linspace(-.032, .032, 5)], .026 * c.e, k=.008, tag=3)
-def la_cara(p): A2.cara(p, PIEL, meta=(1400, 430), ancho=.965, largo=.985, craneo=.96, ceno=.55, ceno_baja=-.08, hundido=.84, ojo=1.24, alto_ojo=.0042, bajo_ojo=-.0076, sesgo=.0026, pliegue=1.1, bolsa=.22, ojera_h=.05, nariz=.94, nariz_ancho=1.14, nariz_sale=.88, punta=1.0, pomulo=1.34, cachete=.66, hueco=.20, quijada=.83, menton=.84, oreja=.78, cuello=.80, labio=1.50, boca=1.02, comisura=-.12, surco=.28, arruga=.22, ojera=.30, rubor=.95, manchas=.10, iris=c3(.230, .125, .052), mira=(.02, .0), labio_c=c3(.305, .132, .108), pestanas=1.1, kohl=.30, ceja=dict(col=c3(.050, .035, .031), g=.90, alza=.46, ceno=.05, arco=1.14, largo=.92, densa=.7, claro=c3(.12, .085, .070)))
+def la_cara(p): return CAB.oya(p)
 MP = (.50, .55, 0, 0); MS = (.92, 0, .05, 0)
 def soga(P, r, lados=4, n=None, dado=0): q = curva(np.asarray(P, float), n or 2 * len(P)) if len(P) > 2 else np.asarray(P, float); v, _, t, _ = C.tubo_malla(q, r, lados); k = (np.arange(len(v)) // lados + np.arange(len(v)) % lados) % 2; return (v, t, mez(SOGA, SOGA_C, .15 + .70 * k + .15 * np.sin(np.arange(len(v)) + dado)), MS, 60)
 def rollo():

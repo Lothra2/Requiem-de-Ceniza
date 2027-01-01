@@ -3,7 +3,7 @@ con su nudo, igual a la de los que aparecen en el bosque.
 
     $PY ciro.py armar | clips | tira   (ver gente.py)"""
 import math, numpy as np
-import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV
+import gente as G, gente_cara as CA, gente_ropa as R, gente_gestos as M, al2_cara as A2, cara_vida as CV, gente_cabezas as CAB, gente_pelo as PE
 from gente import C, cu, f, UNE, QUITA, u_, qmat, qmul, qinv, qrot, qeje, qnor, sm, mez, rn, ondas, campo_de, junta, curva, pega, cerco, hondo, CENIZA, c3
 from gente_gestos import onda, X_, Y_, Z_, H2, at, lugar, punto_mano
 n3 = lambda *a: np.array(a, float)
@@ -47,7 +47,7 @@ def disciplina(p, o, A):
     p.mete('cuerdas', V, N, T, mez(CUERO_C * 1.15, SANGRE * .85, sm(1.0, 2.6, s)), (.60, 0, 0, 0), X / X.sum(1, keepdims=True), 9999, 11, piso=.6, liviana=.45); p.cuelgan['cuelga_d'] = dict(rigidez=26, peso=1.2, viento=.10, freno=.35)
 def armar():
     p = persona(); p.cuelgan = {}; e = p.e
-    hh, Rh, ke, loc = A2.cara(p, PIEL, alto_ojo=.0024, bajo_ojo=-.0068, meta=(980, 380), piso=.60, ancho=.92, largo=1.05, craneo=.98, ceno=1.05, ceno_baja=.35, hundido=1.20, ojo=.94, bolsa=.55, nariz=1.10, nariz_ancho=.84, nariz_sale=1.12, giba=.45, punta=.86, cae=.45, pomulo=1.22, cachete=.10, hueco=.62, quijada=.90, menton=.92, boca=1.0, labio=.62, comisura=.55, oreja=1.0, cuello=.84, tendones=.4, arruga=.55, ojera=1.5, rubor=.55, barba=.85, barba_c=(.20, .170, .150), iris=c3(.400, .370, .250), ceja=dict(col=c3(.090, .070, .060), g=1.35, alza=-.5, ceno=.75, arco=.8), extra=CV.ensucia(ceniza=.25), cicatriz=(([(.020, .052), (.030, .030), (.026, .016)], .0016, .7),))
+    CAB.ciro(p); hh, Rh, ke, loc = CA.marco(p.c, p.kc)
     for l in 'lr': p.mano(l, meta=290, gordo=.94, seca=.85, manga=-.05, mugre=.35, dedos=((5, 13, 19, 12), (1, 14, 20, 12), (-2, 15, 21, 13), (-6, 17, 22, 14), (0, 0, 0)), pinta=lambda K, V, N, a, cv: mez(K, ROJO, .60 * sm(.0, .45, rn(V, 34, 8050, 2)) * sm(.10, .06, np.abs(a - .075))))                   # las palmas quemadas por la soga
     # ---- la espalda, y el hábito de arpillera abierto encima
     def carne(c): R.talle(c, [('spine_01', 1.030, -.004, .112, 1.26), ('spine_02', 1.20, -.010, .116, 1.32), ('spine_03', 1.370, -.020, .118, 1.44)]); c.tubo([c.w(b, (0, y, z)) for b, y, z in (('spine_01', 1.05, -.083), ('spine_02', 1.20, -.088), ('spine_03', 1.35, -.092))], .0150 * e, k=.016); [c.huevo(c.w('spine_03', (.066, 1.300, -.074), s), n3(.036, .060, .022) * e, c.giro_w('spine_03') @ f.rot((0, 0, 1), -.30 * s), k=.022) for s in (1, -1)]; [c.tubo([c.w('spine_02', (x, 1.100 + .034 * i - .12 * x, -.0890 + 3.4 * x * x), s) for x in (.022, .055, .088)], .0085 * e, k=.010) for s in (1, -1) for i in range(5)]

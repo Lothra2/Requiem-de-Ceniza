@@ -135,6 +135,7 @@ class Persona:
             m.meta = int(m.meta * (1 - .8 * k.mean())); dice(f'{m.nombre}: {k.mean():.0%} tapado')
     def _de_cerca(s, m):
         """La misma pieza con `fina` veces más triángulos (solo si lo pide y la densa da para eso)."""
+        if hasattr(m, 'de_cerca'): return m.de_cerca()                                                  # (los mechones de gente_pelo.py traen los suyos)
         if m.fina <= 1.02 or m.nivel == 1 or m.tela or len(m.T) <= m.meta: return None
         x = Pieza.__new__(Pieza); x.__dict__.update({k: v for k, v in m.__dict__.items() if k != 'j'}); x.meta = int(m.meta * m.fina); x.cuaja(); return x.j
     def cuaja(s, liviana=2750):
@@ -152,6 +153,7 @@ class Persona:
         for m in s.L:
             if m.jf is not None: j = m.j; m.j = m.jf; C.oclusion_j(s.L, [m.nombre]); m.jf, m.j = m.j, j; j = list(m.jf); j[6] = m.piso + (1 - m.piso) * j[6] ** .9; m.jf = tuple(j)
         for m in s.L: j = list(m.j); j[6] = m.piso + (1 - m.piso) * j[6] ** .9; m.j = tuple(j)
+        for m in s.L: fu = m.__dict__.pop('luego', None); fu and fu(m)                                     # (las caras de cerca: gente_rostro.py y gente_pelo.py tapan de la luz lo hondo de la boca y las raíces)
         for m in s.L: z = lambda j: np.full(len(j[0]), m.zona) if not callable(m.zona) else np.asarray(m.zona(j[0], j[1], j[4])).astype(int); m.zj, m.zjf = z(m.j), z(m.jf) if getattr(m, 'jf', None) is not None else None
         for m in s.L: m.zona = 0 if callable(m.zona) else m.zona
         a, b = (sum(len(m.j[2]) * (1 if n == 0 else (m.liviana if m.nivel is None else 1)) for m in s.L if m.nivel in (None, n)) for n in (0, 1)); dice(s.id, 'cuajado:', {m.nombre: len(m.j[2]) for m in s.L}, f'= {int(a)} y {int(b)} triángulos, {s.nb} huesos')
@@ -217,7 +219,7 @@ def revisa(id_):
     c = lc.Cuerpo(id_); mal = [m for m in lc.revisa(c, False) if not m.startswith(('no hay parte', 'falta la tapa'))]
     import json; F = json.load(open(f'{C.RAIZ}/src/mundo3d/cuerpos/{id_}.json')); te = F.get('tendido')          # (el que está tendido no camina; el que pelea trae otros)
     for n in ('quieto', 'quieto_2', 'alerta', 'caminar', 'correr', 'atacar_1', 'atacar_2', 'herido_f', 'herido_b', 'aturdido', 'morir_1', 'morir_2') if F.get('pelea') else ('quieto', 'quieto_2', 'hablar', 'escuchar', 'saludar', 'asustarse') + (() if te else ('caminar',)): mal += [] if n in c.clips else [f'falta el clip {n}']
-    a, b = len(c.lods[0]), len(c.lods[1]); mal += [] if F.get('heroe') else ([f'{a} triángulos'] if a > 9600 else []) + ([f'{b} en la liviana'] if b > 3100 else []) + ([f'pesa {c.peso // 1024} KB'] if c.peso > 720 * 1024 else []); print(f'{id_}: {c.peso // 1024} KB, {c.j["vertices"]} puntos, {a} y {b} triángulos, {len(c.j["huesos"])} huesos, {sum(k["dur"] for k, _, _ in c.clips.values()):.1f} s de clips. ' + ('MAL: ' + ' | '.join(mal) if mal else 'todo en regla')); return c, mal
+    a, b = len(c.lods[0]), len(c.lods[1]); mal += [] if F.get('heroe') else ([f'{a} triángulos'] if a > 9600 else []) + ([f'{b} en la liviana'] if b > 3100 else []) + ([f'pesa {c.peso // 1024} KB'] if c.peso > (960 if 'parpado_l' in c.esq.i else 720) * 1024 else []); print(f'{id_}: {c.peso // 1024} KB, {c.j["vertices"]} puntos, {a} y {b} triángulos, {len(c.j["huesos"])} huesos, {sum(k["dur"] for k, _, _ in c.clips.values()):.1f} s de clips. ' + ('MAL: ' + ' | '.join(mal) if mal else 'todo en regla')); return c, mal
 
 # ---------------------------------------------------------------- mirar sin el motor
 def junta_nivel(L, nivel=0, grupos=None):

@@ -3,7 +3,7 @@ teñidas de alheña y, colgada del cuello, la pulserita de lapislázuli de Samir
 
     $PY nahla.py armar | clips | tira   (ver gente.py y al2_ropa.py)"""
 from al2_ropa import *
-import al2_cara as A2
+import al2_cara as A2, gente_cabezas as CAB, gente_pelo as PE
 PIEL = c3(.480, .322, .232); PELO = (c3(.060, .045, .046), c3(.150, .115, .108), c3(.020, .015, .018)); LUTO = (c3(.056, .048, .066), c3(.150, .132, .165), c3(.017, .013, .022)); MAD = (c3(.200, .118, .066), c3(.345, .220, .130), c3(.078, .043, .028)); HIERBA = c3(.215, .285, .120); COFIA = (c3(.150, .042, .078), c3(.255, .098, .140), c3(.055, .015, .030))
 def persona(): return G.Persona('nahla', alto=1.70, kc=1.20, km=1.20, hombros=.90, semilla=22, postura=dict(spine_01=(2, 0, 0), spine_02=(4, 0, 0), spine_03=(4, 0, 0), neck_01=(9, 0, 0), Head=(-19, 0, 0), clavicle_l=(0, -5, 0), clavicle_r=(0, 5, 0)), pies=dict(l=(.078, .025, 9), r=(-.080, -.020, -13)))
 def talle(c, g=1.0): R.talle(c, [('pelvis', .90, -.008, .156, 1.24), ('spine_01', 1.050, .000, .119, 1.22), ('spine_02', 1.20, .006, .131, 1.24), ('spine_03', 1.335, .004, .143, 1.34), ('spine_03', 1.440, -.028, .110, 1.52)], gordo=g); R.hombros(c, .060 * g); [c.huevo(c.w('spine_03', (.057 * s, 1.318, .064)), n3(.060, .058, .050) * c.e * g, c.giro_w('spine_03'), k=.045) for s in (1, -1)]
@@ -12,7 +12,7 @@ def llanto(K, p, tg, N):
     x, y, z = p.T; ax = np.abs(x); d = np.minimum(np.abs(ax - .0285 - .0016 * np.sin(y * 260)) + 9 * (y > -.012) + 9 * (y < -.043), np.abs(ax - .0365 - .0012 * np.sin(y * 300 + 1)) + 9 * (y > -.013) + 9 * (y < -.034)); K = mez(K, c3(.090, .060, .062), .62 * sm(.0030, .0008, d) * sm(-.046, -.020, y) * sm(.04, .06, z) * (tg != 3))
     for yy, w in ((-.0790, .0016), (-.0850, .0019), (-.0912, .0022)): K = mez(K, c3(.075, .110, .150), .80 * sm(w * 1.5, w * .6, np.hypot(x, (y - yy) * .75)) * sm(.05, .06, z))
     return mez(K, c3(.075, .110, .150), .75 * sm(.0016, .0006, np.abs(ax - .0072)) * sm(-.0935, -.0915, y) * sm(-.0775, -.0795, y) * sm(.05, .06, z))
-def la_cara(p): A2.cara(p, PIEL, meta=(1250, 420), ancho=.94, largo=.99, craneo=.97, ceno=.60, hundido=.95, ojo=1.16, alto_ojo=.0024, bajo_ojo=-.0077, sesgo=.0004, pliegue=1.1, bolsa=.55, ojera_h=.35, nariz=1.0, nariz_ancho=.86, nariz_sale=1.0, giba=.30, punta=.84, pomulo=1.05, cachete=.76, hueco=0, quijada=.83, rapado=(COFIA[0] * .8, 1.0), menton=.80, oreja=.76, cuello=.82, labio=1.12, boca=.90, comisura=.45, surco=.30, arruga=.28, ojera=1.6, rubor=.45, kohl=.85, iris=c3(.235, .135, .070), mira=(.02, -.07), labio_c=c3(.300, .135, .120), pestanas=.9, extra=llanto, ceja=dict(col=c3(.052, .038, .036), g=.82, alza=.15, ceno=-.55, cae=.7, arco=1.1, largo=.92, claro=c3(.12, .09, .085)))
+def la_cara(p): return CAB.nahla(p, llanto=llanto)
 def mortero():
     """El mortero de tronco, alto hasta el muslo, con sus dos aros de bronce y lo que está moliendo. Parado en el origen."""
     v, _, t = C.torno([(0, 0), (.132, 0), (.136, .030), (.100, .070), (.074, .150), (.071, .230), (.090, .320), (.121, .410), (.135, .510), (.139, .585), (.131, .594), (.113, .586), (.100, .500), (.0, .470)], 14); y, r = v[:, 1], np.hypot(v[:, 0], v[:, 2]); a = np.arctan2(v[:, 0], v[:, 2]); K = mez(MAD[0], MAD[1], np.clip(.35 + .7 * rn(v, (40, 7, 40), 2210, 2) + .5 * sm(.56, .59, y), 0, 1)); K = mez(K, HIERBA * 1.1, sm(.112, .100, r) * sm(.46, .465, y)); O = [(v, t, K, (.72, 0, .03, 0), 40)]

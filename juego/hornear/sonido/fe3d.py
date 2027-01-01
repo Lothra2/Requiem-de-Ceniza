@@ -83,6 +83,17 @@ def _(r, i): g = U(r, .93, 1.08); return listo(sala(mez(*[(modal(r, (128 * g * U
 def _(r, i):
     """Dos latidos, la llama que se aviva y una espada que se clava a su espalda."""
     la = lambda f: fun(seno(f, 34, .2, 4), .004, .08); return listo(sala(mez((la(74), 0, 4), (la(62), .19, 2), (soplo(r, .9, 240, 1500, .8, .25, .6), .05, -5), (modal(r, (523.25, 1046, 1570, 2640), (.5, .3, .16, .07), toque=.7), .10, -5), (fun(norma(campana(r, 146.83, 2.4, .5)), .01, .8), .12, -3), (fun(tono_(r, 220, 1.8, .9, ((1, 1), (2, .3)), .3), .25, .7), .15, -7)), 1.3, -13), -16, v=.06, fin=.8)
+# la tercera pasada: el mazo suena a yunque, los pedazos de la campana caen y suenan, y las velas se apagan
+@ef('fe_yunque', 5)
+def _(r, i):
+    """El martillo contra el yunque: un toque seco, cinco notas que no son armónicas y se quedan cantando, y debajo el golpe."""
+    g = U(r, .97, 1.035); return listo(sala(mez((modal(r, (587.33 * g, 1396 * g, 2489 * g, 3951 * g, 5920 * g), (.62, .46, .30, .17, .09), toque=1.1, br=12000), 0, 0), (bronce(r, 293.66 * g, .30, 1.4), 0, -4), (fun(seno(88, 27, .34, 5), .0006, .12), 0, 7), (fun(cae(hp(cruda(r, .05), 2400), .005), .0002, .012), 0, 1), (modal(r, (593.5 * g, 1409 * g), (.5, .36), toque=.4), .006, -9)), .9, -15), -13, v=.14, fin=.45)
+@ef('fe_bronce_cae', 7)
+def _(r, i):
+    """Un pedazo de bronce que cae, rebota una vez y se queda."""
+    g = U(r, .74, 1.38); k = lambda f, d, c: bronce(r, f * g, d, c); e = U(r, .11, .19); return listo(sala(mez((k(349.23, .20, 1.7), 0, 0), (fun(seno(104, 36, .2, 5), .0006, .07), 0, 4), (fun(cae(bp(cruda(r, .06), 900, 4800), .007), .0002, .018), 0, 0), (k(372., .13, 1.5), e, -9), (k(361., .08, 1.3), e * 1.55, -15), (granos(r, 9, .4, vidrio, 1.4), .03, -13)), .5, -18), -17, v=.22, fin=.25)
+@ef('fe_vela', 4)
+def _(r, i): g = U(r, .9, 1.12); return listo(mez((soplo(r, .20, 1500 * g, 380 * g, .8, .15, .8), 0, 0), (granos(r, 5, .16, lambda q: modal(q, (U(q, 3000, 6000),), (.004,), toque=1.2), 1.5), .05, -12)), -27, v=.2, fin=.08)
 if __name__ == '__main__':
     import fabrica, json
     fabrica.R.clear(); fabrica.R.update({k: (f, n, 'fe', {}) for k, (f, n) in R.items()}); B = {}; b = bytearray()

@@ -10,7 +10,7 @@ import { fichaDe } from './fichas';
 type V3 = [number, number, number];
 const suave = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export interface ComoVuela {
-  /** lo que da vuelta (radianes por segundo, la cabeza se va para donde lo empujan) */ giro?: number; /** lo que se queda en el piso si nadie lo aturdió (s) */ yace?: number;
+  /** lo que da vuelta (radianes por segundo, la cabeza se va para donde lo empujan) */ giro?: number; /** lo que se queda en el piso si nadie lo aturdió (s) */ yace?: number; /** el cuadro quieto: cuánto se queda clavado en el contacto antes de salir (s) */ espera?: number;
   /** clavado: a dónde llega el pecho, en cuánto llega y cuánto se queda */ clava?: { x: number; y: number; z: number; va: number; dur: number } | null;
   /** hasta dónde se lo deja ir (celdas): sale rápido y el aire lo frena, que después tiene que volver a donde lo tiene la lógica */ lejos?: number; /** ¿hay algo alto ahí? */ tapa?: (x: number, z: number) => boolean; alChocar?: (x: number, y: number, z: number) => void; alCaer?: (x: number, y: number, z: number, f: number) => void;
 }
@@ -27,7 +27,7 @@ export class Vuelco extends Muneco {
     for (let i = 0; i < n; i++) { const o = i * 3, rx = P[o] - cx, ry = P[o + 1] - cy, rz = P[o + 2] - cz; B[o] = P[o] - (v[0] - wz * ry) * d; B[o + 1] = P[o + 1] - (v[1] + wz * rx - wx * rz) * d; B[o + 2] = P[o + 2] - (v[2] + wx * ry) * d; } this.toco = -1; this.k = 0; this.quieto = 0; this.t = 0; if (this.vt > 0) this.vt = 0.01;
   }
   override paso(dt: number, t: Terreno | null) {
-    this.vt += dt; const e = this.e as any, P = this.p, B = this.a, op = this.op, n = P.length / 3, cl = op.clava; if (this.k > 0) { this.k = Math.min(1, this.k + dt / this.sube); if (this.k > 0.6) return; }
+    this.vt += dt; const e = this.e as any, P = this.p, B = this.a, op = this.op, n = P.length / 3, cl = op.clava; if (op.espera && this.vt < op.espera && !e.muerto) return; if (this.k > 0) { this.k = Math.min(1, this.k + dt / this.sube); if (this.k > 0.6) return; }
     if (op.lejos && !cl && !(this.k > 0)) { const o = this.pecho * 3, s = suave(op.lejos * 0.45, op.lejos, Math.hypot(P[o] - this.de[0], P[o + 2] - this.de[2])); if (s > 0) { const f = Math.exp(-dt * 26 * s); for (let i = 0; i < n; i++) for (const q of [i * 3, i * 3 + 2]) B[q] = P[q] - (P[q] - B[q]) * f; } }
     this.ant.set(P); super.paso(dt, t);
     if (cl && !(this.k > 0) && this.vt < cl.va + (e.muerto ? 4 : cl.dur)) { /* el pecho va de un tirón a su sitio y ahí se queda */ const u = Math.min(1, this.vt / cl.va), o = this.pecho * 3, q = [cl.x, cl.y, cl.z]; for (let i = 0; i < 3; i++) P[o + i] = B[o + i] = this.de[i] + (q[i] - this.de[i]) * u; if (u >= 1 && !this.choco) { this.choco = true; op.alChocar?.(cl.x, cl.y, cl.z); } }
@@ -60,7 +60,7 @@ export class Vuelcos {
     if (!this.puede(A, m)) return false; const u = A.c.muneco; if (u instanceof Vuelco && !op.clava && u.k <= 0 && !u.op.clava) { /* (que no lo suban hasta el cielo de a saltitos) */ const al = u.alto(); u.da([v[0], Math.min(v[1], Math.sqrt(42 * Math.max(0.1, 4.6 - al))), v[2]], op.giro ?? 0); return true; } const q = new Vuelco(A, m, v, op); A.c.muneco = q; this.L.push(q); if (this.L.length > 24) { const v = this.L.shift()!; if (v.A.c.muneco === v && !v.e.muerto) v.A.c.muneco = null; } return true;
   }
   /** El grande se va para atrás arrastrando los pies. Lo que se corrió lo recupera caminando. */
-  arrastra(m: Monstruo, ux: number, uz: number, d: number) { const q = m as any; if (q.posada3d && !q.posada3d.mia) return; const a = this.R.find((k) => k.m === m); if (a) { /* sigue desde donde iba */ const po = q.posada3d ?? [0, 0]; a.x0 = po[0]; a.z0 = po[1]; a.dx = ux * d; a.dz = uz * d; a.t = 0; return; } const po: any = [0, 0]; po.mia = true; q.posada3d = po; this.R.push({ m, x: m.x, z: m.y, x0: 0, z0: 0, t: 0, va: 0.2, dx: ux * d, dz: uz * d }); }
+  arrastra(m: Monstruo, ux: number, uz: number, d: number, va = 0.2) { const q = m as any; if (q.posada3d && !q.posada3d.mia) return; const a = this.R.find((k) => k.m === m); if (a) { /* sigue desde donde iba */ const po = q.posada3d ?? [0, 0]; a.x0 = po[0]; a.z0 = po[1]; a.dx = ux * d; a.dz = uz * d; a.t = 0; a.va = va; return; } const po: any = [0, 0]; po.mia = true; q.posada3d = po; this.R.push({ m, x: m.x, z: m.y, x0: 0, z0: 0, t: 0, va, dx: ux * d, dz: uz * d }); }
   mueve(dt: number) {
     for (let i = this.L.length - 1; i >= 0; i--) { const v = this.L[i]; if (v.A.c.muneco !== v) { this.L.splice(i, 1); continue; } if (v.k >= 1) { v.A.c.muneco = null; this.L.splice(i, 1); } }
     for (let i = this.R.length - 1; i >= 0; i--) { const a = this.R[i], q = a.m as any, po = q.posada3d; a.t += dt; const an = Math.hypot(a.m.x - a.x, a.m.y - a.z); a.x = a.m.x; a.z = a.m.y; if (!po?.mia) { this.R.splice(i, 1); continue; } if (a.t < a.va + 0.05) { const u = 1 - (1 - Math.min(1, a.t / a.va)) ** 2; po[0] = a.x0 + (a.dx - a.x0) * u; po[1] = a.z0 + (a.dz - a.z0) * u; continue; } const l = Math.hypot(po[0], po[1]), me = a.t > 0.55 ? Math.min(l, (an < 0.5 ? an * 0.8 : 0) + dt * 0.45) : 0; if (l - me < 0.02 || a.m.muerto) { q.posada3d = undefined; this.R.splice(i, 1); continue; } po[0] *= (l - me) / l; po[1] *= (l - me) / l; }

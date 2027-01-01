@@ -1468,6 +1468,7 @@ export function usarHabilidad(j: Juego, id: string, tx: number, ty: number, obj:
   h.camino = null; h.destino = null;
   // (las formas del druida suenan al cambiar, con los huesos y el aullido o el rugido: el rugido de jefe al empezar a lanzar se
   // pisaba con ellos)
+  if ((globalThis as any).__cazaSuena && h.d.clase === 'cazadora' && h.c.distancia && (basico || hb.tipo === 'proyectil' || hb.id === 'lluvia_flechas')) return true; // (en 3D la cazadora tensa y suelta con su propio sonido: mundo3d/poderes_cazadora3d.ts)
   if ((globalThis as any).__lavitSuena && h.d.clase === 'alquimista') { (h as any).suenaAlSoltar = true; return true; } // (en 3D Lavit suena cuando suelta el frasco o la cuerda: mundo3d/poderes_alquimista3d.ts)
   if (!basico && hb.sonido && hb.anim === 'lanzar' && !(hb.id.startsWith('forma_') && !(globalThis as any).__sinFormas)) sonar(j, hb.sonido);
   else sonar(j, h.c.distancia && (basico || hb.tipo === 'proyectil') ? (h.c.tipoArma === 'ballesta' ? 'virote' : 'flecha') : tajoHeroe(h.c.tipoArma, h.c.dosManos)[0], undefined, undefined, 1, tajoHeroe(h.c.tipoArma, h.c.dosManos)[1]);

@@ -60,13 +60,13 @@ vec4 ru(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); retur
 vec4 casa(vec4 B, vec2 c, vec2 w) { if (B.x < -.5) return vec4(length(w - c), 0., 2., 1.); vec2 t = clamp((w - B.zw) * 2., 0., ${TL - 1}.); vec4 q = textureLod(uCa, (B.xy + t + .5) / vec2(${AN}., ${AL}.), 0.); return vec4(q.r * ${HASTA}., (q.g - .5) * ${HASTA}., q.b * 2., q.a); }
 /* hasta dónde llegó el líquido en ese rumbo: los dedos de la salpicadura */
 float dedos(vec2 q, float sem) { vec2 u = q / max(length(q), .001); vec4 a = ru(vec3(u * 1.7 + sem * 7., sem * 13.)), b = ru(vec3(u * 4.1 - sem * 5., sem * 3.)); return .58 + .66 * smoothstep(.3, .95, a.r) + .3 * (b.g - .5); }`;
-const COMUN = BASE + /* glsl */ `
+export const COMUN = BASE + /* glsl */ `
 uniform vec2 uPix; uniform float uFino; const float B4[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
 float trama() { ivec2 b = ivec2(floor(gl_FragCoord.xy + uPix)) & 3; return (B4[b.y * 4 + b.x] + .5) / 16.; }`;
 
-const QUAD = () => new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3), QIX = () => new T.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1);
+export const QUAD = () => new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3), QIX = () => new T.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1);
 /** Copias de una forma: atributos de cuatro números, a la tarjeta solo lo que se usa. */
-class Copias { g = new T.InstancedBufferGeometry(); A: T.InstancedBufferAttribute[]; n = 0; constructor(public tope: number, nombres: string[]) { this.A = nombres.map((k) => { const a = new T.InstancedBufferAttribute(new Float32Array(tope * 4), 4); a.setUsage(T.DynamicDrawUsage); this.g.setAttribute(k, a); return a; }); this.g.instanceCount = 0; } sube(malla: T.Mesh) { this.g.instanceCount = this.n; malla.visible = this.n > 0; if (this.n) for (const a of this.A) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; } } }
+export class Copias { g = new T.InstancedBufferGeometry(); A: T.InstancedBufferAttribute[]; n = 0; constructor(public tope: number, nombres: string[]) { this.A = nombres.map((k) => { const a = new T.InstancedBufferAttribute(new Float32Array(tope * 4), 4); a.setUsage(T.DynamicDrawUsage); this.g.setAttribute(k, a); return a; }); this.g.instanceCount = 0; } sube(malla: T.Mesh) { this.g.instanceCount = this.n; malla.visible = this.n > 0; if (this.n) for (const a of this.A) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; } } }
 
 // ------------------------------------------------------------------ lo derramado
 export interface Charco { x: number; y: number; z: number; r: number; casa: Casa; cl: number; sem: number; t: number; /** segundos en llegar a su borde, los que se queda y los que tarda en secarse */ corre: number; dur: number; seca: number; /** cuánto brilla solo (0 a 1), lo pone quien lo lleva */ calor: number; /** lo mismo pero de otro (el hielo que ya cuajó, la costra) */ cuaja: number }
@@ -162,7 +162,7 @@ export class Gases {
 }
 
 // ------------------------------------------------------------------ lenguas: el fuego chico que prende una gota de aceite donde cae
-const BRASA = F_FUEGO.slice(F_FUEGO.indexOf('vec3 brasa('), F_FUEGO.indexOf('void main()'));
+export const BRASA = F_FUEGO.slice(F_FUEGO.indexOf('vec3 brasa('), F_FUEGO.indexOf('void main()'));
 /* la lámina se echa hacia adelante en el pie: así el redondel de abajo apoya en el piso y no queda cortado a regla */
 const V_LENGUA = /* glsl */ `precision highp float; uniform mat4 viewMatrix, projectionMatrix; in vec3 position; in vec4 lA, lB; out vec2 vU; flat out vec4 vQ; flat out float vF; void main() { vec3 X = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), F = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]), a = normalize(vec3(F.x, 0., F.z)); float an = lA.w, h = lA.w * lB.z, v = position.y * .5 + .5; vec3 w = lA.xyz + X * position.x * an + mix(a * an * .72, vec3(0., h, 0.), v) + F * .16; vU = vec2(position.x, v); vF = (an * .36) / (h * .866 + an * .36); vQ = lB; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
 const F_LENGUA = /* glsl */ `${COMUN} in vec2 vU; flat in vec4 vQ; flat in float vF; layout(location = 0) out vec4 o; ${BRASA}

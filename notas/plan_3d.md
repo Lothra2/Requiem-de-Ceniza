@@ -72,7 +72,10 @@ Dos piezas cortas con la forma nueva de trabajar (encargo chico, ayudante limpio
 Se pone la primera al lado de lo publicado y se mide lo que costó cada una con `maquina/gasto.py`. **Si no queda igual o mejor, o si hay duda, se para ahí**, se vuelve a la forma de antes (max en todo) y se le dice a Rick en una línea. Si queda, se sigue así.
 
 ### Paso 2. El orden, por lo que más se nota con menos gasto
-**Estado, 1 de enero, mediodía de Vietnam.** Publicado (`f6b031e`): los enemigos que piensan, el que te estudia, las armas, Thor, el puntero, la guardia, el agua viva en los actos 1 y 2, los árboles del Bosque y del Páramo, y el inventario entero («El hueco», la versión C). Se arregló además que el control de fluidez no corría en el juego de verdad. Del 3 sigue: habilidades (en marcha), personaje (con la hornacina de la versión A y sus cuatro velas), tienda y baúl, conversación, viaje y misiones, Libro y relicario. Del 4: el plano de la Selva está aprobado y se está vistiendo, la cazadora tiene su cuerpo aprobado y le están haciendo los movimientos y los poderes de arco. **Todos los encargos que faltan de la tanda 1 ya están escritos** en `juego/herramientas/acto3d/maquina/encargos/`: `menu_*`, `muelle_viste`, `cuerpos_selva`, `cuerpos_muelle`, `cazadora_poderes_b` y `_c`, `cazadora_ropero`. Antes de publicar se arma y se prueba en un árbol limpio (`maquina/control.sh`), nunca con lo que los ayudantes tienen a medias.
+**Estado, 1 de enero, 16:30 de Vietnam.** Publicado (`93c5004`): lo del mediodía (los enemigos que piensan, el que te estudia, las armas, Thor, el puntero, la guardia, el agua viva, los árboles del Bosque y del Páramo, el inventario, el control de fluidez), más **la cazadora completa** (se elige junto al fuego, con sus 30 poderes, el halcón y sus 38 prendas), **las habilidades talladas**, **el personaje con sus cuatro cirios**, subir de nivel, la hoja de vida y la caída, y el botón del golpe con la foto del arma que llevas.
+Hecho y sin abrir todavía (detrás de `__acto3`): el Muelle y la Selva vestidos, los enemigos propios de la Selva.
+En marcha: la luz de la Selva, la gente del Muelle, la tienda con el baúl, y hablar con viajar y las misiones.
+Lo que sigue, con su encargo ya escrito en `juego/herramientas/acto3d/maquina/encargos/`: `acto3_abre` (se abre Yhuantl), `vecinos_muelle`, `menu_libro`, `menu_afuera`, `templario_1` a `templario_poderes_c`, y de la tanda 2 `inundadas_gris`, `nido_gris` y `manglar_gris`. Después, la paridad del acto 1.
 1. **Los enemigos que piensan y el que te estudia** (abajo). Es puro código, no hay que esculpir nada, y se siente en cada pelea de los dos actos que ya están.
 2. **Las armas en los otros dos héroes** (3F), **el puntero** (3E), **Thor como en sus fotos** (3C) y la caminada de guardia.
 3. **El inventario**, y después los demás menús de adentro (sección 2) y lo que falte del de afuera (1C).
@@ -91,7 +94,7 @@ Rick, 31 dic: «incluye al final la revisión con la técnica para el nivel 1, n
 
 | técnica | acto 1 | acto 2 |
 |---|---|---|
-| L-Systems | **falta** (Bosque y Páramo) | sí |
+| L-Systems | sí, el Bosque y el Páramo (`arboleda3d.ts`, 1 ene) | sí |
 | Poisson Disk Sampling | sí | sí |
 | Relieve de verdad | a medias: **faltan** las huellas en el barro y lo tallado que enciende la luz | sí |
 | Spring Bones | sí, en sogas y telas. Revisar cadenas y toldos | sí |
@@ -102,7 +105,9 @@ Rick, 31 dic: «incluye al final la revisión con la técnica para el nivel 1, n
 | Blackbody Radiation | sí | sí |
 | Flow Maps | sí, el arroyo del Páramo (1 ene). Las demás tierras no tienen agua que corra | sí |
 | Fluid Simulation | sí, en el agua y en los charcos (`agua3d.ts`, 1 ene). Revisar la bruma | sí |
-| Behavior Tree | solo los espantapájaros, **falta** en los enemigos | en algunos, **falta** en el resto |
+| Behavior Tree | sí, todos (`juego/mente3d.ts`, 1 ene) | sí, todos |
+| La cara de la guardia al pelear (`guardia3d.ts`, 1 ene) | sí, los cuatro héroes | sí |
+| El botón del golpe con la foto del arma puesta (`iconos_oleo.ts`, 1 ene) | sí | sí |
 | Copiar la postura de otro y esconderse de verdad (`tapa3d.ts`, el que te estudia) | sí | sí |
 | Huellas en piso de piedra (`pisadas3d.ts`) | sí, las de él | sí, las de él |
 | Pasar por arriba y por abajo del mismo sitio (`cruce`, `guion_selva.ts`, 1 ene) | **falta**: servirían los puentes de la mina y del claustro | **falta**: las murallas de las Ruinas |

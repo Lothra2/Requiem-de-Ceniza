@@ -415,7 +415,7 @@ async function irAZona(id: string, entrada: string) {
   if (ZONAS[id].tipo === 'mazmorra' && !ZONAS[id].jefe) setTimeout(() => Sonido.efecto('presagio' as any, { vol: (ZONAS[id] as any).casa ? 0.7 : 0.9 }), 900);
   { const sj = ZONAS[id].jefe ? MONSTRUOS[ZONAS[id].jefe!]?.sprite : undefined; soltarJefes3d(sj); if (sj && tieneCuerpo3d(sj) && !puede3d(id)) await esperarJefe3d(sj, 9000); } // (los jefes son cuerpos 3D en vivo: se bajan y se calientan con la pantalla del viaje puesta)
   if (ZONAS[id].jefe === 'aun_saar') await esperarAun(6000); else aunFuera(); // (el cuerpo en vivo del dios: se baja y se calienta con la pantalla del viaje puesta, y suelta la tarjeta al salir)
-  const en3d = puede3d(id); if (en3d) { ponHeroe3d(j.heroe.d.clase); await entrar3d(j.zona, (k) => { cargaK = k; }); separaGrupos(j); if (ACTO3D && !llego3d) { llego3d = true; await prepararLlegada3d(j, directo3d); } await alista3d(); precarga3d(j.zona); } else salir3d(); // (acto 1 en 3D: el mundo lo arma mundo3d/escena3d.ts)
+  const en3d = puede3d(id); if (en3d) { ponHeroe3d(j.heroe.d.clase); await entrar3d(j.zona, (k) => { cargaK = k; }); separaGrupos(j); if (ACTO3D && !llego3d) { llego3d = true; await prepararLlegada3d(j, directo3d); } await alista3d(undefined, j); precarga3d(j.zona); } else salir3d(); // (acto 1 en 3D: el mundo lo arma mundo3d/escena3d.ts)
   sellosHistoria(j); const atl = en3d ? new Set<string>() : atlasZona(id);
   // primero soltar lo viejo que no hace falta (partidas largas: sin esto el navegador se queda sin recursos)
   // En el teléfono y el iPad se suelta TODO lo que la zona nueva no usa, aunque se haya visto recién: Safari del iPhone

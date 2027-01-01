@@ -58,9 +58,10 @@ export class Retrato3D {
   /** Avanza lo suyo (respira, y cada tanto un gesto) y gira de a poco hacia `meta`. */
   vive(dt: number) {
     const c = this.c, md = c.md; let f = this.meta - this.giro; f = Math.atan2(Math.sin(f), Math.cos(f)); this.giro += f * (1 - Math.exp(-9 * dt)); c.giro = this.giro; this.reloj += dt; if (comunes.uT.value === this.uT0) comunes.uT.value += dt; this.uT0 = comunes.uT.value; /* (con el mundo quieto detrás del panel, lo que arde sigue ardiendo) */
-    if (this.gesto) { if (c.acabo) { this.gesto = ''; c.pon('quieto', 0.35); } } else if (this.reposo > 0 && (this.reposo -= dt) <= 0) { const L = ['quieto_2', 'quieto_3', 'quieto_4'].filter((n) => md.clips.has(n)); this.reposo = 9 + Math.random() * 7; if (L.length) { this.gesto = L[Math.floor(Math.random() * L.length)]; c.pon(this.gesto, 0.3); } }
-    c.paso(Math.min(dt, 0.05), { viento: [0.35 + 0.25 * Math.sin(this.reloj * 1.3), 0.2 * Math.sin(this.reloj * 0.9)] });
+    if (this.manda) this.manda(dt); else if (this.gesto) { if (c.acabo) { this.gesto = ''; c.pon('quieto', 0.35); } } else if (this.reposo > 0 && (this.reposo -= dt) <= 0) { const L = ['quieto_2', 'quieto_3', 'quieto_4'].filter((n) => md.clips.has(n)); this.reposo = 9 + Math.random() * 7; if (L.length) { this.gesto = L[Math.floor(Math.random() * L.length)]; c.pon(this.gesto, 0.3); } }
+    this.encima?.(dt); c.paso(Math.min(dt, 0.05), { viento: [0.35 + 0.25 * Math.sin(this.reloj * 1.3), 0.2 * Math.sin(this.reloj * 0.9)] });
   }
+  /** quién decide qué hace (Thor: inv_amigos.ts), en vez de respirar y cada tanto un gesto. `encima`: lo que se le suma a cualquier movimiento (se mira las manos, sigue con los ojos lo que llevas: inv_gestos.ts) */ manda: ((dt: number) => void) | null = null; encima: ((dt: number) => void) | null = null; get ocupado() { return !!this.gesto; }
   /** Hace un gesto ahora (al ponerse algo, al elegirlo). */
   hace(n: string, mez = 0.2) { if (!this.c.md.clips.has(n)) return false; this.gesto = n; this.c.pon(n, mez); return true; }
   /** Solo los planos, sin luz: los alumbra quien lo llama (la mesa del inventario, con sus cirios). `inversa`: de la pantalla al cuerpo. */

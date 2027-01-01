@@ -3557,6 +3557,7 @@ export const Sonido = {
   },
   efecto(id: string, o?: { pan?: number; vol?: number; tono?: number; dist?: number }): void {
     try {
+      if ((globalThis as any).__invCalla?.(id)) return; // (con el inventario en 3D abierto cada cosa suena a lo que es: mundo3d/inv_suena.ts)
       if (!listo || ac.state !== 'running') return;
       const ms = ahoraMs();
       const ult = ultimoEfecto.get(id);

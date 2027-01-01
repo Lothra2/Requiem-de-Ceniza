@@ -474,7 +474,7 @@ Al lado del dibujo de antes, la primera parecía de juguete: todo liso, colores 
 
 ## El inventario (1 de enero)
 «El hueco»: en el altar partido de Santa Oria está cavado el cuerpo de quien lo abre. Él es la llave. Cada prenda va donde va en él, en el pecho arde la brasa y abajo están los cinco sellos, prendidos los de los actos que cerró. Es la
-composición C de las tres láminas de la mesa (`/tmp/w/acto3d/mesa/`), puesta en el juego. `__inventarioViejo` vuelve al panel de hierro. La tienda, el baúl y los paneles de Thor y del Ceniciento siguen siendo los de siempre, al lado.
+composición C de las tres láminas de la mesa (`/tmp/w/acto3d/mesa/`), puesta en el juego. `__inventarioViejo` vuelve al panel de hierro. La tienda y el baúl siguen siendo los de siempre, al lado.
 
 | qué | dónde |
 |---|---|
@@ -499,6 +499,28 @@ composición C de las tres láminas de la mesa (`/tmp/w/acto3d/mesa/`), puesta e
 - **Trampas**: la pestaña de otra bolsa se abre si uno se queda 0,23 s con algo en la mano (al pasar de largo la cambiaba sin querer). Delante de un monumento la vista del mundo se abre y el punto cambia: el panel se queda como estaba. Las
   pruebas se corren en PC sin dibujar el mundo (`rapido`), si no cada gesto tarda segundos.
 
+**Segunda parte: que viva (1 de enero)**
+
+| qué | dónde | bandera |
+|---|---|---|
+| las tres páginas (la tuya, la de Thor, la del Ceniciento), cuándo se arma cada una, qué cambió de sitio (`sucesos`) | `inventario3d.ts` (`paginas`, `esboza`, `completa`, `pasa`) | `__inventarioViejo` |
+| la losa a oscuras: lo que sale si se abre antes de que esté armada. Ya contesta todo | `inv_oscuro.ts` | |
+| lo de Thor y lo del Ceniciento: sus casillas, qué les sirve, sus números, Thor vivo al lado de su hueco | `inv_amigos.ts` | |
+| a qué suena cada cosa | `inv_suena.ts`, `hornear/sonido/inv3d.py` (escribe `acto1/sonido/inv.bin` e `inv_banco.json`) | `__invSonidoViejo` |
+| lo que hace él cuando le pones algo, y la mirada que sigue lo que llevas | `inv_gestos.ts` | `__gestosInvViejos` |
+| la línea de historia de lo que tiene nombre propio, una vez por héroe (`contado3d`, opcional en la partida) | `inv_cuento.ts` | |
+| la tienda y el baúl de siempre a la izquierda de la bolsa nueva, en teléfono y iPad | `alLadoMovil` en `ui/juego_ui.ts`, `lado` y `frente` en `inventario3d.ts` | |
+
+- **Nunca sale el panel de hierro.** `esboza` hace la página sin tarjeta (plano, palabras, números y losa a oscuras) en el mismo cuadro, y `completa` pone lo demás de a pedazos. Al estar, los cirios se prenden de a uno (`Mesa.prende`). La mesa se arma con la pantalla de
+  carga puesta (`adelanta`, desde `alista3d`), a la vez que los programas del mundo. Si la tarjeta falla tres veces se queda a oscuras, pero se usa.
+- **Las palabras**: el trazo es una cara encendida (abajo y a la derecha) y otra hundida, con sangre quieta en el fondo. La faja de atrás es piedra oscura y pulida. Una letra de un punto de ancho es toda cara, si no se lee doble. `lab.contraste()` lo mide contra su fondo.
+- **El hueco de cualquiera**: `hazMolde` con `thor` lo mira de perfil y con `merc_*` de frente. La caja y el alcance van en el molde. Para otro acompañante: su plano en `para` y `deThor`, sus casillas en `inv_amigos.ts` y su marca de hueso en `graba`.
+- **Un cambio, un solo sitio donde se entera todo**: `sucesos` compara dónde está cada cosa con el cuadro anterior. De ahí salen el sonido, el gesto y la historia, lo haga el dedo, un botón o un doble clic. La lógica de siempre corre con sus sonidos callados (`callado`, `__invCalla`).
+- **La rareza es luz sobre el cuero** (`luz` de `fotoCosa`): se suma en una lámina a la mitad (`Mesa.derrama`) y el cuero la recibe con su grano. El azul necesita que el marrón se apague debajo, o se ve violeta. `lab.rarezas()` mide cuánto se aparta cada una del cuero (ΔE).
+- **La vela de la bolsa va a la izquierda**, como la de las fotos. Lo que llega de la derecha solo aclara.
+- **Trampas**: lo que se cava con borde mordido (`lasca`) mide el mordisco en unidades de la piedra: en una pieza chica hay que bajar `A` o se come las letras. `viva()` es la que se entera de que se cerró: la pregunta el juego en cada cuadro. Thor se maneja por `clip3`, igual que en
+  el mundo: si se le cambia el clip por otro lado, `thor_vivo.ts` cree que sigue dormido.
+
 **Cómo se hace otro panel con las mismas piezas**
 1. Un plano: copia `pc()` o `ipad()` de `inv_plano.ts`. `base(2, w, h, A)` da la piedra; pon nichos con `pon`, cirios con `cirio`, su cera con `chorrea`, y las fajas pulidas de las palabras en `bandas`.
 2. Las fuerzas: una sola cosa manda. `luces` dice qué cirios alumbran (hasta cuatro), `fuerza` cuánto y `brasas` lo que arde sin llama.
@@ -515,4 +537,4 @@ composición C de las tres láminas de la mesa (`/tmp/w/acto3d/mesa/`), puesta e
 cuesta 0,2 a 0,7 ms por cuadro. En el teléfono, abierto cuesta el 40 % de un cuadro jugando (133 contra 332 ms) porque el mundo no se dibuja, y en el iPad el 42 %. En PC, con el mundo al lado, un 22 % más. Ocupa 12 MB en PC y unos 30 en el teléfono y el
 iPad. Falta verlo en un aparato de verdad.
 
-**Pruebas**: `inventario.cjs pc|movil|chico|ipad|grande [basico,usar,lado,azar,costo,feo]` sobre la página armada, con clics y toques de verdad, mirando la partida. `inv_lab.cjs` y `inv_lab.html` son el laboratorio (el panel de verdad sin el mundo detrás).
+**Pruebas**: `inventario.cjs pc|movil|chico|ipad|grande [basico,usar,oscuro,thor,merc,siente,lado,azar,costo,feo]` sobre la página armada, con clics y toques de verdad, mirando la partida. `inv_lab.cjs` y `inv_lab.html` son el laboratorio (el panel de verdad sin el mundo detrás).

@@ -688,7 +688,7 @@ function recorteMovil(r: [number, number, number, number], s: number, dx: number
   ctx.save(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(dx - 1, dy - 1, cw + 2, ch + 2); ctx.strokeStyle = '#7a6236'; ctx.lineWidth = 1; ctx.strokeRect(dx - 3.5, dy - 3.5, cw + 7, ch + 7); ctx.restore();
 }
 function panelesMovil(j: Juego, t: number) {
-  if (!ui.izq && (globalThis as any).__inv3d?.panel(j, t)) return; // (el inventario nuevo: héroe, hueco y bolsa juntos)
+  if ((globalThis as any).__inv3d?.panel(j, t)) { alLadoMovil(j, t); return; } // (el inventario nuevo: héroe, hueco y bolsa juntos. Con la tienda o el baúl abiertos, ellos a la izquierda y la bolsa a la derecha)
   const u = ui as any, D = Math.max(44, Math.ceil(DEDO())), m = 8, RW = Math.max(150, Math.round(D * 2.6));
   // (tanda 4: el velo era de 0,985 y por debajo se transparentaban el mundo y los mensajes, «Lona remendada…» bajo «Remedios»: ahora tapa del
   //  todo. `__veloFinoViejo` lo de antes)
@@ -767,24 +767,35 @@ function panelesMovil(j: Juego, t: number) {
     recorteMovil(r, s, x0, y0, () => dibujarPanel(j, p, 0, t, 0));
   }
 }
+/** Lo de siempre (la tienda, el baúl, el relicario...) a la izquierda del inventario nuevo. Si no caben los dos, el que se toca va adelante (`lado`, en mundo3d/inventario3d.ts). */
+function alLadoMovil(j: Juego, t: number) {
+  const q3 = (globalThis as any).__inv3d, z = ui.izq && ui.der === 'inv' ? (q3.lado() as { x: number; w: number; h: number; ve: number; yo: boolean; corre: () => void } | null) : null; if (!z) return; const D = Math.max(44, Math.ceil(DEDO())), ex = E.x, css = W / Math.max(1, innerWidth);
+  if (z.ve > 1) {
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, z.ve, H); ctx.clip(); ctx.fillStyle = 'rgb(7,5,4)'; ctx.fillRect(0, 0, z.ve, H); const g = ctx.createLinearGradient(0, 0, z.ve, 0); g.addColorStop(0, 'rgba(40,28,18,0.5)'); g.addColorStop(1, 'rgba(40,28,18,0.06)'); ctx.fillStyle = g; ctx.fillRect(0, 0, z.ve, H); if (ex >= z.ve) { E.x = -1e5; E.clicIzq = false; } const X0 = z.x + 4, CW = z.w - 12, Y0 = 8, CH = H - 16;
+    try { if (ui.izq === 'tienda') tiendaMovil(j, X0, Y0, CW, CH, t, D, true); else { const c = ui.izq === 'cofre', r: [number, number, number, number] = c ? [12, 62, 308, 298] : [0, 0, 320, 432], s = Math.max(0.5, Math.min(2, CW / (r[2] - r[0]), (CH - (c ? D + 6 : 0)) / (r[3] - r[1]))), p = ui.izq!; if (c) textoGotico(T('Baúl', 'Chest'), X0 + D + 10, Y0 + D / 2, 18, { medio: true, tono: 'oro' }); recorteMovil(r, s, X0 + Math.floor((CW - (r[2] - r[0]) * s) / 2), c ? Y0 + D + 6 : Y0 + Math.floor((CH - (r[3] - r[1]) * s) / 2), () => (c ? panelCofre(j, 0, 0, t) : dibujarPanel(j, p, 0, t, 0))); } } finally { E.x = ex; ctx.restore(); }
+    const s = ctx.createLinearGradient(z.ve - 16 * css, 0, z.ve, 0); s.addColorStop(0, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(0,0,0,0.85)'); ctx.fillStyle = s; ctx.fillRect(z.ve - 16 * css, 0, 16 * css, H);
+  }
+  /* la lengüeta: corre lo de siempre para ver tu hueco (y ponerte algo), y lo trae de vuelta */ if (!ui.ficha && !ui.confirmar) { const bw = z.yo ? Math.round(D * 2) : D, bx = z.x + 4, by = z.yo ? H - D - 8 : 8; if (boton(z.yo ? (ui.izq === 'cofre' ? T('Baúl', 'Chest') : ui.izq === 'tienda' ? T('Tienda', 'Shop') : T('Volver', 'Back')) : '«', bx, by, bw, D, { gotico: true, id: 'inv3_lengua', tam: 15 })) { E.clicIzq = false; z.corre(); } }
+  q3.trasOtro(j);
+}
 /** La tienda del teléfono: una lista de dos columnas, cada fila con el ícono, el nombre en su color y el precio. */
 let tiendaToque: { x: number; y: number; mov: boolean } | null = null;
-function tiendaMovil(j: Juego, x: number, y: number, w: number, h: number, t: number, D: number) {
+function tiendaMovil(j: Juego, x: number, y: number, w: number, h: number, t: number, D: number, /** al lado del inventario nuevo: una columna, y el oro ya está en la losa */ junto = false) {
   const hd = j.heroe.d, vid = ui.tiendaTipo === 'vidente';
   const tit = vid ? T('Apuestas', 'Gamble') : ui.tiendaTipo === 'curandera' ? T('Remedios', 'Remedies') : T('Armas y armaduras', 'Arms and armor');
-  textoGotico(tit, x + 4, y + D / 2, 18, { medio: true, tono: 'oro' });
+  textoGotico(tit, x + 4 + (junto ? D + 6 : 0), y + D / 2, 18, { medio: true, tono: 'oro' });
   let xr = x + w;
   if (ui.tiendaTipo === 'herrero') {
     let costo = 0; for (const o of [...Object.values(hd.equipo), hd.armas2?.arma, hd.armas2?.izq]) if (o && o.durabMax) costo += Math.round((o.durabMax - o.durab) * (o.precio / o.durabMax) * 0.4 + (o.durab < o.durabMax ? 2 : 0));
-    const bw = 230; xr -= bw;
+    const bw = junto ? 168 : 230; xr -= bw;
     if (boton(`${T('Reparar todo', 'Repair all')} (${costo})`, xr, y, bw, D, { tam: 13, activo: costo > 0 && hd.oro >= costo, id: 'vm_reparar' })) { E.clicIzq = false; if (costo > 0 && hd.oro >= costo) { hd.oro -= costo; for (const o of [...Object.values(hd.equipo), hd.armas2?.arma, hd.armas2?.izq]) if (o) o.durab = o.durabMax; Sonido.efecto('reparar'); recalc(j); } }
     xr -= 12;
   }
-  texto(`${T('Tu oro', 'Your gold')}: ${hd.oro.toLocaleString()}`, xr, y + D / 2 + 6, { alin: 'right', tam: 16, color: '#e8c050' });
+  if (!junto) texto(`${T('Tu oro', 'Your gold')}: ${hd.oro.toLocaleString()}`, xr, y + D / 2 + 6, { alin: 'right', tam: 16, color: '#e8c050' });
   const ayuda = ui.mano ? `${T('Toca la lista para venderlo por', 'Tap the list to sell it for')} ${noSeVende(ui.mano) ? '—' : precioVenta(ui.mano).toLocaleString()}`
     : vid ? T('Toca un objeto para apostar por él', 'Tap an item to gamble for it') : T('Toca un objeto: su ficha y «Comprar». Para vender: tu bolsa, el objeto y «Vender».', 'Tap an item: its card and «Buy». To sell: your bag, the item and «Sell».');
   texto(ayuda, x + 4, y + D + 16, { tam: 12, color: ui.mano ? '#e8c050' : '#b0a080', max: w - 8 });
-  const ly = y + D + 26, lh = h - (ly - y), cols = 2, gap = 10, colW = Math.floor((w - 14 - gap) / cols), rowH = D + 6;
+  const ly = y + D + 26, lh = h - (ly - y), cols = junto && w < 640 * (W / Math.max(1, innerWidth)) ? 1 : 2, gap = 10, colW = Math.floor((w - 14 - gap) / cols), rowH = D + 6;
   // lo que se repite (las cuatro pociones de maná iguales, los seis pergaminos) va en una sola fila con cuántas hay
   const grupos = new Map<string, EnBolsa[]>();
   for (const e of [...ui.tienda].sort((a, b) => a.y - b.y || a.x - b.x)) { const o = e.o, k = o.tipo === 'equipo' || vid ? `u${o.uid}` : `${o.tipo}|${o.base}|${(o as any).pocion ?? ''}|${(o as any).tam ?? ''}|${o.rareza}|${precioCompra(o)}|${cant(o)}`; const g = grupos.get(k); if (g) g.push(e); else grupos.set(k, [e]); }

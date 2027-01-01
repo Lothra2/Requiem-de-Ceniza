@@ -676,12 +676,15 @@ el lacre partido, y los de los otros actos asoman por detrás. `__charlaVieja`, 
 - **Lo que cuesta en el teléfono**: mientras hablan, el mundo se dibuja un cuadro sí y uno no (`aLaMitad`, `__charlaEntera` lo deja entero), y con eso paga la cara. Las losas del viaje y de los encargos no se arman hasta abrirlas y se sueltan a los 25 s de cerradas
   (unos 27 MB cada una), y la de la charla solo está donde hay con quién hablar.
 - **Las palabras de a una**: `sube` manda a la tarjeta solo la faja que cambió, no la lámina entera.
+- **Abrir sin que se note.** Medir un renglón cavándolo (`mideLetra`) en cada tamaño que se prueba se llevaba medio segundo la primera vez que hablaba cada uno: `anchoT` y `espacio` suman las letras y no cavan nada (al punto: la diferencia es de uno, a lo
+  sumo). Las tiras y los encargos se pintan de a uno por cuadro, cuando les toca entrar. Aquel a quien vas (o el que tienes más cerca) ya está del otro lado de la vela antes de hablarle (`acerca`), con un cuadro de ensayo, y las losas ensayan con un papelito encima
+  (`mota`): así la tarjeta termina sus programas con la pantalla de carga puesta y no al abrir. El de antes se suelta recién después de dibujar al nuevo (`idos`): si los programas se quedan un momento sin dueño, se arman otra vez.
 - **Lo que pasa antes de abrir**: `hablarCon` acepta y entrega antes de que el panel exista, así que la charla guarda cada cuarto de segundo una foto de las misiones y compara. De ahí salen la firma, el lacre que se parte y lo que te dieron.
 - **Seguir un encargo** escribe `sigue` en la partida (campo opcional). Lo lee `misionSeguida` y es lo que muestra el HUD. Al cumplirlo vuelve solo a la principal del acto.
 - **Un sitio nuevo** es un renglón en `GRABADO` (unos trazos en un cuadro de 48 x 34). Sin renglón sale con el de su acto.
 - **Trampas**: la postura en que escuchan no es la de reposo (Ysolde está sentada): el encuadre se mide en la postura. Lo que se apoya donde no hay piedra no se dibuja: las tiras van siempre sobre la losa.
 
-**Pruebas**: `charla.cjs pc|movil|ipad [gente,mision,viaje,sigue,igual,lee,costo]` sobre la página armada, con clics y toques de verdad. `lamina` saca la foto con el mundo detrás (`QUE=charla|viaje|misiones QUIEN=odran ZONA=a2_oasis`). El laboratorio es `charla_lab.html` con
+**Pruebas**: `charla.cjs pc|movil|ipad [gente,mision,viaje,sigue,igual,lee,costo]` sobre la página armada, con clics y toques de verdad. `costo` abre tres veces cada uno, con la tarjeta quieta, y escribe todas. `lamina` saca la foto con el mundo detrás (`QUE=charla|viaje|misiones QUIEN=odran ZONA=a2_oasis`). El laboratorio es `charla_lab.html` con
 `PAG=charla_lab inv_lab.cjs` (`?que=viaje`, `lab.habla('odran')`, `lab.reloj()`).
 
 ## La tienda y el baúl (1 de enero)

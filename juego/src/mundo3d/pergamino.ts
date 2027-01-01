@@ -1,6 +1,7 @@
 // Pergamino: las tiras con lo que contestas (charla3d.ts) y los encargos clavados en la madera (misiones3d.ts). Cada hoja se pinta una sola vez en el procesador, a puntos del dibujo: su color, con las fibras, la mugre y los bordes comidos o
 // quemados, y su bulto, con las puntas que se alzan y los dobleces. La mesa (mesa3d.ts, `cosas`) le pone la luz de la vela y su sombra, y por eso se despega de la piedra cuando se alza. La tinta es la letra de la casa, metida en el papel.
 // El azar es propio: la misma tira sale siempre igual y el del juego no se toca.
+import { anchoGotico } from '../ui/letra_gotica';
 import { mideLetra } from './grabado3d';
 import { leido } from './mesa3d';
 import { azar, cl, fb, mz, ru, ss, type C3 } from './trato_lamina';
@@ -8,8 +9,11 @@ import { azar, cl, fb, mz, ru, ss, type C3 } from './trato_lamina';
 type Talla = 'grande' | 'menuda';
 export const TINTA: C3 = [34, 20, 15], SEPIA: C3 = [92, 60, 40], SANGRE: C3 = [132, 20, 16];
 const PAPEL: C3 = [222, 196, 148], MIEL: C3 = [172, 126, 76], POLVO: C3 = [108, 74, 48], CARBON: C3 = [20, 15, 14];
-/** Cuánto mide un renglón, con sus espacios (la medida de la letra sola no los cuenta en las puntas). */
-const AN = new Map<string, number>(); export const anchoT = (s: string, k: number, t: Talla = 'menuda') => { const q = `${s}|${k}|${t}`; let v = AN.get(q); if (v === undefined) { v = s ? mideLetra(s, k, t).w : 0; if (AN.size > 2400) AN.clear(); AN.set(q, v); } return v; };
+/** Cuánto mide un renglón a `k` puntos por punto, sin cavarlo: la suma de sus letras. (Medirlo cavado, en cada tamaño que se probaba, se llevaba medio segundo la primera vez que te hablaba cada uno.) Con el espacio del final, da dónde empieza la palabra que sigue. */
+const AN = new Map<string, number>(); export const anchoT = (s: string, k: number, t: Talla = 'menuda') => { if (!s) return 0; const q = t + s; let v = AN.get(q); if (v === undefined) { v = anchoGotico(s, t); if (AN.size > 4000) AN.clear(); AN.set(q, v); } return Math.round(v * k); };
+export const espacio = (k: number, t: Talla = 'menuda') => Math.round((anchoT('a a', 1, t) - 2 * anchoT('a', 1, t)) * k);
+/** Un papelito de nada, para el cuadro de ensayo de una losa: así el programa de lo que se apoya encima también queda terminado antes de abrir. */
+let MO: HTMLCanvasElement | null = null; export const mota = () => { if (!MO) { MO = document.createElement('canvas'); MO.width = MO.height = 6; const x = MO.getContext('2d')!; x.fillStyle = '#caa26a'; x.fillRect(0, 0, 6, 6); } return [{ c: MO, x: 20, y: 20, alza: 0.1, ladeo: 0, no: 0, clara: 0 }]; };
 /** Parte un texto en renglones que entren en `w` puntos. */
 export function renglones(s: string, w: number, k: number, t: Talla = 'menuda'): string[] { const O: string[] = []; for (const P of s.split('\n')) { let l = ''; for (const p of P.split(' ')) { const q = l ? l + ' ' + p : p; if (l && anchoT(q, k, t) > w) { O.push(l); l = p; } else l = q; } O.push(l); } return O; }
 /** Dibujos a tinta de 11 x 11: el oficio de quien te habla, que se reconoce sin leer. */

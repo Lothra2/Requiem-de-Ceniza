@@ -167,7 +167,7 @@ class Persona:
 # ---------------------------------------------------------------- el archivo
 def escribe(p, clips, ficha, ruta=None):
     """Todo en un `.c3d` (como comun_cuerpos.escribe_c3d, más los niveles propios de cada pieza y las pistas: lo que un clip corre de su sitio, `clip['pistas']` = {hueso: cuadros x 3}) y la ficha del juego."""
-    ruta = ruta or os.environ.get('SALE') or f'{C.RAIZ}/acto1/cuerpos/{p.id}.c3d'; esq = p.esq; B = dict(p=[], n=[], c=[], m=[], i=[], w=[], q=[]); T_, P_ = ([], [], []), ([], [], []); o = 0; tela = np.array([n.startswith(('tela_', 'pelo_')) for n in esq.n]); cerca = any(getattr(s, 'jf', None) is not None for s in p.L)
+    ruta = ruta or os.environ.get('SALE') or f'{C.RAIZ}/acto1/cuerpos/{p.id}.c3d'; esq = p.esq; B = dict(p=[], n=[], c=[], m=[], i=[], w=[], q=[]); T_, P_ = ([], [], []), ([], [], []); S_ = []; o = 0; tela = np.array([n.startswith(('tela_', 'pelo_')) for n in esq.n]); cerca = any(getattr(s, 'jf', None) is not None for s in p.L)
     def puntos(s, v, N, K, M, ao, I, W, z, us, k):
         n = len(us); B['p'].append(v[us]); B['n'].append(N[us]); B['c'].append(np.concatenate([K[us], ao[us, None]], 1)); B['m'].append(M[us]); B['i'].append(I[us]); B['w'].append(W[us]); B['q'].append(np.stack([np.full(n, k // 1000), np.full(n, k % 1000), 255 - np.round((W[us] * tela[I[us]]).sum(1) * 200), np.full(n, 255) if getattr(s, 'prende', False) else z[us]], 1)); return n
     for s in p.L:
@@ -178,22 +178,30 @@ def escribe(p, clips, ficha, ruta=None):
         for k, xy in sorted(cl.items()):
             us = np.unique(np.concatenate([q.ravel() for q in xy if q is not None])); g = np.full(len(v), -1); g[us] = np.arange(len(us)) + o; o += puntos(s, v, N, K, M, ao, I, W, zj, us, k)
             for j, q in enumerate(xy):
-                if q is not None: T_[j].append(g[q]); P_[j].extend([k] * len(q))
+                if q is not None: T_[j].append(g[q]); P_[j].extend([k] * len(q)); j or S_.extend([cerca and jf is None] * len(q))
             if cerca and jf is None and xy[0] is not None: T_[2].append(g[xy[0]]); P_[2].extend([k] * len(xy[0]))          # (lo que no tiene nivel de cerca usa el de jugar)
         if jf is not None:
             v, N, t, pa, K, M, ao, I, W, r = jf
             for k in np.unique(pa): q = t[pa == k]; us = np.unique(q); g = np.full(len(v), -1); g[us] = np.arange(len(us)) + o; o += puntos(s, v, N, K, M, ao, I, W, s.zjf, us, int(k)); T_[2].append(g[q]); P_[2].extend([int(k)] * len(q))
-    V, N, K, M, I, W, Q = (np.concatenate(B[k]) for k in 'pncmiwq'); n = len(V); ti = ('<u4', 'u32') if n >= 65536 else ('<u2', 'u16'); b = bytearray(); at = {}
+    V, N, K, M, I, W, Q = (np.concatenate(B[k]) for k in 'pncmiwq'); n = len(V); ti = ('<u4', 'u32') if n >= 65536 else ('<u2', 'u16'); b = bytearray(); at = {}; corto = None
+    if getattr(p, 'aprieta', False) and n >= 65536 and T_[2]:                                           # (1 ene 2027, `p.aprieta`: lo que el nivel de cerca tiene igual al de jugar no se guarda dos veces, y todo cabe en 16 bits. El juego lo arma igual: cuerpo.ts)
+        A = [np.concatenate(t) for t in T_]; us = np.zeros(n, bool); us[A[0].ravel()] = us[A[1].ravel()] = True; od = np.argsort(~us, kind='stable'); nu = np.empty(n, int); nu[od] = np.arange(n); n1 = int(us.sum())
+        if n1 < 65536 and n - n1 < 65536: V, N, K, M, I, W, Q = (x[od] for x in (V, N, K, M, I, W, Q)); T_ = [[nu[t]] for t in A]; corto = n1; ti = ('<u2', 'u16')
     def pon(x):
         while len(b) % 4: b.append(0)
         a = len(b); b.extend(x); return a
     lo, hi = V.min(0), V.max(0); es = np.maximum((hi - lo) / 65000, 1e-7); ori = (lo + hi) / 2; q = np.zeros((n, 4), '<i2'); q[:, :3] = np.round((V - ori) / es); at['position'] = dict(off=pon(q.tobytes()), tipo='i16', esc=[float(x) for x in es], ori=[float(x) for x in ori]); q = np.zeros((n, 4), 'i1'); q[:, :3] = np.round(u_(N) * 127); at['normal'] = dict(off=pon(q.tobytes()), tipo='i8'); u8 = lambda x: np.round(np.clip(x, 0, 1) * 255).astype('u1'); at['color'] = dict(off=pon(u8(K).tobytes()), tipo='u8'); at['mat'] = dict(off=pon(u8(M).tobytes()), tipo='u8')
     w = np.round(W / W.sum(1, keepdims=True) * 255).astype(int); w[np.arange(n), w.argmax(1)] += 255 - w.sum(1); at['skinIndex'] = dict(off=pon(np.where(w > 0, I, 0).astype('u1').tobytes()), tipo='u8'); at['skinWeight'] = dict(off=pon(w.astype('u1').tobytes()), tipo='u8'); at['parte'] = dict(off=pon(Q.astype('u1').tobytes()), tipo='u8'); lods = []
-    for T, P in zip(T_, P_):
+    for j, (T, P) in enumerate(zip(T_, P_)):
         if not T: continue
-        T = np.concatenate(T); P = np.array(P); k = np.argsort(P, kind='stable'); T, P = T[k], P[k]; off = pon(T.astype(ti[0]).tobytes()); r = []
+        T = np.concatenate(T); P = np.array(P)
+        if corto and j == 2: k = (T >= corto).all(1); T, P = T[k] - corto, P[k]
+        k = np.lexsort((~np.array(S_), P)) if corto and j == 0 else np.argsort(P, kind='stable'); T, P = T[k], P[k]; off = pon(T.astype(ti[0]).tobytes()); r = []
         for z in np.unique(P): i = np.nonzero(P == z)[0]; r.append(dict(off=int(i[0] * 3), n=int(len(i) * 3), parte=int(z // 1000), grupo=int(z % 1000)))
-        lods.append(dict(off=off, n=int(T.size), t=ti[1], rangos=r))
+        if corto and j == 0: igual = {int(z): [int(np.nonzero(P == z)[0][0] * 3), int((np.array(S_)[k][P == z]).sum() * 3)] for z in np.unique(P)}
+        if corto and j == 2:
+            r = [dict(off=(i := np.nonzero(P == z)[0]).size and int(i[0] * 3), n=int(i.size * 3), parte=int(z // 1000), grupo=int(z % 1000), **(dict(c=igual[z]) if igual.get(z, [0, 0])[1] else {})) for z in sorted(set(P.tolist()) | {z for z, q in igual.items() if q[1]})]
+        lods.append(dict(off=off, n=int(T.size), t=ti[1], rangos=r, **(dict(base=corto) if corto and j == 2 else {})))
     TT, QQ = esq.mundo(); R = qmat(QQ); nh = len(esq.n); inv = np.zeros((nh, 4, 4)); inv[:, :3, :3] = R.transpose(0, 2, 1); inv[:, :3, 3] = -np.einsum('bji,bj->bi', R, TT); inv[:, 3, 3] = 1; oi = pon(inv.transpose(0, 2, 1).astype('<f4').tobytes()); L = []
     for c in clips:
         z = np.zeros(len(c['q']), dtype=[('r', '<f4', 3), ('q', '<i2', (nh, 4))]); z['r'] = c['r']; z['q'] = np.round(cu.qseguido(qnor(c['q'])) * 32767); k = dict(n=c['n'], dur=round(float(c['dur']), 5), fps=round(float(c['fps']), 4), cuadros=len(c['q']), bucle=bool(c.get('bucle')), ev={a: round(float(v), 4) for a, v in c.get('ev', {}).items()}, **({'zancada': round(float(c['zancada']), 4)} if c.get('zancada') else {}), off=pon(z.tobytes()))
@@ -202,7 +210,7 @@ def escribe(p, clips, ficha, ruta=None):
     cad = C.ficha(p.id, esq, ficha, p.cuelgan, clips); alto = round(float(ficha['alto']), 3)
     J = dict(v=1, id=p.id, alto=alto, vertices=n, atr=at, lods=lods, huesos=[dict(n=a, p=int(q), t=[round(float(x), 6) for x in t], q=[round(float(x), 7) for x in k]) for a, q, t, k in zip(esq.n, esq.p, esq.t, qnor(esq.q))], inv=oi, clips=L, partes={str(v): k for k, v in C.PARTES.items()}, cadenas=cad, **({'mira': ficha['mira']} if 'mira' in ficha else {})); j = json.dumps(J, separators=(',', ':'), ensure_ascii=False).encode(); j += b' ' * (-len(j) % 4); os.makedirs(os.path.dirname(ruta), exist_ok=True)
     while len(b) % 4: b.append(0)
-    open(ruta, 'wb').write(b'C3D1' + struct.pack('<I', len(j)) + j + bytes(b)); dice(f'{ruta}: {n} puntos, {" y ".join(str(l["n"] // 3) for l in lods)} triángulos, {nh} huesos, {len(L)} clips ({sum(len(c["q"]) for c in clips)} cuadros), {(len(j) + len(b) + 8) / 1024:.0f} KB'); return J
+    open(ruta, 'wb').write(b'C3D1' + struct.pack('<I', len(j)) + j + bytes(b)); dice(f'{ruta}: {n} puntos, {" y ".join(str((l["n"] + sum(r["c"][1] for r in l["rangos"] if "c" in r)) // 3) for l in lods)} triángulos, {nh} huesos, {len(L)} clips ({sum(len(c["q"]) for c in clips)} cuadros), {(len(j) + len(b) + 8) / 1024:.0f} KB'); return J
 def revisa(id_):
     """Lo que promete FORMATO.md, sin lo que la gente no lleva (cortes, tapas, golpes)."""
     import leer_c3d as lc

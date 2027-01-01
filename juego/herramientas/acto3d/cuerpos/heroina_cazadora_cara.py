@@ -105,7 +105,7 @@ def piel(P, N, hu, lejos=False, cerca=False):
     arriba, _ = linea(F2, [(0, -58.4), (4.5, -56.9), (12.6, -58.7), (22.8, -61.9)]); abajo, _ = linea(F2, [(0, -68.6), (8.6, -67.8), (16.5, -65.2), (22.6, -62.8)]); u = np.clip(ax / 23.2, 0, 1); lz = sm(90, 96, z); K = mez(K, LABIO_A, sm(1.2, -.4, arriba - np.interp(u, [0, .2, .6, 1], [3.4, 4.6, 3.7, .8])) * lz * sm(-64.6, -61.6, y)); K = mez(K, LABIO_B * (1 + .10 * np.sin(x * 2.3 + n2))[:, None], sm(1.2, -.5, abajo - np.interp(u, [0, .4, .8, 1], [6.9, 6.3, 3.6, .8])) * lz * sm(-61.4, -63.6, y)); K = mez(K, np.minimum(LABIO_B * 1.28, 1), .55 * np.exp(-((ax - 4) / 7) ** 2 - ((y + 68.2) / 2.2) ** 2) * lz)
     d, _ = linea(F2, [(0, -62.4), (11.5, -61.8), (23.4, -62.3)]); K = mez(K, c3(.200, .086, .078), sm(1.5, .3, d) * lz * .94); d = np.hypot((ax - 5.2) / 2.6, (y + 40.4) / 2.2); K = mez(K, c3(.175, .085, .072), sm(1.15, .55, d) * sm(100, 106, z) * sm(.2, -.3, N[:, 1]) * .95)
     if lejos: K = mez(K, c3(.130, .078, .066), .96 * sm(1.20, .80, np.hypot((ax - 31) / 18.0, (y - 7.5) / 12.0)) * sm(60, 72, z)); K = mez(K, c3(.395, .135, .115), .95 * sm(1.20, .80, np.hypot(x / 24.0, (y + 63) / 9.0)) * sm(80, 90, z))
-    k, so = cuanto_cuello(P); K = K * mez(np.ones(3), c3(.66, .60, .57), k) * (1 - k * (.22 * so + .10 * sm(-125, -165, y) + .16 * sm(34, 58, ax)))[:, None]; K = K * (1 - .34 * np.clip(.5 - hu, 0, .5) * 2)[:, None] * (1 + .10 * sm(.55, .8, hu))[:, None]
+    k, so = cuanto_cuello(P); K = K * mez(np.ones(3), c3(.86, .815, .79), k) * (1 - k * (.24 * so + .05 * sm(-125, -165, y) + .12 * sm(34, 58, ax)))[:, None]; K = K * (1 - .34 * np.clip(.5 - hu, 0, .5) * 2)[:, None] * (1 + .10 * sm(.55, .8, hu))[:, None]
     M = np.tile([.54, 0, .26, 0.0], (len(P), 1)); M[:, 2] *= 1 - .5 * k; lab = sm(1.2, -.5, abajo - 4.5) * lz * sm(-61, -64, y); M[:, 0] = np.where(lab > .3, .36, .55 + .05 * n2 - .12 * np.exp(-((x / 11) ** 2 + ((y + 22) / 24) ** 2)) * fr); return np.clip(K, 0, 1), np.clip(M, 0, 1)
 def casco(P, C_, M, color):
     """Bajo el pelo el cráneo va de su color hondo: entre mecha y mecha no se ve la piel."""
@@ -240,6 +240,20 @@ def pon_pelo(p, GR):
     for fi in (1, 2): V, N, T, K = _mechas(fi); W = en(V); X.append((W, u_(N) @ R.T, G.derecho(V, N, T), K, np.tile(Mm, (len(V), 1)).astype(float), p.cabeza_pesos(W)))
     for g, nom in (('pelo', 'pelo'), ('pelo_bajo', 'pelo_bajo')):                                      # lo mismo debajo de un casco abierto
         p.mete(nom, *X[0], 9999, 1, GR[g], piso=.55, liviana=.45); p.cercas[nom] = X[1]
+COLETA = ((0, -34, -70, 33), (2, -82, -100, 23), (3, -114, -117, 17.5), (6, -168, -138, 14.5))          # por dónde se junta el pelo hasta la trenza de atrás: lugar y radio (mm)
+@njit(cache=True)
+def _recogido(x, y, z):
+    """El pelo que se le ve por debajo de un casco: pegado al cráneo y juntándose en la nuca, de donde nace la trenza de atrás (mm)."""
+    a = hueso(x, y, z, 0., -34., -70., 2., -82., -100., 33., 23.); b = hueso(x, y, z, 2., -82., -100., 3., -114., -117., 23., 17.5); c = hueso(x, y, z, 3., -114., -117., 6., -168., -138., 17.5, 14.5)
+    g = min(max((y - 4.) / 30., 0.), 1.); return une(cabeza(x, y, z) - 6.2 + 5.0 * g, une(une(a, b, 10.), c, 8.), 15.)
+def pon_nuca(p, GR):
+    """Va en `pelo_bajo`: la capucha no lo necesita. Peinado hacia atrás: los surcos salen de la sien y de la coronilla y se juntan donde nace la trenza."""
+    import comun_cuerpos as C
+    en, R, k, de = marco(p); V, N, T = f.malla_sdf(_recogido, ((-92, -172, -162), (92, 66, 60)), 1.9, None, 3); N = u_(N); cola = np.min([np.subtract(*(lambda q: (q[0], a[3] + (b[3] - a[3]) * q[1]))(seg(V, a[:3], b[:3]))) for a, b in zip(COLETA, COLETA[1:])], 0); q = casco(V, np.tile(CABELLO[0], (len(V), 1)), np.tile([.5, 0, 0, 0.0], (len(V), 1)), CABELLO[0])[2]
+    V, T, N, q = C.recorta(V, T, np.minimum(np.maximum((q - .34) * 12, 4.5 - cola), np.minimum(50 - V[:, 1], V[:, 1] + 166)), N, q[:, None]); N = u_(N); x, y, z = V.T; cae = sm(-58, -92, y) * sm(-62, -84, z); on = lambda a, s: .52 * np.sin(a * 25 + 1.9 * np.sin(a * 5 + s)) + .30 * np.sin(a * 57 + 2 + s) + .30 * rn(np.stack([a * 9, a * 0 + s, .012 * y], 1), 1.0, 5 + s, 2)
+    eje = n3(.04, -.86, -.51); d = V - n3(2, -82, -100); d = d - (d @ eje)[:, None] * eje; S = on(np.arctan2(x - 1, y + 68), 1) * (1 - cae) + on(np.arctan2(d[:, 0], -(d @ n3(0, .51, -.86))), 4) * cae; V = V + N * (1.25 * S)[:, None]
+    K = mez(CABELLO[2] * 1.5, CABELLO[0], sm(-.75, .25, S)); K = mez(K, CABELLO[1], .72 * sm(.10, .85, S) * sm(-.35, .5, N[:, 1] + .5 * np.abs(N[:, 0]))); K = K * (1 - .34 * sm(18, 46, y) - .22 * sm(-40, -62, y) * (1 - cae))[:, None] * (1 + .10 * rn(V, .05, 9, 2))[:, None]
+    W = en(V); p.mete('nuca', W, C.normales_de(V, T) @ R.T, T, np.clip(K, 0, 1), np.tile([.50, 0, .18, 0.0], (len(V), 1)), p.cabeza_pesos(W), 340, 1, GR['pelo_bajo'], piso=.50, liviana=.40, fina=3.4)
 def trenza(P, X, Nn, an, fo, paso, lados, anillos, dado=1):
     """Una trenza de tres cabos de verdad: cada cabo cruza por encima de los otros dos. P: por dónde va; X: el costado; Nn: hacia afuera; `an` y `fo`, el medio ancho y el medio fondo (por punto). Da V, N, T, color y por dónde va cada punto."""
     import comun_cuerpos as C

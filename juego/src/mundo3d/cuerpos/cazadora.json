@@ -11,14 +11,129 @@
    "pelo_bajo",
    "propio_torso",
    "piel_torso",
+   "tela",
+   "camisa",
+   "cuero",
+   "tachas",
+   "malla",
+   "placas",
+   "tabardo",
+   "hueso",
+   "puas",
+   "pieles",
+   "capa",
    "propio_piernas",
+   "calzas",
+   "quijotes",
    "propio_manos",
    "piel_manos",
+   "manos_cuero",
+   "manos_placas",
+   "manos_vendas",
+   "hombreras",
    "propio_pies",
+   "pies_cuero",
+   "pies_placas",
    "propio_cinto",
+   "cinto_cuero",
+   "cinto_placas",
+   "cinto_tela",
+   "capucha",
+   "turbante",
+   "gorro",
+   "nasal",
+   "abierto",
+   "celada",
+   "gran_yelmo",
+   "cuernos",
+   "mascara",
+   "calavera",
+   "ciervo",
+   "corona",
    "arma",
+   "escudo",
+   "libro",
+   "orbe",
+   "talisman",
    "arma_3",
-   "frasco"
+   "correa_a",
+   "correa_b",
+   "correa_c"
+  ]
+ },
+ "descansa": {
+  "hueso": "carcaj",
+  "suyo": 3,
+  "sobre": [
+   {
+    "de": "capa",
+    "va": true,
+    "con": [
+     15
+    ],
+    "t": [
+     -0.08999,
+     0.08767,
+     -0.22722
+    ],
+    "q": [
+     7.9e-05,
+     2.4e-05,
+     0.000348,
+     1.0
+    ]
+   },
+   {
+    "de": "gorda",
+    "con": [
+     11,
+     14
+    ],
+    "t": [
+     -0.09136,
+     0.091,
+     -0.20217
+    ],
+    "q": [
+     -0.094858,
+     -0.042889,
+     0.002292,
+     0.994564
+    ]
+   },
+   {
+    "de": "placa",
+    "con": [
+     10,
+     24
+    ],
+    "t": [
+     -0.09222,
+     0.09227,
+     -0.18169
+    ],
+    "q": [
+     -0.076849,
+     -0.034788,
+     0.002711,
+     0.996432
+    ]
+   },
+   {
+    "de": "fina",
+    "con": [],
+    "t": [
+     -0.09216,
+     0.09194,
+     -0.1671
+    ],
+    "q": [
+     -0.095022,
+     -0.043127,
+     0.003396,
+     0.994535
+    ]
+   }
   ]
  },
  "poderes": {

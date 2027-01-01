@@ -60,6 +60,9 @@ in vec4 parte; uniform uint uGrupos, uGrupos2, uCortes; flat out float vParte, v
 #ifdef ROPA
 flat out int vZona;
 #endif
+#ifdef TRAMA
+out vec3 vRe, vRn; /* el lugar y la normal de cada punto en su reposo: la trama sale de ahí y va pegada a la tela */
+#endif
 #endif
 ${RUIDO_GLSL}
 ${VIENTO_GLSL}
@@ -68,6 +71,9 @@ out float vLejos;
 #endif
 void main() {
   vec3 p = position, n = normal; vC = vec4(1.); vM = vec4(.8, 0., 0., 0.);
+#ifdef TRAMA
+  vRe = position; vRn = normal;
+#endif
 #ifdef CON_COLOR
   vC = color; vM = mat;
 #endif
@@ -104,7 +110,7 @@ ${PELO_VM}#ifdef COPIAS
 ${CRECE_VM}  vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
 #ifdef TELA_CERCA
   /* lo que cuelga se dibuja un pelo más cerca de uno (solo su profundidad, ni un punto se corre): el muslo que empuja una falda o un tabardo al correr no los atraviesa, y la capa queda por fuera de lo que lleva en la espalda. El forro, las mangas, lo suyo y lo que mira para otro lado, no */
-  { int g = int(parte.y + .5); float al = 0.; if (g == 15) al = vZona == 31 ? 0. : .07 * (1. - smoothstep(1.30, 1.47, position.y)); else if (g > 4 && g < 12) al = (g == 11 ? .115 : g == 10 ? .02 : .08) * smoothstep(0., .1, (255. - parte.z) / 200.); else if ((g > 28 && g < 32) || g == 46 || g == 48) al = .12; if (g != 15) al *= 1. - smoothstep(.895, .985, position.y); if (g == 1 && (uGrupos & 32768u) != 0u) al = .10 * smoothstep(0., .1, (255. - parte.z) / 200.); /* (la cola del pelo cae por fuera de la capa) */
+  { int g = int(parte.y + .5); float al = 0.; if (g == 15) al = vZona == 31 ? 0. : .07 * (1. - smoothstep(1.30, 1.47, position.y)); else if (g > 4 && g < 12) al = (g == 11 ? .115 : g == 10 ? .02 : .08) * smoothstep(0., .1, (255. - parte.z) / 200.); else if ((g > 28 && g < 32) || g == 46 || g == 48) al = g > 31 && (uGrupos & 32768u) != 0u ? .05 : .12; /* (el libro y el talismán, debajo de la capa si la lleva: con 12 cm salían dibujados encima de ella) */ if (g != 15) al *= 1. - smoothstep(.895, .985, position.y); if (g == 1 && (uGrupos & 32768u) != 0u) al = .10 * smoothstep(0., .1, (255. - parte.z) / 200.); /* (la cola del pelo cae por fuera de la capa) */
     if (al > 0.) { vec3 ha = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); vec4 q = projectionMatrix * viewMatrix * vec4(vW + ha * al * smoothstep(0., .35, dot(vN, ha)), 1.); gl_Position.z = q.z / q.w * gl_Position.w; } }
 #endif
 ${ARMA_VM}  if (fuera) gl_Position = vec4(2., 2., 2., 1.);
@@ -130,6 +136,13 @@ uniform vec4 uBano; /* color que baña (golpe, veneno) y cuánto */ uniform vec4
 #endif
 #ifdef ROPA
 flat in int vZona; uniform vec4 uTela[32]; /* de qué color está teñida cada zona de la ropa (rgb) y si se tiñe (a) */
+#endif
+#ifdef TRAMA
+in vec3 vRe, vRn; uniform vec2 uTrama; /* lo que mide un hilo (m) y cuánto se nota */
+/* Un pedazo de sarga, hilo por hilo: dos por arriba y dos por abajo, corrida uno en cada pasada (por eso se lee en diagonal). Da cuánto sube por cada lado (xy), lo alto que está (z) y el tono de ese hilo (w). Los hilos del telar van con y (de arriba abajo). */
+vec4 sarga(vec2 p) {
+  vec2 c = floor(p), f = p - c - .5; float d = mod(c.x + c.y, 4.); bool urde = d < 2.; vec2 q = urde ? f : f.yx; float largo = urde ? (d < 1. ? q.y - .5 : q.y + .5) : (d < 3. ? q.y - .5 : q.y + .5), a = cos(3.14159 * q.x), b = .62 + .38 * cos(1.5708 * largo), h = a * b; vec2 g = vec2(-3.14159 * sin(3.14159 * q.x) * b, -a * .597 * sin(1.5708 * largo));
+  float hilo = urde ? c.x * 1.37 : c.y * 2.11 + 40.; return vec4(urde ? g : g.yx, h, fract(sin(hilo * 12.9898) * 43758.5453) - .5); }
 #endif
 layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;
 ${RUIDO_GLSL}${MOJA_GLSL}
@@ -160,6 +173,14 @@ ${PELO_FM}${CRECE_FM}#ifdef PIEZA
   { float q = vObj.x * (.75 + .5 * rn3(vW * 3.)), e = vObj.y, L = dot(c.rgb, vec3(.3, .59, .11)); c.rgb = mix(c.rgb, vec3(.055, .045, .042) + L * .1, clamp(q, 0., 1.) * .93); m.w = max(m.w, smoothstep(.55, .95, vObj.x) * step(.72, rn3(vW * vec3(2.6, 1.6, 2.6) + vec3(0., -uT * .15, 0.))) * .5 * (1. - smoothstep(.96, 1., vObj.x)));
     float hi = e * smoothstep(-.1, .75, n.y + (rn3(vW * 4.) - .25) * .75); c.rgb = mix(c.rgb, vec3(.4, .53, .64) + L * .15, hi * .82); m.x = mix(m.x, .25, hi); }
 #endif
+#ifdef TRAMA
+  /* lo tejido (áspero, sin metal y que deja pasar apenas la luz: lana, lino, vendas; ni el cuero mate, ni la seda, ni las pieles) se ve hilo por hilo de cerca; donde un hilo mide menos de un punto y medio del dibujo no hay nada que ver, y se apaga */
+  { float te = smoothstep(.83, .885, m.x) * (1. - smoothstep(.02, .1, m.y)) * smoothstep(.022, .038, m.z) * (1. - smoothstep(.105, .135, m.z)) * (vZona == 29 ? 0. : 1.) * (1. - vPrende) * uTrama.y; vec3 rx = dFdx(vRe), ry = dFdy(vRe); te *= smoothstep(1.5, 3.1, uTrama.x / max(max(length(rx), length(ry)), 1e-6));
+    if (te > .01) { vec3 a = pow(abs(vRn), vec3(9.)) + 1e-5; a /= a.x + a.y + a.z; vec3 q = vRe / uTrama.x + (vec3(rn3(vRe * 41.), rn3(vRe * 37. + 7.), rn3(vRe * 43. + 19.)) - .5) * 1.5; /* (hilado a mano: ningún hilo va derecho) */ vec4 X = a.x > .03 ? sarga(q.zy) : vec4(0.), Y = a.y > .03 ? sarga(q.xz) : vec4(0.), Z = a.z > .03 ? sarga(q.xy) : vec4(0.);
+      vec3 g = vec3(0., X.y, X.x) * a.x + vec3(Y.x, 0., Y.y) * a.y + vec3(Z.xy, 0.) * a.z; float h = X.z * a.x + Y.z * a.y + Z.z * a.z, tono = X.w * a.x + Y.w * a.y + Z.w * a.z;
+      vec3 wx = dFdx(vW), wy = dFdy(vW), r1 = cross(wy, n), r2 = cross(n, wx); float de = dot(wx, r1); n = normalize(abs(de) * n - sign(de) * (dot(g, rx) * r1 + dot(g, ry) * r2) * .21 * te * (length(wx) + length(wy)) / max(length(rx) + length(ry), 1e-6) * .5); /* (el relieve, del lado del mundo) */
+      c.rgb *= 1. + te * ((h - .52) * .36 + tono * .24); ao *= 1. - .22 * te * (1. - h); } }
+#endif
 #ifdef ROPA
   if (vZona > 0 && vZona < 32) { vec4 q = uTela[vZona]; if (q.a > 0.) { float mx = max(c.r, max(c.g, c.b)), sa = (mx - min(c.r, min(c.g, c.b))) / max(mx, .02); vec3 t = c.rgb * q.rgb * 2.; t = mix(t, vec3(dot(t, vec3(.3, .59, .11))), .12 * smoothstep(.62, .85, dot(c.rgb, vec3(.333)))); c.rgb = mix(c.rgb, t, q.a * (1. - smoothstep(.34, .60, sa))); } } /* (lo pintado en gris toma el color de la prenda; el barro, la sangre y el cuero que vienen con color se quedan como están) */
 #endif
@@ -189,10 +210,10 @@ const FRAG_SOMBRA = /* glsl */ `precision highp float; out vec4 o; void main() {
 export interface OpMateria { /** pelo corto peinado (pelaje_glsl.ts) */ pelaje?: boolean; uv?: boolean; color?: boolean; pieza?: boolean; /** un molde repetido muchas veces */ copias?: boolean; /** árboles que crecen (crece_glsl.ts): su viento, sus hojas y la copa que se abre */ crece?: boolean; piel?: boolean; partes?: boolean; cuerpo?: boolean; /** lleva ropa que se cambia y se tiñe (los héroes) */ ropa?: boolean; /** es un arma puesta (armas3d.ts) */ arma?: boolean; tipo?: number; dos?: boolean; uniforms?: Record<string, { value: any }> }
 /** El material de las láminas y su gemelo para las sombras (comparten los datos propios). */
 export function materia(o: OpMateria): { m: T.RawShaderMaterial; s: T.RawShaderMaterial } {
-  const defs: Record<string, any> = {}; if (o.uv) defs.CON_UV = 1; if (o.color !== false) defs.CON_COLOR = 1; if (o.pieza) defs.PIEZA = 1; if (o.copias) defs.COPIAS = 1; if (o.crece) { defs.CRECE = 1; defs.PISAN = (globalThis as any).__m3dMovil ?? (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 5 : 12; } if (o.piel) defs.PIEL = 1; if (o.partes) defs.PARTES = 1; if (o.cuerpo) defs.CUERPO = 1; if (o.arma) defs.ARMA = 1; if (o.pelaje) defs.PELAJE = 1; if (o.ropa) { defs.ROPA = 1; if (!(globalThis as any).__telaVieja) defs.TELA_CERCA = 1; }
-  const u: Record<string, { value: any }> = { ...comunes, uMojado: mojado, uTipo: { value: o.tipo ?? TIPO.pieza }, ...(o.pieza ? { uObjetos: { value: null } } : {}), ...(o.crece ? abreCopas : {}), ...(o.partes ? { uGrupos: { value: 0xffffffff }, uGrupos2: { value: 0xffffffff }, uCortes: { value: 0 }, uPrendeC: { value: new T.Vector4(1, 1, 1, 0) }, uPrende: { value: 1 } } : {}), ...(o.cuerpo ? { uBano: { value: new T.Vector4(0, 0, 0, 0) }, uMojaY: { value: new T.Vector2(-99, 0) }, uEstados: { value: new T.Vector4(0, 0, 0, 0) }, uDeshace: { value: 0 }, uEspectro: { value: 0 }, uTinte: { value: new T.Vector3(1, 1, 1) } } : {}), ...(o.piel ? { bindMatrix: { value: new T.Matrix4() }, bindMatrixInverse: { value: new T.Matrix4() }, boneTexture: { value: null } } : {}), ...(o.pelaje ? { uCrin: { value: 0 } } : {}), ...(o.uniforms ?? {}) };
+  const defs: Record<string, any> = {}; if (o.uv) defs.CON_UV = 1; if (o.color !== false) defs.CON_COLOR = 1; if (o.pieza) defs.PIEZA = 1; if (o.copias) defs.COPIAS = 1; if (o.crece) { defs.CRECE = 1; defs.PISAN = (globalThis as any).__m3dMovil ?? (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 5 : 12; } if (o.piel) defs.PIEL = 1; if (o.partes) defs.PARTES = 1; if (o.cuerpo) defs.CUERPO = 1; if (o.arma) defs.ARMA = 1; if (o.pelaje) defs.PELAJE = 1; if (o.ropa) { defs.ROPA = 1; if (!(globalThis as any).__telaVieja) defs.TELA_CERCA = 1; if (!(globalThis as any).__tramaVieja) defs.TRAMA = 1; }
+  const u: Record<string, { value: any }> = { ...comunes, uMojado: mojado, uTipo: { value: o.tipo ?? TIPO.pieza }, ...(o.pieza ? { uObjetos: { value: null } } : {}), ...(o.crece ? abreCopas : {}), ...(o.partes ? { uGrupos: { value: 0xffffffff }, uGrupos2: { value: 0xffffffff }, uCortes: { value: 0 }, uPrendeC: { value: new T.Vector4(1, 1, 1, 0) }, uPrende: { value: 1 } } : {}), ...(o.cuerpo ? { uBano: { value: new T.Vector4(0, 0, 0, 0) }, uMojaY: { value: new T.Vector2(-99, 0) }, uEstados: { value: new T.Vector4(0, 0, 0, 0) }, uDeshace: { value: 0 }, uEspectro: { value: 0 }, uTinte: { value: new T.Vector3(1, 1, 1) } } : {}), ...(o.piel ? { bindMatrix: { value: new T.Matrix4() }, bindMatrixInverse: { value: new T.Matrix4() }, boneTexture: { value: null } } : {}), ...(o.pelaje ? { uCrin: { value: 0 } } : {}), ...(o.ropa ? { uTrama: { value: new T.Vector2(0.0046, 1) } } : {}), ...(o.uniforms ?? {}) };
   const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: o.crece ? { ...defs, ABRE: 1 } : defs, uniforms: u, side: o.dos ? T.DoubleSide : T.FrontSide });
-  const s = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT.replace('out vec3 vN, vW; out vec4 vC, vM;', 'vec3 vN, vW; vec4 vC, vM;').replace('in vec2 uv; out vec2 vUv;', 'in vec2 uv; vec2 vUv;').replace('flat out vec4 vObj; flat out float vClase; out float vNegro;', 'vec4 vObj; float vClase, vNegro;').replace('flat out float vParte, vPrende;', 'float vParte, vPrende;').replace('flat out int vZona;', 'int vZona;'), fragmentShader: FRAG_SOMBRA, defines: { ...defs, TELA_CERCA: false, PELAJE: false }, uniforms: u, side: T.DoubleSide, colorWrite: false });
+  const s = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT.replace('out vec3 vN, vW; out vec4 vC, vM;', 'vec3 vN, vW; vec4 vC, vM;').replace('in vec2 uv; out vec2 vUv;', 'in vec2 uv; vec2 vUv;').replace('flat out vec4 vObj; flat out float vClase; out float vNegro;', 'vec4 vObj; float vClase, vNegro;').replace('flat out float vParte, vPrende;', 'float vParte, vPrende;').replace('flat out int vZona;', 'int vZona;'), fragmentShader: FRAG_SOMBRA, defines: { ...defs, TELA_CERCA: false, TRAMA: false, PELAJE: false }, uniforms: u, side: T.DoubleSide, colorWrite: false });
   return { m, s };
 }
 export const mojado = { value: 0.8 };

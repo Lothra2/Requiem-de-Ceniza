@@ -10,7 +10,7 @@ tiñe (contrato en notas/acto1_3d_heroes.md, quién prende qué en src/mundo3d/r
 - El molde de la falda (cerrado, hasta el tobillo) y el de la capa son los que se sueltan en cada clip (`gente_ropa.mueve`): mandan las cadenas `tela_falda_<a..h>_<1..3>` y `tela_capa_<a..c>_<1..3>`. Todo lo demás que cuelga se
   ata a ellos con `cuelga(p, nombre, V, N, T, K, M, meta, grupo=, zona=)`: también lo propio de cada héroe.
 - `bajo_casco(q)`: por dónde se corta el pelo que asoma con la capucha o con un casco abierto (grupo 2).
-- Lo que un héroe puede traer distinto (la arcanista, heroe_arcanista.py): `p.cinto_mas` (cuánto más afuera va el cinto, si su traje lleva corsé) y `p.pesa_mano(V, l)` (los pesos de un guante, si sus dedos no son los del taller).
+- Lo que un héroe puede traer distinto (la arcanista, heroe_arcanista.py): `p.cinto_mas` (cuánto más afuera va el cinto, si su traje lleva corsé), `p.pesa_mano(V, l)` (los pesos de un guante, si sus dedos no son los del taller) y `p.ceñido` (la cazadora: desde dónde se mete la manga debajo de su brazal y el pantalón debajo de sus botas) y `p.cinto_abre`.
 - Un paño con forro: `r.forro(...)`. Es la misma malla ya cuajada, dada vuelta: con la suya propia asomaba en manchas al moverse.
 
 Las costuras que hacen que cualquier mezcla cierre: en la línea del cinto todos los pechos miden lo mismo (`CINTO`), las mangas llegan a la muñeca, el guante y la bota van por encima de lo ceñido y por adentro de lo ancho, y
@@ -241,10 +241,15 @@ class Ropero:
     """Lo que tiene a mano cada prenda: el héroe (`p`), su cuerpo medido (`M`) y cómo sumar piezas. Cada prenda es una función `def cuero(r)` que llama a `r.cose`, `r.mete` o `r.cuelga`."""
     def __init__(s, p, M): s.p, s.M, s.e, s.g, s.L = p, M, p.e, 0, []; s.yc = M.yc; s.caidas = {}; s.forros = []
     # ---- sumar piezas
+    def _cinto(s, V):
+        """En una cadera que se abre rápido (`p.cinto_abre`, la cazadora) el canto de abajo del cinto sale ese tanto: si no, lo tapa el vuelo de la falda."""
+        k = getattr(s.p, 'cinto_abre', 0)
+        if not k or s.g not in (GR['cinto_cuero'], GR['cinto_placas'], GR['cinto_tela']): return V
+        d = (np.asarray(V, float) - s.p.w('spine_01', (0, CINTO, -.012))) * n3(1, 0, 1); return V + u_(d) * (k * np.clip((s.yc - np.asarray(V)[:, 1]) / (.030 * s.e), -.35, 1.15))[:, None]
     def mete(s, nombre, V, N, T, K, M, W, meta, zona=0, liviana=.25, **k):
-        p = s.p; viejo, p.L = p.L, []; m = p.mete(nombre, V, N, T, K, M, W, meta, grupo=s.g, zona=zona, liviana=liviana, **{'fina': 1.0, 'piso': .34, 'color': .016, **k}); p.L = viejo; s.L.append(m); return m
+        V = s._cinto(V); p = s.p; viejo, p.L = p.L, []; m = p.mete(nombre, V, N, T, K, M, W, meta, grupo=s.g, zona=zona, liviana=liviana, **{'fina': 1.0, 'piso': .34, 'color': .016, **k}); p.L = viejo; s.L.append(m); return m
     def cuelga(s, nombre, V, N, T, K, M, meta, zona=0, pano='falda', uv=None, liviana=.25, **k):
-        p = s.p; viejo, p.L = p.L, []; m = cuelga(p, nombre, V, N, T, K, M, meta, pano, uv, grupo=s.g, zona=zona, liviana=liviana, **{'piso': .32, 'borde': 30.0, 'color': .016, **k}); p.L = viejo; s.L.append(m); return m
+        V = s._cinto(V); p = s.p; viejo, p.L = p.L, []; m = cuelga(p, nombre, V, N, T, K, M, meta, pano, uv, grupo=s.g, zona=zona, liviana=liviana, **{'piso': .32, 'borde': 30.0, 'color': .016, **k}); p.L = viejo; s.L.append(m); return m
     def pesos(s, V, c, tg=None, como='mangas'):
         p = s.p
         if callable(como): return como(V)
@@ -272,6 +277,18 @@ class Ropero:
         """Lo de adentro de un paño: la misma malla ya cuajada, dada vuelta y un pelo más adentro, en los dos niveles y con los mismos pesos. Así nunca asoma por afuera. `pinta(V, v)`: el color, con el alto de cada punto en su paño."""
         s.forros.append((de, nombre, adentro, pinta, materia, zona))
     # ---- medidas de siempre
+    def ceñida(s, parte, antes=None):
+        """El último empujón de una manga (`brazo`) o un pantalón (`pierna`) en un héroe que lleva lo suyo por fuera (la cazadora: su brazal y sus botas). `p.ceñido = dict(brazo=[(t0, t1, alto), ...], pierna=[...])`: de `t0` a `t1` del antebrazo (o de la canilla) la tela se pega hasta quedar a `alto` de la piel, y sigue así. Solo achica. Nada si el héroe no lo pide."""
+        L = (getattr(s.p, 'ceñido', None) or {}).get(parte)
+        if not L: return antes
+        h, hijo, que = dict(brazo=('lowerarm', 'hand', 'b'), pierna=('calf', 'foot', 'p'))[parte]; F = s.M.campo(que)
+        def mueve(V, N, tg):
+            V = np.array(antes(V, N, tg) if antes else V); t = np.where(s.lado_de(V) > 0, s.a_lo_largo(V, 'l', h, hijo), s.a_lo_largo(V, 'r', h, hijo))
+            for t0, t1, alto in L:
+                w = sm(t0, t1, t); k = w > 0; d0 = F(V[k])[0]; meta = d0 + (np.minimum(d0, alto) - d0) * w[k]
+                for _ in range(4): d, n = F(V[k])[:2]; V[k] = V[k] - n * np.maximum(d - meta, 0)[:, None]
+            return V
+        return mueve
     def w(s, b, p, l=1): return s.p.w(b, p, l)
     def a_lo_largo(s, V, l, h='lowerarm', hijo='hand'): return s.p.a_lo_largo(V, f'{h}_{l}', f'{hijo}_{l}')
     def lado_de(s, V): return np.where(V[:, 0] > s.p.J('spine_02')[0], 1, -1)
@@ -329,7 +346,7 @@ def _firma_cuerpo(p, M):
     """El cuerpo, la postura y la cabeza de este héroe: si algo de eso cambia, la ropa se vuelve a cortar."""
     r = np.random.default_rng(5); P = r.uniform([-.45, .05, -.25], [.45, 1.75, .30], (900, 3)); q = [np.round(M.campo(k)(P)[0], 4) for k in ('t', 'b', 'p')]; h = b''
     if M.q['cabeza']: c = p.masa(); M.q['cabeza'](c); h = np.round(campo_de(c)(r.uniform([-.25, 1.35, -.30], [.25, 2.0, .30], (500, 3)))[0], 4).tobytes()
-    n = len(p.post.n); return _firma(VER, np.round(p.Tp, 4), np.round(p.Qp, 4), p.kc, p.km, p.e, p.s0, n, sorted((getattr(p, 'rasgos', None) or {}).items()), *q, h)
+    n = len(p.post.n); return _firma(VER, np.round(p.Tp, 4), np.round(p.Qp, 4), p.kc, p.km, p.e, p.s0, n, sorted((getattr(p, 'rasgos', None) or {}).items()), *q, h, *([repr((p.ceñido, getattr(p, 'cinto_mas', 0), getattr(p, 'cinto_abre', 0)))] if getattr(p, 'ceñido', None) else []))
 
 PRENDAS = {}                                                                                            # nombre del grupo: la función que lo cose
 def prenda(*ayudas, con=()):
@@ -417,7 +434,7 @@ def mangas(r, nombre, g, meta, s0, zona, hasta=.95, pinta=None, holgura=(.0, .00
             M.masa('b', g, .03, 1, (l,), c); m = c.m; h0, h1, h2, h3 = holgura; c.cap(m('upperarm', (0, .45, -.004), l), m('upperarm', (0, .98, -.004), l), M.r('upperarm', .5, l) + g + h0, M.r('upperarm', .95, l) + g + h1, k=.03, tag=1); c.cap(m('lowerarm', (0, .02, -.004), l), m('lowerarm', (0, .50, -.002), l), M.r('lowerarm', .05, l) + g + h1, M.r('lowerarm', .50, l) + g + h2, k=.03, tag=1); c.cap(m('lowerarm', (0, .50, 0), l), m('lowerarm', (0, hasta + .05, 0), l), M.r('lowerarm', .50, l) + g + h2, M.r('lowerarm', .92, l) + g + h3, k=.03, tag=1)
             if vuelta: rr = M.r('lowerarm', .92, l) + g + h3 + .004; c.tubo([m('lowerarm', (math.cos(t) * rr, hasta - .03, math.sin(t) * rr), l) for t in np.linspace(0, 2 * math.pi, 15)], vuelta * e, k=.006, tag=3)
     def corta(V, tg): return np.minimum.reduce([hasta - np.where(r.lado_de(V) > 0, r.a_lo_largo(V, 'l'), r.a_lo_largo(V, 'r')), np.where(r.lado_de(V) > 0, r.a_lo_largo(V, 'l', 'upperarm', 'lowerarm'), r.a_lo_largo(V, 'r', 'upperarm', 'lowerarm')) + .16])
-    return r.cose(nombre, esculpe, meta, s0, zona, pinta=pinta, pliega=lambda c: R.tramos_manga(c, .070, arruga, .038), corta=corta, pesos=ARMS, **k)
+    return r.cose(nombre, esculpe, meta, s0, zona, pinta=pinta, pliega=lambda c: R.tramos_manga(c, .070, arruga, .038), corta=corta, pesos=ARMS, mover=r.ceñida('brazo'), **k)
 def escote(c, p, alto=1.500, r_=.062, hondo_=.060):
     """El hueco del cuello: por dentro queda oscuro y el cuello del héroe entra con lugar."""
     e = p.e; c.cap(p.w('neck_01', (0, alto - hondo_, -.026)), p.w('neck_01', (0, alto + .12, -.012)), r_ * e, (r_ + .012) * e, k=.004, op=QUITA, tag=4)
@@ -455,7 +472,7 @@ def calzas(r):
         M.masa('p', .010, .045, 0, en=c); c.huevo(p.w('pelvis', (0, .945, -.018)), n3(.150, .098, .122) * e, p.c.giro_w('pelvis'), k=.06); c.cap(p.w('pelvis', (0, 1.0, -.012)), p.w('spine_01', (0, 1.045, -.012)), .132 * e, .130 * e, k=.05, chata=(p.c.giro_w('pelvis')[:, 2], 1.25))
         for l in (1, -1): m = c.m; c.cap(m('thigh', (0, .50, -.004), l), m('thigh', (0, 1.0, 0), l), M.r('thigh', .5, l) + .014, M.r('thigh', .97, l) + .018, k=.05); c.cap(m('calf', (0, -.02, 0), l), m('calf', (0, .46, -.010), l), M.r('calf', .02, l) + .017, M.r('calf', .46, l) + .015, k=.05)
     r.cose('calzas', esculpe, 620, 80, ZO['pies'] + OTRO, h=.0062, pliega=lambda c: [q for l in (1, -1) for q in ((c.m('thigh', (0, .10, 0), l), c.m('thigh', (0, .95, 0), l), .088, .0062, .052, 1.0), (c.m('calf', (0, -.14, 0), l), c.m('calf', (0, .86, 0), l), .072, .0075, .036, .8))],
-           pinta=lambda V, N, T, tg, s0: (lambda q: (barro(q[0], V, q[3], .20, .55, e), *q[1:]))(_pano(V, N, T, s0, base=.46)), corta=lambda V, tg: np.minimum(y0 - V[:, 1], .955 - np.where(r.lado_de(V) > 0, r.a_lo_largo(V, 'l', 'calf', 'foot'), r.a_lo_largo(V, 'r', 'calf', 'foot'))), pesos=LEGS)
+           pinta=lambda V, N, T, tg, s0: (lambda q: (barro(q[0], V, q[3], .20, .55, e), *q[1:]))(_pano(V, N, T, s0, base=.46)), corta=lambda V, tg: np.minimum(y0 - V[:, 1], .955 - np.where(r.lado_de(V) > 0, r.a_lo_largo(V, 'l', 'calf', 'foot'), r.a_lo_largo(V, 'r', 'calf', 'foot'))), pesos=LEGS, mover=r.ceñida('pierna'))
 def pie_(c, l, g, tag=2, suela=6, punta=1.05): R.zapato(c, l, g, 0.0, punta, tag, suela)
 def PIES(l): return [f'{h}_{"l" if l > 0 else "r"}' for h in ('calf', 'foot', 'ball')]
 @prenda(aro, vuelta, tira_aro, hebilla, pie_)
@@ -686,8 +703,8 @@ def pantalon(r, nombre, meta, s0, zona, base=.46, y0=None, hasta=.955, g=.010, s
         M.masa('p', g, .045, 0, en=c); c.huevo(p.w('pelvis', (0, .945, -.018)), n3(.150, .098, .122) * e, p.c.giro_w('pelvis'), k=.06); c.cap(p.w('pelvis', (0, 1.0, -.012)), p.w('spine_01', (0, 1.045, -.012)), .132 * e, .130 * e, k=.05, chata=(p.c.giro_w('pelvis')[:, 2], 1.25))
         for l in (1, -1): m = c.m; c.cap(m('thigh', (0, .50, -.004), l), m('thigh', (0, 1.0, 0), l), M.r('thigh', .5, l) + g + .004 * suelto, M.r('thigh', .97, l) + g + .008 * suelto, k=.05); c.cap(m('calf', (0, -.02, 0), l), m('calf', (0, .46, -.010), l), M.r('calf', .02, l) + g + .007 * suelto, M.r('calf', .46, l) + g - .002, k=.05)
     def cine(V, N, tg): t = np.where(r.lado_de(V) > 0, r.a_lo_largo(V, 'l', 'calf', 'foot'), r.a_lo_largo(V, 'r', 'calf', 'foot')); return V - N * (.0062 * sm(.08, .20, t))[:, None]              # de la canilla para abajo va pegado: entra en cualquier bota
-    return r.cose(nombre, esculpe, meta, s0, zona, h=.0062, mover=cine, pliega=lambda c: [q for l in (1, -1) for q in ((c.m('thigh', (0, .10, 0), l), c.m('thigh', (0, .95, 0), l), .088, .0062 * suelto, .052, 1.0), (c.m('calf', (0, -.14, 0), l), c.m('calf', (0, .55, 0), l), .072, .0070 * suelto, .036, .8))],
-                  pinta=pinta or (lambda V, N, T, tg, s0: (lambda q: (barro(q[0], V, q[3], .20, .8, e), *q[1:]))(_pano(V, N, T, s0, base=base))), corta=lambda V, tg: np.minimum(y0 - V[:, 1], hasta - np.where(r.lado_de(V) > 0, r.a_lo_largo(V, 'l', 'calf', 'foot'), r.a_lo_largo(V, 'r', 'calf', 'foot'))), pesos=LEGS)
+    return r.cose(nombre, esculpe, meta, s0, zona, h=.0062, pliega=lambda c: [q for l in (1, -1) for q in ((c.m('thigh', (0, .10, 0), l), c.m('thigh', (0, .95, 0), l), .088, .0062 * suelto, .052, 1.0), (c.m('calf', (0, -.14, 0), l), c.m('calf', (0, .55, 0), l), .072, .0070 * suelto, .036, .8))],
+                  pinta=pinta or (lambda V, N, T, tg, s0: (lambda q: (barro(q[0], V, q[3], .20, .8, e), *q[1:]))(_pano(V, N, T, s0, base=base))), corta=lambda V, tg: np.minimum(y0 - V[:, 1], hasta - np.where(r.lado_de(V) > 0, r.a_lo_largo(V, 'l', 'calf', 'foot'), r.a_lo_largo(V, 'r', 'calf', 'foot'))), pesos=LEGS, mover=r.ceñida('pierna', cine))
 @prenda(*ACERO_, pantalon, local_de, tira_aro, vuelta, aro)
 def quijotes(r):
     """Los muslos y las rodillas de placa sobre un pantalón de cuero: el quijote abierto por atrás con su correa, el lomo al frente y la rodillera con su ala."""

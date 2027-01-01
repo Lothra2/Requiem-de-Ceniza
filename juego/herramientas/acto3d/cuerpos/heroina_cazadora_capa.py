@@ -45,7 +45,37 @@ def molde(p, M):
     X, u, v, m = R.molde_manto(p, p.w('neck_01', (0, 1.488, 0))[1], .098 * e, ([0, 96, 140, 180], [1.50 * e, 1.50 * e, 1.40 * e, 1.35 * e]), .50, 88, 88, 9, .020, 72, 44, z0=p.w('neck_01', (0, 1.50, -.020))[2], cae_=.030, campo=campo_de(b), off=.010, desde=.24); X = R.suelta(X, m, False, np.where(v < .055, 1.0, 0), b.tabla(), .010, cuadros=50, viento=(0, 0, -.35))
     pa = RO.Capa(p, 'capa', X, m, False, .24, lambda V: p.torso_pesos(V, M.masa('t')), {'abc'[i]: (q, [.20, .46, .72, .98]) for i, q in enumerate((.13, .5, .87))}, 'spine_03', _bulto(p, M), off=.014, abre=.34, aire=.2402, forma=2.2)
     for a, u0 in (('a', .26), ('b', .74)): N = pa.en(np.array([u0, u0]), np.array([.66, .985]), pa.X0); nom = f'tela_tira_{a}'; p.esq.cadena(nom, f'tela_capa_{"a" if a == "a" else "c"}_2', N); p.cuelgan[nom] = dict(rigidez=60, peso=1.1, viento=.45, freno=.4, fija=True)
+    for l, u0 in BULTO: p.esq.agrega(f'bulto_{l}', 'spine_03', pa.en(np.array([u0]), np.array([BV]), pa.X0)[0], p.Qp[p.post.i['spine_03']])
     return pa
+BULTO = (('l', .125), ('r', .785)); BV, BR = .25, .165                                                  # dónde pega cada codo en la capa (u, v del paño: medido al correr y al caminar) y hasta dónde llega el bulto (m)
+def abulta(p, K):
+    """El codo que se va para atrás al correr salía por la capa: tres cadenas no alcanzan para el bulto de un brazo. Cada lado tiene un hueso más (`bulto_l`, `bulto_r`) que en cada cuadro saca el paño de ahí lo que el brazo pide y lo deja volver. Va en el clip (`pistas`) y sirve para la suya y para la que se ponga, con la manga más gorda."""
+    from scipy.ndimage import gaussian_filter1d as gf, maximum_filter1d as mx
+    e = p.esq; pa = p.panos['capa']; T0, Q0 = e.mundo(); W = pa.pesos(pa.u, pa.v, p); W = W / W.sum(1, keepdims=True); I, w = C.mejores(W, np.arange(p.nb)); X0, nr = pa.X0, pa.nr; es = e.i['spine_03']; atras = qmat(Q0[es]).T @ np.array([0, 0, -1.0]); M_ = {}
+    def nor(X): g = X.reshape(*nr, 3); n = np.cross(np.gradient(g, axis=0), np.gradient(g, axis=1)).reshape(-1, 3); return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    sg = np.sign((nor(X0) * (X0 - p.w('spine_02', (0, 1.20, .02))) * [1, 0, 1]).sum(1).mean())
+    for l, s in (('l', 1), ('r', -1)):
+        P, B = [], []; ib = e.i[f'bulto_{l}']; x0 = T0[ib]; v0 = int(np.linalg.norm(X0 - x0, axis=1).argmin()); ga = np.exp(-(np.linalg.norm(X0 - x0, axis=1) / (BR * p.e)) ** 2)
+        for h, ts, r0, r1 in (('upperarm', (.55, .70, .85, 1.0), .060, .058), ('lowerarm', (.0, .12, .28, .46, .66, .86), .058, .047)):
+            R_ = p.c.giro_m(h, s)
+            for t_ in ts: P += [p.c.m(h, (0, t_, 0), s) + (R_[:, 0] * math.cos(a) + R_[:, 2] * math.sin(a)) * (r0 + (r1 - r0) * t_) * p.e for a in np.linspace(0, 2 * math.pi, 9)[:-1]]; B += [e.i[f'{h}_{l}']] * 8
+        P, B = np.array(P), np.array(B)
+        for c in K:
+            q = np.array(c['q'], float); T, Q = e.mundo(q, c['r']); n = len(q); R_ = qmat(qmul(Q, qinv(Q0))); tr = T - np.einsum('fbij,bj->fbi', R_, T0); D = np.zeros(n); H = np.zeros((n, 3))
+            for f in range(n):
+                X = np.einsum('vk,vkij,vj->vi', w, R_[f][I], X0) + np.einsum('vk,vki->vi', w, tr[f][I]); N = nor(X) * sg; H[f] = qmat(Q[f, es]).T @ N[v0]; G_ = np.einsum('vij,vj->vi', R_[f][B], P) + tr[f][B]; G_ = G_[(G_ - T[f, es]) @ (qmat(Q[f, es]) @ atras) > .02]      # (lo que está de la espalda para atrás: el brazo que sale por delante no la empuja)
+                if not len(G_): continue
+                v = ((G_[:, None] - X[None]) ** 2).sum(2).argmin(1); d = G_ - X[v]; h = (d * N[v]).sum(1); k = (np.linalg.norm(d - h[:, None] * N[v], axis=1) < .07) & (h > -.030) & (h < .17) & (ga[v] > .30)
+                if k.any(): D[f] = min(.15, float(((h[k] + .030) / np.maximum(ga[v[k]], .62)).max()))
+            bu = 'wrap' if c.get('bucle') else 'nearest'; D = gf(mx(D, 3, mode=bu), 1.2, mode=bu); M_[c['n']] = max(M_.get(c['n'], 0), float(D.max()))
+            if D.max() > .004: c.setdefault('pistas', {})[f'bulto_{l}'] = H * D[:, None]
+        for m in p.L:                                                                                  # los pesos: lo que esté cerca de ese lugar va con él
+            if not ((getattr(m, 'tela', None) and m.tela[0] == 'capa') or m.nombre.startswith('manto_')): continue
+            for at in ('j', 'jf'):
+                j = getattr(m, at, None)
+                if j is None: continue
+                j = list(j); g = .97 * np.exp(-(np.linalg.norm(np.asarray(j[0], float) - x0, axis=1) / (BR * p.e)) ** 2); g[g < .04] = 0; Wj = np.zeros((len(j[0]), p.nb)); np.put_along_axis(Wj, np.asarray(j[7], int), np.asarray(j[8], float), 1); Wj /= np.maximum(Wj.sum(1, keepdims=True), 1e-9); Wj *= (1 - g)[:, None]; Wj[:, ib] += g; j[7], j[8] = C.mejores(Wj, np.arange(p.nb)); setattr(m, at, tuple(j))
+    dice('el codo empuja la capa hasta (cm):', {k: round(v * 100) for k, v in sorted(M_.items(), key=lambda q: -q[1])[:12]}); return K
 BLANDO = dict(a=(6.4, .30, .0), b=(8.6, .42, 2.1))                                                       # cada uno: lo rápido que vuelve (rad/s), lo que se frena y en qué momento le da la racha
 def bate(p, K, tope=52.0):
     """Le pone a cada clip el giro de los dos huesos de las tiras: un peso en la punta que persigue a la capa y llega tarde. Va en el clip y no en el juego porque ahí un resorte de un solo hueso mide 12 cm y al correr se daba vuelta entero."""

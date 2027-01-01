@@ -24,6 +24,7 @@ HUESO = (c3(.470, .395, .285), c3(.700, .610, .470), c3(.170, .130, .090)); MADE
 def persona():
     p = HA.Heroe(ID, alto=1.69, kc=1.06, km=1.08, hombros=.885, semilla=41, baja=-.037, largos={'neck_01': 1.10, **{f'{h}_{l}': k for l in 'lr' for h, k in (('thigh', 1.06), ('calf', 1.06), ('upperarm', 1.03), ('lowerarm', 1.03))}}, postura=dict(spine_01=(0, 0, 0), spine_02=(1, 0, 0), spine_03=(4, 0, 0), neck_01=(11, 0, 0), Head=(-13, 0, 0), clavicle_l=(0, -4, 0), clavicle_r=(0, 4, 0)),
                  brazos=dict(l=((.30, -.95, .02), (.15, -.95, .26), (.06, -.98, .18), (-.22, .16, .95)), r=((-.30, -.95, .02), (-.15, -.95, .26), (-.06, -.98, .18), (.22, .16, .95))), pies=dict(l=(.100, .028, 12), r=(-.102, -.030, -15)))
+    p.aprieta = True; p.cinto_mas = .007; p.cinto_abre = .009; p.ceñido = dict(brazo=[(.24, .34, .0035)], pierna=[(.03, .12, .0080), (.34, .42, .0045)])      # para el ropero (ropero.py): el brazal, las vendas y las botas son suyos y van siempre por fuera
     return p
 def talle(c, g=1.0):
     R.talle(c, [('pelvis', .905, -.006, .134, 1.37), ('spine_01', 1.060, .000, .093, 1.22), ('spine_02', 1.17, .002, .097, 1.26), ('spine_03', 1.320, -.008, .117, 1.35), ('spine_03', 1.440, -.032, .092, 1.50)], gordo=g); R.hombros(c, .047 * g); e, w = c.e * g, c.w
@@ -265,7 +266,7 @@ def flecha_(fi, punta=True, culo=True, roja=0):
     O.append(tubo_([(0, .134, 0), (0, .142, 0)], .0052, (4, 7)[fi], ROJO * .9, (.7, 0, 0, 0)))
     if punta: L_ = FLECHA; v = np.array([(0, L_ + .020, 0), (.0125, L_ - .024, 0), (0, L_ - .034, .0052), (-.0125, L_ - .024, 0), (0, L_ - .034, -.0052), (0, L_ - .045, 0)]); O.append((v, np.array([(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 1), (1, 5, 2), (2, 5, 3), (3, 5, 4), (4, 5, 1)], np.int32), HIERRO_C * 1.15, (.34, .88, 0, 0), 20))
     return O
-GR.update(flechas=52, venablo=53, trago=54)                                                            # lo que solo lleva en algunos movimientos (`masMano` en su ficha): ropa3d.ts
+GR.update(flechas=52, venablo=53, trago=54, correa_a=55, correa_b=56, correa_c=57)                                                            # lo que solo lleva en algunos movimientos (`masMano` en su ficha): ropa3d.ts
 def venablo_(fi):
     """El venablo: fresno de una vara y media, hoja de laurel de hierro viejo atada con tendón, y el hilo rojo de sus flechas. El origen en el puño, Y hacia la punta."""
     n = (5, 9)[fi]; a = (1, 2)[fi]; O = [tubo_([(0, -.560, 0), (.0015, -.20, 0), (0, .20, 0), (-.001, .600, 0)], np.array([.0078, .0112, .0112, .0085]), n, MADERA[0] * 1.15, (.66, 0, .03, 0)), tubo_([(0, -.090, 0), (0, .060, 0)], .0136, n, CORREA[1], (.82, 0, 0, 0)), tubo_([(0, .556, 0), (0, .612, 0)], .0118, n, CORREA[0] * 1.5, (.78, 0, 0, 0)), tubo_([(0, .530, 0), (0, .552, 0)], .0112, n, ROJO * .9, (.8, 0, 0, 0)), tubo_([(0, -.566, 0), (0, -.535, 0)], .0100, n, HUESO[1], (.5, 0, .1, 0))]
@@ -275,9 +276,67 @@ def venablo_(fi):
 def trago_(fi):
     """El frasco de savia: un cuerno corto de cabra con tapón de corcho y una correa. Y hacia la boca."""
     n = (6, 11)[fi]; return [torno_([(.0, -.052), (.0125, -.046), (.0195, -.022), (.0205, .004), (.0155, .030), (.0105, .046), (.0105, .060), (.0, .060)], n, HUESO[1] * .92, (.42, 0, .22, 0)), tubo_([(0, .058, 0), (0, .074, 0)], .0088, n, c3(.34, .235, .150), (.9, 0, 0, 0)), tubo_([(0, .034, 0), (0, .042, 0)], .0162, n, CORREA[0] * 1.3, (.8, 0, 0, 0)), tubo_([(0, -.016, 0), (0, -.008, 0)], .0216, n, CORREA[1], (.8, 0, 0, 0))]
-def carcaj(p, M, grupo='propio_torso', off=.0, suf=''):
-    """El carcaj cruzado a la espalda, la boca detrás del hombro derecho, con siete flechas que bailan adentro (dos huesos con resorte: nunca van todas juntas), y la correa que aprieta la capa."""
-    e = p.e; R3 = p.c.giro_w('spine_03'); at = R3 @ n3(0, 0, -1.0); a, b = p.w('spine_03', (-.128, 1.470, -.198)) + at * off, p.w('spine_02', (.078, 1.030, -.168)) + at * off; y = u_(a - b); z = u_(at - y * (at @ y)); x = np.cross(y, z); B = np.stack([x, y, z], 1); L = np.linalg.norm(a - b); r0, r1 = .0530 * e, .0400 * e
+BOCA, FONDO = (-.128, 1.470), (.078, 1.030)                                                             # por dónde cruza la espalda (figura de pie): la boca, detrás del hombro derecho, y el fondo
+def _marco(p, L):
+    """El fondo del carcaj, sus ejes (Y hacia la boca, +z hacia la espalda) y su largo."""
+    R3 = p.c.giro_w('spine_03'); at = R3 @ n3(0, 0, -1.0); a, b = p.w('spine_03', L[0]), p.w('spine_02', L[1]); y = u_(a - b); z = u_(at - y * (at @ y)); x = np.cross(y, z); return b, np.stack([x, y, z], 1), np.linalg.norm(a - b), at
+def _tras(p, vale, xy):
+    """Hasta dónde llega hacia atrás, en cada punto (x, y) de la figura de pie, lo que tenga puesto: las piezas que dice `vale(pieza, grupo)`."""
+    xy = np.asarray(xy, float); O = np.full(len(xy), -9.0)
+    for m in p.L:
+        j = getattr(m, 'j', None) if getattr(m, 'ropero', False) else None; V, T = (j[0], j[2]) if j is not None else (m.V, m.T); g = int(j[3][0] % 1000) if j is not None else int(np.ravel(m.grupo)[0])
+        if m.nivel == 1 or not vale(m, g): continue
+        A, B, D = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; de = (B[:, 0] - A[:, 0]) * (D[:, 1] - A[:, 1]) - (B[:, 1] - A[:, 1]) * (D[:, 0] - A[:, 0]); k = np.abs(de) > 1e-10; A, B, D, de = A[k], B[k], D[k], de[k]
+        for i, (x, y) in enumerate(xy):
+            u = ((x - A[:, 0]) * (D[:, 1] - A[:, 1]) - (y - A[:, 1]) * (D[:, 0] - A[:, 0])) / de; v = ((B[:, 0] - A[:, 0]) * (y - A[:, 1]) - (B[:, 1] - A[:, 1]) * (x - A[:, 0])) / de; q = (u >= 0) & (v >= 0) & (u + v <= 1)
+            if q.any(): O[i] = max(O[i], -(A[q, 2] + u[q] * (B[q, 2] - A[q, 2]) + v[q] * (D[q, 2] - A[q, 2])).min())
+    return O
+def apoya(p, vale, aire=.004, tumba=(-.03, .075)):
+    """Dónde va el carcaj para descansar sobre eso sin meterse: lo más pegado que se puede, con el fondo a lo sumo `tumba` metros más afuera que la boca. Da la boca y el fondo (figura de pie)."""
+    e = p.e; s = np.linspace(0, 1, 15); dx = np.linspace(-.92, .92, 7); r = np.interp(s, [0, 1], [.0400, .0530]) * e; A, B = p.w('spine_03', (*BOCA, 0)), p.w('spine_02', (*FONDO, 0)); X, Y = B[0] + (A[0] - B[0]) * s, B[1] + (A[1] - B[1]) * s
+    G_ = _tras(p, vale, [(X[i] + d * r[i], Y[i]) for i in range(len(s)) for d in dx]).reshape(len(s), -1); pide = (G_ + (r[:, None] * np.sqrt(1 - dx ** 2)) + aire).max(1); mejor = None
+    for t in np.linspace(*tumba, 22): l = t * (1 - s); z = (pide - l).max(); c = (z + l - pide).mean() + .12 * abs(t); mejor = (c, z, t) if mejor is None or c < mejor[0] else mejor
+    _, z, t = mejor; return (*BOCA, -z - A[2]), (*FONDO, -(z + t) - B[2])
+def descansa(p):
+    """Dónde queda el carcaj sobre cada cosa que se ponga: el juego mira qué lleva y le mueve el hueso (`descansa` en la ficha, cuerpo.ts). De la más gorda a la más flaca: manda la primera que tenga puesta."""
+    i = p.esq.i['carcaj']; T_, Q_ = p.esq.mundo(); pa = p.esq.p[i]; b0, B0, _, _ = _marco(p, p.lugar); D = []; fina = [GR[k] for k in 'camisa tela cuero tachas malla'.split()]; placa = fina + [GR['placas'], GR['hombreras']]; gorda = placa + [GR['tabardo'], GR['pieles'], GR['puas']]
+    from scipy.spatial.transform import Rotation as Ro
+    for nom, manda, lleva, aire in (('capa', ['capa'], gorda + [GR['capa']], .012), ('gorda', ['tabardo', 'pieles'], gorda, .004), ('placa', ['placas', 'hombreras'], placa, .003), ('fina', [], fina, .003)):
+        L = apoya(p, lambda m, g: g in lleva, aire); b, B, _, _ = _marco(p, L); R_ = B @ B0.T; q = qmul(qinv(Q_[pa]), qmul(Ro.from_matrix(R_).as_quat(), Q_[i])); t = qmat(Q_[pa]).T @ (b + R_ @ (T_[i] - b0) - T_[pa]); D.append(dict(de=nom, **(dict(va=True) if nom == 'capa' else {}), con=[GR[k] for k in manda], t=[round(float(x), 5) for x in t], q=[round(float(x), 6) for x in q])); dice(f'el carcaj sobre {nom}: boca {-L[0][2] * 100:.1f} y fondo {-L[1][2] * 100:.1f} cm atrás')
+    p.descansa = dict(hueso='carcaj', suyo=GR['propio_torso'], sobre=D)
+def recuesta(p, K, tope=42.0):
+    """El carcaj se recuesta en la capa: cuando la capa vuela (al correr, al girar, al caer) el fondo se aparta con ella y nunca queda adentro. Cuelga de la boca. Va en el clip, después de soltar la tela, y sirve para la suya y para la que se ponga."""
+    e = p.esq; i = e.i['carcaj']; pa = e.i['spine_03']; T0, Q0 = e.mundo(); ca = next((s for s in (getattr(p, 'descansa', None) or dict(sobre=[]))['sobre'] if s['de'] == 'capa'), None); L = [(next(m for m in p.L if m.nombre == 'capa_fuera' and m.nivel in (None, 0)), None)]; otra = [m for m in p.L if m.nombre == 'capa_pano' and m.nivel in (None, 0)]; L += [(otra[0], ca)] if otra and ca else []; b0, B0, l, _ = _marco(p, p.lugar); w, h = 9, 18; r_ = np.interp((np.arange(h) + .5) / h, [0, 1], [.0400, .0530]) * p.e; xs = ((np.arange(w) + .5) / w * 2 - 1) * .056 * p.e; gor = np.sqrt(np.maximum(r_[:, None] ** 2 - xs[None] ** 2, 0)); ys = (np.arange(h) + .5) / h * l; yo = l - .07; cab = np.abs(xs)[None] < r_[:, None] * .95
+    for c in K:
+        q = np.array(c['q'], float); T, Q = e.mundo(q, c['r']); n = len(q); F = np.zeros(n)
+        for la in ('bulto_l', 'bulto_r'):                                                               # (con el bulto del codo)
+            if la in (c.get('pistas') or {}): T[:, e.i[la]] += qrot(Q[:, pa], np.asarray(c['pistas'][la], float))
+        for m, s in L:
+            b, B = b0, B0
+            if s: Rc = qmat(qmul(Q0[pa], np.array(s['q']))) @ qmat(Q0[i]).T; B = Rc @ B0; b = qmat(Q0[pa]) @ np.array(s['t']) + T0[pa] + Rc @ (b0 - T0[i])
+            V, t, I, W = np.asarray(m.j[0], float), np.asarray(m.j[2], np.int32), np.asarray(m.j[7], int), np.asarray(m.j[8], float); vale = np.ones(len(t), np.bool_)
+            for k in range(n):
+                R_ = qmat(qmul(Q[k], qinv(Q0))); tr = T[k] - np.einsum('bij,bj->bi', R_, T0); v = np.einsum('vk,vkij,vj->vi', W, R_[I], V) + np.einsum('vk,vki->vi', W, tr[I]); v = ((v - tr[pa]) @ R_[pa] - b) @ B; Z = np.full((h, w), 1e9); C._raster(np.stack([(v[:, 0] / (.056 * p.e) * .5 + .5) * w, v[:, 1] / l * h, -v[:, 2]], 1), t, w, h, Z, np.zeros((h, w), np.int32), np.zeros((h, w, 2)), vale)
+                pide = np.where((Z < 1e8) & cab, -Z + gor + .006, -1.0); ok = ys < yo - .10; F[k] = max(F[k], float((pide[ok] / (yo - ys[ok])[:, None]).max()))
+        from scipy.ndimage import maximum_filter1d as mx, gaussian_filter1d as gf
+        bu = 'wrap' if c.get('bucle') else 'nearest'; F = np.degrees(np.arctan(np.maximum(F, 0))); F = tope * np.tanh(F / tope); F = gf(mx(F, 5, mode=bu), 1.6, mode=bu); x = qmat(Q0[i]).T @ B0[:, 0]; a = -np.radians(F) / 2; q[:, i] = np.concatenate([x[None] * np.sin(a)[:, None], np.cos(a)[:, None]], 1); c['q'] = C.cu.qseguido(C.qnor(q)); c['recuesta'] = float(F.max())
+        if c.get('bucle'): c['q'][-1] = c['q'][0] * np.where((c['q'][-1] * c['q'][0]).sum(-1, keepdims=True) < 0, -1, 1)
+    dice('el carcaj se aparta con la capa hasta (grados):', {c['n']: round(c['recuesta']) for c in sorted(K, key=lambda c: -c['recuesta'])[:10]}); return K
+def correas(p, M):
+    """La correa del carcaj cruzada en el pecho, cuando no lleva su traje: la misma que la suya, cortada sobre lo que tenga puesto (flaco, placas, o tabardo y pieles). Cada una en su grupo: ropa3d.ts prende la que toca."""
+    e = p.e
+    for nom, g in (('correa_a', .0335), ('correa_b', .0420), ('correa_c', .0560)):
+        campo = M.campo('t', g, .06)
+        def hace(fi):
+            V, T, u, y, q, N, t = cinta(p, CRUZA_1, campo, .034 * e, .0008 * e, (24, 42)[fi], (2, 3)[fi], .0012, True, grueso=.0045 * e); K = pinta_correa(V, u, y, p.s0 + 290, fi, CORREA); K = mez(K, CORREA[1] * 1.15, .55 * (np.abs(y) > .9)) if fi else K; O = [(V, T, K, (.56, 0, .02, 0), 40)]; i = int(.30 * len(q)); o, z, x = q[i], N[i], u_(np.cross(t[i], N[i])); O += pon(HA.hebilla(.044 * e, .040 * e, .0038 * e, fi), o + z * .0078 * e, np.stack([x, np.cross(z, x), z], 1))
+            if fi:
+                for j in range(2, len(q), 4): v, _, tt = C.torno([(0, .0028), (.0024, .0022), (.0040, 0)], 6); O.append((v * e @ C.u_rot(N[j], .2).T + q[j] + N[j] * .0062 * e, tt, LATON * 1.05, BRONCE, 40))
+            return O
+        duro(p, nom, hace, lambda V: p.altura_pesos(V), nom, piso=.62, liviana=.40, color=.03)
+def carcaj(p, M, grupo='propio_torso', suf='', suya=True):
+    """El carcaj cruzado a la espalda, por encima de la capa, la boca detrás del hombro derecho, con siete flechas que bailan adentro (dos huesos con resorte: nunca van todas juntas). `suya`: con las correas de su traje. Va en su hueso (`carcaj`): el juego lo arrima a lo que lleve puesto (`descansa`)."""
+    e = p.e; p.lugar = getattr(p, 'lugar', None) or apoya(p, lambda m, g: m.nombre.startswith(('manto_', 'capa_')), .010); b, B, L, at = _marco(p, p.lugar); x, y, z = B.T; r0, r1 = .0530 * e, .0400 * e
+    if 'carcaj' not in p.esq.i: p.esq.agrega('carcaj', 'spine_03', b + y * (L - .07), p.Qp[p.post.i['spine_03']])
     def hace(fi):
         O = []; n = (10, 22)[fi]; P = [(0, .0), (r1 * .92, .004), (r1, .016), (r1 * 1.04, .060), ((r0 + r1) / 2 * .98, L * .5), (r0 * .97, L - .070), (r0, L - .010), (r0 * 1.05, L), (r0 * .90, L + .002), (r0 * .86, L - .030), (r0 * .80, L * .72), (0, L * .70)] if fi else [(0, .0), (r1, .012), ((r0 + r1) / 2, L * .5), (r0 * 1.03, L), (r0 * .88, L), (r0 * .82, L * .76), (0, L * .74)]
         v, _, t = C.torno(P, n); K, Mm, cv, n1 = cuero_viejo(v, C.normales_de(v, t), t, CUERO, p.s0 + 520, 2, .8, .6, .5, .54); q = np.hypot(v[:, 0], v[:, 2]); de = (q < r0 * .92) & (v[:, 1] > L * .66); K[de] = c3(.085, .060, .045); a_ = np.arctan2(v[:, 2], v[:, 0]); K = mez(K, CUERO[2] * .9, .85 * sm(.05, .02, np.abs(a_ + math.pi / 2)) * ~de) if fi else K; O.append((v, t, K, (.54, 0, .02, 0), 50))
@@ -285,9 +344,9 @@ def carcaj(p, M, grupo='propio_torso', off=.0, suf=''):
         if fi:                                                                                          # las cuentas del rastro: una muesca por presa grande
             for j in range(9): h = L * .46 + j * .0115; rr = np.interp(h, [0, L], [r1, r0]) + .0006; g = np.radians(np.linspace(72, 108, 4)); v = np.array([(math.cos(w) * rr, h + s_ * .0014, math.sin(w) * rr) for w in g for s_ in (-1, 1)]); O.append((v, np.array([z_ for i in range(3) for z_ in ((2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2))], np.int32)[:, ::-1], CUERO[1] * 1.2, (.6, 0, 0, 0), 60))
         return pon(O, b, B)
-    duro(p, 'carcaj' + suf, hace, 'spine_03', grupo, piso=.52, liviana=.45); r = np.random.default_rng(8); S = [(.0, .0, .0), (.55, .5, .0), (.62, 1.6, .0), (.60, 2.9, .0), (.58, 3.9, .0), (.64, 5.0, .0), (.30, 5.9, .0)]
+    duro(p, 'carcaj' + suf, hace, 'carcaj', grupo, piso=.52, liviana=.45); r = np.random.default_rng(8); S = [(.0, .0, .0), (.55, .5, .0), (.62, 1.6, .0), (.60, 2.9, .0), (.58, 3.9, .0), (.64, 5.0, .0), (.30, 5.9, .0)]
     for j, nom in enumerate(('cuelga_flechas_a', 'cuelga_flechas_b')):
-        if nom + '_1' not in p.esq.i: c0 = b + B @ n3((-.006, .008)[j], .02, 0); p.esq.cadena(nom, 'spine_03', np.array([c0, c0 + y * (L + .10)])); p.cuelgan[nom] = dict(rigidez=(150, 105)[j], peso=.6, viento=.02, freno=(.5, .38)[j])
+        if nom + '_1' not in p.esq.i: c0 = b + B @ n3((-.006, .008)[j], .02, 0); p.esq.cadena(nom, 'carcaj', np.array([c0, c0 + y * (L + .10)])); p.cuelgan[nom] = dict(rigidez=(150, 105)[j], peso=.6, viento=.02, freno=(.5, .38)[j])
         def las(fi):
             O = []
             for i, (q, w, _) in enumerate(S):
@@ -295,14 +354,15 @@ def carcaj(p, M, grupo='propio_torso', off=.0, suf=''):
                 base = n3(math.cos(w) * q * r1 * .5, .030, math.sin(w) * q * r1 * .5); boca = n3(math.cos(w) * q * r0 * .95, L + [.245, .205, .262, .222, .250, .212, .235][i], math.sin(w) * q * r0 * .95); d = u_(base - boca); k = u_(np.cross(d, n3(.3, 0, 1) if i % 3 else n3(1, 0, .2))); Q = np.stack([k, d, np.cross(k, d)], 1); O += pon(flecha_(fi, False, roja=i % 3), boca, Q)
             return pon(O, b, B)
         duro(p, f'flechas_{"ab"[j]}{suf}', las, nom + '_1', grupo, piso=.70, liviana=.5, color=.04)
-    campo = M.campo('tb', .050 + off, .06); wf = lambda V: p.altura_pesos(V); m1, m2 = b + y * (L - .070), b + y * .10       # ---- la correa: del hombro izquierdo a la boca y del fondo al costado, por encima de la capa
+    if not suya: return
+    campo = M.campo('tb', .054, .06); wf = lambda V: p.altura_pesos(V); m1, m2 = b + y * (L - .070), b + y * .10       # ---- la correa: del hombro izquierdo a la boca y del fondo al costado, por encima de la capa
     def correa_(fi):
         O = []
         for k, (A, Z) in enumerate(((p.w('spine_03', (.118, 1.478, .020)), m1 + z * -.030), (p.w('spine_02', (.150, 1.090, -.020)), m2 + z * -.022), (p.w('spine_02', (-.150, 1.120, -.030)), m2 + z * -.022 + x * .0))):
             P = np.array([A + (Z - A) * t for t in np.linspace(0, 1, 12)]); P = pega(P, campo, .002, 18); P[-1] = Z; P = C.curva(P, (8, 20)[fi]); D = campo(P)[1]; D = u_(D); t_ = u_(np.gradient(P, axis=0)); D = u_(D - t_ * (D * t_).sum(1)[:, None]); v, nn, t = C.correa(P, D, u_(np.cross(t_, D)), .032 * e, .0046 * e, False); O.append((v, t, mez(CORREA[0], CORREA[1], np.clip(.3 + .5 * rn(v, 40, 81 + k, 2), 0, 1)), (.56, 0, .02, 0), 45))
             if k < 2: i = len(P) // 2; O += pon(HA.hebilla(.042 * e, .040 * e, .0038 * e, fi), P[i] + D[i] * .0078 * e, np.stack([u_(np.cross(t_[i], D[i])), np.cross(D[i], u_(np.cross(t_[i], D[i]))), D[i]], 1))
         return O
-    duro(p, 'correa_carcaj' + suf, correa_, wf, grupo, piso=.6, liviana=.45); return b, B, L
+    duro(p, 'correa_carcaj' + suf, correa_, wf, grupo, piso=.6, liviana=.45)
 # el perfil del arco armado (m, en su marco: Y hacia la pala de arriba, +z hacia el blanco, la cuerda en -z)
 GRANDE = 1.11; ARCO_Y = np.array([0, .060, .14, .25, .36, .46, .55, .625, .675, .705, .722]) * GRANDE; ARCO_Z = np.array([0, .003, .014, .024, .010, -.026, -.080, -.136, -.156, -.138, -.100]) * GRANDE; MUESCA = n3(0, .664, -.160) * GRANDE; TRAS = MUESCA[2]; PIVOTE = n3(0, .10, .008)      # (`GRANDE`: cuánto más que el primero; lo que sigue se mide en el chico, `ay` y `yy`)
 KX, KW, KG = [0, .045, .075, .11, .25, .50, .66, .722], [.0185, .0185, .0170, .0235, .0260, .0212, .0145, .0080], [.0220, .0220, .0190, .0178, .0160, .0134, .0112, .0075]      # lo ancho y lo gordo de la pala a cada alto
@@ -376,16 +436,17 @@ def filo_de_luz(p):
     for k, X in p.cercas.items(): p.cercas[k] = (*X[:4], q(X[0], X[4]), *X[5:])
 def armar(ropa=None):
     """Todo el cuerpo con su traje. `ropa`: qué prendas del ropero se le cosen (None ninguna, 'todas' o una lista)."""
-    p = persona(); M = RO.Medida(p, {**CUERPO, 'cabeza': None}); QC.pon_cara(p); QC.pon_ojos(p); QC.pon_cejas(p); QC.pon_pelo(p, GR); QC.pon_capucha(p, GR); dice('la cabeza')
+    p = persona(); M = RO.Medida(p, {**CUERPO, 'cabeza': None}); QC.pon_cara(p); QC.pon_ojos(p); QC.pon_cejas(p); QC.pon_pelo(p, GR); QC.pon_nuca(p, GR); QC.pon_capucha(p, GR); dice('la cabeza')
     V0, W0, c = jubon(p, M); acolchado(p, M, V0, W0); cuello(p, M, V0, W0); correaje(p, M, V0, W0); dice('el torso'); CP.mantos(p, M); broche(p, M); RO.molde(p, M); faldas(p, M); CP.capa(p, M); dice('lo que cuelga'); manos(p, M); brazos(p, M); piernas(p, M); dice('brazos y piernas')
-    cinturon(p, M); carcaj(p, M, off=.004); carcaj(p, M, 'arma_3', .034, '_50'); arco(p); trenzas(p, M); filo_de_luz(p); dice('lo que lleva')
-    if ropa is not None: RO.viste(p, {**CUERPO, 'cabeza': cabeza(p)}, None if ropa == 'todas' else ropa); dice('el ropero:', [k for k in RO.GR if k in p.ropero], 'no entran:', [k for k in RO.PRENDAS if k not in p.ropero])
+    cinturon(p, M); carcaj(p, M); carcaj(p, M, 'arma_3', '_50', False); correas(p, M); arco(p); trenzas(p, M); filo_de_luz(p); dice('lo que lleva')
+    if ropa is not None: RO.viste(p, {**CUERPO, 'cabeza': cabeza(p)}, None if ropa == 'todas' else ropa); dice('el ropero:', [k for k in RO.GR if k in p.ropero], 'no entran:', [k for k in RO.PRENDAS if k not in p.ropero]); descansa(p)
     return p
 def cabeza(p):
     """Para el ropero: lo que ocupa su cabeza con la capucha puesta (la corona y la máscara se cortan por encima)."""
     def fn(c):
         hh, Rh, ke, _ = G.CA.marco(p.c, p.kc); H = lambda q, r, **k: c.huevo(hh(q), n3(*r) * ke, Rh, **k); H((0, .034, -.022), (.094, .097, .117), k=.02); c.cap(hh((0, .053, .032)), hh((0, .049, .090)), .050 * ke, .026 * ke, k=.02); c.cap(hh((0, .073, -.094)), hh((0, .056, -.150)), .049 * ke, .011 * ke, k=.02)
     return fn
+CORREAS = ['correa_a', 'correa_b', 'correa_c']
 PROPIOS = 'pelo pelo_bajo propio_torso piel_torso propio_piernas propio_manos piel_manos propio_pies propio_cinto arma arma_3 frasco'.split()
 def medidas_arco(p):
     """Lo que necesita quien la mueva o dispare con ella: todo en metros y en el marco del hueso que se dice."""
@@ -393,12 +454,12 @@ def medidas_arco(p):
 DOBLA = 16.5
 def ficha(p, K):
     hay = {k['n'] for k in K}; import heroina_cazadora_clips as KC
-    return dict(nota='La cazadora. La escriben herramientas/acto3d/cuerpos/heroina_cazadora.py y heroina_cazadora_clips.py: no tocar a mano.', heroe=True, talla=1.0, alto=1.74, cortes=False, ropa=(RO.ropa_de(p, PROPIOS) if getattr(p, 'ropero', None) else dict(grupos=PROPIOS)), poderes=KC.PODERES, acciones=dict(espera=[dict(clip=c, cada=[6, 13], veces=[1, 1], mezcla=.25) for c in ('quieto_2', 'quieto_3', 'quieto_4', 'quieto_5') if c in hay]), luces={'luz_cuerno': dict(color=[4.6, 2.10, .76], alcance=8)}, vara=dict(hueso='arco', mano='hand_l', largo=.80, punta=[0, .05, .06], pie=[0, -.80, 0], luz='luz_cuerno'), arco=medidas_arco(p), enMano={'guardia': [0, 9], **{k['n']: k['en_mano'] for k in K if k.get('en_mano')}}, masMano={k['n']: k['mas_mano'] for k in K if k.get('mas_mano')}, marchas=[dict(clip=c) for c in ('caminar', 'correr') if c in hay])
+    return dict(nota='La cazadora. La escriben herramientas/acto3d/cuerpos/heroina_cazadora.py y heroina_cazadora_clips.py: no tocar a mano.', heroe=True, talla=1.0, alto=1.74, cortes=False, ropa=dict(grupos=[*(RO.ropa_de(p, PROPIOS)['grupos'] if getattr(p, 'ropero', None) else PROPIOS), *CORREAS]), **(dict(descansa=p.descansa) if getattr(p, 'descansa', None) else {}), poderes=KC.PODERES, acciones=dict(espera=[dict(clip=c, cada=[6, 13], veces=[1, 1], mezcla=.25) for c in ('quieto_2', 'quieto_3', 'quieto_4', 'quieto_5') if c in hay]), luces={'luz_cuerno': dict(color=[4.6, 2.10, .76], alcance=8)}, vara=dict(hueso='arco', mano='hand_l', largo=.80, punta=[0, .05, .06], pie=[0, -.80, 0], luz='luz_cuerno'), arco=medidas_arco(p), enMano={'guardia': [0, 9], **{k['n']: k['en_mano'] for k in K if k.get('en_mano')}}, masMano={k['n']: k['mas_mano'] for k in K if k.get('mas_mano')}, marchas=[dict(clip=c) for c in ('caminar', 'correr') if c in hay])
 def escribe(p, K, prueba=False):
     """El archivo y su ficha, en su sitio o (de prueba) en la carpeta temporal."""
     for m in p.L:                                                                                      # los pesos simulados, también en el nivel de cerca
         if getattr(m, 'tela', None) and getattr(m, 'jf', None) is not None and getattr(m, 'uvf', None) is not None: j = list(m.jf); j[7], j[8] = C.mejores(p.panos[m.tela[0]].pesos(m.uvf[:, 0], m.uvf[:, 1], p), np.arange(p.nb)); m.jf = tuple(j)
-    CP.bate(p, K); CP.ata(p); [p.cuelgan.setdefault(f'tela_{n}_{q}', dict(rigidez=60, peso=1.0, viento=.2, freno=.5, fija=True)) for n, pa in p.panos.items() for q in pa.J]; rz = C.RAIZ
+    CP.abulta(p, K); CP.bate(p, K); CP.ata(p); recuesta(p, K); [p.cuelgan.setdefault(f'tela_{n}_{q}', dict(rigidez=60, peso=1.0, viento=.2, freno=.5, fija=True)) for n, pa in p.panos.items() for q in pa.J]; rz = C.RAIZ
     try:
         if prueba: C.RAIZ = f'{C.TMP}/raiz'
         return G.escribe(p, K, ficha(p, K), f'{C.RAIZ}/acto1/cuerpos/{ID}.c3d')

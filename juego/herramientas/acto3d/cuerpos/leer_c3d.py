@@ -14,7 +14,7 @@ class Cuerpo:
         if not os.path.exists(ruta): ruta = f'{C.RAIZ}/acto1/cuerpos/{ruta}.c3d'
         d = open(ruta, 'rb').read(); assert d[:4] == b'C3D1', 'la firma'; n = struct.unpack('<I', d[4:8])[0]; assert n % 4 == 0, 'el JSON no está rellenado a 4'; s.j = j = json.loads(d[8:8 + n]); s.b = b = d[8 + n:]; s.peso = len(d); s.ruta = ruta; N = j['vertices']; s.a = {}
         for k, a in j['atr'].items(): assert a['off'] % 4 == 0, k; s.a[k] = np.frombuffer(b, T_[a['tipo']], N * 4, a['off']).reshape(N, 4)
-        p = j['atr']['position']; s.V = s.a['position'][:, :3] * np.array(p['esc']) + np.array(p['ori']); s.N = s.a['normal'][:, :3] / 127.0; s.C = s.a['color'] / 255.0; s.M = s.a['mat'] / 255.0; s.I = s.a['skinIndex'].astype(int); s.W = s.a['skinWeight'] / 255.0; s.P = s.a['parte']; s.lods = [np.frombuffer(b, T_[l['t']], l['n'], l['off']).reshape(-1, 3).astype(np.int32) for l in j['lods']]; H = j['huesos']; nb = len(H)
+        p = j['atr']['position']; s.V = s.a['position'][:, :3] * np.array(p['esc']) + np.array(p['ori']); s.N = s.a['normal'][:, :3] / 127.0; s.C = s.a['color'] / 255.0; s.M = s.a['mat'] / 255.0; s.I = s.a['skinIndex'].astype(int); s.W = s.a['skinWeight'] / 255.0; s.P = s.a['parte']; s.lods = [np.frombuffer(b, T_[l['t']], l['n'], l['off']).reshape(-1, 3).astype(np.int32) for l in j['lods']]; s.largos(j); H = j['huesos']; nb = len(H)
         s.esq = cu.Esq([h['n'] for h in H], [h['p'] for h in H], [h['t'] for h in H], [h['q'] for h in H]); s.inv = np.frombuffer(b, '<f4', nb * 16, j['inv']).reshape(nb, 4, 4).transpose(0, 2, 1).astype(float); s.clips = {}
         for c in j['clips']: z = np.frombuffer(b, np.dtype([('r', '<f4', 3), ('q', '<i2', (nb, 4))]), c['cuadros'], c['off']); s.clips[c['n']] = (c, z['r'].astype(float), z['q'] / 32767.0)
     def pose(s, q=None, r=None):
@@ -24,9 +24,17 @@ class Cuerpo:
     def vale(s, lod=0, grupos=None, cortes=()):
         """Qué triángulos se ven: los grupos prendidos, sin las partes cortadas y con la tapa de cada corte."""
         p, g = s.P[:, 0].astype(int), s.P[:, 1].astype(int); T = s.lods[lod][:, 0]; k = (g[T] == 0) | np.isin(g[T], list(grupos) if grupos is not None else np.unique(g)); q = p[T]; return k & np.where(q >= 100, np.isin(q - 100, list(cortes)), ~np.isin(q, list(cortes)))
+def _largos(s, j):
+    """El nivel de cerca que vino corto (`base`, gente.escribe con `p.aprieta`), entero: lo suyo y lo que copia del de jugar. Lo mismo que hace cuerpo.ts."""
+    for i, l in enumerate(j['lods']):
+        if 'base' not in l: continue
+        O, R, k = [], [], 0
+        for r in l['rangos']: a = s.lods[i][r['off'] // 3:(r['off'] + r['n']) // 3] + l['base']; c = r.get('c'); a = np.concatenate([a, s.lods[0][c[0] // 3:(c[0] + c[1]) // 3]]) if c else a; O.append(a); R.append(dict(off=k, n=int(a.size), parte=r['parte'], grupo=r['grupo'])); k += int(a.size)
+        s.lods[i] = np.concatenate(O); l['rangos'] = R
+Cuerpo.largos = _largos
 def revisa(c, fijos=True):
     adorno = bool(c.j.get('adorno')); fijos = fijos and not adorno; j, mal, nb = c.j, [], len(c.j['huesos']); N = j['vertices']; ok = lambda x, q: mal.append(q) if not x else None
-    ok(c.a['skinWeight'].sum(1).min() == 255 and c.a['skinWeight'].sum(1).max() == 255, 'hay pesos que no suman 255'); ok(c.I.max() < nb, 'un punto usa un hueso que no existe'); ok(nb <= 80, f'{nb} huesos (tope 80)'); ok(N < 65536, 'demasiados puntos para u16')
+    ok(c.a['skinWeight'].sum(1).min() == 255 and c.a['skinWeight'].sum(1).max() == 255, 'hay pesos que no suman 255'); ok(c.I.max() < nb, 'un punto usa un hueso que no existe'); ok(nb <= 80, f'{nb} huesos (tope 80)'); ok(N < 65536 or all(l['t'] == 'u32' or 'base' in l or t.max() < 65536 for l, t in zip(j['lods'], c.lods)), 'demasiados puntos para u16')
     for i, h in enumerate(j['huesos']): ok(h['p'] < i, f"{h['n']}: el padre va después"); ok(abs(np.linalg.norm(h['q']) - 1) < 1e-3, f"{h['n']}: giro sin normalizar")
     ok(j['huesos'][0]['n'] == 'pelvis' and j['huesos'][0]['p'] == -1, 'la raíz no es la pelvis')
     for n in cu.NUCLEO: ok(n in c.esq.i, f'falta el hueso {n}')

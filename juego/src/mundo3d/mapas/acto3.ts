@@ -10,8 +10,11 @@ import * as nido from './a3_nido';
 import * as pantano from './a3_pantano';
 import * as hundida1 from './a3_hundida1';
 import * as hundida2 from './a3_hundida2';
+import * as templo1 from './a3_templo1';
+import * as templo2 from './a3_templo2';
 
 interface Fila { TEMA: Tema3D; plano: (def: DefZona, semilla: number) => Plano; /** en obra: solo con `__acto3` */ gris?: boolean }
 const G = globalThis as any, T: Record<string, Fila> = { a3_muelle: muelle, a3_selva: selva, a3_inundadas: inundadas, a3_nido: nido, a3_pantano: pantano, a3_hundida1: hundida1, a3_hundida2: hundida2 };
+T.a3_templo1 = templo1; T.a3_templo2 = templo2;
 export const PLANOS3: Record<string, (def: DefZona, semilla: number) => Plano> = {};
 if (!G.__sinActo3) for (const id in T) if (!T[id].gris || G.__acto3) { TEMAS[id] = T[id].TEMA; PLANOS3[id] = T[id].plano; }

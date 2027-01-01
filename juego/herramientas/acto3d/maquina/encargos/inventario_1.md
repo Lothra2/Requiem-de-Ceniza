@@ -1,0 +1,25 @@
+# Encargo: el inventario entero, primera parte (composición C, «El hueco»)
+
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`; en `notas/plan_3d.md` «Qué es AAA para Rick», «La vara de los menús, afuera y adentro» (sus nueve puntos son tu lista de cierre) y la sección 2; y la lámina elegida, `/tmp/w/acto3d/mesa/C.jpg` (mírala una vez). Es un juego: todo pasa en pantalla.
+
+**Lo decidido.** De las tres versiones se eligió la C: en el altar partido de Santa Oria hay cavado un cuerpo con la forma del héroe (él es la llave), cada prenda va donde va en el cuerpo, en el pecho arde la brasa y abajo van los cinco sellos. Las piezas ya existen: `mesa3d.ts` (la clase `Mesa`), `mesa_piedra.ts`, `mesa_planos.ts` (`plano(2, aparato, …)`), y el laboratorio `mesa_lab.html`. Hoy el juego no la usa. Tú la metes.
+
+## Lo que hay que corregir de la lámina (es lo que la separa de estar lista)
+1. **El héroe parece pegado encima.** Le falta la luz de los cirios (cálida, de abajo y de su lado), su sombra en la pared, que tiemble con la llama, y el contacto con la repisa. Mismo tamaño de punto que lo demás, y sus colores menos planos.
+2. **El hueco tiene que ser el suyo**: la silueta sale del cuerpo de cada clase (arcanista con su túnica, el monje, Lavit con sus faldones), no un muñeco igual para todos. Si cambia de héroe, cambia el hueco. Para Thor, un hueco con forma de perro, con su collar y su barda (eso es de la segunda parte: deja el lugar).
+3. **Las letras**: «ORDENAR», los números de la bolsa y los de abajo van cavados en la piedra como las palabras del menú de afuera (`grabado3d.ts`) y se llenan al pasar y al apretar. Nada blanco y grueso. En PC la fila de abajo (daño, defensa, resistencias, peso) queda cortada por el borde: súbela y que respire.
+4. Más cerca del menú de afuera: ese tiene cirios más grandes, más contraste y una cosa que manda. Acá manda el hueco con su brasa.
+5. La brasa del pecho es la Marca: respira, y se aviva cuando te pones algo mejor. Los sellos se prenden según los actos que cerró (la partida lo sabe).
+
+## Lo que tiene que quedar en esta parte
+- `juego/src/mundo3d/inventario3d.ts` (nuevo) y ganchos de una línea en `ui/juego_ui.ts`: en `dibujarPanel` / `panelInv` (PC, a la derecha, con el mundo jugable a la izquierda) y en `panelesMovil` (teléfono y iPad, a pantalla entera: héroe, hueco y bolsa juntos, sin la pestaña aparte de «equipo»). **La lógica es la de hoy**: reusa `datosInv`, `rejillaObjetos`, `clicEquipo`, `equiparRapido`, `casillaPara`, `ordenarBolsa`, `armarFicha`, el objeto levantado y sus gestos. Lo nuevo es dónde está cada cosa y cómo se ve y contesta. Si al lado se abre la tienda o el baúl (todavía los de siempre), tiene que seguir funcionando igual.
+- **Todo lo que hoy se hace, se hace**, con las mismas teclas y los mismos dedos: poner y quitar (clic, doble clic, clic derecho, arrastrar, tocar, mantener), los dos juegos de armas, las tres bolsas, ordenar, soltar al piso, usar una poción o un pergamino, engastar, ver la ficha y su comparación, el oro, el peso. Escríbete la lista leyendo el código antes de empezar y tíldala al cerrar.
+- **Cómo contesta** (los nueve puntos): al pasar por encima la cosa se levanta un poco y su sombra se separa; al tomarla pesa y sigue al dedo con un resorte corto; al arrastrar aparecen los cuadros del cuero y se prende el nicho donde cabe; al soltarla en su sitio cae y calza, con dos cuadros de polvo; si no cabe vuelve sola y se ve por qué. Los números suben contando. Nada espera a una animación para obedecer.
+- **La ficha** es la lasca de piedra de la lámina: el objeto grande que gira con el dedo (si `cosas3d.ts` ya tiene `giraCosa`, úsala), lo que ganas y lo que pierdes primero. En el teléfono tapa al héroe y no a la bolsa.
+- **Se abre en menos de dos décimas y se cierra al instante**: lo quieto se arma antes, en los ratos libres después de cargar la tierra, y se rehace solo lo que cambió. Mídelo desde la tecla hasta el primer cuadro. En el teléfono, lo que ocupa en memoria y cuánto cuesta por cuadro abierto.
+- En español y en inglés, con la bolsa vacía, llena y con un nombre larguísimo, en 844 × 390, 667 × 375, 1180 × 820, 1280 × 720 y 2560 × 1440.
+- Bandera `__inventarioViejo`.
+
+La segunda parte (otro ayudante): Thor y el Ceniciento, los sonidos de cada materia, el héroe que reacciona a lo que le pones, y la mesa puesta al lado de la tienda y el baúl nuevos.
+
+**Se aprueba** con clics y toques de verdad: `juego/herramientas/acto3d/inventario.cjs pc|movil|ipad` sobre la página armada, que haga cada cosa de tu lista y compruebe el resultado en la partida, no en la pantalla (el objeto cambió de sitio, el oro es el mismo, nada se perdió: cuenta los objetos antes y después de 200 gestos al azar). Láminas en `/tmp/w/acto3d/inventario/`: PC, iPad e iPhone con la bolsa llena, arrastrando, con la ficha, vacía, y al lado del menú de afuera. Puerto de laboratorio 5318, página 4203 con tu propia carpeta de armado. Notas: sección «El inventario» en `notas/acto1_3d.md`, con cómo se hace otro panel con las mismas piezas en diez renglones.

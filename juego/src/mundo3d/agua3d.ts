@@ -5,7 +5,6 @@
 // Todo está clavado al mundo y no a la pantalla: al caminar no titila. `__aguaVieja` (antes de cargar) deja la de antes.
 import * as T from 'three';
 import type { Ent, Juego } from '../juego/mundo';
-import { fondoExtra } from '../audio/entorno';
 import type { Mundo3D } from './escena3d';
 import { calidad, type Pintor } from './luz';
 import { comunes } from './materia';
@@ -15,6 +14,8 @@ import { NUBE } from './volumen';
 type V3 = [number, number, number];
 const G = globalThis as any, TAU = 6.283185, S2 = Math.SQRT1_2, R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), lim = (a: number, b: number, x: number) => Math.max(a, Math.min(b, x)), mz = (a: number, b: number, t: number) => a + (b - a) * t, ss = (a: number, b: number, x: number) => { const t = lim(0, 1, (x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const aguaVieja = () => !!G.__aguaVieja;
+/** Lo que suena de fondo (audio/entorno.ts), pedido aparte: los planos se leen también sin navegador, y el sonido no carga ahí. */
+let suenaYa: ((quien: string, l: any[] | null) => void) | null = null; const fondoExtra = (quien: string, l: any[] | null) => { if (suenaYa) suenaYa(quien, l); else if (l && typeof AudioContext !== 'undefined') void import('../audio/entorno').then((m) => { suenaYa = m.fondoExtra as any; }).catch(() => 0); };
 /** La corriente más rápida que cabe en la lámina (celdas por segundo) y entre qué alturas se guarda el lecho. */
 const VMAX = 4, LECHO0 = -7, LECHO = 12;
 
@@ -273,7 +274,7 @@ export class AguaViva {
     // los rayos que corren, la lluvia, y la grilla
     const Q = this.u.uRayos.value as T.Vector4[]; for (const q of this.rayos) q.t += dt / 0.62; this.rayos = this.rayos.filter((q) => q.t < 1); for (let i = 0; i < 4; i++) { const q = this.rayos[i]; if (q) Q[i].set(q.x, q.z, q.t, q.r); else Q[i].set(0, 0, 0, 0); } { const ll = M.z.lluvia ? 0.35 + 0.5 * (M.ambiente.lluvia ?? 0) : 0; this.u.uGotas.value = ll; if (O.agua === this) { O.lluvia = ll; O.paso(dt, P.r, h.x, h.y, P); } }
     // su voz: la de siempre, más fuerte y más aguda donde va más rápido
-    if ((op.voz ?? 1) > 0 && O.agua === this && (this.voz -= dt) < 0) { this.voz = 0.25; let s = 0, sx = 0, rr = 0; for (const r of [0, 2, 4.5, 8]) for (let a = 0; a < (r ? 8 : 1); a++) { const ex = Math.cos((a * TAU) / 8) * r, ez = Math.sin((a * TAU) / 8) * r, ho = this.hondo(h.x + ex, h.y + ez); if (ho <= 0.05) continue; const [cx, cz] = this.corre(h.x + ex, h.y + ez), ra = Math.hypot(cx, cz), w = 1 / (1 + r * 0.5); s += w; sx += (ex - ez) * w; rr += ra * w; } rr = s ? rr / s : 0; const k = Math.min(1, s / 5.5), vv = k * (0.1 + 0.42 * ss(0.1, 2.6, rr) + 0.5 * Math.min(1, Math.abs(this.vel) * 1.6)) * (op.voz ?? 1); fondoExtra('agua3d', vv > 0.01 ? [{ k: 'agua3d', id: 'rio', v: vv, pan: lim(-0.8, 0.8, (sx / Math.max(s, 0.1)) * 0.12), corte: 2600 + 9000 * k, tono: 0.72 + 0.34 * ss(0.2, 2.6, rr) + Math.min(0.2, Math.abs(this.vel) * 0.2) }] as any : null); }
+    if ((op.voz ?? 1) > 0 && O.agua === this && (this.voz -= dt) < 0) { this.voz = 0.25; let s = 0, sx = 0, rr = 0; for (const r of [0, 2, 4.5, 8]) for (let a = 0; a < (r ? 8 : 1); a++) { const ex = Math.cos((a * TAU) / 8) * r, ez = Math.sin((a * TAU) / 8) * r, ho = this.hondo(h.x + ex, h.y + ez); if (ho <= 0.05) continue; const [cx, cz] = this.corre(h.x + ex, h.y + ez), ra = Math.hypot(cx, cz), w = 1 / (1 + r * 0.5); s += w; sx += (ex - ez) * w; rr += ra * w; } rr = s ? rr / s : 0; const k = Math.min(1, s / 5.5), vv = k * (0.1 + 0.42 * ss(0.1, 2.6, rr) + 0.5 * Math.min(1, Math.abs(this.vel) * 1.6)) * (op.voz ?? 1); fondoExtra('agua3d', vv > 0.01 ? [{ k: 'agua3d', id: 'rio', v: vv, pan: lim(-0.8, 0.8, (sx / Math.max(s, 0.1)) * 0.12), corte: 2600 + 9000 * k, tono: 0.72 + 0.34 * ss(0.2, 2.6, rr) + Math.min(0.2, Math.abs(this.vel) * 0.2) }] : null); }
   }
   /** Cuánto se camina con esa agua encima (1 como en seco). */
   freno(ho: number) { return 1 - 0.5 * ss(0.08, 1.1, ho); }

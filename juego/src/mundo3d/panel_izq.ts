@@ -6,6 +6,6 @@ const L: AlLado[] = []; let puesto: any = null;
 export function alLado(q: AlLado) { L.push(q); engancha(); }
 /** (el personaje puede llegar después: se vuelve a llamar antes de cada uso) */
 export function engancha() {
-  const p = (G.__per3d ??= { manda() { /* el personaje todavía no llegó */ }, panel: () => false, viva: () => false }); if (p === puesto || p.__puerta) return; puesto = p; const de = { izq: p.izq, corre: p.corre, tapa: p.tapa, rect: p.rect }; p.__puerta = true;
+  const p = (G.__per3d ??= { deMentira: true, manda() { /* el personaje todavía no llegó (ui/pide3d.ts lo pide igual: por eso `deMentira`) */ }, panel: () => false, viva: () => false }); if (p === puesto || p.__puerta) return; puesto = p; const de = { izq: p.izq, corre: p.corre, tapa: p.tapa, rect: p.rect }; p.__puerta = true;
   p.izq = () => de.izq?.() || L.reduce((s, q) => s || q.izq(), 0); p.corre = () => L.reduce((s, q) => s + q.corre(), de.corre?.() ?? 0); p.tapa = () => !!de.tapa?.() || L.some((q) => q.tapa()); p.rect = () => de.rect?.() ?? L.reduce((s, q) => s ?? q.rect(), null as [number, number, number, number] | null);
 }

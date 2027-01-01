@@ -12,7 +12,7 @@ const DE: Record<string, [string, string, () => Promise<unknown>]> = {
 const desde = new Map<string, number>();
 /** ¿Está bajando? Entonces ya se pidió, la piedra a oscuras ya se pintó en ese rectángulo, y no hay que dibujar el de siempre. */
 export function bajando3d(p: string, rect: () => [number, number, number, number]): boolean {
-  const q = DE[p]; if (!q || !G.__acto3d || G[q[0]] || G[q[1]] || (q[0] !== '__inv3d' && G.__inventarioViejo)) { if (desde.size) desde.delete(p); return false; }
-  const ya = performance.now(); let t = desde.get(p); if (t === undefined) { desde.set(p, (t = ya)); void q[2]().catch(() => { desde.set(p, -1e9); }); } if (ya - t > ESPERA) return false;
+  const q = DE[p], ya3 = q && G[q[0]]; if (!q || !G.__acto3d || (ya3 && !ya3.deMentira) || G[q[1]] || (q[0] !== '__inv3d' && G.__inventarioViejo)) { if (desde.size) desde.delete(p); return false; }
+  const ya = performance.now(); let t = desde.get(p); if (t === undefined) { desde.set(p, (t = ya)); void q[2]().catch(() => { desde.set(p, -1e9); }); } if (ya - t > ESPERA) return false; G.__piedra3d = p; /* (las pruebas) */
   const [x, y, w, h] = rect(), k = Math.min(1, (ya - t) / 160); ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = ctx.createPattern(piedraNegra(), 'repeat')!; ctx.fillRect(x, y, w, h); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x, y, w, 2); ctx.fillRect(x, y + h - 2, w, 2); ctx.restore(); return true;
 }

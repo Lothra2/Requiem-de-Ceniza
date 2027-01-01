@@ -42,8 +42,27 @@ URL=http://127.0.0.1:<puerto>/ node juego/herramientas/acto3d/muelle_bot.cjs <al
 **Lo que le toca al que lo decore.**
 - No tocar `TABLAS` ni `suelo` sin volver a correr las dos pruebas. Lo que se ponga encima de las tablas toma su altura solo (`p.extra.sobre`), pero **lo que va sobre la balsa y el barco se cuelga de su `Movil`** (en `obra`), porque sube y baja.
 - `obra` se cambia entera, pieza por pieza, por lo tallado. Los `BULTOS` son lo que no se atraviesa. Al quitar los grises, bajar `A.sat` y `p.extra.gris` de `a3_muelle.ts` (sin `gris` planta el monte de siempre: antes hay que hacer la vegetación de la Selva).
-- El agua es `AguaClara` teñida: la reemplaza el agua viva del motor, que tiene que leer `__muelle3.y`. Las casas de la orilla baja y los puestos están contra el agua para no tapar el camino: no moverlos al frente.
+- El agua ya es la viva (abajo, «El agua viva»). Sus colores están en `RIO` (`guion_muelle.ts`): hoy se ven apagados porque el tema en gris baja el color a un tercio (`A.sat`). Las casas de la orilla baja y los puestos están contra el agua para no tapar el camino: no moverlos al frente.
 - Luz de amanecer con niebla, y que el farol del barco se lea desde la plaza (hoy no se ve: queda a 65 celdas).
 - Cuerpos prestados: Oyá (yusra), Tlalli (lys), Jorun (brannoc), Ixel (odran), en `SUPLENTE` de `actores.ts`. Los nueve vecinos llevan en `de` quién es cada uno.
 - Lo que dice `m3s_idolo` («el río cerrado», «el río está abierto») habla de cruzar el río: hoy no mueve el nivel. Decidirlo antes de escribir más.
 - La llegada desde el Oasis tiene que usar la entrada `barco`. El viaje, la muerte y el portal, `centro` y `portal`.
+
+## El agua viva (1 ene 2027)
+
+Una sola agua para todo el juego: `mundo3d/agua3d.ts`. Río, ojo, pozo, laguna o arroyo son `AguaViva` con otros números, y los charcos del suelo leen las mismas ondas. `__aguaVieja = true` antes de cargar deja la de antes en todas partes.
+
+| pieza | qué hace |
+|---|---|
+| `Corriente` | Por dónde corre, sacado del plano: se resuelve una presión de una punta a la otra (por lo hondo pasa más), cada palo la parte, la arremolina y deja estela, cada casco hace espuma adelante y atrás. Queda en una lámina: rumbo, espuma y lecho. Al cambiar el nivel se rehace sola, de a pedazos |
+| `Ondas` | La grilla que anda con el héroe (256 puntos en 40 celdas, 128 en 30 en el teléfono). Dos pasadas: lo que se lleva la corriente y la ola. Rebota en orillas y pilotes. En la misma lámina viajan la sangre y la espuma. **No juntar las dos pasadas**: mezcladas, la ola crece sola hasta llenar la pantalla |
+| `AguaViva` | La superficie: dobla y tiñe lo de abajo por metros de agua, redes de sol, reflejo en pantalla más cada fuego uno por uno, espuma, bruma, costra de hielo, rayo, lluvia, y el mismo contorno de todo. También: a quién moja, a quién frena y empuja, y su voz (la grabación `rio` de siempre, más aguda y fuerte donde corre) |
+| `Charcos3D` | En cada tierra: cambia la laguna dibujada con celdas de agua por agua viva (si baja de un lado a otro, corre: el arroyo del Páramo) y hace ondas en los charcos que se pisan |
+| `materia.ts`, `suelo.ts` | `mojaDe`: lo mojado que se seca de arriba abajo, el verdín hasta donde llega el agua alta, la raya clara, los charcos que quedan al bajar y los hilos que llegan antes al subir. `uMojaY` en los cuerpos: hasta dónde le llegó |
+
+**Ponerle agua a una tierra nueva:**
+1. En el guion: `const ag = new AguaViva(M, { x0, z0, x1, z1, nivel, ola, bebe, turbia, espeso })`. El terreno que sube la corta solo. `bebe` es lo que cada celda de agua se come del rojo, verde y azul, `turbia` el color que pone, `espeso` cuánto barro lleva (0,14 clara, 0,62 río).
+2. Si corre: `marco` (un rectángulo girado a lo largo del río), `rio: { v, sentido }` y `solidos: () => [...]` con cada palo (`r`) y cada casco (`l`, `r`, `c`, `s`).
+3. Para subirla o bajarla: `ag.nivel = y` en cada cuadro. Quien tenga que enterarse, `ag.escucha((y, velocidad) => ...)`. Lo que se pisa lo decide `Crecida` (`nivel_agua.ts`), no el agua.
+4. Para preguntarle o tocarla: `ag.hondo(x, z)`, `ag.corre(x, z)`, `ag.anillo(x, z, fuerza)`, `ag.vapor`, `ag.rayo`, y `ag.ondas.tinta(x, z, r, f)` (sangre si `f` es más que 0, espuma si es menos). Los poderes, la sangre y el hielo ya se enteran solos.
+5. Un techo de hojas encima: `copas` de 0 a 1 (el cielo se ve por los huecos). Niebla a ras: `bruma`. Un desagüe: `ag.u.uRemo.value.set(x, z, radio, fuerza)`. Y correr `agua.cjs movil` y `agua.cjs pc`.

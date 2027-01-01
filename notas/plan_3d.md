@@ -100,8 +100,8 @@ Rick, 31 dic: «incluye al final la revisión con la técnica para el nivel 1, n
 | Marching Cubes / masas | por revisar | sí |
 | Boids | sí, los cuervos. Revisar murciélagos y ratas | sí |
 | Blackbody Radiation | sí | sí |
-| Flow Maps | por revisar | sí |
-| Fluid Simulation | sí, en el agua. Revisar la bruma | sí |
+| Flow Maps | sí, el arroyo del Páramo (1 ene). Las demás tierras no tienen agua que corra | sí |
+| Fluid Simulation | sí, en el agua y en los charcos (`agua3d.ts`, 1 ene). Revisar la bruma | sí |
 | Behavior Tree | solo los espantapájaros, **falta** en los enemigos | en algunos, **falta** en el resto |
 | Copiar la postura de otro y esconderse de verdad (`tapa3d.ts`, el que te estudia) | sí | sí |
 | Huellas en piso de piedra (`pisadas3d.ts`) | sí, las de él | sí, las de él |

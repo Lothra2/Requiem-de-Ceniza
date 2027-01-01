@@ -5,6 +5,7 @@ import { HACE, type Cosa, type Guion3D, type Movil } from './guion3d';
 import type { Mec, Plano } from './mapas/plano';
 import type { Luz } from './luz';
 import { AguaClara } from './guion_oasis';
+import { AguaViva, aguaVieja, lecho as lechoDe, type Solido } from './agua3d';
 import { vistazo } from './guion_nombres';
 import { Crecida } from './nivel_agua';
 import { MARGEN, R2 } from './terreno';
@@ -38,11 +39,14 @@ const caja = (k: Cantero, a: number, b: number, an: number, l: number, y0: numbe
 /** Una casa: cuerpo, techo a dos aguas (bajo) y la puerta en oscuro, hacia la cámara. */
 const casa = (k: Cantero, a: number, b: number, an: number, l: number, y: number, h: number) => { caja(k, a, b, an, l, y - 0.6, y + h, GR.casa); const [x, z] = cel(a, b); k.en(marco(x, y + h, z, 1, 1)); k.usa(0, GR.alto); const w = an / 2 + 0.6, m = l / 2 + 0.7; k.cara([[-w, 0, m], [w, 0, m], [w, 1.7, 0], [-w, 1.7, 0]], [0, 0.8, 0.6]); k.cara([[-w, 0, -m], [w, 0, -m], [w, 1.7, 0], [-w, 1.7, 0]], [0, 0.8, -0.6]); for (const s of [1, -1]) k.cara([[s * w, 0, m], [s * w, 0, -m], [s * w, 1.7, 0]], [s, 0, 0]); k.usa(0, [40, 38, 38]); k.cara([[-0.9, -h, l / 2 + 0.03], [0.9, -h, l / 2 + 0.03], [0.9, -h + 3.9, l / 2 + 0.03], [-0.9, -h + 3.9, l / 2 + 0.03]].map((q) => [q[0], Math.min(q[1], -0.4), q[2]] as V3), [0, 0, 1]); k.en(marco(0, 0, 0, 0, 1)); };
 
+/** Lo que sale del río y lo parte (agua3d.ts): los pilotes según se clavan, y los dos cascos. */
+const PARTEN: Solido[] = [];
 function obra(g: Guion3D) {
+  PARTEN.length = 0; const clava = (x: number, z: number, r = 0.26) => { PARTEN.push({ x, z, r }); return piso(x, z); }, casco = (a: number, b: number, l: number, r: number, da: number, db: number) => { const [x, z] = cel(a, b), q = Math.hypot(da, db); PARTEN.push({ x, z, r, l, c: ((da + db) / q) * Math.SQRT1_2, s: ((db - da) / q) * Math.SQRT1_2 }); }; casco(-70.2, 4, 13, 4.9, 1, 0); casco(24, -7, 7.4, 5.2, 14, -3.2);
   const M = g.M, L: [Cantero, P2][] = [], nuevo = (sem: number, a: number, b: number) => { const k = new Cantero(sem); L.push([k, cel(a, b)]); return k; }, mueve: { m: Movil; pone: (y: number) => void }[] = [];
   for (const q of TABLAS) { const suelta = q.f?.some((f) => f), k = suelta ? new Cantero(700) : nuevo(700, q.L[0][0], q.L[0][1]); k.usa(0, GR[q.que]);
-    if (q.r) { const [x, z] = cel(q.L[0][0], q.L[0][1]); k.torno(x, q.L[0][2] - 0.6, z, [[q.r, 0], [q.r, 0.59]], 40, { tapa: true }); for (let i = 0; i < 16; i++) { const w = (i / 16) * 6.283, px = x + Math.cos(w) * (q.r - 0.7), pz = z + Math.sin(w) * (q.r - 0.7); k.usa(0, GR.palo); k.tubo([[px, piso(px, pz) - 0.6, pz], [px, 1.2, pz]], 0.3, 6); } continue; }
-    if (!suelta) { const P: V3[] = q.cae ? Array.from({ length: 17 }, (_, i) => { const t = i / 16; return v3(mz(q.L[0][0], q.L[1][0], t), mz(q.L[0][1], q.L[1][1], t), altoTira(q, { k: 0, t }, NIVEL.alto)); }) : q.L.map((p) => v3(p[0], p[1], p[2])); tira(k, P, q.an, { pilotes: q.que === 'tabla' ? piso : undefined, soga: q.que === 'soga', canto: q.que === 'soga' ? 0.12 : 0.4 }); continue; }
+    if (q.r) { const [x, z] = cel(q.L[0][0], q.L[0][1]); k.torno(x, q.L[0][2] - 0.6, z, [[q.r, 0], [q.r, 0.59]], 40, { tapa: true }); for (let i = 0; i < 16; i++) { const w = (i / 16) * 6.283, px = x + Math.cos(w) * (q.r - 0.7), pz = z + Math.sin(w) * (q.r - 0.7); k.usa(0, GR.palo); k.tubo([[px, clava(px, pz, 0.3) - 0.6, pz], [px, 1.2, pz]], 0.3, 6); } continue; }
+    if (!suelta) { const P: V3[] = q.cae ? Array.from({ length: 17 }, (_, i) => { const t = i / 16; return v3(mz(q.L[0][0], q.L[1][0], t), mz(q.L[0][1], q.L[1][1], t), altoTira(q, { k: 0, t }, NIVEL.alto)); }) : q.L.map((p) => v3(p[0], p[1], p[2])); tira(k, P, q.an, { pilotes: q.que === 'tabla' ? clava : undefined, soga: q.que === 'soga', canto: q.que === 'soga' ? 0.12 : 0.4 }); continue; }
     // lo que flota: se arma derecho a lo largo de z y se cuelga de su punta firme (o de la primera): sube, baja y se inclina con el agua
     const p = q.L[0], e = q.L[1], l = Math.hypot(e[0] - p[0], e[1] - p[1]), n = q.cae ? 16 : 1; tira(k, Array.from({ length: n + 1 }, (_, i) => [0, -(q.cae ?? 0) * 4 * (i / n) * (1 - i / n), (l * i) / n] as V3), q.an, { soga: q.que === 'soga', canto: q.que === 'barco' ? 0.5 : q.que === 'balsa' ? 0.8 : q.que === 'soga' ? 0.12 : 0.25 });
     if (q.id === 'cubierta') { k.usa(0, GR.barco); for (const s of [1, -1]) k.caja(s * 5.1 - 0.2, -3.4, s > 0 ? 0 : -0.1, s * 5.1 + 0.2, s > 0 ? 1.1 : 0.1, 16.4, { b: 0.05 }); } if (q.id === 'castillo') { k.usa(0, GR.barco); for (const s of [1, -1]) k.caja(s * 4.8 - 0.2, -5.6, 0, s * 4.8 + 0.2, s > 0 ? 1 : 0.1, 9, { b: 0.05 }); k.caja(-4.9, -5.6, 8.9, 4.9, 1, 9.3, { b: 0.05 }); k.caja(-4.7, -2.2, 0, 4.7, -0.1, 0.2, { b: 0.05 }); }
@@ -62,17 +66,19 @@ function obra(g: Guion3D) {
   // la puerta de la selva: dos raíces enormes, con el camino en el medio
   { const k = nuevo(718, 70, -13); k.usa(0, GR.alto); k.tubo([v3(60, -24, 1.4), v3(65, -20.4, 5), v3(70, -18.6, 9.6), v3(76, -17.6, 13), v3(83, -16, 15)], [0.9, 1.6, 2, 1.8, 1.4], 9, { tapa: true }); /* (la de adelante arranca pasada la salida: antes cruzaba el camino y tapaba al que llega) */ k.tubo([v3(70, -2.6, -0.4), v3(74, -5.4, 3), v3(77.6, -8, 7), v3(80.4, -11, 11), v3(84, -15, 14)], [0.8, 1.5, 1.9, 1.7, 1.3], 9, { tapa: true }); }
   // las amarras de piedra y las nasas de los bajos: asoman con el agua media
-  { const k = nuevo(719, -30, -10); for (const [a, b] of [[-33.8, -9.6], [-39, -11.4], [-22.4, -7.4], [-17.4, -11.6], [-43, -7.4]]) { const [x, z] = cel(a, b), y = lecho(a, b).h; k.usa(0, GR.hito); k.torno(x, y - 0.4, z, [[0.7, 0], [0.55, 2.1], [0.75, 2.3], [0.5, 2.6]], 9, { tapa: true }); } for (const [a, b] of [[-20.4, -11.4], [-25.6, -12], [-38, -7.6]]) caja(k, a, b, 1.6, 1, lecho(a, b).h, lecho(a, b).h + 0.8, GR.soga); }
+  { const k = nuevo(719, -30, -10); for (const [a, b] of [[-33.8, -9.6], [-39, -11.4], [-22.4, -7.4], [-17.4, -11.6], [-43, -7.4]]) { const [x, z] = cel(a, b), y = lecho(a, b).h; clava(x, z, 0.62); k.usa(0, GR.hito); k.torno(x, y - 0.4, z, [[0.7, 0], [0.55, 2.1], [0.75, 2.3], [0.5, 2.6]], 9, { tapa: true }); } for (const [a, b] of [[-20.4, -11.4], [-25.6, -12], [-38, -7.6]]) caja(k, a, b, 1.6, 1, lecho(a, b).h, lecho(a, b).h + 0.8, GR.soga); }
   // los faroles
-  const F = FAROLES.map(([a, b], i) => { const [x, z] = cel(a, b), t = tablaEn(a, b), y = altoEn(x, z, NIVEL.alto), k = nuevo(720 + i, a, b); if (!t?.q.f?.some((f) => f)) { k.usa(0, GR.palo); k.tubo([[x, y - 0.4, z], [x, y + 4.6, z]], 0.13, 6); } return { x, z, y: y + 4.9, barco: !!t?.q.f?.some((f) => f) }; });
+  const F = FAROLES.map(([a, b], i) => { const [x, z] = cel(a, b), t = tablaEn(a, b), y = altoEn(x, z, NIVEL.alto), k = nuevo(720 + i, a, b); if (!t?.q.f?.some((f) => f)) { if (!t) clava(x, z, 0.16); k.usa(0, GR.palo); k.tubo([[x, y - 0.4, z], [x, y + 4.6, z]], 0.13, 6); } return { x, z, y: y + 4.9, barco: !!t?.q.f?.some((f) => f) }; });
   sumarMoldes(M.pz, L.filter(([k]) => k.m.p.length).map(([k, en]) => ({ m: k.m, x: 0, y: 0, z: 0, giro: 0, talla: 1, id: 'm3_muelle', en } as unknown as Sitio)));
   return { mueve, F };
 }
 
 // ------------------------------------------------------------------ el río
+/** Té en lo bajo, verde negro en lo hondo: el agua de Yhuantl. */
+export const RIO = { ola: 0.17, bebe: [0.34, 0.4, 0.92] as V3, turbia: [0.03, 0.06, 0.026] as V3, brillo: 0.9, caustica: 0.9, espuma: 1, reflejo: 0.8, bruma: 0.2, verdin: NIVEL.alto, rio: { v: 1.5, sentido: -1 as const } };
 function rio(g: Guion3D, m: Mec): Cosa {
   const M = g.M, P = g.P as Plano, z = M.z; let y: number = NIVEL.alto, meta: number = NIVEL.alto, y0 = y, t = -1, dur = 1, primera = true, mira = 0, son = 0, mojado = 0, ve = false; const alta = { t: 0, dur: 0, vio: 0 }; AHORA.y = y;
-  const { mueve, F } = obra(g), ag = new AguaClara(M, { x0: -MARGEN, z0: -MARGEN, x1: W + MARGEN, z1: H + MARGEN, nivel: y, ola: 0.16, bebe: [0.1, 0.62, 0.7], turbia: [0.26, 0.03, 0.02], brillo: 0.35, caustica: 0.12 });
+  const { mueve, F } = obra(g), caja = { x0: -MARGEN, z0: -MARGEN, x1: W + MARGEN, z1: H + MARGEN, nivel: y }, viva = aguaVieja() ? null : new AguaViva(M, { ...caja, ...RIO, marco: (() => { const [x, z] = cel(-118, -25); return { x, z, c: Math.SQRT1_2, s: -Math.SQRT1_2, L: 234, A: 72 }; })(), solidos: () => PARTEN, lecho: (a, b) => lechoDe(M, a, b) }), ag = viva ?? new AguaClara(M, { ...caja, ola: 0.16, bebe: [0.1, 0.62, 0.7], turbia: [0.26, 0.03, 0.02], brillo: 0.35, caustica: 0.12 });
   // de cada celda, su altura y si flota: la cuenta se hace una vez
   const T0 = new Float32Array(W * H), Fl: (ReturnType<typeof tablaEn>)[] = []; for (let i = 0; i < W * H; i++) { const [a, b] = pant((i % W) + 0.5, Math.floor(i / W) + 0.5), t1 = tablaEn(a, b); T0[i] = t1 ? altoTira(t1.q, t1.e, NIVEL.alto) : suelo(a, b).h; if (t1?.q.f) Fl[i] = t1; }
   const alto = (i: number, w: number) => { const q = Fl[i]; return q ? altoTira(q.q, q.e, w) : T0[i]; }, ce = (p: P2) => Math.floor(p[1]) * W + Math.floor(p[0]), e0 = P.entradas.centro, cr = new Crecida(z, m.celdas ?? [], { alto, desde: [ce(e0), ce(cel(ISLOTE.a, ISLOTE.b - 2))], moja: MOJA, objetos: P.objetos });
@@ -95,9 +101,9 @@ function rio(g: Guion3D, m: Mec): Cosa {
       if (t >= 0) { t += dt; const f = ss(0, 1, t / dur); y = mz(y0, meta, f); if (t >= dur) { t = -1; y = meta; listo(); } else pone(); if ((son -= dt) <= 0) { son = 1.2 + R() * 0.6; g.suena('rio', h.x, h.y, 0.6, 0.6 + R() * 0.2); } for (const e of [h as Ent, ...j.monstruos]) if (!(e as any).muerto) rescata(e, false); }
       for (const [e, q] of lleva) { q.t += dt / 0.9; const f = ss(0, 1, q.t); e.x = mz(q.x, q.a[0], f); e.y = mz(q.z, q.a[1], f); (e as any).camino = null; (e as any).destino = null; if (q.t >= 1) { lleva.delete(e); if (e === (h as Ent)) msg(j, N('El río te levanta y te deja donde hay piso.', 'The river lifts you and sets you down where there is ground.'), '#d8c8a0'); } }
       // el pulso: dos golpes seguidos y una pausa, como un corazón
-      const p = (M.tiempo % 1.7) / 1.7, la = Math.exp(-(((p - 0.08) / 0.05) ** 2)) + 0.6 * Math.exp(-(((p - 0.28) / 0.05) ** 2)); ag.nivel = y + la * 0.05; if (p < 0.09 && p + dt / 1.7 >= 0.09 && Math.hypot(h.x - cel(0, 0)[0], h.y - cel(0, 0)[1]) < 34) for (const w of [0.8, 2.4]) { const [x, c] = cel(Math.cos(w) * 12, Math.sin(w) * 12); ag.anillo(x, c, 0.8); }
+      const p = (M.tiempo % 1.7) / 1.7, la = Math.exp(-(((p - 0.08) / 0.05) ** 2)) + 0.6 * Math.exp(-(((p - 0.28) / 0.05) ** 2)); if (viva) { viva.nivel = y; viva.late = la * 0.05; } else ag.nivel = y + la * 0.05; if (p < 0.09 && p + dt / 1.7 >= 0.09 && Math.hypot(h.x - cel(0, 0)[0], h.y - cel(0, 0)[1]) < 34) for (const w of [0.8, 2.4]) { const [x, c] = cel(Math.cos(w) * 12, Math.sin(w) * 12); ag.anillo(x, c, 0.8); }
       // con el agua encima se camina más lento, y cada paso la abre
-      const d = y - M.altura(h.x, h.y); (h as any).vado = d > 0.12 && !monta.some((c) => c.lleva) ? 0.6 : 1; if ((h as any).vado < 1 && (h.acc === 'caminar' || h.acc === ('correr' as any)) && (mojado -= dt) <= 0) { mojado = 0.34; ag.anillo(h.x, h.y, 0.6); }
+      const d = y - M.altura(h.x, h.y); (h as any).montado3d = monta.some((c) => c.lleva); if (!viva) (h as any).vado = d > 0.12 && !monta.some((c) => c.lleva) ? 0.6 : 1; if (!viva && (h as any).vado < 1 && (h.acc === 'caminar' || h.acc === ('correr' as any)) && (mojado -= dt) <= 0) { mojado = 0.34; ag.anillo(h.x, h.y, 0.6); }
       for (const q of F) if (Math.abs(q.x - h.x) + Math.abs(q.z - h.y) < 44) M.llamas.pon(q.x, q.y + (q.barco ? flota('barco', y) : 0), q.z, 0.3, (q.x * 0.37) % 1, 3, 1);
     },
     luces(L: Luz[], hx: number, hz: number) { F.forEach((q, i) => { const d = Math.hypot(q.x - hx, q.z - hz); if (d < 34) L.push({ x: q.x, y: q.y + (q.barco ? flota('barco', y) : 0), z: q.z, r: 11, c: [6, 2.9, 0.9], sombra: 2 - d * 0.05, baile: 0.6, id: 2300 + i }); }); },

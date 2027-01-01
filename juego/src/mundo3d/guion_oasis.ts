@@ -18,6 +18,7 @@ import { cultivo, TINTE } from './sahrim_casas';
 import { vecinos3d } from './gente3d';
 import { cubo, elip, esculpe, quita, une, vara as vara3 } from './esculpe3d';
 import { tapadoPor, type Alto } from './sahrim_sol';
+import { AguaViva, aguaVieja } from './agua3d';
 
 const TAU = 6.283185, R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), mz = (a: number, b: number, t: number) => a + (b - a) * t, lim = (a: number, b: number, x: number) => Math.max(a, Math.min(b, x)), ss = (a: number, b: number, x: number) => { const t = lim(0, 1, (x - a) / (b - a)); return t * t * (3 - 2 * t); }, por = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k];
 
@@ -131,7 +132,7 @@ function ojo(g: Guion3D, m: Cosa['m']): Cosa {
   pon((k) => brocal(k, D, y0), 0, 0, 0, 0, 'm3_brocal'); { const a = 5.98, x = D.x + Math.cos(a) * D.rx * 0.8, z = D.z + Math.sin(a) * D.ry * 0.8; pon((k) => vara(k, HONDO, 1.9, 0.6), x, y0, z, 0.2, 'm3_vara'); } pon((k) => cigonal(k, -1.6), D.x + 2.2, y0, D.z - D.ry - 1.5, -2.3, 'm3_cigonal'); sumarMoldes(M.pz, L);
   const giroC = Math.PI / 4, bx = D.x - 0.4, bz = D.z + 0.4; let estado = -9; const talla = (...F: ((k: Cantero) => void)[]) => { const k = new Cantero(91); for (const f of F) f(k); const q = g.movil(k.m); q.pon(bx, y0 + HONDO + SUBE, bz, giroC, VUELCO); return q; }; talla(colosoCuerpo, colosoCara); const cu = { ojos: talla((k) => colosoBrazos(k, 'ojos')), abiertas: talla((k) => colosoBrazos(k, 'abiertas')) }; const kl = new Cantero(17); kl.usa(9, [84, 88, 80]); kl.asp = 214; kl.caja(-0.8, 0, -0.64, 0.8, 0.16, 0.64, { b: 0.05 }); kl.usa(0, [110, 96, 60]); kl.metal = 170; kl.asp = 120; kl.torno(0, 0.16, 0, [[0.2, 0], [0.24, 0.05], [0.2, 0.1], [0.15, 0.05]], 10, { tapa: false }); const losa = g.movil(kl.m);
   const co = Math.cos(giroC), se = Math.sin(giroC), cv = Math.cos(VUELCO), sv = Math.sin(VUELCO), aca = (u: number, y: number, d: number): V3 => { const Y = y * cv - d * sv, W = y * sv + d * cv; return [bx + u * co + W * se, y0 + HONDO + SUBE + Y, bz - u * se + W * co]; }; let abre = 0; const ponLosa = () => { const f = ss(0, 1, abre), p = aca(-0.95, 1.42 + ss(0, 0.3, f) * 0.3, ss(0.2, 1, f) * 1.5); losa.pon(p[0], p[1], p[2], giroC, VUELCO + f * 0.25); }; ponLosa();
-  const ag = new AguaClara(M, { x0: D.x - D.rx * 1.25, z0: D.z - D.ry * 1.25, x1: D.x + D.rx * 1.25, z1: D.z + D.ry * 1.25, nivel: y0 + NIVEL[0] });
+  const caja = { x0: D.x - D.rx * 1.25, z0: D.z - D.ry * 1.25, x1: D.x + D.rx * 1.25, z1: D.z + D.ry * 1.25, nivel: y0 + NIVEL[0] }, viva = aguaVieja() ? null : new AguaViva(M, { ...caja, ola: 0.085, turbia: [0.02, 0.2, 0.21], espeso: 0.2, espuma: 0.5, caustica: 1.7, brillo: 1.2, voz: 0.6, verdin: y0 + NIVEL[0], solidos: () => [{ x: D.x + Math.cos(5.98) * D.rx * 0.8, z: D.z + Math.sin(5.98) * D.ry * 0.8, r: 0.6 }] }), ag = viva ?? new AguaClara(M, caja);
   /** Qué se puede pisar con el agua a esta altura: hasta media canilla. */
   const moja = () => { const W = Z.W; for (let y = Math.floor(D.z - D.ry - 1); y <= D.z + D.ry + 1; y++) for (let x = Math.floor(D.x - D.rx - 1); x <= D.x + D.rx + 1; x++) { const i = y * W + x, q = e(x + 0.5, y + 0.5); if (q > 1 || Z.bloq[i] === 2) continue; const al = M.t.altura(x + 0.5, y + 0.5), [px, pz] = M.t.pendiente(x + 0.5, y + 0.5), dx = x + 0.5 - bx, dz = y + 0.5 - bz, u = dx * co - dz * se, d = dx * se + dz * co, est = u > -5.6 && u < 6.9 && d > -2.4 && d < 2.6; Z.bloq[i] = est ? 4 : al > ag.nivel - 0.55 && Math.hypot(px, pz) < 1.15 ? 0 : 4; } };
   /** La aguadora baja hasta donde esté la orilla: con cada palmo camina un poco más adentro del vaso. */
@@ -151,7 +152,7 @@ function ojo(g: Guion3D, m: Cosa['m']): Cosa {
       // si el agua volvió antes de que alguien abriera la puerta, deja en la orilla lo que había adentro
       if (estado < 0 && !d.ojo3d?.puerta && !d.ojo3d?.orilla && Math.abs(ag.nivel - meta) < 0.01 && cerca < 13) { const x = D.x - 2.4, z = D.z + D.ry * 1.16; if (Math.hypot(H.x - x, H.y - z) < 9) { d.ojo3d = { ...(d.ojo3d ?? {}), orilla: 1 }; g.suena('chapoteo', x, z, 0.8, 0.5); for (let i = 0; i < 4; i++) ag.anillo(x + rnd(-1, 1), z - 1.6 + rnd(-0.5, 0.5), 1.3); msg(j, ['El agua dejó en la orilla lo que alguien guardaba abajo.', 'The water left on the shore what someone was keeping below.'], '#9fd0c8'); da(j, x, z); } }
       // los pies en el agua
-      const al = M.altura(H.x, H.y); if (cerca < 11 && al < ag.nivel - 0.04) { pies -= dt; if (pies < 0) { pies = 0.3; ag.anillo(H.x, H.y, 0.8); if (H.acc === 'caminar' || H.acc === 'correr') g.suena('chapoteo', H.x, H.y, 0.3, 1.3 + R() * 0.3); } }
+      const al = M.altura(H.x, H.y); if (cerca < 11 && al < ag.nivel - 0.04) { pies -= dt; if (pies < 0) { pies = 0.3; if (!viva) ag.anillo(H.x, H.y, 0.8); if (H.acc === 'caminar' || H.acc === 'correr') g.suena('chapoteo', H.x, H.y, 0.3, 1.3 + R() * 0.3); } }
       swal.paso(dt, j);
     } };
 }

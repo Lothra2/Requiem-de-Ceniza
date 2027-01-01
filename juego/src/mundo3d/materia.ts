@@ -11,6 +11,7 @@ export const comunes = {
   uT: { value: 0 }, uViento: { value: new T.Vector4(0.7, 0.3, 0.5, 0) }, uEstado: { value: null as T.Texture | null }, uMapa: { value: new T.Vector4(1, 1, 0, 0) }, uAlto: { value: null as T.Texture | null }, uAtlas: { value: null as T.Texture | null }, uAtlasT: { value: new T.Vector2(1, 1) },
   uRuido: { value: null as T.Texture | null }, uSC: { value: null as T.Texture | null }, uSN: { value: null as T.Texture | null }, /** la ventana: el héroe (punto del mundo dibujado x, y; hondura) y qué tan abierta */ uVentana: { value: new T.Vector4(0, 0, 0, 0) }, /** medio ancho y medio alto de la ventana, en puntos del dibujo */ uVentanaR: { value: new T.Vector2(46, 60) }, /** cuánto musgo cría la roca (nada bajo tierra) */ uMusgo: { value: 1 }, /** la cámara de cine: su lugar, y 1 si está a ras del piso */ uOjo: { value: new T.Vector4(0, 0, 0, 0) }, uPisa: { value: Array.from({ length: 12 }, () => new T.Vector4(0, -99, 0, 0)) },
   /** el desierto (desierto3d.ts): qué huecos son arena (bits), cuánto corre, cuánto destella y si hay huellas; hacia dónde sopla; y la lámina de las huellas */ uArena: { value: new T.Vector4(0, 0, 0, 0) }, uRumbo: { value: new T.Vector2(1, 0) }, uHuella: { value: null as T.Texture | null },
+  /** el agua de la tierra (agua3d.ts): a cuánto está, hasta dónde mojó, hasta dónde llega el verdín viejo y si va subiendo; y en qué rectángulo */ uAguaN: { value: new T.Vector4(-99, -99, -99, 0) }, uAguaR: { value: new T.Vector4(0, 0, 0, 0) },
 };
 
 export const RUIDO_GLSL = /* glsl */ `
@@ -25,6 +26,12 @@ float fb3(vec3 p) { return rn3(p) * .6 + rn3(p * 2.1 + 5.3) * .28 + rn3(p * 4.3 
 export const VIENTO_GLSL = /* glsl */ `
 uniform vec4 uViento;
 vec2 vientoEn(vec2 p, float t) { vec2 d = normalize(uViento.xy); float o = rn(p * .055 - d * t * .9) , r = rn(p * .21 - d * t * 2.3 + 11.); return d * (uViento.z * (.35 + 1.3 * o * o) + uViento.w * r) + vec2(-d.y, d.x) * (r - .5) * .35 * (uViento.z + uViento.w); }
+`;
+
+/** Lo que moja el agua de la tierra: x, mojado (se seca de arriba abajo); y, el verdín que cría lo que pasa meses abajo; z, la raya clara que deja arriba. */
+export const MOJA_GLSL = /* glsl */ `
+uniform vec4 uAguaN, uAguaR;
+vec3 mojaDe(vec3 p) { if (uAguaR.z <= uAguaR.x || p.x < uAguaR.x || p.z < uAguaR.y || p.x > uAguaR.z || p.z > uAguaR.w) return vec3(0.); float al = max(uAguaN.y, uAguaN.z); if (p.y > al + .5) return vec3(0.); float r = rn(vec2(p.x * 1.9 + p.z * 1.3, p.y * 1.1 + p.z * .5)), t = uAguaN.y + .08 + r * .2, v = uAguaN.z + (r - .4) * .34; return vec3(smoothstep(t + .03, t - .07, p.y), uAguaN.z < -90. ? 0. : smoothstep(v + .02, v - .5, p.y), uAguaN.z < -90. ? 0. : 1. - smoothstep(.02, .07, abs(p.y - v - .05))); }
 `;
 
 const VERT = /* glsl */ `
@@ -112,13 +119,13 @@ flat in vec4 vObj; flat in float vClase; in float vNegro; precision highp sample
 flat in float vParte, vPrende; uniform float uPrende; uniform vec4 uPrendeC; /* el cristal de la vara: apagado hasta que lo enciende (y de qué color, si no es el suyo: las vendas del monje) */
 #endif
 #ifdef CUERPO
-uniform vec4 uBano; /* color que baña (golpe, veneno) y cuánto */ uniform vec4 uEstados; /* quemado, hielo, mojado, sangre */ uniform float uDeshace, uEspectro; /* cuánto se ve a través (las aparecidas) */ uniform vec3 uTinte;
+uniform vec4 uBano; /* color que baña (golpe, veneno) y cuánto */ uniform vec4 uEstados; /* quemado, hielo, mojado, sangre */ uniform vec2 uMojaY; /* hasta qué altura del mundo lo mojó el agua, y cuánto le queda (agua3d.ts) */ uniform float uDeshace, uEspectro; /* cuánto se ve a través (las aparecidas) */ uniform vec3 uTinte;
 #endif
 #ifdef ROPA
 flat in int vZona; uniform vec4 uTela[32]; /* de qué color está teñida cada zona de la ropa (rgb) y si se tiñe (a) */
 #endif
 layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;
-${RUIDO_GLSL}
+${RUIDO_GLSL}${MOJA_GLSL}
 ${ARMA_FD}${PELO_FD}void main() {
   vec4 c = vC, m = vM; vec3 n = normalize(vN); float ao = c.a;
 #ifdef PARTES
@@ -154,6 +161,11 @@ ${PELO_FM}#ifdef PIEZA
   if (uEspectro > 0.) { ivec2 q = ivec2(gl_FragCoord.xy) & 3; float B = float((q.x ^ q.y) & 1) * .5 + float(((q.x >> 1) ^ (q.y >> 1)) & 1) * .125 + float(q.y & 1) * .25 + float((q.y >> 1) & 1) * .0625 + .03; float v = uEspectro + (rn3(vW * vec3(1.7, 1.1, 1.7) + vec3(0., -uT * .9, 0.)) - .5) * .5 * (1. - uEspectro); if (B < v) discard; float bo = 1. - abs(dot(n, vec3(.61237, .5, .61237))); c.rgb = mix(c.rgb, vec3(.36, .5, .62), .3 * uEspectro); m.w = max(m.w, (.035 + bo * bo * .34) * min(1., uEspectro * 1.6)); }
   if (uDeshace > 0.) { float r = fb3(vW * 3.2); if (r < uDeshace * 1.15 - .08) discard; float b = smoothstep(uDeshace * 1.15 + .06, uDeshace * 1.15 - .08, r); c.rgb = mix(c.rgb, vec3(1., .36, .08), b); m.w = max(m.w, b); }
 #endif
+#ifdef CUERPO
+  if (uMojaY.y > 0.) { float w = smoothstep(.07, -.07, vW.y - uMojaY.x - (rn3(vW * vec3(6., 2.2, 6.)) - .5) * .34) * uMojaY.y; c.rgb = max(mix(vec3(dot(c.rgb, vec3(.3, .59, .11))), c.rgb, 1. + .3 * w), 0.) * (1. - .16 * w); m.x = mix(m.x, .16, w * .8); } /* (el que salió del agua: oscuro y con brillo hasta donde le llegó) */
+#else
+  { vec3 a = mojaDe(vW); if (a.x + a.y + a.z > 0.) { float L = dot(c.rgb, vec3(.3, .59, .11)); c.rgb = mix(c.rgb, vec3(.05, .062, .028) + L * vec3(.42, .5, .3), a.y * mix(.3, .9, smoothstep(.3, .7, rn(vW.xz * 1.3 + vW.y * 1.9) * .6 + rn(vW.zx * 4.1 - vW.y * 3.3) * .4))); c.rgb = mix(c.rgb, c.rgb * 1.35 + .02, a.z * .55 * (1. - a.x)); c.rgb *= 1. - .42 * a.x; m.x = mix(m.x, .38, a.x * (.6 + .25 * n.y)); } } /* (lo que estuvo bajo el agua: verdín, la raya, y mojado hasta que se seca) */
+#endif
   /* la lluvia: lo que mira arriba se moja, se oscurece y brilla */
   float moja = uMojado * (1. - m.y) * (.45 + .55 * smoothstep(-.2, .7, n.y)); c.rgb *= 1. - .3 * moja * m.x; m.x = mix(m.x, m.x * .42 + .05, moja * (.6 + .4 * rn3(vW * 1.7)));
   g0 = vec4(c.rgb, m.x); g1 = vec4(n * .5 + .5, ao); float tipo = uTipo;
@@ -170,7 +182,7 @@ export interface OpMateria { /** pelo corto peinado (pelaje_glsl.ts) */ pelaje?:
 /** El material de las láminas y su gemelo para las sombras (comparten los datos propios). */
 export function materia(o: OpMateria): { m: T.RawShaderMaterial; s: T.RawShaderMaterial } {
   const defs: Record<string, any> = {}; if (o.uv) defs.CON_UV = 1; if (o.color !== false) defs.CON_COLOR = 1; if (o.pieza) defs.PIEZA = 1; if (o.copias) defs.COPIAS = 1; if (o.piel) defs.PIEL = 1; if (o.partes) defs.PARTES = 1; if (o.cuerpo) defs.CUERPO = 1; if (o.arma) defs.ARMA = 1; if (o.pelaje) defs.PELAJE = 1; if (o.ropa) { defs.ROPA = 1; if (!(globalThis as any).__telaVieja) defs.TELA_CERCA = 1; }
-  const u: Record<string, { value: any }> = { ...comunes, uMojado: mojado, uTipo: { value: o.tipo ?? TIPO.pieza }, ...(o.pieza ? { uObjetos: { value: null } } : {}), ...(o.partes ? { uGrupos: { value: 0xffffffff }, uGrupos2: { value: 0xffffffff }, uCortes: { value: 0 }, uPrendeC: { value: new T.Vector4(1, 1, 1, 0) }, uPrende: { value: 1 } } : {}), ...(o.cuerpo ? { uBano: { value: new T.Vector4(0, 0, 0, 0) }, uEstados: { value: new T.Vector4(0, 0, 0, 0) }, uDeshace: { value: 0 }, uEspectro: { value: 0 }, uTinte: { value: new T.Vector3(1, 1, 1) } } : {}), ...(o.piel ? { bindMatrix: { value: new T.Matrix4() }, bindMatrixInverse: { value: new T.Matrix4() }, boneTexture: { value: null } } : {}), ...(o.pelaje ? { uCrin: { value: 0 } } : {}), ...(o.uniforms ?? {}) };
+  const u: Record<string, { value: any }> = { ...comunes, uMojado: mojado, uTipo: { value: o.tipo ?? TIPO.pieza }, ...(o.pieza ? { uObjetos: { value: null } } : {}), ...(o.partes ? { uGrupos: { value: 0xffffffff }, uGrupos2: { value: 0xffffffff }, uCortes: { value: 0 }, uPrendeC: { value: new T.Vector4(1, 1, 1, 0) }, uPrende: { value: 1 } } : {}), ...(o.cuerpo ? { uBano: { value: new T.Vector4(0, 0, 0, 0) }, uMojaY: { value: new T.Vector2(-99, 0) }, uEstados: { value: new T.Vector4(0, 0, 0, 0) }, uDeshace: { value: 0 }, uEspectro: { value: 0 }, uTinte: { value: new T.Vector3(1, 1, 1) } } : {}), ...(o.piel ? { bindMatrix: { value: new T.Matrix4() }, bindMatrixInverse: { value: new T.Matrix4() }, boneTexture: { value: null } } : {}), ...(o.pelaje ? { uCrin: { value: 0 } } : {}), ...(o.uniforms ?? {}) };
   const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: defs, uniforms: u, side: o.dos ? T.DoubleSide : T.FrontSide });
   const s = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT.replace('out vec3 vN, vW; out vec4 vC, vM;', 'vec3 vN, vW; vec4 vC, vM;').replace('in vec2 uv; out vec2 vUv;', 'in vec2 uv; vec2 vUv;').replace('flat out vec4 vObj; flat out float vClase; out float vNegro;', 'vec4 vObj; float vClase, vNegro;').replace('flat out float vParte, vPrende;', 'float vParte, vPrende;').replace('flat out int vZona;', 'int vZona;'), fragmentShader: FRAG_SOMBRA, defines: { ...defs, TELA_CERCA: false, PELAJE: false }, uniforms: u, side: T.DoubleSide, colorWrite: false });
   return { m, s };

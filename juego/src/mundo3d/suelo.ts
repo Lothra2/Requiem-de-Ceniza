@@ -1,7 +1,7 @@
 // Cómo se pinta el suelo: ocho capas de pixel art (suelos.py) elegidas por punto según su peso y su propio relieve (la piedra asoma entre el barro, la hierba muerde el camino), charcos en lo hondo,
 // y encima lo que le pasó al mundo: quemado, escarcha, sangre. Cada punto de la textura es un punto del dibujo, clavado al mundo: al caminar no hierve.
 import * as T from 'three';
-import { comunes, mojado, RUIDO_GLSL, TIPO } from './materia';
+import { comunes, mojado, MOJA_GLSL, RUIDO_GLSL, TIPO } from './materia';
 import { trozosDe, cintaRio, MARGEN, R2, type Terreno } from './terreno';
 import { lamina } from './piezas';
 export { CAPAS_BASE as CAPAS } from './temas3d';
@@ -15,7 +15,7 @@ void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normal
 const FRAG = /* glsl */ `
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; in vec3 vW, vN; in vec4 vA, vB, vE; uniform sampler2DArray uSC, uSN; uniform sampler2D uEstado, uHuella; uniform vec4 uMapa, uArena; uniform vec2 uRumbo; uniform float uT, uMojado;
 layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;
-${RUIDO_GLSL}
+${RUIDO_GLSL}${MOJA_GLSL}
 void main() {
   vec3 N = normalize(vN); vec2 iso = vec2((vW.x - vW.z) * 16., (vW.x + vW.z) * 8. - vW.y * 19.5959); ivec2 q = ivec2(floor(iso)); ivec2 k = ivec2(q.x & 511, q.y & 511);
   float w[8] = float[8](vA.x, vA.y, vA.z, vA.w, vB.x, vB.y, vB.z, vB.w); float mejor = -9., seg = -9.; int c = 0; float hm = 0.; float borde = rn(vec2(q) * .09) * .16 + rn(vec2(q) * .37) * .1;
@@ -35,7 +35,7 @@ void main() {
   if (quema > 0.) { vec3 ceniza = mix(vec3(.05, .045, .043), vec3(.2, .19, .185), pow(rn(vec2(q) * vec2(.33, .5)), 3.) * .8 + A.a * .12); col = mix(col, ceniza, quema * (c > 3 ? .72 : .94)); asp = mix(asp, .95, quema); pasa *= 1. - quema; n = normalize(mix(n, N, quema * .35)); }
   if (E.w > .01) { float r = rn3(vec3(vec2(q) * .16, uT * .7)), g = smoothstep(1. - E.w * .75, 1., r * .7 + bn * .45); brilla = max(brilla, g * .9); col = mix(col, vec3(1., .3, .06), g); }
   /* el charco: el agua llena lo hondo de la capa */
-  float nivel = vE.x * 1.25 - .22 - quema * .1, agua = step(A.a, nivel) * step(.3, N.y), orilla = smoothstep(nivel + .28, nivel, A.a) * step(.05, vE.x);
+  float nivel = vE.x * 1.25 - .22 - quema * .1; vec3 am = mojaDe(vW); if (am.x > 0.) { /* lo que el agua deja al bajar queda en lo hondo del barro; al subir, los hilos llegan primero por ahí */ float so = vW.y - uAguaN.x; nivel = so < 0. ? -1. : max(nivel, am.x * max(.16 + .3 * smoothstep(.04, .9, uAguaN.y - vW.y), uAguaN.w * .78 * smoothstep(.5, .05, so))); col *= 1. - .34 * am.x; } float agua = step(A.a, nivel) * step(.3, N.y), orilla = smoothstep(nivel + .28, nivel, A.a) * step(.05, vE.x);
   col *= 1. - .38 * orilla; asp = mix(asp, asp * .5, orilla * .8);
   if (E.z > .02) { float s = smoothstep(.5 - E.z * .5, .62 - E.z * .5, bn * .7 + (1. - A.a) * .4); col = mix(col, vec3(.105, .007, .008) * (.6 + A.a * .9), s * .92); asp = mix(asp, .2, s); }
   float hielo = smoothstep(.25, .6, E.y + (bn - .5) * .3 * step(.02, E.y));

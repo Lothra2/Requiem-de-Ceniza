@@ -29,7 +29,7 @@ export class Agarre {
     const N = (this.N = calidad.movil ? 48 : 72); this.y = new Float32Array(N); this.v = new Float32Array(N); this.F = new Float32Array(N); this.r = new Float32Array(N); this.an = new Int32Array(N).fill(-1);
     TIRA.forEach(([g], k) => { const i = Math.round((((90 - g + 720) % 360) / 360) * N) % N; this.an[i] = k; }); for (let i = 0; i < N; i++) { let a0 = 0, b0 = 0; while (this.an[(i - a0 + N) % N] < 0) a0++; while (this.an[(i + b0) % N] < 0) b0++; const m = ((a0 + b0) / 2 / N) * TAU, d = ((a0 - (a0 + b0) / 2) / N) * TAU; this.r[i] = RA * this.e * (a0 + b0 ? 1.03 - 0.5 * (1 - Math.cos(m) / Math.cos(d)) : 1.03); }
     const L = [{ n: N + 1, r: 0.062, viva: true }, ...TIRA.map(() => ({ n: 10, r: 0.05, viva: true })), ...Array.from({ length: 10 }, () => ({ n: 6, r: 0.022, viva: true })), ...Array.from({ length: 2 }, () => ({ n: 6, r: 0.02, viva: true })), ...Array.from({ length: 2 }, () => ({ n: 11, r: 0.045, viva: false }))];
-    this.he = new Hebras(M, L, { bola: [TRONO[0], TRONO[2], TRONO[1], 46] }); this.patas.forEach((p) => (p.de = p.a = p.ru + c.giro));
+    this.he = new Hebras(M, L, { bola: [TRONO[0], TRONO[2], TRONO[1], 46], suya: true }); this.patas.forEach((p) => (p.de = p.a = p.ru + c.giro));
   }
   private get alto() { return TRONO[2] + BAJA + (ALTO + SUBE) * this.e; }
   /** El aro en un rumbo: qué tan lejos y qué tan bajo está ahí. */

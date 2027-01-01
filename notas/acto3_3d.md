@@ -344,6 +344,92 @@ SAL=/tmp/wav python juego/hornear/sonido/inundadas3d.py                         
 la boca de la Selva se abre sola.
 **Flojo.** Un enemigo en lo alto y otro al pie de un tajo se pueden pegar si están a menos de dos celdas (el juego no mira alturas). La pelea está medida solo con la arcanista. El que entiende y sube por los que cantan se salta el puerto entero.
 
+## El Nido de la Araña (`a3_nido`), en gris (1 ene 2027)
+
+**La idea: todo está atado, y se juega entera con una ley: todo hilo tiene dos puntas, y lo que le pasa a una le pasa a la otra.** Lo que pisas se siente allá. Lo que vive allá tiembla acá. Si cortas acá, cae allá. El fuego que prendes en una punta llega a la otra. No se dice nunca en pantalla. Y la ley vale para uno: del primer
+hilo que se pisa se queda uno pegado a la espalda, y en la otra punta hay alguien copiándote.
+
+**La ficha.** Qué decide: mirar lo que tiene delante o a dónde va. Con eso elige si baja por las cornisas o colgado, si baja a la gente o la quema, y si suelta a las que lo copian. Qué le cuesta: cortar llama a las que están de ese lado y lo deja quieto, quemar cuesta gente, y los que quemó le salen al frente abajo. Por qué volvería: por los
+siete de Oyá, que después viven en el Muelle, y por los hilos que de ida no supo leer.
+
+| archivo | qué tiene |
+|---|---|
+| `mundo3d/nido_forma.ts` | **todas** las medidas: `NIVEL` (0, -6, -12, -18, -24), `AROS` (las cornisas), `TRAZOS`, `TENDIDOS` (la seda que se pisa), `ESCALAS`, `CAEN` (el bote y la cofa), `CORTINAS`, `HILOS`, `TELAS`, `FAROLES`, `GENTE`, `FIGURAS`, `PESOS`, `CLAVIJAS`, `UNEN`. Mover algo es tocar acá |
+| `mundo3d/mapas/a3_nido.ts` | el plano: lugares, cofres, quién anda, luces. Lleva `gris = true` |
+| `mundo3d/guion_nido.ts` | por dónde se camina, lo que avisa, cae, baja y arde, la gente, el pueblo de seda, la canción y la mirada al fondo |
+| `mundo3d/nido_hilos.ts` | nuevas, para cualquier tierra: `Hilos3D` (hilos con estado, golpe que corre, corte y fuego por las dos puntas, todos en una malla), `Pano3D` (tela de cables que cede donde pisan) y `Tubos` |
+| `mundo3d/nido_figura.ts` | la que te copia: `Memoria` (tus huesos, cuadro por cuadro), `Doble` (tu cuerpo con piel de seda, sin cargar otro), las tres del camino |
+| `mundo3d/nido_sala.ts` | la pelea |
+| `mundo3d/nido_gente.ts` | quién volvió al Muelle y qué dice (`nido3d` en la partida, opcional: `vivos` y `perdidos`) |
+| `mundo3d/nido_obras.ts` | lo que se ve en gris. **Es lo que cambia quien la vista** |
+
+**El mapa es una telaraña.** En el medio, el hoyo. Las cornisas son los anillos, por el oeste y el norte, cada una seis más abajo y más adentro: la cámara las ve todas de frente, como un teatro. Los cuartos cuelgan de las puntas, al sudoeste y al nordeste. Los radios son de seda. Al sur y al este no hay nada, y por eso desde
+cualquier cornisa se ve el fondo. La primera vez en El Borde la vista baja sola hasta la luz que hay prendida abajo (7,5 s, con un paso vuelve).
+
+**Cómo se lee un hilo** (sin que nadie lo explique): **tiembla** a sacudones secos, hay una araña en la otra punta. **Respira**, sube y baja despacio, hay alguien vivo. **Tenso y quieto**, sostiene algo. **Cuelga flojo**, nada. El movimiento es más fuerte del lado de donde viene. La boca lo enseña todo en chico: el primer hilo no se puede
+no pisar, el golpe corre a la vista por la pared hasta Sade, que tararea. El segundo está atado a una estaca y del otro lado hay un puente alzado.
+
+| qué se hace | qué pasa en la otra punta |
+|---|---|
+| pisarlo | bajan las que esperan. Si es una persona, tararea. Si sostiene, cruje y suelta polvo |
+| cortarlo (golpe de siempre al lado de la estaca, o tocarla) | cae lo que sostiene: el puente, la cortina, la piedra sobre las que comen, el ancla sobre ella. Las arañas caen de espaldas, 3,4 s aturdidas. La gente pide tres cortes, y el primero llama |
+| quemarlo (un farol volcado, o cualquier poder de fuego) | el fuego corre a 15 celdas por segundo por los dos lados y prende lo que toque. Una tela se va en tres segundos con todo lo que tenga adentro |
+
+**El que entendió se cuelga.** El bote y la cofa cuelgan de un hilo que se puede cortar en la cornisa (caen solos) o parado encima (baja con uno). Corta el puente, camina al bote, corta: dos cornisas abajo. Corta al que tiembla, camina a la cofa, corta: cae en la sala por arriba, y ella se queda 3,2 s sin saber. El que no entiende da las
+tres vueltas enteras. Nada lo encierra: las cinco cortinas que cosen el paso se abren con las manos en tres tirones, lo que se corta solo abre, y la seda por la que se camina no arde.
+
+**La gente de Oyá** son siete, como los cabos del barco. Cada uno está atado a alguien de seda que hace lo que él sueña: tres reman, Sade cose, Kofi mece la cuna con el pie, Dele sirve la mesa, Ngozi lleva el timón. Si el de seda se mueve, hay alguien vivo. Cortar, y cae y se para. Quemar, y se calla. Los vivos están después en el
+Muelle, cada uno con su línea, que es lo que soñaba. Los quemados vuelven a la tercera subida de ella, de seda.
+
+**La que te está tejiendo.** Un bulto que se mece cuando te mueves. Una de tu altura que gira cuando giras. Una con tu arma y tu ropa de hoy que repite cada gesto 0,45 s después, y que si te quedas quieto delante da sola, despacio, un golpe que tú no diste (una vez). Nadie la nombra, ni el plano ni un cartel. Se le corta el hilo y cae, y lo
+que esa aprendió no lo sabe la última. La última está con ella.
+
+**La sala.** Ella sube a la cruz de su tela y la mueve con cuatro hilos, uno por clavija: el arma, las piernas, la otra mano (te jala por el hilo que los une), la cabeza. La figura corre y pega con tus huesos grabados, no con un clip. Cuando una parte tira, su hilo vibra y su clavija cruje: esa es la que hay que cortar. Lo que le haces a ella lo
+sientes tú. Sin hilos cae como un trapo, y la que tiraba de la otra punta cae también y queda 3,6 s aturdida: ahí se le pega. Sube tres veces (al empezar, al 66 % y al 33 %) con dos, tres y cuatro clavijas, menos una por cada figura que soltaste. Pegarle a la figura también sirve, y tarda más y duele. Muerta ella se afloja todo el Nido, Tunde
+baja y se va caminando, y a los siete segundos la canción suena una vez más, sin nadie que la cante.
+
+**La canción** es la nana de la Madre Ciénaga (`jefe_nana`), a la altura de Tunde. Suena cada 9 a 11 s desde quince pasos más adelante por el camino bueno, más fuerte cuanto más cerca, y por el piso corre un brillo: sirve sin sonido. El camino bueno cuenta lo que cuelga: lleva al bote.
+
+**Atajos**: tres escalas enrolladas que se cortan desde abajo (de ella a la boca, 241 celdas contra 1 088). Rincones: la alcoba del rodeo, el hueco junto a la cuna, La Piedra Sola, el bulto del Tendedero, las dos puntas ciegas de las cornisas, la cueva de la segunda y detrás de las casas de seda. Hay dos secretos, están en el código con su aviso.
+
+**Probarlo.**
+```
+turno.sh sim node juego/herramientas/acto3d/nido_plano.mjs /tmp/x.json [a2_escarabajos]     # sin navegador: lo que se pisa, lo que se une con ocho semillas, cada hilo con su estaca a mano
+python3 juego/herramientas/acto3d/nido_lamina.py /tmp/x.json /tmp/plano.png                 # el plano con sus hilos
+URL=... SEM=7 node juego/herramientas/acto3d/nido_bot.cjs <recorre|cuelga|corta|quema|manos|explora|jefe> /tmp/x.json
+URL=... node juego/herramientas/acto3d/nido_mira.cjs /tmp/x.png <pc|movil> "borde,74.5,93.5,7000"     # la página de verdad: entra caminando desde la Selva, corta, sale, vuelve (PUERTA=0 no, VISTAZO=1, VP=1920x1080, CUADRO=1)
+```
+A mano, con `__acto3`: `__nido3.hace('h:h_puente:0')` corta un hilo por esa punta (`f:` un farol, `g:` una figura, `k:` una clavija), `.prende(x, y, 2)` prende. `__nanaCalla`, `__sinCopia3d`, `__sinSala3d` y `__sinVistazos` apagan cada cosa.
+
+**Lo medido.** Se pisan 13 400 celdas (las Inundadas, 13 907, los Escarabajos, 7 692) en cinco alturas, con ocho semillas de roca y nada suelto. A pie, sin nadie y abriendo las cortinas con las manos, el bot llega a los 24 sitios y a los 9 cofres en 221 s sin trabarse, y vuelve a la boca por las tres escalas en 66. Peleando, con la
+arcanista del acto 3 (nivel 42):
+
+| quién | llega a ella en | marineros | la sala | pociones en todo |
+|---|---|---|---|---|
+| el que se cuelga (5 corridas) | 41 a 43 s | 0 | 59 a 63 s | 2 a 4 |
+| el que corta (4) | 305 a 341 s | los 7 | 58 a 60 s | 5 a 7 |
+| el que quema (3) | 310 a 317 s | 1 de 7, pierde 5 | 57 a 61 s | 5 a 7 |
+| el que sabe por dónde es y no toca un hilo (2) | 284 a 286 s | 0 | 72 a 77 s, pegándole a la figura | 8 |
+| el que explora sin saber (5) | 431 a 474 s | 0 | 71 a 79 s | 2 a 10 |
+
+Ninguna muerte en esas corridas. Habiendo soltado las tres figuras la sala dura 36 s en vez de 58 (tres semillas de cada una) y duele lo mismo. El monje, 56 a 59 s y 342 s el camino entero cortando, el alquimista, 66 s, la cazadora, 55 s. El guion cuesta de 0,3 a 1,3 ms por cuadro en esta máquina cargada, y 6 cuando se suelta algo que abre un
+paso. En el teléfono cabe todo (16 texturas el programa que más pide), de 99 a 197 llamadas y de 215 a 424 mil triángulos. Al salir de la tierra no queda viva. En la página de verdad se entra caminando desde la Hondonada de la Selva, y lo que se cortó sigue cortado al volver.
+
+**Lo que le toca al que lo vista.**
+- **El hilo manda.** Es lo primero que se mira en cada cuarto, y el piso de abajo tiene que ser oscuro y liso para que se lea. Las cuatro maneras (tiembla, respira, tenso, flojo) ya se ven solo por cómo se mueve: no agregarles color. Le faltan el rocío que salta cuando pasa el golpe, el brillo de canto y el nudo en la estaca.
+- **La figura de seda es lo que queda en la memoria.** Hoy es el cuerpo y la ropa del héroe aplanados a un gris lila (`SEDA_GLSL`, en `nido_figura.ts`). Pide hebras que sigan la forma, puntadas a medio cerrar en la segunda, el arma tejida y no la de verdad, y la cara lisa: sin ojos ni boca, apenas el hueco. Que de lejos uno se confunda.
+- **De dónde cuelga todo**: los conos de piedra (`fijo`, en `nido_obras.ts`) están donde dobla cada hilo. Pueden ser raíces de la Selva, que es lo que hay arriba.
+- Los de seda que sueñan (remeros, costurera, la cuna, la mesa, el timonel) son muñecos de bolas. El pueblo de seda son zombis con la piel blanqueada: lo suyo serían los cuerpos de los vecinos del Muelle, que no se cargan acá todavía.
+- Los marineros llevan el cuerpo del leñador del acto 1, igual que el marinero del Muelle. Tunde también, cuando baja: pide el suyo.
+- La cruz y la araña tapan a quien se pare justo detrás, unas ocho celdas al noroeste del medio. Falta abrir ahí la ventana.
+- La boca es la otra cara de la Hondonada de los Hilos (`bocas_selva.ts`): los mismos hilos nuevos, los zapatos afuera.
+- El sonido: las cuerdas del telar suenan con una campanilla, los hilos con el de la araña que cae y la canción con la voz de la Madre. Tunde pide su voz, y cada marinero la suya, más baja.
+- La luz de abajo (el farol grande, `obra.luces`) es la que se ve desde arriba. Que sea la única cálida de la cueva.
+- Para abrirla a la gente se quita `gris` de `mapas/a3_nido.ts` y la boca de la Selva se abre sola.
+
+**Flojo.** Cortar y quemar tardan casi lo mismo en el camino entero: quemar ahorra unos 20 s en Los que Reman y menos en los demás, porque lo que más tarda es caminar. El que se cuelga se salta doce lugares y los siete marineros (es su precio, pero nadie se lo dice). Al lado de la baranda de un radio alto, un enemigo de la cornisa de abajo que
+quede a dos celdas puede pegar (el juego no mira alturas). Medido sin esquivar: nadie probó a esquivar los golpes de la figura, que avisan 0,6 s. El templario no se probó. Nadie la jugó con las manos ni la oyó, y no se vio en un iPhone.
+
 ## El agua viva (1 ene 2027)
 
 Una sola agua para todo el juego: `mundo3d/agua3d.ts`. Río, ojo, pozo, laguna o arroyo son `AguaViva` con otros números, y los charcos del suelo leen las mismas ondas. `__aguaVieja = true` antes de cargar deja la de antes en todas partes.

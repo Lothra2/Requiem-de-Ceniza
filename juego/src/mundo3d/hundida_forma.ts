@@ -6,6 +6,9 @@
 // Dos ciudades en las mismas celdas. Con el agua abajo se anda por las calles, los patios y los zaguanes; con el agua arriba, por las azoteas y las canoas, que quedan en fila de techo a techo. La cámara mira desde el sudeste y lo que mide `q` de
 // alto tapa 1,22 x `q` celdas hacia el noroeste: por eso los patios se abren al sur y al este, las escaleras van pegadas a esas caras, y del lado de abajo de cada calle hay aire.
 
+import { CAMBIOS, plan, type Cambio, type Tiempos } from './hundida_noche';
+import { COFRES, PELEAS } from './hundida_puesto';
+
 /** El tamaño del mapa. */ export const W = 225, H = 235;
 /** Las alturas: la calle es el 0. */ export const TECHO = 4.6, MEDIO = 5.2, LECHO = -3.6, PLINTO = 5.2;
 /** El agua quieta de abajo (en el canal y el río) y la de arriba (a un palmo de las azoteas). */ export const AGUA = { baja: -1.3, alta: 4.2 } as const;
@@ -144,12 +147,35 @@ export const FIRMES: P2[] = [[15, 204], [77, 150], [36, 165], [112, 56], [92, 37
 /** El barco de Ama, por el río del este: se lo ve pasar desde lo más alto, en el instante justo. */ export const BARCO: P2[] = [[228, 8], [220.5, 46], [219, 86], [225, 138], [240, 200]];
 /** Hasta dónde llega el que cuenta: desde estos techos la vista se abre. */ export const MIRADORES: { x: number; y: number; r: number; abre: number }[] = [{ x: 200, y: 68, r: 7, abre: 420 }, { x: 14, y: 205, r: 5, abre: 300 }, { x: 171, y: 71, r: 5, abre: 300 }];
 
+// ------------------------------------------------------------------ lo que dejaron: no se atraviesa, y nunca corta un paso
+/** Lo que quedó en la calle, contra una pared o en un patio: telares, tinas de teñir, tambores, cueros, redes, las sillas de los invitados. [qué, r, hacia dónde da la cara] */
+export const ENSERES: { que: 'telar' | 'tina' | 'tambores' | 'cueros' | 'redes' | 'volcada' | 'nasas' | 'balanza' | 'sillas'; r: R4; cara: 's' | 'e' }[] = ([
+  ['telar', 20, 165, 22, 166, 's'], ['telar', 26, 165, 28, 166, 's'], ['telar', 50, 165, 52, 166, 's'], ['telar', 53, 165, 55, 166, 's'], ['telar', 56, 165, 58, 166, 's'], ['telar', 62, 140, 64, 141, 's'], ['telar', 14, 147, 16, 148, 's'], ['telar', 17, 147, 19, 148, 's'], ['tina', 31, 194, 33, 196, 'e'], ['tina', 31, 191, 33, 193, 'e'], ['tina', 44, 176, 46, 178, 's'], ['tina', 47, 176, 49, 178, 's'],
+  ['tambores', 107, 79, 111, 80, 's'], ['tambores', 139, 79, 143, 80, 's'], ['tambores', 169, 79, 174, 80, 's'], ['tambores', 106, 106, 110, 107, 's'], ['tambores', 170, 106, 174, 107, 's'], ['tambores', 189, 128, 190, 128, 's'], ['cueros', 116, 73, 117, 78, 'e'], ['cueros', 146, 74, 147, 78, 'e'], ['cueros', 146, 101, 147, 105, 'e'], ['cueros', 176, 101, 177, 105, 'e'], ['cueros', 112, 120, 113, 124, 'e'],
+  ['redes', 112, 150, 117, 151, 's'], ['redes', 149, 167, 154, 168, 's'], ['redes', 181, 165, 186, 166, 's'], ['redes', 117, 185, 122, 186, 's'], ['redes', 149, 150, 154, 151, 's'], ['volcada', 120, 143, 126, 145, 's'], ['volcada', 184, 190, 190, 192, 's'], ['volcada', 152, 174, 158, 176, 's'], ['nasas', 117, 166, 120, 167, 's'], ['nasas', 181, 152, 184, 153, 's'], ['nasas', 110, 200, 113, 201, 's'],
+  ['balanza', 40, 80, 43, 81, 's'], ['sillas', 48, 37, 58, 38, 's'], ['sillas', 48, 40, 58, 41, 's'], ['sillas', 98, 38, 108, 39, 's'],
+] as [string, number, number, number, number, string][]).map(([que, a, b, c, d, cara]) => ({ que: que as 'telar', r: [a, b, c, d] as R4, cara: cara as 's' }));
+/** Un rincón de alguien en su azotea: qué vida es (hundida_azoteas.ts), dónde empieza contra el pretil, cuánto ocupa a lo largo y hacia adentro, de qué lado tiene el pretil (`n` o `o`: así nada tapa al que pasa por delante) y si es alto y no se pisa. */
+export interface Rincon { v: number; casa: number; x: number; z: number; an: number; fo: number; l: 'n' | 'o'; alto: boolean; sem: number }
+/** [ancho, fondo, se pisa] de cada vida. 1 cama, 2 tinajas de lluvia, 3 ají secándose, 4 juego a medio jugar, 5 jaulas, 6 juguetes, 7 telar chico, 8 cocina, 9 matas, 10 ropa tendida, 11 redes, 12 altar, 13 ollas sin quemar, 14 tambores, 15 amates, 16 la escotilla por donde se sube de la casa */
+export const VIDAS: [number, number, boolean][] = [[0, 0, true], [3, 2, false], [4, 1, false], [4, 2, true], [2, 2, true], [3, 1, false], [3, 2, true], [2, 1, false], [3, 1, false], [4, 1, false], [5, 1, false], [4, 1, false], [2, 1, false], [3, 2, false], [3, 1, false], [3, 1, false], [2, 2, false]];
+/** Cuáles vidas son de cada barrio (1 Telares, 2 plaza, 3 Tamborileros, 4 río, 5 mercado). Los del río recogieron antes de irse. */
+const DE: Record<number, number[]> = { 1: [7, 10, 1, 6, 3, 2, 8, 12, 10, 4], 2: [3, 8, 4, 1, 12, 9, 2, 15], 3: [14, 1, 8, 4, 2, 6, 5, 9, 10, 15, 13], 4: [11, 2, 11, 9], 5: [13, 5, 3, 9, 8, 2, 15] };
+function rincones(C: Ciudad): Rincon[] {
+  const L: Rincon[] = [], usa = new Set<number>(), T0 = (...k: Cambio[]) => Object.fromEntries(CAMBIOS.map((c) => [c, k.includes(c) ? -Infinity : Infinity])) as Tiempos, SE: [number, number, number, number][] = []; for (const T of [T0(), T0(...CAMBIOS.filter((c) => c !== 'tambor')), T0(...CAMBIOS), ...CAMBIOS.map((c) => T0(c))]) for (const c of Object.values(plan(T).C)) for (let i = 0; i < c.P.length; i++) { const a = c.P[i], b = c.P[i + 1] ?? a; SE.push([a.x, a.y, b.x, b.y]); }
+  const seg = (x: number, y: number) => { let m = 99; for (const [a, b, c, d] of SE) { const l = (c - a) ** 2 + (d - b) ** 2, t = l ? Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / l)) : 0, q = Math.hypot(a + (c - a) * t - x, b + (d - b) * t - y); if (q < m) m = q; } return m; }, PU: [number, number, number][] = [...FIRMES.map((q) => [q[0] + 0.5, q[1] + 0.5, 1.9]), ...COFRES.map((q) => [q.x + 0.5, q.y + 0.5, 2.4]), ...Object.values(SITIOS).map((q) => [...q.p, 1.4]), ...TAMBORCITOS.map((q) => [q.x, q.y, 3]), ...Object.values(COSAS).filter((q) => 'y' in q).map((q) => [q.x, (q as any).y, 3]), ...TOLDOS.map((q) => [q.L[0][0], q.L[0][1], 2.8]), ...PELEAS.filter((q) => q.alto).map((q) => [q.x, q.y, 1.6]), [RESERVADO.mira[0], RESERVADO.mira[1], 3], [196.5, 163.5, 3]] as [number, number, number][];
+  CASAS.forEach((c, n) => { if (c.macizo || c.t > 10) return; const [x0, z0, x1, z1] = c.r, bar = c.r[0] >= 93 ? (c.r[1] >= 130 ? 4 : 3) : c.r[1] >= 132 ? 1 : c.r[1] < 80 ? 5 : 2, D = DE[bar]; let s = n * 977 + 13, vez = n * 3; const az = () => { s = (s * 16807 + 11) % 2147483647; return s / 2147483647; }, suya = (x: number, z: number) => x >= x0 && z >= z0 && x < x1 && z < z1, sirve = (a: number, b: number, an: number, fo: number, l: 'n' | 'o') => { const w = l === 'n' ? an : fo, h = l === 'n' ? fo : an; for (let z = b - 1; z < b + h + 1; z++) for (let x = a - 1; x < a + w + 1; x++) { const i = z * W + x, den = x >= a && x < a + w && z >= b && z < b + h; if (usa.has(i)) return false; if (!suya(x, z)) { if (C.flota[i] || C.esc[i] || C.que[i] === QUE.doble || C.que[i] === QUE.palma || (C.que[i] === QUE.azotea && C.alto[i] < c.t + 0.1 && C.alto[i] > c.t - 0.9)) return false; continue; } if (den && (C.que[i] !== QUE.azotea || C.flota[i] || seg(x + 0.5, z + 0.5) < 1.15 || PU.some((q) => Math.hypot(q[0] - x - 0.5, q[1] - z - 0.5) < q[2]))) return false; } return true; };
+    const pone = (v: number, l: 'n' | 'o', u: number) => { const [an, fo, pisa] = VIDAS[v], a = l === 'n' ? x0 + u : x0, b = l === 'n' ? z0 : z0 + u; if (u < 0 || u + an > (l === 'n' ? x1 - x0 : z1 - z0) || !sirve(a, b, an, fo, l) || (l === 'n' ? z1 - z0 : x1 - x0) < fo + 4) return false; L.push({ v, casa: n, x: a, z: b, an, fo, l, alto: !pisa, sem: n * 31 + L.length * 7 }); const w = l === 'n' ? an : fo, h = l === 'n' ? fo : an; for (let z = b; z < b + h; z++) for (let x = a; x < a + w; x++) { usa.add(z * W + x); if (!pisa) { C.que[z * W + x] = QUE.tapia; } } return true; };
+    let hay = 0; const tope = bar === 4 ? 2 : Math.max(2, Math.min(5, Math.round(((x1 - x0) * (z1 - z0)) / 34))), lados: ('n' | 'o')[] = az() < 0.5 ? ['n', 'o'] : ['o', 'n']; /* (la escotilla primero: por algún lado subieron) */ if (!C.esc.some((e, i) => e > 0 && suya((i % W) - 1, Math.floor(i / W)) )) for (let k = 0, ya = false; k < 30 && !ya; k++) ya = pone(16, lados[k % 2], Math.floor(az() * 12)); for (let k = 0; k < 70 && hay < tope; k++) { const l = lados[k % 2], v = D[vez % D.length]; if (pone(v, l, Math.floor(az() * ((l === 'n' ? x1 - x0 : z1 - z0) - VIDAS[v][0] + 1)))) { hay++; vez++; } else if (k % 6 === 5) vez++; } });
+  return L;
+}
+
 // ------------------------------------------------------------------ las cuentas
 /** Qué es cada celda. */ export const QUE = { nada: 0, calle: 1, azotea: 2, canal: 3, macizo: 4, escalera: 5, doble: 6, tapia: 7, palma: 8 } as const;
 export interface Ciudad {
   /** ¿hay piso (o agua) ahí? */ pisa: Uint8Array; /** el terreno: la calle, el lecho, lo que es tierra en alto */ suelo: Float32Array; /** a qué altura se pisa yendo por abajo (la azotea, si ahí no se pasa por debajo) */ alto: Float32Array; /** el techo de lo que es de dos pisos, o -99 */ arco: Float32Array; que: Uint8Array; mat: Uint8Array;
   /** qué flota encima (1 + índice) */ flota: Uint8Array; /** a cuánto queda cada cubierta cuando está varada */ posa: number[]; /** qué escalera es (1 + índice) */ esc: Uint8Array;
-  /** lo que cambia el mapa: la palma tendida, la canoa del barquero */ E: { palma: boolean; barca: boolean };
+  /** lo que dejaron en las azoteas */ rincones: Rincon[]; /** lo que cambia el mapa: la palma tendida, la canoa del barquero */ E: { palma: boolean; barca: boolean };
 }
 export const ce = (x: number, y: number) => Math.floor(y) * W + Math.floor(x), dentro = (r: R4, x: number, y: number) => x >= r[0] && y >= r[1] && x < r[2] && y < r[3];
 /** ¿Está (x, y) encima de lo que flota? */
@@ -175,6 +201,6 @@ export function ciudad(): Ciudad {
   // los faroles no se atraviesan
   for (const [x, y] of FAROLES) que[ce(x, y)] = QUE.tapia;
   const posa = FLOTAN.map((f, k) => { const L: number[] = []; cada([Math.floor(f.x - f.l), Math.floor(f.y - f.l), Math.ceil(f.x + f.l), Math.ceil(f.y + f.l)], (i, x, y) => { if (!pisa[i] || !encima(f, x + 0.5, y + 0.5) || que[i] === QUE.azotea || que[i] === QUE.macizo || que[i] === QUE.escalera || que[i] === QUE.tapia) return; flota[i] = k + 1; L.push(suelo[i]); }); L.sort((a, b) => a - b); return (L[Math.floor(L.length * 0.35)] ?? 0) + GORDO; });
-  return { pisa, suelo, alto, arco, que, mat, flota, posa, esc, E: { palma: false, barca: false } };
+  const C: Ciudad = { pisa, suelo, alto, arco, que, mat, flota, posa, esc, rincones: [], E: { palma: false, barca: false } }; for (const e of ENSERES) cada(e.r, (i) => { if (pisa[i] && que[i] === QUE.calle && !flota[i]) que[i] = QUE.tapia; }); C.rincones = rincones(C); return C;
 }
 /** Las celdas de un rectángulo. */ export const celdas = (r: R4): number[] => { const L: number[] = []; for (let y = r[1]; y < r[3]; y++) for (let x = r[0]; x < r[2]; x++) L.push(y * W + x); return L; };

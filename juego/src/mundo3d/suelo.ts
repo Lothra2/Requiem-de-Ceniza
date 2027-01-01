@@ -2,6 +2,7 @@
 // y encima lo que le pasó al mundo: quemado, escarcha, sangre. Cada punto de la textura es un punto del dibujo, clavado al mundo: al caminar no hierve.
 import * as T from 'three';
 import { comunes, mojado, MOJA_GLSL, RUIDO_GLSL, TIPO } from './materia';
+import { OLA_SUELO, RECUERDO_SUELO } from './recuerdo_glsl';
 import { trozosDe, cintaRio, MARGEN, R2, type Terreno } from './terreno';
 import { lamina } from './piezas';
 export { CAPAS_BASE as CAPAS } from './temas3d';
@@ -35,8 +36,8 @@ void main() {
   if (quema > 0.) { vec3 ceniza = mix(vec3(.05, .045, .043), vec3(.2, .19, .185), pow(rn(vec2(q) * vec2(.33, .5)), 3.) * .8 + A.a * .12); col = mix(col, ceniza, quema * (c > 3 ? .72 : .94)); asp = mix(asp, .95, quema); pasa *= 1. - quema; n = normalize(mix(n, N, quema * .35)); }
   if (E.w > .01) { float r = rn3(vec3(vec2(q) * .16, uT * .7)), g = smoothstep(1. - E.w * .75, 1., r * .7 + bn * .45); brilla = max(brilla, g * .9); col = mix(col, vec3(1., .3, .06), g); }
   if (uRayas.w > 0.) { col = mix(col, dot(col, vec3(.3, .59, .11)) * vec3(.92, 1.03, .97), .62); float ry = rayasDe(vW, N.y); col = mix(col, vec3(.66, .64, .53) * (.72 + .5 * A.a), ry); asp = mix(asp, .5, ry); } /* (la cal que dejó cada agua) */
-  /* el charco: el agua llena lo hondo de la capa */
-  float nivel = vE.x * 1.25 - .22 - quema * .1; vec3 am = mojaDe(vW); if (am.x > 0.) { /* lo que el agua deja al bajar queda en lo hondo del barro; al subir, los hilos llegan primero por ahí */ float so = vW.y - uAguaN.x; nivel = so < 0. ? -1. : max(nivel, am.x * max(.16 + .3 * smoothstep(.04, .9, uAguaN.y - vW.y), uAguaN.w * .78 * smoothstep(.5, .05, so))) * (uRayas.w > 0. ? .62 : 1.); col *= 1. - .34 * am.x; if (uRayas.w > 0.) asp *= 1. - .5 * am.x; } float agua = step(A.a, nivel) * step(.3, N.y), orilla = smoothstep(nivel + .28, nivel, A.a) * step(.05, vE.x);
+  ${RECUERDO_SUELO}  /* el charco: el agua llena lo hondo de la capa */
+  float nivel = vE.x * 1.25 - .22 - quema * .1; vec3 am = mojaDe(vW); if (am.x > 0.) { /* lo que el agua deja al bajar queda en lo hondo del barro; al subir, los hilos llegan primero por ahí */ float so = vW.y - uAguaN.x; nivel = so < 0. ? -1. : max(nivel, am.x * max(.16 + .3 * smoothstep(.04, .9, uAguaN.y - vW.y), uAguaN.w * .78 * smoothstep(.5, .05, so))) * (uRayas.w > 0. ? .62 : 1.); col *= 1. - .34 * am.x; if (uRayas.w > 0.) asp *= 1. - .5 * am.x; } nivel -= reM.x * 1.3; float agua = step(A.a, nivel) * step(.3, N.y), orilla = smoothstep(nivel + .28, nivel, A.a) * step(.05, vE.x);
   col *= 1. - .38 * orilla; asp = mix(asp, asp * .5, orilla * .8);
   if (E.z > .02) { float s = smoothstep(.5 - E.z * .5, .62 - E.z * .5, bn * .7 + (1. - A.a) * .4); col = mix(col, vec3(.105, .007, .008) * (.6 + A.a * .9), s * .92); asp = mix(asp, .2, s); }
   float hielo = smoothstep(.25, .6, E.y + (bn - .5) * .3 * step(.02, E.y));
@@ -44,7 +45,7 @@ void main() {
   else { float L = uMojado; col *= 1. - .3 * L * asp; asp = mix(asp, asp * .55 + .14, L * (.4 + .6 * step(A.a, .5))); if (hielo > 0.) { float f = hielo * smoothstep(-.1, .75, n.y + (A.a - .5) * .9); col = mix(col, vec3(.26, .35, .42) * (.55 + A.a * .7), f * .86); asp = mix(asp, .34, f); } }
   col *= 1. - vE.z; asp = mix(asp, 1., vE.z); brilla *= 1. - vE.z; /* (la roca que se pierde en lo negro) */
   if (tipo < ${TIPO.suelo}.5) tipo += floor(vE.z * 28.); /* cuánto se perdió en lo negro: ahí el aire tampoco se ve (luz.ts) */
-  g0 = vec4(col, asp); g1 = vec4(n * .5 + .5, ao); g2 = vec4(metal, pasa, brilla, tipo / 255.);
+  ${OLA_SUELO}  g0 = vec4(col, asp); g1 = vec4(n * .5 + .5, ao); g2 = vec4(metal, pasa, brilla, tipo / 255.);
 }`;
 const VRIO = /* glsl */ `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; in vec3 position; in vec4 flujo; out vec3 vW; out vec4 vF; void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vF = flujo; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const FRIO = /* glsl */ `precision highp float; precision highp int; precision highp sampler2D; in vec3 vW; in vec4 vF; uniform float uT; uniform sampler2D uEstado; uniform vec4 uMapa; layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;

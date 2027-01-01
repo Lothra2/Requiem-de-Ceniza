@@ -10,6 +10,8 @@ import { HACE, type Cosa, type Guion3D } from './guion3d';
 import { vistazo } from './guion_nombres';
 import { AGUA, altoDe, altoEscalera, CASAS, ce, CIERRAN, COSAS, cubierta, DOBLES, encima, ESCALON, FIRMES, FLOTAN, H, MIRADORES, MOJA, puesta, QUE, TAMBOR, W, type Ciudad, type P2, type P3 } from './hundida_forma';
 import { armaObra, type Obra } from './hundida_gris';
+import { enGris } from './hundida_luz';
+import { vistela } from './hundida_obras';
 import { GENTE, LATIDO, Noche, type Cambio, type Quien, type Suceso } from './hundida_noche';
 import { PELEAS } from './hundida_puesto';
 import { calidad } from './luz';
@@ -40,8 +42,8 @@ function noche(g: Guion3D, m: Mec): Cosa {
   // (la altura de cada celda con el agua y el piso de ahora, una sola vez por cuenta: repartir el agua por 28 mil celdas la pregunta medio millón de veces)
   const HH = new Float32Array(W * H), PI = Int32Array.from([...C.pisa.keys()].filter((i) => C.pisa[i])); let hK = NaN; const llena = (y: number, a: boolean) => { const k = y * 8 + (a ? 1 : 0) + (C.E.palma ? 1000 : 0) + (C.E.barca ? 2000 : 0); if (k === hK) return; hK = k; for (const i of PI) HH[i] = altoDe(C, i, y, a); };
   const ma = new Marea(z, { pisa: (i) => C.pisa[i] === 1, alto: (i) => HH[i], desde: () => FIRMES.map((q) => ce(q[0], q[1])), cierra: (i) => C.que[i] === QUE.tapia || (cerrado.has(i) && !abierto(cerrado.get(i)!)), moja: MOJA, escalon: ESCALON }), meta = new Uint8Array(W * H);
-  const ag = nodo ? null : new AguaViva(M, { x0: -30, z0: -40, x1: 290, z1: 290, nivel: S.y, ola: 0.035, bebe: [0.42, 0.1, 0.085], turbia: [0.004, 0.03, 0.03], espeso: 0.12, brillo: 1, caustica: 0.35, espuma: 0.6, reflejo: 0.9, bruma: 0.03, orilla: 0.6, voz: 0.7, verdin: AGUA.alta + 0.1 });
-  const obra: Obra | null = (S.obra = nodo ? null : armaObra(g, C)), firme = (i: number) => z.bloq[i] === 0 || z.bloq[i] === 3, altoEn = (x: number, y: number, a = S.arriba) => altoDe(C, ce(x, y), S.y, a), hondo = (x: number, y: number, a = S.arriba) => S.y - altoEn(x, y, a);
+  const ag = nodo ? null : new AguaViva(M, { x0: enGris() ? -30 : 11.6, z0: enGris() ? -40 : 44.6, x1: 290, z1: 290, nivel: S.y, ola: 0.035, bebe: enGris() ? [0.42, 0.1, 0.085] : [0.2, 0.07, 0.085], turbia: [0.004, 0.03, 0.03], espeso: enGris() ? 0.12 : 0.085, brillo: 1, caustica: 0.35, espuma: 0.6, reflejo: 0.9, bruma: 0.03, orilla: 0.6, voz: 0.7, verdin: enGris() ? AGUA.alta + 0.1 : -99 });
+  const obra: Obra | null = (S.obra = nodo ? null : enGris() ? armaObra(g, C) : vistela(g, C, ag)), firme = (i: number) => z.bloq[i] === 0 || z.bloq[i] === 3, altoEn = (x: number, y: number, a = S.arriba) => altoDe(C, ce(x, y), S.y, a), hondo = (x: number, y: number, a = S.arriba) => S.y - altoEn(x, y, a);
   /** Qué se pisa ahora. Desde la calle las casas son pared; desde los techos la calle se ve, y se baja por una escalera o por un toldo. */
   const pone = () => { llena(S.y, S.arriba); ma.pone(S.y, S.arriba); if (!S.arriba) for (const i of AZO) z.bloq[i] = 1; }, abreMeta = () => { llena(AGUA.alta, true); return ma.camina(AGUA.alta, true, meta); }, campo = (y: number, a: boolean, sal = new Uint8Array(W * H)) => { llena(y, a); return ma.camina(y, a, sal); };
   // ---- el agua levanta a uno despacio, entre las ventanas prendidas, y lo deja en el techo más cercano. Nunca apura ni pega

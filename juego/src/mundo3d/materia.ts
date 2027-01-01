@@ -8,6 +8,7 @@ import { CAZA_FD, CAZA_VD, CAZA_VM, HERIDA_FM, PLUMA_FM } from './caza_glsl';
 import { SEDA_FM } from './seda_glsl';
 import { FANGO_FM } from './fango_glsl';
 import { COTA_FD, COTA_FM } from './cota_glsl';
+import { RECUERDO, RECUERDO_FD, RECUERDO_FM, RECUERDO_GLSL, RECUERDO_VD, RECUERDO_VM } from './recuerdo_glsl';
 
 export const TIPO = { pieza: 0, suelo: 40, hierba: 80, agua: 120, cuerpo: 160, heroe: 200 } as const;
 
@@ -17,6 +18,7 @@ export const comunes = {
   /** lo alto que se corta delante del que juega: desde qué altura, qué tan cerca de uno (x + z) y si se corta */ uCorta: { value: new T.Vector3(1e6, 0, 0) }, uRuido: { value: null as T.Texture | null }, uSC: { value: null as T.Texture | null }, uSN: { value: null as T.Texture | null }, /** la ventana: el héroe (punto del mundo dibujado x, y; hondura) y qué tan abierta */ uVentana: { value: new T.Vector4(0, 0, 0, 0) }, /** medio ancho y medio alto de la ventana, en puntos del dibujo */ uVentanaR: { value: new T.Vector2(46, 60) }, /** cuánto musgo cría la roca (nada bajo tierra) */ uMusgo: { value: 1 }, /** la cámara de cine: su lugar, y 1 si está a ras del piso */ uOjo: { value: new T.Vector4(0, 0, 0, 0) }, uPisa: { value: Array.from({ length: 12 }, () => new T.Vector4(0, -99, 0, 0)) },
   /** el desierto (desierto3d.ts): qué huecos son arena (bits), cuánto corre, cuánto destella y si hay huellas; hacia dónde sopla; y la lámina de las huellas */ uArena: { value: new T.Vector4(0, 0, 0, 0) }, uRumbo: { value: new T.Vector2(1, 0) }, uHuella: { value: null as T.Texture | null },
   /** el agua de la tierra (agua3d.ts): a cuánto está, hasta dónde mojó, hasta dónde llega el verdín viejo y si va subiendo; y en qué rectángulo */ uAguaN: { value: new T.Vector4(-99, -99, -99, 0) }, uAguaR: { value: new T.Vector4(0, 0, 0, 0) }, /** las rayas de cal que deja el agua en la roca (inundadas_luz.ts): a qué tres alturas, y cuánto se ven */ uRayas: { value: new T.Vector4(0, 0, 0, 0) },
+  /** el recuerdo (recuerdo_glsl.ts): de dónde sale la tinta y hasta dónde llegó, lo que lavó el agua, y la ola */ ...RECUERDO,
   /** el aura del templario (poderes_templario3d_b.ts): dónde (x, z), hasta dónde, y cuánto calma el aire; y hacia dónde lo empuja */ uAura: { value: new T.Vector4(0, 0, 0, 0) }, uAuraV: { value: new T.Vector4(0, 0, 0, 0) }, /** la campanada que pasa (poderes_templario3d_c.ts): desde dónde (x, z), por dónde va y con qué fuerza */ uOlaV: { value: new T.Vector4(0, 0, 0, 0) }, /** su vigilia le limpia la ropa: desde dónde y hasta dónde va (0, nada) */ uLimpia: { value: new T.Vector4(0, 0, 0, 0) },
 };
 
@@ -41,7 +43,7 @@ uniform vec4 uAguaN, uAguaR, uRayas;
 /** Las rayas de cal: una gorda donde el agua se queda, dos finas de los años secos, y lo que escurre. Lo plano no las lleva. */
 float rayasDe(vec3 p, float ny) { if (uRayas.w <= 0. || ny > .9) return 0.; float q = p.x * .9 - p.z * 1.1, r = rn(vec2(q * .5, 3.)) * .26 + rn(vec2(q * 2.3, p.y * .7)) * .2 - .23, k = 0.; for (int i = 0; i < 3; i++) { float h = i == 0 ? uRayas.x : i == 1 ? uRayas.y : uRayas.z, d = p.y - h - r * .55; if (abs(d) > 1.7) continue; float e = rn(vec2(q * 4.7, float(i) * 9. + 2.)), po = .55 + .45 * rn(vec2(q * 7.1, p.y * 5.)); k = max(k, smoothstep(.2, .08, abs(d)) * po); k = max(k, .5 * smoothstep(.07, .015, abs(d + .42)) * po); k = max(k, .32 * smoothstep(.055, .01, abs(d + .72)) * po); k = max(k, .62 * step(.55, e) * smoothstep(-.15 - (e - .5) * 2.9, 0., d) * step(d, 0.) * po); } return k * uRayas.w * smoothstep(.9, .62, ny); }
 vec3 mojaDe(vec3 p) { if (uAguaR.z <= uAguaR.x || p.x < uAguaR.x || p.z < uAguaR.y || p.x > uAguaR.z || p.z > uAguaR.w) return vec3(0.); float al = max(uAguaN.y, uAguaN.z); if (p.y > al + .5) return vec3(0.); float r = rn(vec2(p.x * 1.9 + p.z * 1.3, p.y * 1.1 + p.z * .5)), t = uAguaN.y + .08 + r * .2, v = uAguaN.z + (r - .4) * .34; return vec3(smoothstep(t + .03, t - .07, p.y), uAguaN.z < -90. ? 0. : smoothstep(v + .02, v - .5, p.y), uAguaN.z < -90. ? 0. : 1. - smoothstep(.02, .07, abs(p.y - v - .05))); }
-`;
+${RECUERDO_GLSL}`;
 
 const VERT = /* glsl */ `
 precision highp float; precision highp int; precision highp sampler2D;
@@ -74,7 +76,7 @@ out vec3 vRe, vRn; /* el lugar y la normal de cada punto en su reposo: la trama 
 #endif
 ${RUIDO_GLSL}
 ${VIENTO_GLSL}
-${CRECE_VD}${ARMA_VD}${PELO_VD}${CAZA_VD}#ifdef SOMBRA
+${RECUERDO_VD}${CRECE_VD}${ARMA_VD}${PELO_VD}${CAZA_VD}#ifdef SOMBRA
 out float vLejos;
 #endif
 void main() {
@@ -115,7 +117,7 @@ ${PELO_VM}${CAZA_VM}#ifdef COPIAS
 #endif
   if (dato.x > 0.) { vec2 v = vientoEn(w.xz, uT); float k = dato.x / 255.; w.xz += v * k * k * 1.6 * (1. - vObj.x * .7); w.y -= dot(v, v) * k * k * .25; }
 #endif
-${CRECE_VM}  vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+${CRECE_VM}${RECUERDO_VM}  vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
 #ifdef TELA_CERCA
   /* lo que cuelga se dibuja un pelo más cerca de uno (solo su profundidad, ni un punto se corre): el muslo que empuja una falda o un tabardo al correr no los atraviesa, y la capa queda por fuera de lo que lleva en la espalda. El forro, las mangas, lo suyo y lo que mira para otro lado, no */
   { int g = int(parte.y + .5); float al = 0.; if (g == 15) al = vZona == 31 ? 0. : .07 * (1. - smoothstep(1.30, 1.47, position.y)); else if (g > 4 && g < 12) al = (g == 11 ? .115 : g == 10 ? .02 : .08) * smoothstep(0., .1, (255. - parte.z) / 200.); else if ((g > 28 && g < 32) || g == 46 || g == 48) al = g > 31 && (uGrupos & 32768u) != 0u ? .05 : .12; /* (el libro y el talismán, debajo de la capa si la lleva: con 12 cm salían dibujados encima de ella) */ if (g != 15) al *= 1. - smoothstep(.895, .985, position.y); if (g == 1 && (uGrupos & 32768u) != 0u) al = .10 * smoothstep(0., .1, (255. - parte.z) / 200.); /* (la cola del pelo cae por fuera de la capa) */
@@ -154,7 +156,7 @@ vec4 sarga(vec2 p) {
 #endif
 layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;
 ${RUIDO_GLSL}${MOJA_GLSL}
-${ARMA_FD}${PELO_FD}${CAZA_FD}${COTA_FD}void main() {
+${ARMA_FD}${PELO_FD}${CAZA_FD}${COTA_FD}${RECUERDO_FD}void main() {
   vec4 c = vC, m = vM; vec3 n = normalize(vN); float ao = c.a;
 #ifdef PARTES
   m.w *= mix(1., uPrende, vPrende); c.rgb = mix(c.rgb, uPrendeC.rgb, vPrende * uPrendeC.a);
@@ -172,7 +174,7 @@ ${PELO_FM}${PLUMA_FM}${CRECE_FM}#ifdef PIEZA
       if (cl == 2) { vec3 R = vec3(.7071, 0., -.7071), U = normalize(vec3(-.25, 1., -.25)); n = normalize(n * 1.2 - R * hp * .7 + U * hq * .7); float mu = smoothstep(.45, .8, n.y + (A.a - .5) * .5 + (rn3(vW * .7) - .5) * .7); vec4 M = texelFetch(uSC, ivec3(k, 3), 0); c.rgb = mix(c.rgb, M.rgb * vec3(.85, .95, .8), mu * .85 * uMusgo); }
       else { vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vUv), uy = dFdy(vUv); float de = ux.x * uy.y - ux.y * uy.x; if (abs(de) > 1e-6) { vec3 Tg = normalize((dx * uy.y - dy * ux.y) / de), Bg = normalize((dy * ux.x - dx * uy.x) / de); n = normalize(n - Tg * hp * .8 - Bg * hq * .8); } } } }
 #endif
-${SEDA_FM}${FANGO_FM}  float mece = 0.;
+${SEDA_FM}${FANGO_FM}${RECUERDO_FM}  float mece = 0.;
 #ifdef PIEZA
   if (vClase < 9.5) { /* nada sale de un pote de pintura: el azul y el rojo puros de las piezas de antes se apagan hasta parecer algo que estuvo años bajo la lluvia */
     if (c.g > c.r * 1.12 && c.g > c.b * 1.25) { float r = rn3(vW * vec3(7., 9., 7.)), q = rn3(vW * 2.3), k = smoothstep(1.12, 1.6, c.g / max(c.r, .002)); c.rgb = mix(c.rgb, mix(vec3(.05, .056, .026), vec3(.15, .16, .068), r * .75 + q * .35), .97 * k * (1. - m.w)); n = normalize(n + (vec3(r, rn3(vW * 6. + 9.), rn3(vW * 6. + 21.)) - .5) * .9 * k); } /* (el musgo es una alfombra dispareja, no un plato verde) */
@@ -208,6 +210,7 @@ ${HERIDA_FM}#ifdef CUERPO
   float moja = uMojado * poroso * (1. - m.y) * (.45 + .55 * smoothstep(-.2, .7, n.y)); c.rgb *= 1. - .3 * moja * m.x; m.x = mix(m.x, m.x * .42 + .05, moja * (.6 + .4 * rn3(vW * 1.7)));
 ${PELO_MOJA}  g0 = vec4(c.rgb, m.x); g1 = vec4(n * .5 + .5, ao); float tipo = uTipo;
 #ifdef PIEZA
+  if (olaAgua > .5) tipo = 120.;
   tipo += floor(vNegro * 28.);
 #endif
   g2 = vec4(m.y, m.z, m.w, tipo / 255.);

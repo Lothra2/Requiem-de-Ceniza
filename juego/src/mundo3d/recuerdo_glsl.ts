@@ -22,7 +22,7 @@ const fr = (v: number) => v - Math.floor(v);
 export const dado = (x: number, y: number) => { let a = fr(x * 0.1031), b = fr(y * 0.1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); };
 /** Y su ruido. */
 export const rni = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = dado(i, j), b = dado(i + 1, j), c = dado(i, j + 1), d = dado(i + 1, j + 1); return a + (b - a) * u + (c + (d - c) * u - a - (b - a) * u) * v; };
-/** Por dónde va el borde en el suelo (sin lo menudo): a qué radio le toca a cada sitio. Lo usa la luz. */
+/** Por dónde va el borde en el suelo (sin lo menudo): a qué radio le toca a cada sitio. Lo usa la luz. Se cuenta desde `uMemo`: hay que ponerlo antes de armar la lámina. */
 export const tarda = (x: number, z: number) => Math.hypot(x - RECUERDO.uMemo.value.x, z - RECUERDO.uMemo.value.y) - (rni(x * 0.115 + 3, z * 0.115 + 3) - 0.5) * 17;
 /** Dónde escurre cada desagüe a lo largo de un muro (uno cada cinco celdas). */
 export const chorro = (k5: number, sem: number) => (k5 + 0.25 + 0.5 * dado(k5, sem)) * 5;
@@ -48,7 +48,7 @@ vec3 bulto(vec3 p, vec3 n, float h, float k) { vec3 dx = dFdx(p), dy = dFdy(p), 
 export const RECUERDO_VM = /* glsl */ `#ifdef PIEZA
 #ifdef CON_COLOR
   if (uMemo.w > 0. && dato.z > 24.5) { float cl = dato.z; if (cl < 25.5) { w.xyz += vN * sin(uT * 74. + w.x * 7. + w.z * 9.) * .045 * uMemoA.y * smoothstep(0., .6, mat.y); }
-    else if (cl < 26.5) { /* cada cangrejo sale a su hora y trepa a empujones: la fase, cuánto sube y si la pared mira al este vienen con él */ float f = mat.w, k = clamp((uMemoB.y - f * .66) / .34, 0., 1.), e = k + (1. - k) * k * .5 * sin(uT * 2.1 + f * 50.) * step(.01, k); if (k <= 0.) fuera = true; w.y -= (1. - e) * mat.y * 12.75; float v = sin(uT * (1.3 + f) + f * 80.) * .26 * (1.15 - k); if (mat.z > .5) w.z += v; else w.x += v; w.xyz += vN * .012 * sin(uT * 19. + f * 300. + position.x * 21. + position.z * 21.); }
+    else if (cl < 26.5) { /* cada cangrejo sale a su hora y trepa a empujones: la fase, cuánto sube y si la pared mira al este vienen con él */ float f = mat.w, k = clamp((uMemoB.y - f * .66) / .34, 0., 1.), e = k + (1. - k) * k * .5 * sin(uT * 2.1 + f * 50.) * step(.01, k); if (k <= 0. || (k > .995 && fract(f * 37.) > .45)) fuera = true; /* (la mitad pasa al otro lado del pretil) */ w.y -= (1. - e) * mat.y * 12.75; float v = sin(uT * (1.3 + f) + f * 80.) * .26 * (1.15 - k), sa = .32 * pow(max(0., 1. - e), 1.9) + .05 * (1. - e); /* (el muro es más gordo abajo: por ahí salen más) */ if (mat.z > .5) { w.z += v; w.x += sa; } else { w.x += v; w.z += sa; } w.xyz += vN * .012 * sin(uT * 19. + f * 300. + position.x * 21. + position.z * 21.); }
     else if (cl < 27.5) { float b = max(mat.z * 12.75 - 5., uMemoA.w + .35) + .42, t = mat.y; w.y = mix(w.y, b, t) - mat.w * 4. * 4. * t * (1. - t) * (1. - .85 * smoothstep(1.5, 4., uMemoA.w)); } }
 #endif
 #endif

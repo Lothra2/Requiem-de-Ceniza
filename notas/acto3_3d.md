@@ -1,6 +1,6 @@
 # El acto 3 en 3D (Yhuantl)
 
-**Abierto para todos desde el 1 de enero de 2027: el Muelle y la Selva** (ver «Se abre Yhuantl», al final). Las tierras se anotan en `mapas/acto3.ts`, una fila por tierra, y de esa lista sale todo: qué se pisa, a dónde se viaja y qué bocas están cerradas. La que todavía se levanta lleva `gris: true` en su fila y solo se pisa con
+**Abierto para todos desde el 1 de enero de 2027: el Muelle, la Selva y las Cavernas Inundadas, y desde el 2 el Nido de la Araña** (ver «Se abre Yhuantl», al final). Las tierras se anotan en `mapas/acto3.ts`, una fila por tierra, y de esa lista sale todo: qué se pisa, a dónde se viaja y qué bocas están cerradas. La que todavía se levanta lleva `gris: true` en su fila y solo se pisa con
 `window.__acto3 = true`, puesto **antes** de cargar la página (`BANDERAS=__acto3` en `banco.cjs`, `palanca.cjs` y `acto.cjs`). `window.__sinActo3 = true` quita el acto entero: la partida que ya estuvo allá abre en Sahrim y no pierde nada.
 
 ## El Muelle de Kesh (`a3_muelle`), vestido (1 ene 2027)
@@ -343,7 +343,7 @@ SAL=/tmp/wav python juego/hornear/sonido/inundadas3d.py                         
 **Falta.** Oírla con oídos de verdad y verla en un iPhone. Que alguien que no leyó nada mire la boca y Los que Cantan y diga qué pasa si le pega a la piedra. Los cuerpos (Bocaferro, hoy el ogro, los trols, y al ahogado `dormir` y `dormir_sale`, que hoy se arman con `acuesta`, en el guion). (Los cuerpos ya están: «Los cuerpos de la tanda 2».)
 **Flojo.** Un enemigo en lo alto y otro al pie de un tajo se pueden pegar si están a menos de dos celdas (el juego no mira alturas). La pelea está medida solo con la arcanista. El que entiende y sube por los que cantan se salta el puerto entero.
 
-## El Nido de la Araña (`a3_nido`), vestido y todavía cerrado (1 ene 2027)
+## El Nido de la Araña (`a3_nido`), abierto (2 ene 2027)
 
 **La idea: todo está atado, y se juega entera con una ley: todo hilo tiene dos puntas, y lo que le pasa a una le pasa a la otra.** Lo que pisas se siente allá. Lo que vive allá tiembla acá. Si cortas acá, cae allá. El fuego que prendes en una punta llega a la otra. No se dice nunca en pantalla. Y la ley vale para uno: del primer
 hilo que se pisa se queda uno pegado a la espalda, y en la otra punta hay alguien copiándote.
@@ -354,7 +354,7 @@ siete de Oyá, que después viven en el Muelle, y por los hilos que de ida no su
 | archivo | qué tiene |
 |---|---|
 | `mundo3d/nido_forma.ts` | **todas** las medidas: `NIVEL` (0, -6, -12, -18, -24), `AROS` (las cornisas), `TRAZOS`, `TENDIDOS` (la seda que se pisa), `ESCALAS`, `CAEN` (el bote y la cofa), `CORTINAS`, `HILOS`, `TELAS`, `FAROLES`, `GENTE`, `FIGURAS`, `PESOS`, `CLAVIJAS`, `UNEN`. Mover algo es tocar acá |
-| `mundo3d/mapas/a3_nido.ts` | el plano: lugares, cofres, quién anda, luces. Lleva `gris = true` |
+| `mundo3d/mapas/a3_nido.ts` | el plano: lugares, cofres, quién anda, luces, la piedra de viaje y los colores del mapa (`MAPA`) |
 | `mundo3d/guion_nido.ts` | por dónde se camina, lo que avisa, cae, baja y arde, la gente, el pueblo de seda, la canción y la mirada al fondo |
 | `mundo3d/nido_hilos.ts` | nuevas, para cualquier tierra: `Hilos3D` (hilos con estado, golpe que corre, corte y fuego por las dos puntas, todos en una malla), `Pano3D` (tela de cables que cede donde pisan) y `Tubos` |
 | `mundo3d/nido_figura.ts` | la que te copia: `Memoria` (tus huesos, cuadro por cuadro), `Doble` (tu cuerpo con piel de seda, sin cargar otro), las tres del camino |
@@ -372,7 +372,7 @@ no pisar, el golpe corre a la vista por la pared hasta Sade, que tararea. El seg
 |---|---|
 | pisarlo | bajan las que esperan. Si es una persona, tararea. Si sostiene, cruje y suelta polvo |
 | cortarlo (golpe de siempre al lado de la estaca, o tocarla) | cae lo que sostiene: el puente, la cortina, la piedra sobre las que comen, el ancla sobre ella. Las arañas caen de espaldas, 3,4 s aturdidas. La gente pide tres cortes, y el primero llama |
-| quemarlo (un farol volcado, o cualquier poder de fuego) | el fuego corre a 15 celdas por segundo por los dos lados y prende lo que toque. Una tela se va en tres segundos con todo lo que tenga adentro |
+| quemarlo (un farol volcado, o cualquier poder de fuego) | el fuego corre a 15 celdas por segundo por los dos lados y prende lo que toque. Una tela se va en tres segundos con todo lo que tenga adentro, y suelta **la mecha** (abajo, «Se abre») |
 
 **El que entendió se cuelga.** El bote y la cofa cuelgan de un hilo que se puede cortar en la cornisa (caen solos) o parado encima (baja con uno). Corta el puente, camina al bote, corta: dos cornisas abajo. Corta al que tiembla, camina a la cofa, corta: cae en la sala por arriba, y ella se queda 3,2 s sin saber. El que no entiende da las
 tres vueltas enteras. Nada lo encierra: las cinco cortinas que cosen el paso se abren con las manos en tres tirones, lo que se corta solo abre, y la seda por la que se camina no arde.
@@ -419,7 +419,7 @@ quede a dos celdas puede pegar (el juego no mira alturas). Medido sin esquivar: 
 
 ### Vestido (1 ene 2027)
 
-Sigue cerrado (`gris: true`, solo con `__acto3`). `__nidoGris` antes de cargar deja el gris, con su luz y sus obras.
+`__nidoGris` antes de cargar deja el gris, con su luz y sus obras.
 
 **La luz, antes que nada. Una ley: lo frío se pisa, lo tibio cae.** La cueva es roca negra con claridad de perla, y lo único que arde está debajo de ella. Lo hacen tres pedazos de programa en `brasa_glsl.ts`, que `luz.ts` mete en el suyo, sin láminas nuevas: las paredes que dan al hoyo reciben la luz **desde abajo**, más cuanto
 más hondas, y el piso, que mira para arriba, no; lo que está más abajo que uno se ve a través de más aire, primero polvo y después brasa; y en el fondo hay una cama de brasas. Alrededor de la piedra de ella la rendija arde, y por eso se recorta. Los pozos de los costados son negros: no son el hoyo. El resto está pintado en una lámina
@@ -471,13 +471,45 @@ cd juego/herramientas/acto3d/cuerpos && $PY -O tejedora_gente.py ver | exportar 
 - Lo que no se distingue de lejos en un cuerpo tejido es ruido: ocho hebras por metro, y casi del mismo tono entre ellas.
 - Con otros tres en el mismo árbol, las pruebas se corren en un árbol aparte con lo guardado más lo de uno: así un archivo ajeno a medias no tumba nada, y se ve que lo que se guarda arma solo.
 
-**Falta.** Verla en un iPhone de verdad y en un PC con tarjeta, y jugarla con las manos. Que alguien que no leyó nada mire las cuatro tomas limpias y diga qué pasa si corta un hilo. Las voces de Tunde y de los siete. En el Muelle los que vuelven todavía van con la ropa de antes (`deBarco` se la pone en un renglón). Para abrirla se quita `gris` de
-`mapas/a3_nido.ts` y la boca de la Selva se abre sola.
+**Falta.** Verla en un iPhone de verdad y en un PC con tarjeta, y jugarla con las manos. Que alguien que no leyó nada mire las cuatro tomas limpias y diga qué pasa si corta un hilo. Las voces de Tunde y de los siete.
 **Flojo.** El pueblo de seda son los zombis con piel tejida, cara lisa y a tirones: de cerca se les nota el cuerpo. Las caritas del lomo de la Tejedora no se leen. Las flores del rosetón llaman mucho en la última vuelta. En la Tela Grande se juntan muchos hilos claros y cuesta ver cuál es cuál. El templario no se probó.
 
 **La tela colgada y las copias, rehechas (2 ene 2027).** Lo colgado iba a rayas parejas y cortado derecho abajo: parecía cortina, no telaraña. Ahora una tela son tres cosas (`SEDA_FM` en `seda_glsl.ts`): hebras **tirantes** que caen donde les tocó, **travesaños** que cuelgan en arco de una a otra, y un **velo** de fibras a lo largo que se adelgaza hasta romperse, con los huecos estirados para donde tira.
 Ninguna hebra mide menos de un punto del dibujo. El borde lo hace `colgadura` (`nido_lugares.ts`): agarrada en unos puntos arriba y en otros abajo, entre punto y punto un arco, y las tirantes salen juntas de cada punto y se abren (`uv` en `pano`). Para probar un dibujo así sin esperar turno: la misma cuenta en numpy (`juego/herramientas/acto3d/seda.py <png> [puntos por celda]`) sale en dos segundos.
 Las cuatro que te copian se confundían. Ahora cada una va por un lado: el bulto, la que va por la cintura y no tiene cabeza (se sigue tejiendo mientras te mueves), la entera, blanca y sin cara, y la última, que **ya agarró tus colores** (`color`, `falta` y `hasta` en `tejido`).
+
+### Se abre (2 ene 2027)
+
+Fuera `gris`. La Hondonada, que estaba cosida, **se descosió desde adentro**: los dos paños quedaron recogidos a los lados con las puntadas sueltas en la orilla, el hilo sacado está en el piso con sus ondas, y la aguja de hueso está clavada en la tierra, enhebrada, con el hilo que se mete en lo oscuro y da dos toques secos cada tanto: el primer hilo del Nido
+se ve antes de entrar. Lo dice el héroe una vez. Es `descosida` en `bocas_selva.ts`, sale sola cuando la tierra está en la lista y `__sinDescosida` la quita.
+
+| qué | dónde |
+|---|---|
+| **la mecha**: una tela que arde prende la seda vieja del piso, y el fuego se va solo por el camino a 26 celdas por segundo: abre las **dos** cortinas que siguen, quema a las que esperaban arriba y a lo que ande por la cornisa (sin botín ni experiencia), y las telas que cruza **con quien tenga adentro**. Ahí se ahoga | `corre` y `mecha` en `guion_nido.ts`, `__sinMecha3d` |
+| lo que se paga: con tres o más quemados ella tiene una clavija más desde el principio, y cada quemado vuelve tejido las dos veces que sube, no solo la última | `cuantas` y `nueva` en `nido_sala.ts`, `__fuegoBarato` |
+| la piedra de viaje, en la boca, envuelta en hilo como todo lo que llega. Encendida, los signos salen por entre el hilo. (Es de acá: la de siempre no está en el libro `cueva`.) La fila de los viajes se suma solo en 3D | `mapas/a3_nido.ts`, `nido_lugares.ts` |
+| el mapa: cada vuelta con su color, la misma ley que la luz (arriba frío y claro, abajo tibio, donde está ella, brasa) y el canto de cada cornisa a tinta. Sirve para cualquier tierra con alturas: `p.extra.mapaTinte = (x, y) => [r, g, b]` | `mapa3d.ts` |
+| Tunde y los siete en el Muelle, con su camisa de rayas: recién traído, Tunde está con Tlalli; si lo perdonas, al timón; si no, no está. Cambia ahí mismo, al decidir | `vuelven` en `nido_gente.ts` |
+| la cuenta: Oyá y Tlalli dicen con una frase cuántos volvieron, cuántos ardieron y cuántos cuelgan todavía, una vez cada una (otra si cambia). Jorun tiene su línea para cada final | `cuenta` y `__colaDicho3d` (`historia.ts`, `saludoDe`), `npcs.ts` |
+
+Lo que iba diciendo un vecino se quedaba escrito en la tierra siguiente (se ve en cualquier pueblo): `gente3d.ts` ahora los suelta al salir.
+
+**Lo medido.** Con los cuatro de la gente y `&acto=3` (sin eso el banco pone la gente del acto 1: los números de más arriba, de 2 a 10 pociones, son de esos y no sirven). Las pociones son en todo el recorrido, sala incluida, sin esquivar nada:
+
+| | llega a ella en (s) | la sala (s) | pociones | marineros |
+|---|---|---|---|---|
+| **corta**: arcanista, monje, Lavit, cazadora | 383, 324, 422, 353 | 73, 72, 90, 70 | 16, 15, 14, 9 | 7, 5, 7, 7 |
+| **quema** | 281, 274, 302, 256 | 79, 73, 98, 78 | 14, 20, 14, 10 (y la cazadora muere una vez) | 0, y seis quemados |
+| **se cuelga** (monje, Lavit, cazadora) | 42, 51, 48 | 76, 100, 64 | 5, 8, 5 | 0 |
+
+Antes de la mecha, quemar ahorraba 20 s; ahora ahorra entre 50 y 120, y se hace con dos o tres faroles. El primero (en Los que Reman) abre dos cortinas y deja 37 menos de los 123 en 24 s, con cuatro de los siete adentro. En la sala, con seis quemados y la misma semilla: 88 y 84 s contra 73 y 74, y un cuarto a la mitad más de daño recibido.
+Con `sim.mjs` (pociones cada cien bajas, cuatro semillas, el ruido llega a un tercio): el Nido, 4,2 la arcanista, 3,3 el monje, 6,0 Lavit y 3,8 la cazadora, contra 4,2, 4,5, 6,9 y 3,7 en la Selva y 7,2, 3,1, 14,2 y 11,8 en las Inundadas. El simulador no conoce las emboscadas: jugado con su guion el Nido aprieta más que eso.
+En la página armada, con `yhuantl.cjs`: el caso `nido` entero en PC (cazadora) y en modo teléfono (Lavit), con sus dos finales; entrar a pie con los cuatro (2,1 a 2,6 s desde el camino); 100 pasos al azar por héroe en modo teléfono, sin un error; y `limites.cjs movil`, que cabe (16 texturas el programa que más pide, 94 uniformes). **Sin internet**: todo lo que se pidió jugando está en la lista, `acto1_compartido.json` no cambia, y del Nido solo es suyo el cuerpo de la Tejedora (1,2 MB).
+
+**Flojo.** La mecha quema también a quien no venía por fuego: con un poder de fuego cerca de una tela, un descuido cuesta gente (al monje le pasó: cinco de siete). Nadie lo jugó con las manos, ni en un iPhone, ni lo oyó: la música, los sonidos y la canción son los que ya tenía, y Tunde y los siete no tienen voz grabada. El azar del teléfono sale de la tierra a veces y sigue en la Selva. Las Inundadas le cuestan a Lavit el doble que a los otros (no se tocó). Los textos nuevos (la boca, la cuenta de Oyá y Tlalli, Tunde, Jorun) esperan que Rick los lea.
+
+**Para abrir otra** (el Manglar es la que sigue): su fila sin `gris`, copiar `yhuantl_nido.cjs` (cuarenta líneas: qué tiene de suyo, cómo se le gana, qué tiene que verse después de cada final) y sumarla a `TIERRAS` en `yhuantl.cjs`. Lo demás lo prueba `yhuantl_tierra.cjs`, igual para todas: la partida de antes, entrar a pie, la piedra, guardar
+adentro, la sala, volver y los dos finales. Con la máquina cargada, sobre la página armada y no sobre la del laboratorio: si alguien toca un archivo, esa se recarga a mitad de la prueba.
 
 ## El Manglar Negro (`a3_pantano`), vestido y todavía cerrado (1 ene 2027)
 

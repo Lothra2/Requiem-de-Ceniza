@@ -18,7 +18,7 @@ export function cuerpoGente(e: Ent): { id: string; op: any } { const n = e as Np
 G.__gente3d = (j: Juego): boolean => {
   const P = planoDe(j); if (!P || !G.__acto3d || !P.extra.gente) return false; const L = P.extra.gente as Record<string, Puesto>;
   for (const n of j.npcs) { const q = L[n.npc]; if (!q) { (n as any).g3 = nace({ x: n.x, y: n.y, mira: [1, 1] }); continue; } n.x = q.x; n.y = q.y; (n as any).g3 = nace(q); }
-  (j as any).vecinos3d = ((P.extra.vecinos ?? []) as Vecino[]).filter((v) => fichaDe(v.id).id).map((v) => { const n = nuevoNpc(v.id, v.x, v.y, 's'); (n as any).vecino = true; (n as any).g3 = nace(v, v.dice); return n; }); return true;
+  (j as any).vecinos3d = [...((P.extra.vecinos ?? []) as Vecino[]), ...((G.__masVecinos3d?.(j, P) ?? []) as Vecino[])].filter((v) => fichaDe(v.id).id).map((v) => { const n = nuevoNpc(v.id, v.x, v.y, 's'); (n as any).vecino = true; (n as any).g3 = nace(v, v.dice); return n; }); return true;
 };
 export const vecinos3d = (j: Juego): Npc[] => ((j as any).vecinos3d as Npc[] | undefined)?.length && planoDe(j)?.extra.vecinos ? (j as any).vecinos3d : [];
 G.__gente3dPaso = (j: Juego, dt: number): boolean => { if (!planoDe(j)?.extra.gente || !G.__acto3d) return false; for (const n of j.npcs) pasa(j, n, dt, false); for (const n of vecinos3d(j)) pasa(j, n, dt, true); return true; };

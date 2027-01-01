@@ -5,6 +5,7 @@ import type { Actor, Suceso } from './actores';
 import type { Cuerpo, Modelo } from './cuerpo';
 import type { Ent, Juego, Monstruo } from '../juego/mundo';
 import { Armazon } from './armas3d_golpe';
+import { aplasta } from './escudo_atras';
 
 const G = globalThis as any, lim = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x), sua = (x: number) => { x = lim(x); return x * x * (3 - 2 * x); }, vuelta = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Con menos que esto por golpe (s) no le da para el golpe entero: la pareja corta, de muñeca y cadera. */ export const RAPIDO = 0.5;
@@ -78,7 +79,7 @@ export function hierro(E: any, dt: number, o: any, x: { k: number; m: number; t:
 /** Con un arma de dos manos el escudo va a la espalda, cruzado sobre la capa: le pone a su hueso el lugar, con el cuerpo ya armado (lo llama armas3d.ts). */
 export function escudoAtras(c: Cuerpo, e: number): void {
   const md = c.md, i = md.ix.get('escudo'), s = md.ix.get('spine_03'); if (i === undefined || s === undefined) return; const P = c.gp, Q = c.gq, q = qa.set(Q[s * 4], Q[s * 4 + 1], Q[s * 4 + 2], Q[s * 4 + 3]); let R = DORSO.get(md); if (!R) { const re = new Float32Array(md.huesos.length * 4); md.huesos.forEach((h, n) => re.set(h.q, n * 4)); const Z = new Armazon(md.huesos, re, new Float32Array(3)); Z.cadena(md.huesos.map((_, n) => n)); const inv = Z.Q[s].clone().invert(); DORSO.set(md, (R = { p: new T.Vector3(0.02, 0.02, -0.285).applyQuaternion(inv), q: inv.multiply(new T.Quaternion().setFromAxisAngle(YY, Math.PI).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), 0.24)).multiply(new T.Quaternion().setFromAxisAngle(XX, -0.18))) })); /* (por afuera de la capa, que abajo sale más: medido con `quieto`, `caminar` y los golpes) */ }
-  const p = R.p.clone().applyQuaternion(q).multiplyScalar(e); P[i * 3] = P[s * 3] + p.x; P[i * 3 + 1] = P[s * 3 + 1] + p.y; P[i * 3 + 2] = P[s * 3 + 2] + p.z; q.multiply(R.q); Q[i * 4] = q.x; Q[i * 4 + 1] = q.y; Q[i * 4 + 2] = q.z; Q[i * 4 + 3] = q.w;
+  const p = R.p.clone().applyQuaternion(q).multiplyScalar(e); P[i * 3] = P[s * 3] + p.x; P[i * 3 + 1] = P[s * 3 + 1] + p.y; P[i * 3 + 2] = P[s * 3 + 2] + p.z; q.multiply(R.q); Q[i * 4] = q.x; Q[i * 4 + 1] = q.y; Q[i * 4 + 2] = q.z; Q[i * 4 + 3] = q.w; aplasta(c, e, i);
 }
 /** Lo que lleva con una mano, el escudo en la otra: con eso pega con sus propios golpes. Todo lo demás pide las dos. */ export const DE_UNA = /^(espada|cimitarra|katana|estoque|hoz|hacha|maza|lucero|mangual|cetro|daga|varita)$/;
 const DORSO = new WeakMap<Modelo, { p: T.Vector3; q: T.Quaternion }>();

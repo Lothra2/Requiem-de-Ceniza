@@ -2,6 +2,8 @@
 
     python mezclas_ropa.py mide <c3d> [n=12] [cuadros=5] [clip,clip,...]       n mezclas al azar (siempre las mismas: SEM=) en todos sus clips, desde los cuatro costados: cuánto atraviesa por clip, qué atraviesa a qué y por dónde
     python mezclas_ropa.py prendas <c3d> [clip,clip,...]                       lo mismo prenda por prenda, cada una sobre lo que le toca: para saber cuál hay que arreglar
+    python mezclas_ropa.py sueltas <c3d> [clip,clip,...]                       lo que se pone suelto encima de su propio traje (un casco, unos guantes, un cinto)
+    python mezclas_ropa.py escudo|atras <c3d> [clip,clip|todos] [cuadros=9]    el escudo del templario contra cada prenda: cuántos cm le salen por la cara, en el brazo o en la espalda
     python mezclas_ropa.py lamina <sale.png> <c3d> <cols> <puntos por metro> <pedido> ...      pedido: clip:0..1:rumbo:alza:mezcla   (rumbo 0 de frente, 180 de atrás; alza, grados de la cámara por encima; mezcla: grupos con + o un número, la mezcla al azar que sea)
     python mezclas_ropa.py ropero <sale.png> <c3d> [clip:0..1]                 las 38, de frente y de atrás, cada una con lo que la acompaña
     python mezclas_ropa.py lista <prendas|n|i,i,...>                           las mismas prendas o mezclas, en JSON, para retratarlas en el juego con herramientas/acto3d/ropero.cjs
@@ -15,6 +17,7 @@ ZO = dict(izq=0, torso=4, cabeza=8, manos=12, pies=16, cinto=20, arma=24, capa=2
 # de adentro hacia afuera: quién va debajo de quién. En la cabeza el pelo y la capucha van debajo de lo que se ponga; en el cuerpo, la trenza y el ruedo de la capucha van por encima de la ropa
 RANGO = {**{k: 0 for k in 'cabeza piel_torso piel_manos'.split()}, **dict(calzas=1, propio_piernas=1, propio_torso=2, quijotes=1.6, camisa=2, tela=2, cuero=2, malla=2, placas=2.4, tachas=2.6, hueso=7, manos_cuero=3, manos_vendas=3, manos_placas=3, propio_manos=3, pies_cuero=2, pies_placas=2.2, propio_pies=2, propio_cinto=4, cinto_cuero=4, cinto_placas=4, cinto_tela=4, libro=6, talisman=6, tabardo=5, hombreras=6, pieles=7, puas=8, pelo_bajo=8, pelo=8, capa=9, arma_3=10), **{k: 3 for k in 'capucha turbante gorro nasal abierto celada gran_yelmo mascara calavera corona'.split()}, 'cuernos': 4, 'ciervo': 4, 'correa_a': 7.5, 'correa_b': 7.5, 'correa_c': 7.5}
 CABEZA = dict(pelo_bajo=1, pelo=1.6)
+if 'templario' in os.environ.get('HEROE', '') + ' '.join(sys.argv[2:4]): RANGO.pop('piel_torso')      # (el suyo es el cuello de su capa, que va encima de todo)
 def _familia(n):
     l = '_l' if '_l' in n else '_r' if '_r' in n else ''
     if n.startswith('tela_capa') or n.startswith('tela_tira'): return 'capa'
@@ -104,7 +107,12 @@ MANOS = [('propio_manos', 'piel_manos'), ('manos_vendas', 'piel_manos'), ('manos
 TINTES = [dict(torso=['#4a4038', '#7a1f22', '#8b8f98', '#a0854a'], capa=['#3a3f52', '#6a5238', None, '#8a7a5c'], cabeza=['#8b8f98', '#332b27', '#8b8f98', '#a0854a'], manos=['#332b27', None, '#8b8f98', '#8a7a5c'], pies=['#5e3a24', '#4a4038', '#8b8f98', '#8a7a5c'], cinto=['#332b27', None, '#8b8f98', '#8a7a5c'], izq=[None, '#5a2416', '#a0854a', '#7c5cff']),
           dict(torso=['#6b452e', '#4a301f', '#8a8478', '#8a7a5c'], capa=['#5a2a24', '#77746e', None, '#a0854a'], cabeza=['#6b452e', '#332b27', '#93683a', '#8a7a5c'], manos=['#6b452e', None, '#63646a', '#8a7a5c'], pies=['#332b27', '#5a4a36', '#93683a', '#8a7a5c'], cinto=['#6b452e', None, '#93683a', '#8a7a5c'], izq=[None, '#7a5a36', '#8b8f98', '#8b8f98']),
           dict(torso=['#77706a', '#3b4a63', '#a9adb4', '#c79a3e'], capa=['#4a5638', '#6a5238', None, '#8a7a5c'], cabeza=['#aeb3bb', '#332b27', '#aeb3bb', '#c79a3e'], manos=['#4a4038', None, '#aeb3bb', '#c79a3e'], pies=['#4a4038', '#4a4038', '#aeb3bb', '#c79a3e'], cinto=['#7a2626', None, '#c79a3e', '#c79a3e'], izq=[None, '#3b4a63', '#aeb3bb', '#c79a3e'])]
-def con_correa(L): return L if 'propio_torso' in L else [k for k in L if not k.startswith('correa_')] + ['correa_c' if {'tabardo', 'pieles'} & set(L) else 'correa_b' if {'placas', 'hombreras'} & set(L) else 'correa_a']      # (ropa3d.ts)
+def suyo(L):
+    """Lo de cada uno, como lo arma ropa3d.ts. El templario: su escudo va siempre (con un libro, un orbe o un talismán en la izquierda, no) y la máscara y la corona se las pone sobre el pelo corto, no sobre el yelmo. Se sabe por la ruta del .c3d, o con HEROE=templario."""
+    if 'templario' not in os.environ.get('HEROE', '') + ' '.join(sys.argv[2:4]): return L
+    L = ['pelo_bajo' if k == 'pelo' and {'mascara', 'corona'} & set(L) else k for k in L]; return list(dict.fromkeys([k for k in L if k not in ('arma_3', 'puas' if 'capa' in L else '')] + ['arma'] + ([] if {'libro', 'orbe', 'talisman'} & set(L) else ['escudo'])))
+def con_correa(L): return suyo(_con_correa(L))
+def _con_correa(L): return L if 'propio_torso' in L else [k for k in L if not k.startswith('correa_')] + ['correa_c' if {'tabardo', 'pieles'} & set(L) else 'correa_b' if {'placas', 'hombreras'} & set(L) else 'correa_a']      # (ropa3d.ts)
 def mezcla(i, sem=7):
     """La mezcla nº i: siempre la misma. Ningún pecho se repite hasta que pasaron los siete, y lo mismo con los cascos."""
     r = np.random.default_rng(1000 * sem + i); b = lambda k, L: L[np.random.default_rng(77 * sem + k + 13 * (i // len(L))).permutation(len(L))[i % len(L)]]; t = b(1, TORSOS); L = [*t, 'arma_3', *b(2, CASCOS), *b(3, MANOS), *b(4, PIES), *b(5, CINTOS), *b(6, HOMBROS), *IZQ[r.integers(len(IZQ))]]
@@ -116,6 +124,11 @@ def sola(k):
     """Una prenda con lo que siempre la acompaña, para mirarla o medirla."""
     L = list(ACOMPAÑA.get(k, ['cuero', 'calzas'])); L += ['arma_3']; L += {'manos_vendas': ['manos_vendas', 'piel_manos'], 'manos_cuero': ['manos_cuero'], 'manos_placas': ['manos_placas']}.get(k, ['propio_manos', 'piel_manos'] if k not in ('placas', 'quijotes', 'hombreras', 'puas') else ['manos_placas']); L += [k] if k.startswith('pies') else ['pies_placas'] if k in ('placas', 'quijotes', 'hombreras', 'puas') else ['pies_cuero'] if k not in ('tela', 'calzas') else ['propio_pies']; L += [k] if k.startswith('cinto') else ['cinto_cuero']
     c = next((list(q) for q in CASCOS if k in q and k not in ('pelo', 'pelo_bajo')), ['pelo']); L += c if k != 'cuernos' else ['gran_yelmo', 'cuernos']; L += [k] if k in ('escudo', 'libro', 'orbe', 'talisman') else []; return con_correa(list(dict.fromkeys(L)))
+def con_su_traje(k):
+    """Una pieza suelta encima de lo suyo (el casco, los guantes, las botas o el cinto que encontró, con el pecho que trae): lo que más se ve en las primeras horas."""
+    L = ['propio_torso', 'propio_piernas', 'piel_torso'] + {'manos_vendas': ['manos_vendas', 'piel_manos']}.get(k, [k] if k.startswith('manos') else ['propio_manos', 'piel_manos']) + ([k] if k.startswith('pies') else ['propio_pies']) + ([k] if k.startswith('cinto') else ['propio_cinto']); c = next((list(q) for q in CASCOS if k in q and k not in ('pelo', 'pelo_bajo')), ['pelo'])
+    return suyo(list(dict.fromkeys(L + (c if k != 'cuernos' else ['gran_yelmo', 'cuernos']) + ([k] if k in ('libro', 'orbe', 'talisman') else []) ))) if k != 'capucha' else [x for x in suyo(L + ['capucha', 'pelo_bajo']) if x != 'piel_torso']      # (el cuello de la capa del templario va en `piel_torso`: con una capucha se guarda debajo)
+SUELTAS = 'manos_cuero manos_placas manos_vendas pies_cuero pies_placas cinto_cuero cinto_placas cinto_tela capucha turbante gorro nasal abierto celada gran_yelmo cuernos mascara calavera ciervo corona libro talisman'.split()
 PRENDAS = 'tela camisa cuero tachas malla placas tabardo hueso puas pieles capa calzas quijotes manos_cuero manos_placas manos_vendas hombreras pies_cuero pies_placas cinto_cuero cinto_placas cinto_tela capucha turbante gorro nasal abierto celada gran_yelmo cuernos mascara calavera ciervo corona escudo libro orbe talisman'.split()
 def _lista(x): return mezcla(int(x), int(os.environ.get('SEM', 7))) if x.isdigit() else con_correa(x.split('+')) if 'arma_3' in x else x.split('+')
 # ================================================================ medir
@@ -129,6 +142,20 @@ def mide(ruta, mezclas, clips=None, n=5, dice=True):
         v = len(mezclas) * 4 * len(cu); L.append((cl, A[:, 1].sum() / A[:, 0].sum(), A[:, 1].sum() / v, peor, A[:, 2].sum() / A[:, 0].sum(), A)); dice and print(f'{cl:16s} atraviesa {L[-1][1]:6.2%} ({L[-1][2]:5.0f} puntos de {A[:, 0].sum() / v:.0f})   lo peor {peor[0]:5.1%} {peor[1]:26s} el revés {L[-1][4]:6.2%}', flush=True)
     A = sum(l[5] for l in L); T = A[:, 0].sum(); print(f'EN TOTAL atraviesa {A[:, 1].sum() / T:.2%}, el revés {A[:, 2].sum() / T:.2%}'); [print(f'   {nom:14s} {a[1] / a[0]:6.2%}  revés {a[2] / a[0]:6.2%}  ' + '+'.join(gs)) for (nom, gs), a in sorted(zip(mezclas, A), key=lambda q: -q[1][1] / q[1][0])[:int(os.environ.get('FILAS', 14))]]
     print('quién (de toda la silueta):'); [print(f'   {INV[a]} > {INV[b]} ({FAM[f]}) {D[a, b, f] / T:.3%}') for a, b, f in sorted(zip(*np.nonzero(D)), key=lambda q: -D[q])[:int(os.environ.get('QUIEN', 20))]]; print('revés:', ', '.join(f'{INV[a]} ({FAM[f]}) {E[a, f] / T:.3%}' for a, f in sorted(zip(*np.nonzero(E)), key=lambda q: -E[q])[:10])); return L, D
+def escudo(ruta, clips=None, n=9, atras=False, grupos=None, cuantas=22):
+    """El escudo del templario contra lo que lleva puesto, exacto: cuántos centímetros mide el corte de cada prenda con su cara, en cada movimiento (lo que entra en la tabla por detrás y no sale no se ve y no cuenta). `atras`: el que va a la espalda con un arma de dos manos (`escudoAtras`, templario3d.ts)."""
+    import heroe_templario_acero as AC
+    s = Mezcla(ruta); i, e = s.i['escudo'], s.i['spine_03']; inv = lambda M: np.c_[M[:3, :3].T, -M[:3, :3].T @ M[:3, 3]]; por = lambda M, X: X @ M[:3, :3].T + M[:3, 3]; vale = ~np.isin(s.g, [GR['escudo'], GR['arma']]); T, gt = s.T[vale], s.g[vale].astype(int) * 100 + s.ft[vale]; R = {}
+    if atras: c, q = np.cos, np.sin; Ry, Rz, Rx = np.diag([-1., 1, -1]), np.array([[c(.24), -q(.24), 0], [q(.24), c(.24), 0], [0, 0, 1]]), np.array([[1, 0, 0], [0, c(-.18), -q(-.18)], [0, q(-.18), c(-.18)]]); Wr = np.c_[Ry @ Rz @ Rx, inv(s.inv[e])[:, 3] + ATRAS]
+    for cl in clips or list(s.C):
+        for f in cuadros(s.C[cl], n):
+            M = s.pose(s.C[cl], f); X, _ = s.mueve(s.C[cl], f); L = por(inv(Wr), por(inv(M[e]), X)) if atras else por(s.inv[i], por(inv(M[i]), X)); h = L[:, 2] - AC.esc_z(np.clip(L[:, 0], -.23, .23), L[:, 1]) - .003; H = h[T]; k = (H.min(1) < 0) & (H.max(1) > 0) & (np.abs(L[T][:, :, 0]).min(1) < .24) & (L[T][:, :, 1].min(1) < .2) & (L[T][:, :, 1].max(1) > -.58); P, H, g = L[T[k]], H[k], gt[k]; C_ = []
+            for a, b in ((0, 1), (1, 2), (2, 0)): t = H[:, a] / np.where(H[:, a] == H[:, b], 1, H[:, a] - H[:, b]); C_.append(np.where(((H[:, a] < 0) != (H[:, b] < 0))[:, None], P[:, a] + (P[:, b] - P[:, a]) * t[:, None], np.nan))
+            C_ = np.stack(C_, 1); m = np.nanmean(C_, 1); la = np.linalg.norm(np.nanmax(C_, 1) - np.nanmin(C_, 1), axis=1) * 100; d = (np.abs(m[:, 0]) < AC.esc_ancho(m[:, 1]) - .004) & (m[:, 1] > AC.ESC_T) & (m[:, 1] < AC.ESC_A + (AC.ESC_P - AC.ESC_A) * (1 - np.abs(m[:, 0]) / AC.ESC_W))
+            for x in np.unique(g[d]): v = R.setdefault((INV[x // 100] + ' ' + FAM[x % 100], cl), []); v.append((float(la[d & (g == x)].sum()), int(f)))
+    O = {}; [O.setdefault(g, []).append((sum(x for x, _ in v) / n, max(v), cl)) for (g, cl), v in R.items() if (grupos is None or g.split()[0] in grupos) and max(v)[0] >= 1]
+    for g, L in sorted(O.items(), key=lambda q: -sum(x[0] for x in q[1]))[:cuantas]: L.sort(reverse=True); print(f'{g:22s} {sum(x[0] for x in L) / len(clips or s.C):5.1f} cm de media, {len(L):2d} mov.  ' + '  '.join(f'{cl} {m:.0f} ({p:.0f} en {f})' for m, (p, f), cl in L[:3]))
+ATRAS = np.array([.02, .02, -.285])      # el lugar del escudo en la espalda: el mismo de `escudoAtras`
 # ================================================================ pintar
 def tinta(s, K, tintes):
     K = K.copy()
@@ -165,6 +192,8 @@ if __name__ == '__main__':
     q, a = sys.argv[1], sys.argv[2:]; sem = int(os.environ.get('SEM', 7))
     if q == 'mide': mide(a[0], [(f'mezcla {i}', mezcla(i, sem)) for i in range(int(a[1]) if len(a) > 1 else 12)], a[3].split(',') if len(a) > 3 else None, int(a[2]) if len(a) > 2 else 5)
     elif q == 'prendas': mide(a[0], [(g, sola(g)) for g in PRENDAS], a[1].split(',') if len(a) > 1 else ['quieto', 'caminar', 'correr', 'atacar_1', 'rodar'], 4)
+    elif q == 'sueltas': mide(a[0], [(g, con_su_traje(g)) for g in SUELTAS], a[1].split(',') if len(a) > 1 else ['quieto', 'caminar', 'correr', 'atacar_1', 'rodar'], 4)
+    elif q in ('escudo', 'atras'): escudo(a[0], a[1].split(',') if len(a) > 1 and a[1] != 'todos' else None, int(a[2]) if len(a) > 2 else 9, q == 'atras', a[3].split(',') if len(a) > 3 else None)
     elif q == 'lamina': lamina(a[0], a[1], int(a[2]), int(a[3]), a[4:])
     elif q == 'ropero': ropero(a[0], a[1], *(a[2:3] or ['quieto:.3']))
-    elif q == 'lista': import json; L = [(k, sola(k)) for k in PRENDAS] if a[0] == 'prendas' else [(f'{i}', [k for k in mezcla(i, sem) if k not in ('escudo', 'orbe')] + ['arma']) for i in (range(int(a[0])) if a[0].isdigit() else map(int, a[0].split(',')))]; print(json.dumps([dict(n=k, g=g, t={c: x for c, x in TINTES[i % 3].items()}) for i, (k, g) in enumerate(L)], ensure_ascii=False))
+    elif q == 'lista': import json; L = [(k, sola(k)) for k in PRENDAS] if a[0] == 'prendas' else [(f'{i}', [k for k in mezcla(i, sem) if k not in (('orbe', 'arma') if os.environ.get('HEROE') == 'templario' else ('escudo', 'orbe'))] + ['arma']) for i in (range(int(a[0])) if a[0].isdigit() else map(int, a[0].split(',')))]; print(json.dumps([dict(n=k, g=g, t={c: x for c, x in TINTES[i % 3].items()}) for i, (k, g) in enumerate(L)], ensure_ascii=False))

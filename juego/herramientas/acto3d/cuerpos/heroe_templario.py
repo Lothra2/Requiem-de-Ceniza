@@ -22,7 +22,7 @@ HA.CONJUNTOS = (({0, 1, 3, 4, 16, 19, 25, 28}, None), ({0, 2}, {2}), ({0, 1, 3, 
 def persona():
     p = HA.Heroe(ID, alto=1.86, kc=.975, km=1.20, hombros=1.17, semilla=53, baja=.012, largos={'neck_01': .94}, postura=dict(spine_01=(0, 0, 0), spine_02=(1, 0, 0), spine_03=(4, 0, 0), neck_01=(9, 0, 0), Head=(-13, 0, 0), clavicle_l=(0, -3, 0), clavicle_r=(0, 3, 0)),
                  brazos=dict(l=((.37, -.93, .02), (.23, -.94, .26), (.10, -.97, .20), (-.24, .16, .95)), r=((-.37, -.93, .02), (-.23, -.94, .26), (-.10, -.97, .20), (.24, .16, .95))), pies=dict(l=(.190, .030, 16), r=(-.190, -.035, -19)))
-    p.aprieta = True; return p
+    p.aprieta = True; p.cinto_mas = .007; p.cinto_abre = .013; p.ceñido = dict(brazo=[(.16, .28, .0040)], pierna=[(.03, .13, .0075)]); p.boca_manga = dict(l=.54, r=.74); return p      # para el ropero (ropero.py): el brazal y las grebas son suyos y van por fuera, el cinto le queda sobre la barriga y la manga del escudo, recogida
 def talle(c, g=1.0):
     R.talle(c, [('pelvis', .915, -.006, .138, 1.30), ('spine_01', 1.050, .006, .130, 1.24), ('spine_02', 1.180, .008, .132, 1.32), ('spine_03', 1.320, -.004, .136, 1.42), ('spine_03', 1.440, -.030, .104, 1.62)], gordo=g); R.hombros(c, .060 * g); e, w = c.e * g, c.w
     for s in (1, -1): c.huevo(w('spine_03', (.086, 1.360, .070), s), n3(.088, .066, .046) * e, c.giro_w('spine_03'), k=.04); c.huevo(w('spine_03', (.112, 1.290, -.070), s), n3(.066, .130, .060) * e, c.giro_w('spine_03'), k=.05); c.huevo(w('pelvis', (.070, .915, -.062), s), n3(.078, .088, .070) * e, c.giro_w('pelvis'), k=.04); c.cap(w('spine_03', (.030, 1.530, -.050), s), w('clavicle', (.150, 1.475, -.060), s), .040 * e, .036 * e, k=.045)
@@ -53,7 +53,33 @@ def cabeza(p):
     """Para el ropero: lo que ocupa su cabeza con el pelo corto y la barba (sin el yelmo, que se va con cualquier casco)."""
     def fn(c): hh, Rh, ke, _ = G.CA.marco(p.c, p.kc); c.huevo(hh((0, .036, -.018)), n3(.082, .090, .102) * ke, Rh, k=.02); c.huevo(hh((0, -.100, .066)), n3(.046, .050, .046) * ke, Rh, k=.03)
     return fn
-PROPIOS = 'pelo pelo_bajo propio_torso propio_piernas propio_manos piel_manos propio_pies propio_cinto arma escudo'.split()
+PROPIOS = 'pelo pelo_bajo propio_torso piel_torso propio_piernas propio_manos piel_manos propio_pies propio_cinto arma escudo'.split()
+ROZAN = 'propio_torso piel_torso propio_piernas propio_manos pelo tela camisa cuero malla placas tabardo quijotes calzas hombreras pieles manos_placas gran_yelmo'.split()
+def aparta(p, K, tope=(.052, 34.0, 20.0)):
+    """El escudo descansa sobre lo que lleve puesto: cuadro por cuadro se despega del brazo, abre la punta o gira lo justo para que ni la manga, ni la falda, ni el muslo, ni el yelmo le salgan por la cara (los tres topes: metros, grados, grados). Va en el clip, después de soltar la tela. Donde lo suelta o se cae sobre él no se toca."""
+    from scipy.ndimage import gaussian_filter1d as gf, maximum_filter1d as mx
+    e = p.esq; i, pa = e.i['escudo'], e.i['lowerarm_l']; T0, Q0 = e.mundo(); R0 = qinv(Q0); A = []; der = np.array([n.endswith('_r') and n.startswith(('clavicle', 'upperarm', 'lowerarm', 'hand', 'dedo', 'index', 'middle', 'pinky', 'ring', 'thumb')) for n in e.n])
+    for m in p.L:
+        g = int(np.ravel(m.j[3])[0]) % 1000
+        if m.nivel not in (None, 0) or g not in [GR[k] for k in ROZAN]: continue
+        V, I, W = np.asarray(m.j[0], float), np.asarray(m.j[7], int), np.asarray(m.j[8], float); _, k = np.unique(np.round(V / .018), axis=0, return_index=True); w = (der[I[k]] * W[k]).sum(1); k = k[(w < .3) | (w > .9) & (g in (GR['propio_manos'], GR['manos_placas']))]; A.append((V[k], I[k], W[k] / np.maximum(W[k].sum(1, keepdims=True), 1e-9)))
+    V, I, W = (np.concatenate(x) for x in zip(*A)); V1 = np.c_[V, np.ones(len(V))]; dicho = {}; md = (der[I] * W).sum(1) > .5
+    for c in K:
+        if 'escudo' not in (c.get('pistas') or {}): continue
+        q = np.array(c['q'], float); T, Q = e.mundo(q, c['r']); n = len(q); t = np.array(c['pistas']['escudo'], float); T[:, i] += qrot(Q[:, pa], t); B = T[:, e.i['hand_l']] - T[:, pa]; u = np.clip(((T[:, i] - T[:, pa]) * B).sum(1) / (B * B).sum(1), 0, 1); lejos = np.linalg.norm(T[:, i] - T[:, pa] - B * u[:, None], axis=1) > .17 * p.e; paso = 2 if n > 12 else 1; cu_ = np.unique(np.r_[np.arange(0, n, paso), n - 1]); F = np.zeros((len(cu_), 3))
+        for w, k in enumerate(cu_):
+            if lejos[k]: continue
+            R_ = qmat(qmul(Q[k], R0)); M = np.concatenate([R_, (T[k] - np.einsum('bij,bj->bi', R_, T0))[:, :, None]], 2); X = np.einsum('vk,vkij,vj->vi', W, M[I], V1); L = (X - T[k, i]) @ qmat(Q[k, i]); x, y = L[:, 0], L[:, 1]; h = L[:, 2] - AC.esc_z(np.clip(x, -.23, .23), y) + .004; d = (h > -.03) & (h < .115) & (np.abs(x) < AC.esc_ancho(y) + .006) & (y < AC.ESC_P - .05 * np.abs(x) / AC.ESC_W) & (y > AC.ESC_T)
+            if d[md].any() and h[md & d].mean() > .012: d &= ~md                                               # (la mano de la espada, cuando le pasa por delante)
+            if not (h[d] > 0).any(): continue
+            x, y, h = x[d], y[d], h[d]; ce = np.round(x / .04).astype(int) * 100 + np.round(y / .04).astype(int); o = np.lexsort((-h, ce)); _, pr = np.unique(ce[o], return_index=True); o = o[pr]; G = np.stack([np.ones(len(o)), -y[o], x[o]], 1); h = h[o]; z = np.zeros(3); reg = np.diag([.14, .016, .032])                       # (despegarse cuesta más que abrir la punta, y girar, en el medio)
+            for _ in range(12): f_ = h - G @ z; a = f_ > 0; z = np.linalg.solve(G[a].T @ G[a] + reg, G[a].T @ h[a]) if a.any() else z * .8
+            F[w] = z
+        if not np.abs(F).max() > 1e-4: continue
+        D = np.stack([np.interp(np.arange(n), cu_, F[:, j]) for j in range(3)], 1); bu = 'wrap' if c.get('bucle') else 'nearest'; top = np.array([tope[0], math.radians(tope[1]), math.radians(tope[2])]); D[:, 0] = np.maximum(D[:, 0], 0); D[:, 1:] = np.arctan(D[:, 1:]); D = top * np.tanh(D / top); s_ = np.sign(D[np.abs(D).argmax(0), range(3)]); D = s_ * mx(np.maximum(D * s_, 0), 5, axis=0, mode=bu); D = gf(D, 2.0, axis=0, mode=bu); D[lejos] = 0
+        a, b = -D[:, 1] / 2, -D[:, 2] / 2; gi = qmul(np.stack([np.sin(a), 0 * a, 0 * a, np.cos(a)], 1), np.stack([0 * b, np.sin(b), 0 * b, np.cos(b)], 1)); c['pistas']['escudo'] = t + qrot(qmul(qinv(Q[:, pa]), Q[:, i]), np.c_[0 * a, 0 * a, D[:, 0]]); q[:, i] = qmul(q[:, i], gi); c['q'] = C.cu.qseguido(qnor(q)); dicho[c['n']] = (round(float(D[:, 0].max()) * 100, 1), round(math.degrees(np.abs(D[:, 1]).max())), round(math.degrees(np.abs(D[:, 2]).max())))
+        if c.get('bucle'): c['q'][-1] = c['q'][0] * np.where((c['q'][-1] * c['q'][0]).sum(-1, keepdims=True) < 0, -1, 1); c['pistas']['escudo'][-1] = c['pistas']['escudo'][0]
+    dice('el escudo se aparta (cm, grados que abre la punta, grados que gira):', dict(sorted(dicho.items(), key=lambda q: -q[1][1])[:16])); return K
 def medidas(p):
     """Lo que necesita quien lo mueva: la espada y el escudo, en metros y en el marco de su hueso."""
     return dict(espada=dict(hueso='arma', mano='hand_r', hoja=AC.HOJA, guarda=AC.PUNO_A, punta=round(AC.PUNO_A + .006 + AC.HOJA, 3), pomo=AC.POMO), escudo=dict(hueso='escudo', brazo='lowerarm_l', alto=[AC.ESC_T, AC.ESC_P], ancho=AC.ESC_W))
@@ -69,6 +95,12 @@ def escribe(p, K, prueba=False):
         if prueba: C.RAIZ = f'{C.TMP}/raiz'
         return G.escribe(p, K, ficha(p, K), f'{C.RAIZ}/acto1/cuerpos/{ID}.c3d')
     finally: C.RAIZ = rz
+def completa(p, K):
+    """Los movimientos se guardan con los huesos que había al hacerlos: si después se cosió una prenda que trae el suyo (lo que cuelga del cinto), entra en su reposo."""
+    for c in K:
+        n = c['q'].shape[1]
+        if n < p.nb: c['q'] = np.concatenate([c['q'], np.broadcast_to(p.esq.q[n:p.nb], (len(c['q']), p.nb - n, 4))], 1)
+    return K
 def vuelve(): p = HA.Heroe.__new__(HA.Heroe); p.D = f'{C.TMP}/{ID}'; p.vuelve(); return p
 def principal(a):
     prueba = os.environ.get('PRUEBA') == '1'
@@ -78,5 +110,5 @@ def principal(a):
         i = a.index('clips'); solo = a[i + 1].split(',') if len(a) > i + 1 and a[i + 1] != 'escribe' else None; p = vuelve(); K = TK.clips(p, solo); dice('clips:', {k['n']: len(k['q']) for k in K}); ru = f'{p.D}/clips.pkl'
         if solo and os.path.exists(ru): V = pickle.load(open(ru, 'rb')); K = [next((k for k in K if k['n'] == v['n']), v) for v in V] + [k for k in K if k['n'] not in [v['n'] for v in V]]
         pickle.dump(K, open(ru, 'wb'))
-    if 'escribe' in a: p = vuelve(); K = pickle.load(open(f'{p.D}/clips.pkl', 'rb')); K = R.mueve(p, K); dice('la ropa, movida'); escribe(p, K, prueba); prueba or G.revisa(ID)
+    if 'escribe' in a: p = vuelve(); K = completa(p, pickle.load(open(f'{p.D}/clips.pkl', 'rb'))); K = R.mueve(p, K); dice('la ropa, movida'); K = K if os.environ.get('SIN_APARTA') else aparta(p, K); escribe(p, K, prueba); prueba or G.revisa(ID)
 if __name__ == '__main__': principal(sys.argv[1:] or ['armar', 'clips', 'escribe'])

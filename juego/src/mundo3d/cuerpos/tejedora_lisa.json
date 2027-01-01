@@ -1,0 +1,137 @@
+{
+ "id": "tejedora_gente",
+ "talla": 1.0,
+ "alto": 2.1,
+ "peso": 3.2,
+ "nota": "La Tejedora de Gente, la del Nido: las cuatro patas de adelante terminan en dedos. Una sola.",
+ "cortes": false,
+ "notaCortes": "al morir corre morir_1 entero",
+ "variantes": [
+  {
+   "n": "tejedora",
+   "grupos": [],
+   "peso": 1
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": ["delantal_1", "delantal_2"],
+   "rigidez": 16,
+   "peso": 0.7,
+   "viento": 0.25,
+   "freno": 0.3
+  }
+ ],
+ "luces": {},
+ "mira": {
+  "huesos": {
+   "lomo_2": 0.06,
+   "cabeza": 0.3
+  },
+  "giroMax": 42,
+  "alzaMax": 22
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.3,
+   "nota": "se frota las manos"
+  },
+  "espera": [
+   {
+    "clip": "tejer",
+    "mezcla": 0.4,
+    "cada": [9, 20],
+    "veces": [1, 2],
+    "nota": "teje con las patas de atrás"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.15
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.08,
+    "nota": "las dos patas de adelante como lanzas (golpe)"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.08,
+    "nota": "barrido de su pata izquierda (golpe)"
+   }
+  ],
+  "lanzar": {
+   "clip": "lanzar",
+   "mezcla": 0.08,
+   "nota": "escupe (suelta)"
+  },
+  "salto": {
+   "clip": "salto",
+   "mezcla": 0.08
+  },
+  "parir": {
+   "clip": "parir",
+   "mezcla": 0.15,
+   "nota": "ladea el pozo y se vuelca (suelta: ahí salen las arañas de verdad)"
+  },
+  "rugir": {
+   "clip": "rugir",
+   "mezcla": 0.15,
+   "nota": "evento ruge"
+  },
+  "tejer": {
+   "clip": "tejer",
+   "mezcla": 0.3
+  },
+  "dormir": {
+   "clip": "dormida",
+   "mezcla": 0.0,
+   "sale": "despertar",
+   "nota": "bucle: el pozo del pueblo hundido en telaraña"
+  },
+  "despertar": {
+   "clip": "despertar",
+   "mezcla": 0.0,
+   "nota": "su presentación: sigue a dormida desde cualquier momento y termina en quieto. Eventos tiembla, rompe, alza, ruge"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.2
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.1,
+    "queda": true,
+    "nota": "eventos cae, parte (el brocal se abre), rueda"
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.978,
+   "natural": 2.38,
+   "hasta": 3.2
+  },
+  {
+   "clip": "correr",
+   "zancada": 3.723,
+   "natural": 4.65,
+   "desde": 3.2
+  }
+ ],
+ "mezclaMarchas": 0.18
+}

@@ -432,7 +432,7 @@ más hondas, y el piso, que mira para arriba, no; lo que está más abajo que un
 | `nido_hebra.ts` | `Hebras`: un hilo es una cinta que le da la cara a la cámara y nunca baja de un punto y medio, con una luz que corre de la estaca a la otra punta. Y `Gotas` |
 | `nido_luz.ts` | los focos, el aire, y la brasa que respira |
 | `nido_talla.ts`, `nido_lugares.ts` | con qué se teje (paños, mangas, gente, capullos, cascos, ropa) y los trece lugares |
-| `nido_tejedora.ts` y `cuerpos/tejedora_gente.py` | ella: el cuerpo, los veinte dedos que no paran, el cordel entre las manos y la ventana |
+| `nido_tejedora.ts` y `cuerpos/tejedora_gente.py` | ella (rehecha: «La Tejedora y su gente, con materia y peso») |
 | `nido_vida.ts` | las arañitas que andan por los hilos y remiendan lo que uno corta, las polillas, la ceniza |
 
 **El hilo.** Las cuatro maneras siguen sin color: el que tiembla viene de allá, a dos toques secos, y a veces se queda quieto; el que respira toma aire, lo aguanta y lo suelta; el tenso es una raya y cada tanto cruje; el flojo hace panza y se hamaca. El rocío corre cuesta abajo, salta cuando pasa un golpe y en los flojos se junta en la panza y cae.
@@ -472,11 +472,43 @@ cd juego/herramientas/acto3d/cuerpos && $PY -O tejedora_gente.py ver | exportar 
 - Con otros tres en el mismo árbol, las pruebas se corren en un árbol aparte con lo guardado más lo de uno: así un archivo ajeno a medias no tumba nada, y se ve que lo que se guarda arma solo.
 
 **Falta.** Verla en un iPhone de verdad y en un PC con tarjeta, y jugarla con las manos. Que alguien que no leyó nada mire las cuatro tomas limpias y diga qué pasa si corta un hilo. Las voces de Tunde y de los siete.
-**Flojo.** El pueblo de seda son los zombis con piel tejida, cara lisa y a tirones: de cerca se les nota el cuerpo. Las caritas del lomo de la Tejedora no se leen. Las flores del rosetón llaman mucho en la última vuelta. En la Tela Grande se juntan muchos hilos claros y cuesta ver cuál es cuál. El templario no se probó.
+**Flojo.** El pueblo de seda son los zombis con piel tejida, cara lisa y a tirones: de cerca se les nota el cuerpo. Las flores del rosetón llaman mucho en la última vuelta. En la Tela Grande se juntan muchos hilos claros y cuesta ver cuál es cuál. El templario no se probó.
 
 **La tela colgada y las copias, rehechas (2 ene 2027).** Lo colgado iba a rayas parejas y cortado derecho abajo: parecía cortina, no telaraña. Ahora una tela son tres cosas (`SEDA_FM` en `seda_glsl.ts`): hebras **tirantes** que caen donde les tocó, **travesaños** que cuelgan en arco de una a otra, y un **velo** de fibras a lo largo que se adelgaza hasta romperse, con los huecos estirados para donde tira.
 Ninguna hebra mide menos de un punto del dibujo. El borde lo hace `colgadura` (`nido_lugares.ts`): agarrada en unos puntos arriba y en otros abajo, entre punto y punto un arco, y las tirantes salen juntas de cada punto y se abren (`uv` en `pano`). Para probar un dibujo así sin esperar turno: la misma cuenta en numpy (`juego/herramientas/acto3d/seda.py <png> [puntos por celda]`) sale en dos segundos.
 Las cuatro que te copian se confundían. Ahora cada una va por un lado: el bulto, la que va por la cintura y no tiene cabeza (se sigue tejiendo mientras te mueves), la entera, blanca y sin cara, y la última, que **ya agarró tus colores** (`color`, `falta` y `hasta` en `tejido`).
+
+### La Tejedora y su gente, con materia y peso (2 ene 2027)
+
+Quien la miró sin saber nada dijo: «la araña es lo peor: lisa, lila, de plastilina, sin pelo ni peso, y las patas no apoyan». De su gente, «maniquíes grises» y «manchas blancas». Se rehizo el cuerpo, su materia, de qué cuelga, y el pueblo de seda. `__tejedoraLisa` antes de cargar vuelve a todo lo de antes
+(su cuerpo viejo es `tejedora_lisa.c3d`). La pelea no cambió un número: lo que baja, se mece o se corre es dibujo.
+
+| archivo | qué tiene |
+|---|---|
+| `cuerpos/tejedora_gente.py` | el cuerpo nuevo: el vientre que cuelga, las placas quebradas del lomo y del pecho, la costura de seda de dos tajos, la primera cara que intentó cosida en la grupa, las cuatro manos esculpidas (palma, tendones, nudillos, uñas, dos huesos por dedo) y la cara a medio tejer, que va en su propio hueso (`cara`). Tira al guardar los huesos del brocal que los clips de la hermana piden (`poda`) y escribe de qué es cada punto (`zonas`, en `parte.w`) |
+| `tejedora_glsl.ts` | su materia, sin láminas: diez clases según `parte.w` (pellejo, placa, pata, mano, cara, cerda, paño, jirón, pelo). El pelo corto de las patas va peinado a lo largo: el rumbo sale de `parte.z`, que dice cuánto va de la pata |
+| `nido_agarre.ts` | de qué cuelga: un aro de hilo hecho como cuerda de verdad (72 nudos, 48 en el teléfono), diez tirantes, y seis patas que llegan a su hilo con cuentas (rodilla arriba, el resto en arco). Cambia de agarre de a una |
+| `nido_tejedora.ts` | `Viva` (la de ahora: dedos, el vientre que llega tarde, la cara que se le corre cuando le pegan, los hilos de la figura en sus dedos) y `Lisa` (la de antes). `Apoyo` oscurece el piso donde pesa |
+| `nido_seda_gente.ts` | el pueblo de seda: los cuerpos de `SALE` puestos en su postura por dónde va cada mano y cada pie (`Pose`), y qué hace cada uno. Clase 17 (`GENTE_SEDA`, en `seda_glsl.ts`) |
+
+**Lo que lleva adentro.** En el pellejo del vientre se ve, a contraluz de la brasa, la sombra de alguien que empuja: la cabeza, los hombros y las dos manos, que se turnan. Más al fondo hay otro encogido. Cuando a ella le pegan se agitan (`uTeje.z`).
+
+**La cara.** Su izquierda está hecha: el ojo cerrado, la ceja que pide, por dónde lloró. Su derecha son hebras sueltas, y por el hueco mira ella, con un ojo chico y negro. La sostiene y la cose con sus dos manos de siempre: la aguja va en la derecha y dos hebras van de la aguja al borde.
+
+**Títeres, de a posturas.** El que se mueve tiene dos o tres posturas talladas aparte y se cambian a tirones: el remo va y viene de verdad y la aguja sube y se clava, sin huesos. Se tallan de a una por vuelta cuando llega el cuerpo (`tejeCuando`), así que no traban.
+
+**La mesa.** Las velas ya no queman: el foco va más alto, partido en dos y a la cuarta parte, y el mantel y la loza son más oscuros.
+
+**Medido.** Ella, 21 318 triángulos (6 537 en el teléfono) y 95 huesos. Contra la de antes, la sala pide unos 20 dibujos y 40 mil triángulos más en PC (371 y 757 mil), y 9 y 25 mil en el teléfono (171 y 315 mil); la barca, la mesa, la cuna y el timón quedan iguales o más baratos. En la mesa lo quemado baja de 0,7 a 0,1 % en PC y de 1 % en el
+teléfono. El bot la mata en 58 a 60 s con 2 pociones y ninguna muerte, como antes. `limites.cjs movil`: todo cabe, y su programa no suma ni una lámina. Para mirarla: `nido_viste.cjs` con `"ella@3900:137,128,48,-165:(window.__ciegos=false,window.q9=__nido3.sala.jefe,q9&&(q9.estado='perseguir',q9.objetivo=__banco.j.heroe))"` (y `BAN=__tejedoraLisa`).
+**Flojo.** No se vio en un iPhone ni en un PC con tarjeta, y nadie la jugó con las manos. La cara cosida en la grupa se lee solo cuando da la espalda de cerca. De los que cenan, los tres del fondo se leen por lo que hacen y no por la cara, que queda en sombra. Los brazos del delantero que está en el paso a veces cruzan por delante de la cara.
+
+**Lo que se aprendió.**
+- Lo que hacía el plástico no era la falta de dibujo: era un solo tono con un solo brillo. Primero tres valores que se separan solos (cara y manos claras, patas oscuras, vientre tibio), después el detalle.
+- El ruido que no sigue nada es granito. El mismo ruido arrastrado a lo largo de la pata (siete toques) es pelo.
+- Una sombra adentro se lee si es una cabeza y dos manos abiertas. Alguien encogido, a ese tamaño, es una mancha.
+- Una pata que no llega a nada flota aunque esté bien hecha. Con el hilo que cede debajo, la misma pata pesa.
+- Con otros tres en el árbol, un archivo ajeno a medias tumba el servidor de todos: `git archive HEAD | tar x` en una carpeta propia, los archivos de uno encima, y el servidor ahí.
 
 ### Se abre (2 ene 2027)
 

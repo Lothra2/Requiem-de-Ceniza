@@ -3,14 +3,15 @@
  "talla": 1.0,
  "alto": 2.1,
  "peso": 3.2,
- "nota": "La Tejedora de Gente, la del Nido: las cuatro patas de adelante terminan en dedos. Una sola.",
+ "nota": "La Tejedora de Gente, la del Nido: las cuatro patas de adelante terminan en manos, y la cara que lleva puesta está a medio tejer. Una sola.",
  "cortes": false,
  "notaCortes": "al morir corre morir_1 entero",
  "variantes": [
   {
    "n": "tejedora",
    "grupos": [],
-   "peso": 1
+   "peso": 1,
+   "talla": 1.1
   }
  ],
  "cadenas": [

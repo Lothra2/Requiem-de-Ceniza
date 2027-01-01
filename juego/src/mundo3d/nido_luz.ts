@@ -37,7 +37,7 @@ export const FOCOS: Foco[] = [
   // la tela grande: se ve desde abajo, por entre los hilos
   p(292, 45, N2 - 4, 11, 'oro', 0.34), p(301, 45, N2 - 4, 12, 'oro', 0.46), p(311, 45, N2 - 4, 11, 'oro', 0.34), p(301, 52, N2 + 7, 11, 'perla', 0.5), p(333, 49, N2 + 5, 9, 'perla', 0.44), p(344, 46, N2 + 5, 8, 'polvo', 0.5), [184, 109, N2 + 5, 7.5, 'perla', 0.44],
   // la mesa: seis velas, y lo demás no importa
-  [211, 111, N2 + 3.6, 14, 'vela', 1.05], [218, 101, N2 + 5.4, 7.5, 'perla', 0.5], [205.6, 106.6, N2 + 2, 6, 'farol', 0.4], [208, 128, N2 + 3, 8, 'polvo', 0.5], [199, 141, N3 + 4, 8, 'polvo', 0.5], [185, 140, N3 + 4, 8, 'perla', 0.45],
+  ...((globalThis as any).__tejedoraLisa ? [[211, 111, N2 + 3.6, 14, 'vela', 1.05]] : [[208.6, 111.4, N2 + 6.8, 13, 'vela', 0.27], [213.6, 111.4, N2 + 6.8, 13, 'vela', 0.27], [213, 118, N2 + 5, 9, 'perla', 0.46]]) as Foco[], /* (la luz se pone para ver quién está sentado: más alta y partida en dos) */ [218, 101, N2 + 5.4, 7.5, 'perla', 0.5], [205.6, 106.6, N2 + 2, 6, 'farol', 0.4], [208, 128, N2 + 3, 8, 'polvo', 0.5], [199, 141, N3 + 4, 8, 'polvo', 0.5], [185, 140, N3 + 4, 8, 'perla', 0.45],
   // la piedra sola: lejos de todo
   [186.4, 158, N3 + 7, 10, 'perla', 0.62],
   // la última vuelta

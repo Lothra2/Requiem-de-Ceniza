@@ -17,6 +17,7 @@ import { guardado, MARINEROS, SALE } from './nido_gente';
 import { Hilos3D, Pano3D, type Vivo } from './nido_hilos';
 import { armaObra, type Obra } from './nido_obras';
 import { Sala } from './nido_sala';
+import { cuerpoTejedora } from './nido_tejedora';
 import { armaNido } from './nido_lugares';
 import { enGris, luzNido } from './nido_luz';
 import { deBarco } from './seda_glsl';
@@ -44,7 +45,7 @@ function elNido(g: Guion3D, m: Mec): Cosa {
   /** Los radios altos: si el héroe va a esa altura, se abren ellos y se cierra lo que tienen al lado allá abajo; si no, como si no estuvieran. (Cambia al subir y bajar de cornisa: tiene que costar nada.) */ const parche = () => { for (const q of ALTOS) { for (const i of q.cel) z.bloq[i] = BASE[i]; for (const i of q.bor) z.bloq[i] = BASE[i]; } for (const q of ALTOS) if (E.arriba[q.k]) { for (const i of q.cel) if (hayS(C, i, E)) z.bloq[i] = 0; for (const i of q.bor) if ((BASE[i] === 0 || BASE[i] === 3) && Math.abs(ALT0[i] - q.h) > 1.2 && [1, -1, W, -W, W + 1, W - 1, 1 - W, -W - 1].some((e) => hayS(C, i + e, E))) z.bloq[i] = 4; } };
   const pone = () => { const e0: Estado = { ...E, arriba: E.arriba.map(() => false) }; for (const i of SED) { PIS0[i] = pisa(C, i, e0) ? 1 : 0; ALT0[i] = altoDe(C, i, e0, AL); } for (const [i, id] of tapa) CIE[i] = meca(id)!.e ? 0 : 1; ma.pone(-999, false); for (const i of SED) if (!PIS0[i]) z.bloq[i] = 4; BASE.set(z.bloq); parche(); sucio = true; };
   // ---- lo que se ve
-  const tA = performance.now(); if (!enGris()) luzNido.pon(C, AL); if (!enGris()) for (const q of elJuego()?.monstruos ?? []) if (q.def.id === 'arana_reina') (q as any).variante3d = 'tejedora_gente'; const obra: Obra = (enGris() ? armaObra : armaNido)(g, piso, HECHO), pa: Record<string, Pano3D> = {}; for (const t of TENDIDOS) if (t.id !== 'mastil') { pa[t.id] = new Pano3D(M, t.L, t.an, t.cede); if (t.alzado && !E.tendidos[TENDIDOS.indexOf(t)]) pa[t.id].ve(false); } VE = { C, E, pa };
+  const tA = performance.now(); if (!enGris()) luzNido.pon(C, AL); if (!enGris()) for (const q of elJuego()?.monstruos ?? []) if (q.def.id === 'arana_reina') (q as any).variante3d = cuerpoTejedora(); const obra: Obra = (enGris() ? armaObra : armaNido)(g, piso, HECHO), pa: Record<string, Pano3D> = {}; for (const t of TENDIDOS) if (t.id !== 'mastil') { pa[t.id] = new Pano3D(M, t.L, t.an, t.cede); if (t.alzado && !E.tendidos[TENDIDOS.indexOf(t)]) pa[t.id].ve(false); } VE = { C, E, pa };
   const S = { avisos: 0, cortes: 0, pisadas: 0, quemados: 0, caidas: 0, enemigosQuemados: 0, hero: -99, canta: 4, puente: E.tendidos[0] ? 9 : -1 }, j0 = () => elJuego();
   const IDX = { estela: 0, lazo: 1, arriba: [2, 3, 4], clavijas: [5, 6, 7, 8], patas: [9, 10], tunde: 11, pueblo: 12, arpa: 20, lejos: 24 }, gf = enGris() ? 1 : 0.62, LIB = [{ n: 36, r: 0.03 }, { n: 14, r: 0.045 * gf }, ...[0, 1, 2].map(() => ({ n: 9, r: 0.05 * gf })), ...[0, 1, 2, 3].map(() => ({ n: 22, r: 0.07 * gf })), { n: 12, r: 0.06 }, { n: 12, r: 0.06 }, { n: 16, r: 0.06 }, ...Array.from({ length: 8 }, () => ({ n: 7, r: 0.045 })), ...ARPA.map(() => ({ n: 9, r: 0.06 })), { n: 12, r: 0.045 }];
   const hil = new Hilos3D(M, HILOS, LIB, piso, { golpe, fuego, pasa: (x, y, w) => { if (R() < 0.3) prende(x, w, 0.7, y); } }); for (const v of hil.V) if (HECHO.has(v.q.id)) { v.est = 'no'; hil.tubos.L[v.k].K.fill(0); hil.tubos.pinta(v.k); }

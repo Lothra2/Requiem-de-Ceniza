@@ -9,7 +9,7 @@ import { recetaDe, type Receta } from './armas3d';
 export const GR = {
   pelo: 1, pelo_bajo: 2, propio_torso: 3, piel_torso: 4, tela: 5, camisa: 6, cuero: 7, tachas: 8, malla: 9, placas: 10, tabardo: 11, hueso: 12, puas: 13, pieles: 14, capa: 15, propio_piernas: 16, calzas: 17, quijotes: 18,
   propio_manos: 19, piel_manos: 20, manos_cuero: 21, manos_placas: 22, manos_vendas: 23, hombreras: 24, propio_pies: 25, pies_cuero: 26, pies_placas: 27, propio_cinto: 28, cinto_cuero: 29, cinto_placas: 30, cinto_tela: 31,
-  capucha: 32, turbante: 33, gorro: 34, nasal: 35, abierto: 36, celada: 37, gran_yelmo: 38, cuernos: 39, mascara: 40, calavera: 41, ciervo: 42, corona: 43, arma: 44, escudo: 45, libro: 46, orbe: 47, talisman: 48, arma_2: 49, arma_3: 50, /** lo que se toma y se suelta con la mano a mitad de un movimiento (el frasco de Lavit): lo prende actores.ts en los clips que dice la ficha (`enMano`) */ frasco: 51,
+  capucha: 32, turbante: 33, gorro: 34, nasal: 35, abierto: 36, celada: 37, gran_yelmo: 38, cuernos: 39, mascara: 40, calavera: 41, ciervo: 42, corona: 43, arma: 44, escudo: 45, libro: 46, orbe: 47, talisman: 48, arma_2: 49, arma_3: 50, /** lo que se toma y se suelta con la mano a mitad de un movimiento (el frasco de Lavit): lo prende actores.ts en los clips que dice la ficha (`enMano`) */ frasco: 51, /** y lo que la cazadora solo lleva en algunos (`masMano` en su ficha): las dos flechas de más, el venablo y el frasco de savia */ flechas: 52, venablo: 53, trago: 54,
 } as const;
 export type Grupo = keyof typeof GR;
 /** Las zonas que se tiñen (`parte.a`): casilla x 4 + cuál. Lo de la mano izquierda usa las tres que sobran de la 0. */

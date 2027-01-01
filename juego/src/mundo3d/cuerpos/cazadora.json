@@ -22,32 +22,81 @@
   ]
  },
  "poderes": {
-  "flecha_certera": "atacar_1",
-  "flecha_rastro": "atacar_1",
-  "flecha_ignea": "atacar_1",
-  "flecha_helada": "atacar_1",
-  "andanada": "atacar_1",
-  "flecha_racimo": "atacar_1",
-  "flecha_cometa": "atacar_1",
-  "lluvia_flechas": "atacar_1",
-  "estocada": "atacar_2",
-  "furia_tormenta": "atacar_2",
-  "jabalina_rayo": "atacar_3",
-  "furia_lanza": "atacar_3",
-  "cepo_dientes": "clavar",
-  "trampa_chispas": "clavar",
-  "mina_brasa": "clavar",
-  "coto_caza": "clavar",
-  "llamar_halcon": "al_cielo",
-  "espiritu_guardian": "al_cielo",
-  "picada": "al_cielo",
-  "cielo_halcones": "al_cielo",
-  "marca_presa": "lanzar",
-  "savia_bosque": "nova",
-  "caceria_salvaje": "nova"
+  "flecha_certera": "tiro_certero",
+  "flecha_rastro": "tiro_rastro",
+  "flecha_ignea": "tiro_brasa",
+  "flecha_helada": "tiro_escarcha",
+  "andanada": "tiro_abanico",
+  "flecha_racimo": "tiro_metralla",
+  "lluvia_flechas": "tiro_cielo",
+  "flecha_cometa": "tiro_cometa",
+  "estocada": "estocada",
+  "jabalina_rayo": "venablo",
+  "furia_lanza": "cinco_estocadas",
+  "furia_tormenta": "venablo_cielo",
+  "cepo_dientes": "cepo",
+  "mina_brasa": "entierra",
+  "trampa_chispas": "clava_palo",
+  "coto_caza": "siembra",
+  "llamar_halcon": "silba",
+  "marca_presa": "senala",
+  "espiritu_guardian": "llama_tierra",
+  "savia_bosque": "bebe",
+  "picada": "baja_brazo",
+  "cielo_halcones": "senuelo",
+  "caceria_salvaje": "caceria"
  },
  "acciones": {
-  "espera": []
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "cada": [
+     6,
+     13
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.25
+   },
+   {
+    "clip": "quieto_3",
+    "cada": [
+     6,
+     13
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.25
+   },
+   {
+    "clip": "quieto_4",
+    "cada": [
+     6,
+     13
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.25
+   },
+   {
+    "clip": "quieto_5",
+    "cada": [
+     6,
+     13
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.25
+   }
+  ]
  },
  "luces": {
   "luz_cuerno": {
@@ -108,9 +157,134 @@
   ]
  },
  "enMano": {
+  "guardia": [
+   0,
+   9
+  ],
+  "quieto_3": [
+   0.66,
+   4.96
+  ],
   "atacar_1": [
-   0.06,
-   0.452
+   0.13,
+   0.6,
+   0.85,
+   1.72
+  ],
+  "atacar_2": [
+   0.13,
+   0.6,
+   0.85,
+   1.72
+  ],
+  "atacar_3": [
+   0.13,
+   0.6,
+   0.85,
+   1.72
+  ],
+  "fogata": [
+   0,
+   99
+  ],
+  "elegido": [
+   0,
+   0.52
+  ],
+  "tiro_rapido": [
+   0,
+   0.175,
+   0.26,
+   0.97
+  ],
+  "tiro_rapido_2": [
+   0,
+   0.175,
+   0.26,
+   0.97
+  ],
+  "tiro_certero": [
+   0.13,
+   0.6,
+   0.85,
+   1.86
+  ],
+  "tiro_rastro": [
+   0.09,
+   0.7,
+   0.95,
+   1.82
+  ],
+  "tiro_brasa": [
+   0.09,
+   0.7,
+   0.95,
+   1.82
+  ],
+  "tiro_escarcha": [
+   0.09,
+   0.75,
+   1.0,
+   1.93
+  ],
+  "tiro_abanico": [
+   0.13,
+   0.6,
+   0.85,
+   1.72
+  ],
+  "tiro_metralla": [
+   0.13,
+   0.65,
+   0.9,
+   1.77
+  ],
+  "tiro_cielo": [
+   0.13,
+   0.65,
+   0.9,
+   1.97
+  ],
+  "tiro_cometa": [
+   0.13,
+   0.725,
+   0.975,
+   2.165
+  ],
+  "estocada": [
+   0.05,
+   0.8599999999999999
+  ],
+  "cinco_estocadas": [
+   0.03,
+   0.8999999999999999
+  ]
+ },
+ "masMano": {
+  "tiro_abanico": [
+   52,
+   0.13,
+   0.6
+  ],
+  "venablo": [
+   53,
+   0.04,
+   0.46
+  ],
+  "venablo_cielo": [
+   53,
+   0.04,
+   0.46
+  ],
+  "clava_palo": [
+   53,
+   0.05,
+   1.0
+  ],
+  "bebe": [
+   54,
+   0.08,
+   0.8
   ]
  },
  "marchas": [

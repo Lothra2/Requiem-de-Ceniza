@@ -6,7 +6,7 @@ import type { Cuerpo } from './cuerpo';
 
 const RU = 20, COS = Array.from({ length: RU }, (_, i) => Math.cos((i / RU) * Math.PI * 2)), SEN = Array.from({ length: RU }, (_, i) => Math.sin((i / RU) * Math.PI * 2));
 /** Lo gorda que es cada pierna con su pantalón (metros): arriba, en la rodilla y en el tobillo. */
-const GORDA: Record<string, [number, number, number]> = { arcanista: [0.088, 0.064, 0.05], monje: [0.108, 0.098, 0.07], alquimista: [0.098, 0.08, 0.062] };
+const GORDA: Record<string, [number, number, number]> = { arcanista: [0.088, 0.064, 0.05], monje: [0.108, 0.098, 0.07], alquimista: [0.098, 0.08, 0.062], cazadora: [0.092, 0.072, 0.056] };
 interface Cadena { h: number[]; /** cuánto salió cada eslabón */ d: Float32Array; faja: boolean }
 type A = Float32Array;
 /** El eslabón `i` de una cadena pasa de apuntar hacia `a` a apuntar hacia `b`, y se lleva a los que siguen. */

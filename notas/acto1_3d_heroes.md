@@ -279,9 +279,12 @@ La cuarta. Está en el juego detrás de `window.__cazadora3d` (puesta **antes** 
 | `cuerpos/heroina_cazadora.py` | El cuerpo, el traje, el carcaj, el arco, la ficha. `armar` (40 s), `clips [clip,...]`, `escribe` (40 s, suelta la ropa en cada clip). `PRUEBA=1` lo escribe en la carpeta temporal. Las costuras (`cose`, `duro`, `cinta`) son las de `heroe_alquimista.py` |
 | `cuerpos/heroina_cazadora_capa.py` | La capa: los dos mantos (`MANTOS`), las dos capas largas (`capa`), cómo se deshacen en tiras (`tiras`), el molde que se suelta en cada clip (`molde`, `AROS`) y los dos huesos que llevan a las tiras (`bate`, `ata`) |
 | `cuerpos/heroina_cazadora_cara.py` | La cabeza en milímetros (como `heroina_cara.py`), los ojos, la ceja pelo por pelo, la capucha (un campo de distancia con sus pliegues, `capa_vol`, y su borde roto, `orilla`), los mechones y la trenza de tres cabos |
-| `cuerpos/heroina_cazadora_clips.py` | `quieto`, `caminar`, `correr` y `atacar_1` propios. Los otros 17 los presta la arcanista (`prestados`: hueso por hueso, con el arco llevado a su lugar). `TELA`: cómo se suelta la ropa al andar |
+| `cuerpos/heroina_cazadora_clips.py` | Lo que sabe hacer (`Caza`), lo de siempre (las esperas, andar, los golpes que recibe, caer, levantarse, la llegada, el fuego, ser elegida). `TELA`: cómo se suelta la ropa al andar |
+| `cuerpos/heroina_cazadora_tiros.py` | Los 13 tiros de arco y los 15 poderes que no son del arco |
+| `mundo3d/cazadora3d.ts` | Qué tiro toca y desde dónde entra, lo que lleva en la mano y el arco que equipa, vivo |
+| `mundo3d/gestos_cazadora.ts` | La ceniza, la tierra y el silbido de sus esperas |
 
-**Cuánto pesa**: con lo suyo puesto, 19.670 triángulos el de jugar, 5.500 el liviano y 45.640 el de cerca. 80 huesos y 3,0 MB sin el ropero.
+**Cuánto pesa**: con lo suyo puesto, 19.670 triángulos el de jugar, 5.500 el liviano y 45.640 el de cerca. 80 huesos y 4,7 MB sin el ropero (50 movimientos, 111 segundos).
 
 **Quién es y por qué lleva lo que lleva.** Una rastreadora de unos treinta que lleva un año sola en el bosque. La capucha puesta va en el grupo `pelo`: con un casco se va con él, y queda `pelo_bajo` (el pelo de adelante y las trenzas). El **cuerno de brasa** en la cadera derecha es como los cazadores llevaban el fuego de un campamento a otro: es su luz (`luz_cuerno`, y el asta se enciende por dentro) y ahí tiene que prender las
 flechas de brasa. El **brazal izquierdo** para la cuerda y las garras del halcón (las rayas son de él: ahí se posa). Las muescas del carcaj son una por presa grande. El tizne de los pómulos corta el reflejo del agua y de la nieve. El carcaj va también en `arma_3`, más afuera, para cuando se viste de otra cosa.
@@ -308,12 +311,80 @@ flechas de brasa. El **brazal izquierdo** para la cuerda y las garras del halcó
 - **De dónde sale la flecha**: de `flecha` en el evento `golpe`, hacia el +Y del hueso. Todo eso está en la ficha, en `arco` (muesca, descanso a (0,024, 0,052, 0,010) del puño, largo de la flecha 0,745 m). `enMano` dice desde cuándo hasta cuándo se ve la flecha en la mano.
 - **La mirada**: `Z.ojos(m, giro, alza)` y `Z.parpadea(m, segundos...)`. 40° cierran el ojo (`CIERRA`) y el párpado baja solo al mirar abajo.
 - **La tela de un clip en bucle**: sumarle su fila a `TELA`. Con `forma` de 1 o menos la capa vuela y se atrasa. El brazo que se levanta pasa por delante de la capa, los mantos suben con él.
-- **Todavía con su arco cosido**: mientras no tenga su fila en `EMPUNAN` (`armas3d.ts`) se ve el suyo lleve el arco que lleve, teñido con lo del objeto. Al sumarla, `suya` tiene que valer para `arco_corto` y `arco_largo`, y seguir al hueso `arco`, no a `arma`.
+- **Lo que solo lleva en algunos movimientos**: el grupo 51 es la flecha (`EN_MANO`: de a pares, la toma y la suelta), el 52 las dos flechas de más del abanico, el 53 el venablo y el 54 el frasco de savia (`MAS_MANO`). Van en la ficha (`enMano`, `masMano`) y los prende `enLaMano` en `cazadora3d.ts`.
 - **Para el ropero**: `ROPA=todas python heroina_cazadora.py armar clips escribe`. `CUERPO` (talle, brazo, pierna) y `cabeza(p)` ya están. La corona y la máscara van por encima de la capucha.
 
-**Mirarla**: `juego/herramientas/acto3d/cazadora.cjs` (de cerca, junto a los otros tres, andando y tirando, cuánto brilla, en el juego de verdad).
+### Todos sus movimientos (1 ene 2027)
+Ninguno es prestado: 50. Callada, económica: los ojos llegan antes que la cabeza y la cabeza antes que el cuerpo (en las esperas los ojos salen 0,2 s antes, por cuenta: `Z.ojos` sigue a la derivada de hacia dónde va la cara).
 
-**Lo flojo**: a la vista de juego, quieta y de frente, la capa se le ve menos que en la hoja, porque la cámara mira desde arriba y los brazos la tapan: se lee andando, de lado y de atrás. De cerca la lana es lisa: el color va por punto y no hay trama que se vea hilo por hilo (lo mismo que los otros tres). Lleva luz propia y una lámpara un 30 % más fuerte que la de los otros: en una tierra muy
+**Un tiro es un solo movimiento largo** (`tiro` en `heroina_cazadora_tiros.py`): saca la flecha y la monta (`monta`), tensa, ancla y suelta (`golpe`), la mano sigue de largo, pasa la oreja y ya está en el carcaj por la que sigue (`lista`), y si no queda nadie la guarda y baja el arco. El juego entra por `monta` cuando ya la tenía montada (en guardia, o tirando
+seguido): `tiroDe` en `cazadora3d.ts`, con `desde` en el actor. Por eso la cadena se encadena sin repetir gestos y la cuerda nunca está floja en el `golpe`, que cae donde manda la lógica. Con menos de 0,46 s por tiro no le da para volver al carcaj: lleva las flechas entre los dedos (`tiro_rapido` y `tiro_rapido_2`, alternados).
+- **La cadena**: de pie y de costado, en medio de un paso con la cadera abierta y el arco acostado, y con la rodilla a tierra.
+- **La línea de la flecha** sale del ancla y va derecho a donde apunta, y el arco se acomoda a ella: en los 13 la flecha sale a 0,0 grados de donde debe (21 para arriba la de metralla, 68 la que va al cielo), los dedos están en la cuerda (0,0 cm) y la cuerda mide siempre 147,4 cm.
+- **La mano en el carcaj** va por encima del hombro con los dedos hacia atrás: pedirle que los metiera a lo largo de la flecha le doblaba la muñeca 169 grados (ahora 88 lo peor).
+
+| poder | movimiento | qué hace |
+|---|---|---|
+| `flecha_certera` | `tiro_certero` | llena el pecho, el arco a plomo, y después de soltar no se mueve: mira llegar la flecha |
+| `flecha_rastro` | `tiro_rastro` | se pasa las plumas por los labios y tira agachada, desde abajo del ojo |
+| `flecha_ignea` | `tiro_brasa` | la punta baja al cuerno de la cadera y prende (`prende`) |
+| `flecha_helada` | `tiro_escarcha` | sopla la punta (`sopla`) |
+| `andanada` | `tiro_abanico` | el arco acostado, tres flechas, tira desde el pecho y barre con la cadera |
+| `flecha_racimo` | `tiro_metralla` | la punta pesa: en arco, y el golpe la corre medio paso |
+| `lluvia_flechas` | `tiro_cielo` | al cielo, echada hacia atrás, y los ojos siguen a la flecha |
+| `flecha_cometa` | `tiro_cometa` | se hunde en las piernas, tensa más allá de la oreja y tiembla entera (`cruje`) |
+| `estocada`, `furia_lanza` | `estocada`, `cinco_estocadas` | un paso entero a fondo, y cinco alternadas. Sin lanza, con una flecha en el puño |
+| `jabalina_rayo`, `furia_tormenta` | `venablo`, `venablo_cielo` | dos pasos y por encima del hombro, y levantado a la tormenta en puntas de pie (`rayo`) y bajado entero |
+| `cepo_dientes`, `mina_brasa`, `trampa_chispas`, `coto_caza` | `cepo`, `entierra`, `clava_palo`, `siembra` | abre el cepo con el peso del brazo y gira el seguro. Escarba dos veces, tapa y palmea. Clava un palo y lo gira. Barre el piso como quien siembra |
+| `llamar_halcon`, `picada`, `cielo_halcones` | `silba`, `baja_brazo`, `senuelo` | dos dedos a la boca y el brazal, que cede cuando se posa (`posa`). El brazo cae como el halcón. Un señuelo de cetrero girando |
+| `marca_presa`, `espiritu_guardian`, `savia_bosque`, `caceria_salvaje` | `senala`, `llama_tierra`, `bebe`, `caceria` | señala y cierra el puño. La palma en la tierra y sube algo. Un trago amargo. El arco en alto, el aullido y el brazo que manda |
+
+**Las esperas**: `quieto_2` suelta un pellizco de ceniza y mira para dónde se va, `quieto_3` le pasa el pulgar por las plumas a una flecha y la mira de punta, `quieto_4` se agacha a tocar una huella y levanta los ojos para donde se fue, `quieto_5` silba bajito, levanta el brazal, y no viene nadie.
+
+**Su guardia** (`GUARDIAS` y `caza` en `guardia_cuerpo.ts`): de tres cuartos, las rodillas flojas, el arco acostado y bajo con la flecha montada. Al ver al primero la saca del carcaj y la monta en 0,4 s (si venía de tirar ya la tiene), y al soltar la pelea la guarda. La derecha no tiene resorte: cuelga de donde quedó el arco, así los dedos no se sueltan de la cuerda. Los pies son los
+mismos con que tira: del paso al tiro no se corre nada. Con otra arma la izquierda va abierta y baja. Recoge y abre cofres con la derecha.
+
+**El arco que equipa** (`EMPUNAN.cazadora`, `arcoVivo` en `cazadora3d.ts`): cortos, largos y los que tienen nombre van en su hueso `arco`. La cuerda va a la mano y cada pala se dobla de a poco desde el puño lo que hace falta para que la cuerda mida siempre lo mismo (los huesos prestados 8 y 9, y los pesos en `malla`). Lo vivo arde en la punta de la flecha: en el puño parecía una
+antorcha. Con lanza, daga, espada o ballesta pega con la familia del arma sobre `filo_1`, `filo_2` y `estocada`, anda con la izquierda suelta (`espejoIzq`), y para tirar flechas o poner trampas se la cuelga a la espalda y saca su arco.
+
+**Con números** (`arma.mjs`): el pie apoyado en los ocho rumbos 0,006 celdas por segundo de media y 0,01 lo peor, en paz 0,05 caminando y 0 corriendo. Todos sus golpes y poderes juntos resbalan 60 cm (venían con 350). Nunca se aparta más de 1 grado de darle la cara. Lo más que dobla una muñeca en la cadena, 88 grados, y en los de poder 110 un cuadro. El antebrazo de la cuerda roza la panza hasta 4 cm (contra cápsulas). Con cualquier arco y en cualquiera de los cuatro héroes la cuerda mide siempre lo mismo (96,0 el corto, 129,7 el de ballena). Su silueta sigue brillando lo que la de la arcanista (87,2 contra 86,7). 150 poderes al azar en modo teléfono, sin un error.
+
+**Mirarla**: `cazadora.cjs` (de cerca, junto a los otros tres, andando y tirando, cuánto brilla, sus poderes al azar), `caza_filma.cjs` (la filma en el juego: video o tira, con el enemigo y el arma que se digan), y sin navegador `cuerpo_lab/arma.mjs clips` y `guardia` (momentos de cualquier movimiento, su guardia y sus tiros seguidos, en un segundo).
+
+**Lo flojo de los movimientos**: la lógica le da 0,31 s desde que aprieta hasta que suelta, así que lo que hace antes de montar (la punta en el cuerno, el soplido, las plumas por los labios) pasa en un suspiro: se lee más lento el que tarda más en tirar. A la vista de siempre los tiros se parecen en el momento de soltar y se distinguen por cómo llegan y cómo siguen. `rodar`,
+`levantarse` y `canalizar` casi no se usan en el juego y son los menos trabajados. Las prendas del ropero no se miraron en estas posturas. Los sonidos de las esperas nadie los oyó.
+
+**Lo flojo**: a la vista de juego, quieta y de frente, la capa se le ve menos que en la hoja, porque la cámara mira desde arriba y los brazos la tapan: se lee andando, de lado y de atrás. De cerca la lana es lisa: el color va por punto y no hay trama que se vea hilo por hilo (lo mismo que los otros tres). Para ponérsela hace falta que `materia.ts` sepa de dónde es cada punto en su reposo, o la trama nadaría al moverse. El cuero de la falda ya no brilla como satén (`mate` en `heroina_cazadora.py`). Lleva luz propia y una lámpara un 30 % más fuerte que la de los otros: en una tierra muy
 negra puede notarse alumbrada. El paño de la capa se aparta en promedio 9,5 cm de lo que da la simulación (tres cadenas para algo tan ancho). El nivel de cerca pasa por 640 triángulos del tope. En su movimiento los pies están clavados, pero en el juego el que apoya se corre de 0,1 a 0,3 celdas por segundo cuando el cuerpo no mira justo hacia donde va. `pies_clavados3d.ts` lo arregla solo para quien
-tiene su fila en `GUARDIAS` (`guardia3d.ts`): al sumarla queda en 0, como la arcanista. De los 17 movimientos prestados, los de mano alzada se leen y los golpes son de otra: no tira con el arco, sacude el brazo. No tiene `fogata` ni `elegido`: en la pantalla de elegir está parada entre las velas y el farol (`SITIOS`). Nadie la vio en un iPhone ni con una tarjeta de verdad. Al sumarla a lo publicado hay
+tiene su fila en `GUARDIAS` (`guardia3d.ts`): al sumarla queda en 0, como la arcanista. Nadie la vio en un iPhone ni con una tarjeta de verdad. Al sumarla a lo publicado hay
 que volver a correr `compartido.mjs`.
+
+## Los poderes de la cazadora (1 ene 2027): el arco
+Los ocho de arco y sus dos pasivas, detrás de `window.__cazadora3d` (con `window.__cazadoraPoderesViejos`, también antes de cargar, vuelven los comunes). El daño, los tiempos y a quién le toca son de `mundo.ts`: acá solo se ve y se oye.
+
+| Archivo | Qué tiene |
+|---|---|
+| `mundo3d/flecha3d.ts` | La flecha: cómo está hecha, cómo se clava, se parte, flota y cae, la `Sonda` y el muerto que se lleva. **Es la que usan también la lanza, las trampas y el halcón** |
+| `mundo3d/poderes_cazadora3d.ts` | Lo que tiene en los dedos mientras tensa, los ocho poderes, las pasivas, la llama que se estira detrás de lo que vuela (`Colas`) |
+| `hornear/sonido/caza3d.py` | Los 20 sonidos (`caza.bin`, `caza_banco.json`), hechos por código, todos con su cola |
+| `herramientas/acto3d/caza.cjs` | La prueba: `laminas`, `numeros` (dónde queda cada flecha), `azar`, `coste`, `blanco` |
+
+**La flecha.** Mide lo que la de su mano (1,76 celdas). Las siete puntas van en una sola malla y cada una muestra la suya: todas las del cuadro son una llamada (y otra, liviana, para las cien del cielo). Sale de donde estaba en sus dedos el cuadro de antes (`dedos`, el hueso `flecha`), va derecha del arco al pecho del blanco con un arco chico, girando y con el asta que se endereza. La que no le da a nadie baja al final y queda inclinada (36 a 38°). Donde pega:
+- **madera**: entera y temblando. **Piedra**: chispea, la punta queda en el muro y el resto salta partido. Con Pulso firme o muy crecida entra entera. De refilón, rebota. **Barro cocido**: la traga. **Losa**: la mitad rasca y queda tirada, la otra mitad encuentra una junta.
+- **agua**: flota y se la lleva la corriente (`honda`: un charco de lluvia no cuenta, ni apaga una brea). **Cuerpo**: queda en su hueso y se va con él, o en el escudo del que se cubrió.
+- Duran de 70 a 110 segundos, 26 en el teléfono y 70 en el PC. Las del cielo, de 9 a 16.
+- **El que muere de un tiro fuerte** (crítico, más del 42 % de su vida, Pulso firme) no cae solo: la flecha se lo lleva hasta tres celdas y lo deja colgado del muro o del árbol, o clavado al piso. Solo los que caen sueltos (`muneco`): el esqueleto, que se desarma, no.
+- **La `Sonda`**: dónde está de verdad la cara del muro no lo sabe la lógica (sabe de celdas). Con uno a menos de seis celdas se pinta la hondura de lo quieto en un cuadrito de 48 x 6 desde la punta, y la respuesta llega unos cuadros después sin esperarla. Son de 5 a 9 llamadas. Por eso la flecha toca la pared, sea la que sea.
+
+**Para usarla desde otro poder**: `new Flechas(P)`, sus `haces` a la escena y a `p.lanzan`, y en cada cuadro `empieza`, lo que se dibuje con `pon`, `paso` y `termina`. `llega(estilo, x, y, z, dx, dy, dz, q, { f })` cuando se acaba el viaje, `enCuerpo` cuando entra en alguien, `enPiso`, `suelta` (una pieza que cae dando vueltas), `clavaMuerto`. Para la jabalina alcanza con sumar su punta a `talla` y a `PUNTA`. Con las dos cosas en el mismo héroe, que usen la misma `Flechas` (la de `Arco`, en `window.__caza.F`).
+
+**Los ocho**: la **certera** parte el aire (y con el nivel acuesta el pasto). La **del rastro** lleva plumas de halcón, y de la presa marcada sube un hilo de brasa más alto que el pasto mientras dura la marca. La **de brasa** toma el fuego del cuerno de la cadera, estalla (`Llamaradas`) y suelta llamas que caminan por el pasto con el viento: mueren en el agua con su vapor, en el muro, o antes si
+llueve. La **de escarcha** le saca el hielo por la espalda y baja al piso en ramas. El **abanico**, cada una con su blanco. La **metralla** echa esquirlas que rebotan en las paredes (una vez, y tres con el nivel). El **Cielo de astas** sube, el ambiente se calla, el piso se llena de sombras, caen siete con el primer golpe de la lógica (a los 0,4 s) y el resto desde los 0,7, hasta cien, cada una en su sitio. La
+**cometa** cruje, oscurece un punto el mundo, junta las brasas en la punta y deja ardiendo por donde pasa. Con Aljaba viva, después de cada tiro una flecha le crece en el carcaj.
+
+**Crecen** con `crece(hab)`, de 0 a 1 entre el nivel 1 y el 20 (`window.__cazaNivel` lo fuerza): tamaño, largo de la estela, llamas que caminan (2 a 6), ramas de hielo, esquirlas (15 a 32), flechas en la mano, y hacia el 10 algo nuevo.
+
+**Medido**: NUMEROS
+
+**Lo flojo**: nadie los vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie (medidos: nivel, duración y que ninguno termine cortado). El silencio del Cielo de astas es lo que deja la lógica, 0,4 s hasta los primeros siete y 0,7 hasta el resto: un segundo entero pide mover su `retraso`. La Flecha cometa dice que atraviesa todo y revienta al final, pero en `mundo.ts` lo que explota lo hace
+contra el primero que toca: se ve así. Con el movimiento prestado la punta no pasa por el cuerno: la chispa cruza el aire hasta ella.

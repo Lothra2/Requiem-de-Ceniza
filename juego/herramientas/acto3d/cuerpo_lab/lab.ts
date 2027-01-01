@@ -4,8 +4,8 @@ import { Actor } from '../../../src/mundo3d/actores';
 import { leerCuerpo, type Modelo } from '../../../src/mundo3d/cuerpo';
 import { recetaDe } from '../../../src/mundo3d/armas3d';
 import { A_CAMARA, ARRIBA, DERECHA } from '../../../src/mundo3d/medidas';
-export const TALLA: any = { arcanista: 1.08, monje: 1.1, alquimista: 1.09 }, SALIDA: any = { arcanista: 'baculo_peregrino', monje: 'ars_cestus_1', alquimista: 'ballesta_ligera' };
-const MD = new Map<string, Modelo>(); export function modelo(id: string) { let m = MD.get(id); if (!m) { const b = fs.readFileSync(`${process.env.RAIZ}/juego/acto1/cuerpos/${id}.c3d`); MD.set(id, (m = leerCuerpo(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer))); } return m; }
+export const TALLA: any = { arcanista: 1.08, monje: 1.1, alquimista: 1.09, cazadora: 1.08 }, SALIDA: any = { arcanista: 'baculo_peregrino', monje: 'ars_cestus_1', alquimista: 'ballesta_ligera', cazadora: 'arco_corto' };
+const MD = new Map<string, Modelo>(); export function modelo(id: string) { let m = MD.get(id); if (!m) { const b = fs.readFileSync(`${process.env.RAIZ3D ?? process.env.RAIZ + '/juego'}/acto1/cuerpos/${id}.c3d`); /* (`RAIZ3D`: un cuerpo de prueba, de otra carpeta) */ MD.set(id, (m = leerCuerpo(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer))); } return m; }
 let N = 1;
 export function heroe(id: string, x = 0, y = 0, base?: string | null) {
   const md = modelo(id), e: any = { id: N++, tipo: 'heroe', x, y, dir: 's', acc: 'quieto', t: 0, dur: 1, golpeEn: 0.3, vida: 100, vidaMax: 100, destello: 0, congelado: 0, frio: 0, aturdido: 0, veneno: 0, d: { clase: id, equipo: {} }, correr: true }, a = new Actor(e, id, md, { ropa: true, talla: TALLA[id] });

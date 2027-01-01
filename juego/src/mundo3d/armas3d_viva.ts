@@ -78,7 +78,7 @@ export class ArmaViva3D {
   }
   /** Al pegar, revienta en el blanco. */
   private revienta(g: { x: number; y: number; el: string; fuerte: boolean; alto: number }) {
-    const M = this.M, P = M.poder, x = g.x, z = g.y, y = M.altura(x, z) + Math.min(2.6, g.alto / 19.6), f = g.fuerte ? 1.45 : 1, el = g.el, C = SUELTA[el]?.c; if (!C) return;
+    const M = this.M, P = M.poder, x = g.x, z = g.y, y = M.altura(x, z) + Math.min(2.6, g.alto / 19.6), f = g.fuerte ? 1.45 : 1, el = g.el, C = SUELTA[el]?.c; if (!C || (el === 'luz' && G.__templeSuena)) return; /* (el templario ya trae su propia luz en el hierro: dos destellos en cada golpe tapaban al que tiene delante) */
     if (el === 'fuego') { P.nubes.echa({ x, y, z, r: 0.52 * f, dur: 0.36, cl: NUBE.fuego, k: 1.1, crece: 0.25, vy: 1.2 }); P.chispas(x, y, z, 14 * f, 5 * f, C, { dur: 0.6 }); P.luz(x, y + 0.4, z, 8 * f, [18, 7, 1.7], 0.26, 0); if (g.fuerte) M.estado.quema(x, z, 0.45, 0.6); }
     else if (el === 'frio') { P.nubes.echa({ x, y, z, r: 0.55 * f, dur: 0.7, cl: NUBE.frio, k: 0.8, crece: 0.8 }); P.sol.revienta(x, y, z, Math.round((calidad.movil ? 2 : 4) * f), 1, 4 * f, 0.055, { dur: 1.6 }); P.chispas(x, y, z, 10 * f, 4.5, C, { dur: 0.45, ta: 0.022 }); P.luz(x, y + 0.4, z, 7 * f, [5, 10, 16], 0.24, 0); if (g.fuerte) M.estado.hiela(x, z, 0.7, 0.7); }
     else if (el === 'rayo') { P.enTierra(x, z, 1.15 * f, HILO, 3); this.destello(x, y, z, 0.42 * f, HILO, 0.12); P.chispas(x, y, z, 12 * f, 6, C, { dur: 0.35 }); P.luz(x, y + 0.5, z, 9 * f, [5, 7.5, 17], 0.18, 0); }

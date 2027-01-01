@@ -606,4 +606,46 @@ Ninguno es prestado: 52, 95 segundos, 4,5 MB el archivo. Pesa: la cadera manda, 
 **Con números**: el pie apoyado en los ocho rumbos 0,006 celdas por segundo de media y 0,02 lo peor. Nunca se aparta más de 1 grado de darle la cara. Cada golpe y cada poder resbala de 1 a 5 cm en total. La hoja no toca ni la cabeza, ni el tronco, ni las piernas en ningún golpe, tampoco mientras la guardia lo recoge (`arma.mjs hoja`), y la punta nunca entra en el piso. El escudo roza el yelmo de 1 a 3 cm con las dos manos en alto y el muslo hasta 2 al arrodillarse. La falda metida en las piernas: 0,2 % andando en guardia, 1,2 % corriendo. 150 poderes al azar en modo teléfono, sin un error.
 **Mirarlo**: `arma.mjs clips` y `guardia` ya saben de él (`templario` o `templario:mandoble_verdugo`). En el juego, `caza_filma.cjs` con `"heroe": "templario"` y `"antes": "window.__templario3d = true;"`.
 
-**Lo flojo**: `quieto_3` limpia la hoja con el puño cerrado, no con un pliegue de verdad: la capa no llega a la mano. Con las dos manos en alto (`atacar_3`, `sentencia_final`) el escudo queda pegado al yelmo. Al correr, las tiras de abajo de la capa pasan por el escudo que lleva en la espalda. En `espadas_votivas` el escudo roza el pecho 1 cm un cuadro. `lanzar`, `canalizar` y `rodar` casi no se usan. Los efectos de sus poderes todavía no existen: son otro encargo. Los sonidos nadie los oyó, y nadie lo vio en un iPhone ni con una tarjeta de verdad.
+**Lo flojo**: `quieto_3` limpia la hoja con el puño cerrado, no con un pliegue de verdad: la capa no llega a la mano. Con las dos manos en alto (`atacar_3`, `sentencia_final`) el escudo queda pegado al yelmo. Al correr, las tiras de abajo de la capa pasan por el escudo que lleva en la espalda. En `espadas_votivas` el escudo roza el pecho 1 cm un cuadro. `lanzar`, `canalizar` y `rodar` casi no se usan. Los efectos de los de la espada están en «Los poderes del templario», abajo; las auras y la fe son otros dos encargos. Los sonidos nadie los oyó, y nadie lo vio en un iPhone ni con una tarjeta de verdad.
+
+## Los poderes del templario (1 ene 2027): la espada
+Los ocho de la espada, sus dos pasivas y el tajo de siempre, detrás de `window.__templario3d` (con `window.__templarioPoderesViejos`, también antes de cargar, vuelven los comunes). El daño, los tiempos y a quién le toca son de `mundo.ts`: acá solo se ve y se oye.
+
+| Archivo | Qué tiene |
+|---|---|
+| `mundo3d/vitral3d.ts` | La materia: el filo que pasó (`Tajos`), lo que queda grabado (`Grabados`), la luz por la ventana de la orden (`Vitrales`), esa ventana rota (`Vidrios`) y lo que está hecho de luz (`Luces`: la hoja encendida, las espadas votivas, la campana). Cinco programas, ninguno con más de seis texturas |
+| `mundo3d/poderes_templario3d.ts` | El taller (`Temple`) y el guion de cada uno |
+| `hornear/sonido/temple3d.py` | Los 27 sonidos (`temple.bin`, `temple_banco.json`), hechos por código, todos con su cola |
+| `herramientas/acto3d/temple.cjs` | La prueba: `laminas` (`SEIS=1`, `MURO=2`, `CLARO=1`), `numeros`, `azar`, `coste`, `blanco` |
+
+**Su luz no es la de la arcanista**: la trae el hierro. Es oro y miel, con vidrio de color, nunca blanca y nunca un aro. De noche se lee por brillo. **De día no alcanza con brillar** (sobre la arena al sol todo sale crema): `uDia` baja lo que arde, oscurece lo que cubre, vuelve la campana de bronce y hace que el vitral tiña el sol que ya hay.
+
+**El tajo.** El filo se lee de los huesos de la espada (la suya o la que lleve puesta) y lo que gira de un cuadro al otro se cuenta con tres cuadros: el arco sale redondo también a treinta por segundo. Solo corta cerca de sus golpes (`golpe`, `golpe_2`, `golpe_3`, `traza`), nunca mientras la sube. Cada mella deja su raya, lo de adentro se va primero y la línea de la punta es la última. Lo que salta (sangre, astilla, hueso, chispa) sale hacia donde iba la hoja.
+- **El corte queda**: en el cuerpo, pegado a su hueso, del largo y la hondura de ese golpe. En el muro, del largo de lo que rozó, con chispas si es piedra y astillas si es madera.
+- **El enemigo nunca se tapa**: el tajo va a dos tercios delante de un cuerpo, los haces a dos tercios, y la luz del golpe nace **detrás** del que recibe (lo recorta en vez de quemarlo).
+
+**Las piezas, para las auras y la fe.** `RAMAS.push((t) => ({ heroe, golpe, nace... }))` y reciben el taller. No hace falta armar otro:
+| se llama | qué hace |
+|---|---|
+| `t.tajo({ dur, antes, luego, cuelga })` | qué deja el filo en el gesto que está haciendo: si arde antes y después de tocar (0 a 1) y qué momentos quedan colgados en el aire. Para un poder fijo, su renglón en `ESTILO` |
+| `t.vitral(x, z, r, { cl, al, dur, k, toca, giro })` | el haz que cae por la ventana, con su polvo. `cl` 0 la ojiva con la cruz, 1 la misma rota. `k` el aire, `toca` lo que alumbra. Con `mano` lo maneja quien lo pide |
+| `t.graba('cruz', x, z, { r, an, calor, frio, dur })` | la marca: en el piso con su rumbo, en un muro (`cara`), en un cuerpo (`en`). También `'corte'`, `'claro'`, `'sombra'` y `'grieta'`. Con lluvia se enfría en la mitad y echa vapor, y en el agua no se graba. `t.siega` la deja con su forma en el pasto |
+| `t.aclara(x, z, r)` | la hierba se aclara, la sangre se seca y la escarcha se derrite |
+| `t.rompeVitral(x, y, z, ux, uz, e, f)` | la ventana entera, un instante, y se rompe en sus vidrios |
+| `t.enciende(s, { sube, desde, tono })` | la hoja encendida, de la guarda a la punta. El arma que lleve puesta se enciende con su propia forma |
+| `t.lumbre`, `t.polvo`, `t.nota`, `t.son`, `t.luego`, `t.cuerpo(e)`, `t.crece(hab)` | la luz tibia, el polvo, la nota de campana, un sonido, algo para dentro de un rato, el medio de un cuerpo y cuánto creció un poder |
+
+**Los ocho**: el **golpe sagrado** besa la guarda (ahí se prende y espera), entra frío y sale encendido. La **racha devota** son tres, cada uno más hondo, y es acero: no hay luz hasta que el tercero abre del todo. En el **filo del alba** la hoja amanece debajo de sus dos dedos y queda así de 4 a 8 segundos: mientras dura, también sus golpes de siempre arden, y lo que le saca al otro vuelve a él en brasas. En la **embestida** lo que atraviesa se rompe
+(`P.rompe` en cada paso), deja las pisadas hundidas, y el que recibe se va contra la pared: si la toca en los siete décimos que siguen, la pared se agrieta. El **corte del sello** deja el palo y el travesaño en el aire, la cruz se le mete adentro y la misma queda en el piso detrás, ardiendo. El **veredicto** entra por la ventana de la orden, que aparece entera y se rompe (se gira sola hacia la cámara, de canto no se leía). Las **espadas votivas** son sus hermanos: por un instante están de pie a su alrededor, cada una con su nombre, y salen, atraviesan
+y se clavan. La **sentencia final** calla el mundo, pone la sombra en el piso, del lado contrario a la luz, y cae.
+
+**Crecen** con `crece(hab)`, de 0 a 1 entre el nivel 1 y el 20 (`window.__templeNivel` lo fuerza): tamaño, cuánto tarda en enfriarse, polvo, vidrios, espadas (6 a 10), y hacia el 10 algo nuevo (un haz que cae donde pegó el golpe sagrado y sobre la cruz, la grieta al llegar de la embestida, el tercer tajo que sale tibio). **Voto de acero** hace el rastro más limpio y más largo, **disciplina** la raya del crítico.
+
+**Suena** según en qué pega (carne, hueso, hierro, madera, piedra), y debajo de cada uno de luz va una sola nota de campana, la suya: re, la, fa, la grave, do, y la grande, el re de abajo. Entre todas hacen el acorde de la orden. `mundo.ts` calla lo suyo cuando `__templeSuena` tiene ese poder (tres renglones), y el arma viva de luz no pone su estrella encima (`armas3d_viva.ts`): dos destellos por golpe tapaban al que tiene delante.
+
+**Medido** (en la nube, con la tarjeta de mentira): 150 poderes al azar en modo teléfono sin un error, dos veces (recién aprendidos y a nivel 20). Con diez enemigos, en modo teléfono, la lógica y la escena cuestan de media lo mismo que sin pelear (1,1 a 3,3 ms por cuadro contra 3,0) y al pintar entre nada y un 13 % más. Ninguno arma programas de la tarjeta al usarlo: `calienta` pone una cosa de cada una bajo el piso en la carga. Blanco en pantalla, el peor cuadro: 0,7 % de noche en el Páramo, 1,5 % de día
+en las Dunas (la arena sola ya da 0,7) y 3 % en la cripta con sus velas (sola, 1,8). Las marcas, los vidrios y las luces se van solos: a los 50 segundos no queda nada guardado. Ningún sonido termina cortado. `temple.cjs numeros` lo vuelve a medir.
+
+**Lo flojo**: nadie los vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie. **El segundo de silencio de la sentencia va después del golpe y no antes**: a velocidad normal la lógica pega a las dos décimas de empezar, así que la sombra se ve ese rato y el mundo queda callado un segundo mientras la campana suena. Para tenerlo antes hay que mover el golpe en `mundo.ts`. A campo abierto las votivas se clavan a dieciséis celdas, fuera de la pantalla (en una sala sí se ven). Sus nombres se leen en Fino, en Pixel se adivinan. De día el rastro de oro se
+nota menos que de noche. Ningún enemigo lleva un escudo aparte: el corte en hierro va por lo que suena su cuerpo.
+

@@ -5,6 +5,7 @@ import { CRECE_FM, CRECE_VD, CRECE_VM, abreCopas } from './crece_glsl';
 import { ARMA_FD, ARMA_FM, ARMA_VD, ARMA_VM } from './armas3d_glsl';
 import { PELO_FD, PELO_FM, PELO_VD, PELO_VM } from './pelaje_glsl';
 import { CAZA_FD, CAZA_VD, CAZA_VM, HERIDA_FM, PLUMA_FM } from './caza_glsl';
+import { SEDA_FM } from './seda_glsl';
 import { COTA_FD, COTA_FM } from './cota_glsl';
 
 export const TIPO = { pieza: 0, suelo: 40, hierba: 80, agua: 120, cuerpo: 160, heroe: 200 } as const;
@@ -169,7 +170,7 @@ ${PELO_FM}${PLUMA_FM}${CRECE_FM}#ifdef PIEZA
       if (cl == 2) { vec3 R = vec3(.7071, 0., -.7071), U = normalize(vec3(-.25, 1., -.25)); n = normalize(n * 1.2 - R * hp * .7 + U * hq * .7); float mu = smoothstep(.45, .8, n.y + (A.a - .5) * .5 + (rn3(vW * .7) - .5) * .7); vec4 M = texelFetch(uSC, ivec3(k, 3), 0); c.rgb = mix(c.rgb, M.rgb * vec3(.85, .95, .8), mu * .85 * uMusgo); }
       else { vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vUv), uy = dFdy(vUv); float de = ux.x * uy.y - ux.y * uy.x; if (abs(de) > 1e-6) { vec3 Tg = normalize((dx * uy.y - dy * ux.y) / de), Bg = normalize((dy * ux.x - dx * uy.x) / de); n = normalize(n - Tg * hp * .8 - Bg * hq * .8); } } } }
 #endif
-  float mece = 0.;
+${SEDA_FM}  float mece = 0.;
 #ifdef PIEZA
   if (vClase < 9.5) { /* nada sale de un pote de pintura: el azul y el rojo puros de las piezas de antes se apagan hasta parecer algo que estuvo años bajo la lluvia */
     if (c.g > c.r * 1.12 && c.g > c.b * 1.25) { float r = rn3(vW * vec3(7., 9., 7.)), q = rn3(vW * 2.3), k = smoothstep(1.12, 1.6, c.g / max(c.r, .002)); c.rgb = mix(c.rgb, mix(vec3(.05, .056, .026), vec3(.15, .16, .068), r * .75 + q * .35), .97 * k * (1. - m.w)); n = normalize(n + (vec3(r, rn3(vW * 6. + 9.), rn3(vW * 6. + 21.)) - .5) * .9 * k); } /* (el musgo es una alfombra dispareja, no un plato verde) */

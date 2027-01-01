@@ -6,20 +6,24 @@ import { adentroDe, capasCon } from '../temas3d';
 import { Plano, type P2 } from './plano';
 import { BOCA, cierra, CORTINAS, CX, CY, H, nido, NIVEL, po, SITIOS, TENDIDOS, W } from '../nido_forma';
 import { anotaNido, sobre } from '../guion_nido';
+import { aire, enGris } from '../nido_luz';
 
-/** En gris: piedra y cal prestadas por la seda. La luz es poca y viene de los faroles de los marineros, de los hongos y de abajo. */
-export const TEMA: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'roca_cueva', 1: 'tierra_cueva', 3: 'revoque', 4: 'losa_cripta', 7: 'roca_cueva' }), pisos: [[[0, 1], [6, 0.5, 1]], [[1, 1], [4, 0.45, 1]], [[1, 1], [3, 0.3, 1]], [[6, 1], [1, 0.6, 1]], [[1, 1], [3, 0.6, 1]]], sube: 9, hondo: 6, deshace: 3, charcos: 0, libro: 'cueva', mojado: 0.3, amb: (A) => { adentroDe(A, { luna: 0.95, c: [0.86, 0.84, 1.08], cielo: 2, niebla: 0.006, nc: [0.03, 0.026, 0.042], exp: 1.55 }); A.vin = 0.6; A.sat = 0.95; A.espejo = 0.1; A.bajo.set(-32, -48, 0); /* (acá se baja hasta -24 y se tiene que ver) */ } };
+/** En gris (`__nidoGris`): piedra y cal prestadas por la seda. */
+const GRIS: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'roca_cueva', 1: 'tierra_cueva', 3: 'revoque', 4: 'losa_cripta', 7: 'roca_cueva' }), pisos: [[[0, 1], [6, 0.5, 1]], [[1, 1], [4, 0.45, 1]], [[1, 1], [3, 0.3, 1]], [[6, 1], [1, 0.6, 1]], [[1, 1], [3, 0.6, 1]]], sube: 9, hondo: 6, deshace: 3, charcos: 0, libro: 'cueva', mojado: 0.3, amb: (A) => { adentroDe(A, { luna: 0.95, c: [0.86, 0.84, 1.08], cielo: 2, niebla: 0.006, nc: [0.03, 0.026, 0.042], exp: 1.55 }); A.vin = 0.6; A.sat = 0.95; A.espejo = 0.1; A.bajo.set(-32, -48, 0); /* (acá se baja hasta -24 y se tiene que ver) */ } };
+/** Vestida: roca negra mojada, piso oscuro y liso para que los hilos manden, y seda vieja apelmazada donde ella camina. La luz, en nido_luz.ts. */
+const VESTIDA: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'tierra_cueva', 1: 'roca_cueva', 3: 'hueso', 4: 'seda', 6: 'cascajo', 7: 'roca_cueva' }), pisos: [[[0, 1], [1, 0.5, 1]], [[0, 1], [1, 0.4, 1]], [[0, 1], [4, 0.44, 1]], [[0, 1], [6, 0.3, 1]], [[0, 1], [1, 0.4, 1], [3, 0.22, 1]]], sube: 9, hondo: 6, deshace: 2.4, charcos: 0, libro: 'cueva', mojado: 0.6, vara: 0.62, amb: (A) => { adentroDe(A, { luna: 0.3, c: [0.86, 0.88, 1.15], cielo: 1, niebla: 0.006, nc: [0.014, 0.013, 0.022], exp: 1.5 }); aire(A); } };
+export const TEMA: Tema3D = enGris() ? GRIS : VESTIDA;
 /** La boca de la Selva ya está. Mientras se viste, solo con `__acto3`. */
 export const gris = true;
 const N = (es: string, en: string): [string, string] => [es, en], ce = (q: readonly number[]): P2 => [Math.floor(q[0]), Math.floor(q[1])];
 
 export function plano(def: DefZona, semilla: number): Plano {
-  const p = new Plano(def, 'a3_nido', '', semilla, { W, H }), C = nido(semilla); anotaNido(); p.extra.sobre = sobre; p.extra.nido = C; p.extra.vano = { hondo: 11, negro: [6, 11], liso: 1 }; p.extra.terrazas = 9;
+  const p = new Plano(def, 'a3_nido', '', semilla, { W, H }), C = nido(semilla); anotaNido(); p.extra.sobre = sobre; p.extra.nido = C; p.extra.vano = enGris() ? { hondo: 11, negro: [6, 11], liso: 1 } : { hondo: 11, negro: [80, 99], liso: 1, abierto: true }; p.extra.terrazas = 9;
   for (let o = 0; o < W * H; o++) { p.cel[o] = C.cel[o]; p.mat[o] = C.mat[o]; } p.extra.altura = (x: number, y: number) => C.alto[y * W + x];
   for (let o = 0; o < W * H; o++) { const k = C.seda[o]; if (k && k < 100 && !TENDIDOS[k - 1].alto && !TENDIDOS[k - 1].alzado) p.tabla[o] = 1; } /* (la tela por la que se sigue de largo cuenta como piso: si no, lo que hay del otro lado quedaba suelto y el plano lo borraba) */
   for (const [n, q] of Object.entries(SITIOS)) p.punto(n, ...ce(q));
   p.punto('e', ...ce(BOCA)).salida('a3_selva', 'e', 'cueva', [1, 0], 6); p.entrada('arriba', [17, 111]);
-  p.jefe = { cx: CX, cy: CY, r: 20 }; p.extra.despierta = 13; p.extra.miraJefe = [0, 1]; p.extra.radioJefe = 2.4; p.extra.jefeSolo = true; p.extra.cuerpos = ['arana_cueva', 'arana_reina', 'zombi', 'murcielago_gigante', 'al1_lenador'];
+  p.jefe = { cx: CX, cy: CY, r: 20 }; p.extra.despierta = 13; p.extra.miraJefe = [0, 1]; p.extra.radioJefe = 2.4; p.extra.jefeSolo = true; p.extra.cuerpos = ['arana_cueva', 'arana_reina', ...(enGris() ? [] : ['tejedora_gente', 'al1_miliciano', 'al2_aguadora']), 'zombi', 'murcielago_gigante', 'al1_lenador'];
   // ------------------------------------------------------------------ los lugares
   p.lugar('S', 13, N('La Hondonada por Dentro', 'The Hollow, From Inside'), N('El primer hilo no se ve hasta que ya lo pisaste.', 'You do not see the first thread until you have stepped on it.'), 'hito').lugar('R', 8, N('El Borde', 'The Brink'), N('Abajo hay una luz encendida. Alguien espera levantado.', 'There is a light on down below. Someone is waiting up.'), 'hito')
     .lugar('V', 12, N('El Tendedero', 'The Clothesline'), N('Ropa de hombre, de mujer, de niño. Toda lavada.', 'Men\'s clothes, women\'s, children\'s. All of it washed.')).lugar('A', 15, N('Los que Reman', 'The Rowers'), N('Reman dormidos. La canoa no se mueve.', 'They row in their sleep. The canoe does not move.'), 'hito')
@@ -44,7 +48,7 @@ export function plano(def: DefZona, semilla: number): Plano {
   // (el pueblo de seda: los mueven dos hilos. Se levantan las veces que haga falta mientras alguien tire de ellos)
   p.pelea([117, 181], [['zombi', 8]], { forma: 'puntos', puntos: [[109, 177], [113.6, 180.4], [110, 184.6], [117, 187], [118.4, 177.6], [123.6, 180.6], [126.4, 185], [105, 187]].map(ce), mira: [0, 1], id: 'pueblo_de' } as any); esp('pueblo', [103, 177], 2); an([136, 164], 2, 2, { hace: 'quieto' });
   // ------------------------------------------------------------------ la luz: hongos pálidos por el camino. Los faroles, lo de abajo y la boca los pone el guion
-  p.haz([17, 111], { r: 3.2, r1: 2, h: 13, c: [0.72, 0.9, 0.86], luz: 11, k: 0.9, ix: 4, iz: 1 });
+  p.haz([17, 111], { r: 3.2, r1: 2, h: 13, c: [0.72, 0.9, 0.86], luz: enGris() ? 11 : 0, k: 0.9, ix: 4, iz: 1 }); if (!enGris()) return p; /* (vestida no hay hongos: alumbra la seda) */
   const luz: P2[] = [[29, 102], [44, 121], [39, 92], [56, 84], [66, 89], po(184, 77), po(215, 77.6), po(230, 77.6), po(246, 77.6), po(260, 77.6), po(276, 77.8), po(290, 77), [172, 46], [171, 38], [197, 48], [190, 33], [198, 60], [190, 77], [188, 86], po(298, 63), po(282, 63), po(266, 63), po(250, 63), po(234, 63), po(218, 63), po(202, 63), po(186, 63), po(170, 63), [68, 149], [38, 146], [58, 147], [37, 161], [55, 168], [64, 180], [70, 163], [90, 176], [90, 158], po(152, 49), po(172, 49), po(190, 49), po(208, 49), po(224, 49), po(238, 49), po(252, 49), po(268, 49), po(280, 49), po(322, 49), po(338, 49), [180, 110], [200, 101], [222, 104], [221, 120], [203, 121], [209, 131], [197, 143], [184, 136], [183, 158], po(346, 35), po(330, 35), po(314, 35), po(298, 35), po(282, 35), po(266, 35), po(250, 35), po(234, 35), po(218, 35), po(202, 35), po(186, 35), po(170, 35), po(154, 35), [104, 148], [106, 163], [98, 178], [110, 169], [124, 169], [133, 176], [131, 190], [112, 195], [140, 160], [131, 169]];
   for (const [x, y] of luz) p.pon('cue2_hongos_luz', (Math.round(x) + Math.round(y)) % 3 ? 'azul' : 'verde', ce([x, y]), { bloquea: false });
   void NIVEL; return p;

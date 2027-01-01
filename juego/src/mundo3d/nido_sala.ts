@@ -5,10 +5,12 @@ import { crearMonstruo, danar, type Juego, type Monstruo } from '../juego/mundo'
 import { MONSTRUOS } from '../datos/monstruos';
 import type { Actor } from './actores';
 import type { Guion3D } from './guion3d';
-import { deSeda, Doble, type Figuras, type Parte, type Trozo } from './nido_figura';
+import { deSeda, Doble, huevoDe, titere, type Figuras, type Parte, type Trozo } from './nido_figura';
 import type { Hilos3D } from './nido_hilos';
 import type { Obra } from './nido_obras';
 import { NUBE } from './volumen';
+import { enGris } from './nido_luz';
+import { Tejedora } from './nido_tejedora';
 import { CAMA, CLAVIJAS, CX, CY, NIVEL, TRONO, TUNDE, type P3 } from './nido_forma';
 
 const G = globalThis as any, R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), lim = (a: number, b: number, v: number) => Math.max(a, Math.min(b, v)), mz = (a: number, b: number, t: number) => a + (b - a) * t, ss = (t: number) => t * t * (3 - 2 * t), gira = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), Y = NIVEL[4];
@@ -18,11 +20,11 @@ const G = globalThis as any, R = Math.random, rnd = (a: number, b: number) => a 
 type Fase = 'espera' | 'sube' | 'mueve' | 'cae' | 'pelea' | 'muerta';
 
 export class Sala {
-  fase: Fase = 'espera'; t = 0; vez = 0; jefe: Monstruo | null = null; d: Doble | null = null; f: Monstruo | null = null; private de: [number, number] = [0, 0]; clav = CLAVIJAS.map((q) => ({ q, on: false, cae: 0, tira: 0, duele: 0 })); private est = { que: 'anda' as 'anda' | 'arma' | 'pega' | 'jala', t: 0, cd: 1.6, jala: 6, tr: null as Trozo | null, dio: false, paso: 0 }; rasgado = 0; private reflejo = 0; private tambalea = 0; private tiros: { x: number; y: number; vx: number; vy: number; t: number }[] = []; private tu = 0; private despide = -1; cortes = 0; espejos = 0; private tPelea = 0; private hijas: Monstruo[] = []; canta = 0; porArriba = false; private vistos = new WeakSet<object>();
+  fase: Fase = 'espera'; t = 0; vez = 0; jefe: Monstruo | null = null; d: Doble | null = null; f: Monstruo | null = null; private de: [number, number] = [0, 0]; clav = CLAVIJAS.map((q) => ({ q, on: false, cae: 0, tira: 0, duele: 0 })); private est = { que: 'anda' as 'anda' | 'arma' | 'pega' | 'jala', t: 0, cd: 1.6, jala: 6, tr: null as Trozo | null, dio: false, paso: 0 }; rasgado = 0; private reflejo = 0; private tambalea = 0; private tiros: { x: number; y: number; vx: number; vy: number; t: number }[] = []; private tu = 0; private despide = -1; cortes = 0; espejos = 0; private tPelea = 0; private hijas: Monstruo[] = []; canta = 0; porArriba = false; private te: Tejedora | null = null; private vistos = new WeakSet<object>();
   constructor(private g: Guion3D, private H: Hilos3D, private F: Figuras, private obra: Obra, private i: { clavijas: number[]; patas: number[]; tunde: number; lazo: number }, private quemados: () => string[], private baja: () => void) { this.obra.tunde.pon(TUNDE[0], TUNDE[2] + 3.4, TUNDE[1], 0.3); }
   /** Cuántas clavijas usa: cada vez que vuelve a subir la ata mejor (dos, tres, cuatro), y una menos por cada figura que uno soltó en el camino. */ get cuantas() { return Math.max(1, (this.fase === 'espera' ? 4 : 2 + this.vez) - this.F.cortadas); }
   get activas() { return this.clav.filter((c) => c.on); } get arriba() { return this.fase === 'sube' || this.fase === 'mueve'; }
-  private busca(j: Juego) { if (this.jefe) return this.jefe; const q = (j.monstruos.find((e) => (e as any).jefe3d && e.def.id === 'arana_reina') ?? null) as any; if (!q) return null; /* (si uno se fue a mitad de la pelea, al volver está dormida en su sitio y la figura no anda suelta) */ for (let k = j.monstruos.length - 1; k >= 0; k--) if ((j.monstruos[k] as any).copia3d) j.monstruos.splice(k, 1); if (!q.muerto) { q.sinCuerpo = false; q.alto = 0; q.man = undefined; q.x = q.ox = CAMA[0]; q.y = q.oy = CAMA[1]; if (q.estado === 'perseguir') { q.estado = 'dormido'; q.objetivo = null; } } return (this.jefe = q); }
+  private busca(j: Juego) { if (this.jefe) return this.jefe; if (!enGris()) for (const e of j.monstruos) if (e.def.id === 'arana_reina') (e as any).variante3d = 'tejedora_gente'; const q = (j.monstruos.find((e) => (e as any).jefe3d && e.def.id === 'arana_reina') ?? null) as any; if (!q) return null; /* (si uno se fue a mitad de la pelea, al volver está dormida en su sitio y la figura no anda suelta) */ for (let k = j.monstruos.length - 1; k >= 0; k--) if ((j.monstruos[k] as any).copia3d) j.monstruos.splice(k, 1); if (!q.muerto) { q.sinCuerpo = false; q.alto = 0; q.man = undefined; q.x = q.ox = CAMA[0]; q.y = q.oy = CAMA[1]; if (q.estado === 'perseguir') { q.estado = 'dormido'; q.objetivo = null; } } return (this.jefe = q); }
   private nueva(j: Juego) { const A = (this.g.M as any).heroe as Actor | null; if (this.d || !A) return; const d = (this.d = new Doble(this.g.M, A, j.heroe, 4)); d.x = MEDIO[0]; d.z = MEDIO[1]; d.y = Y + 0.1; d.giro = Math.PI / 4; const P = G.__pintor3d; if (P) d.entra(P); }
   /** Cortarle una clavija (o que se le reviente de tanto pegarle a la figura). */
   corta(id: string, j: Juego): boolean { const c = this.clav.find((q) => q.q.id === id); if (!c || !c.on) return false; c.on = false; c.cae = 1; this.cortes++; const g = this.g; g.suena('bo_corta', c.q.x, c.q.y, 1, 0.8); g.suena('chillido', c.q.x, c.q.y, 0.35, 0.7); this.d?.sin.add(c.q.que as Parte); if (c.q.que === 'arma' && this.est.que !== 'anda') this.est.que = 'anda'; if (!this.activas.length) this.tumba(j); return true; }
@@ -48,11 +50,11 @@ export class Sala {
     d.x = f.x; d.z = f.y; d.y = Y + 0.05 + (pies ? 0.06 * Math.abs(Math.sin(E.paso * 1.9)) : -0.35);
   }
   paso(dt: number, j: Juego) {
-    const q = this.busca(j) as any, M = this.g.M, h = j.heroe as any, H = this.H, lejos = Math.hypot(h.x - CX, h.y - CY), d = this.d, fin = (k: number) => H.fija(H.libre(k), null); this.t += dt; if (!q || G.__sinSala3d) { for (const k of [...this.i.clavijas, ...this.i.patas, this.i.tunde]) fin(k); return; }
+    const q = this.busca(j) as any; if (!enGris()) (this.te ??= new Tejedora(this.g.M)).paso(dt, j, q, this.fase === 'mueve' || this.fase === 'sube', Math.max(...this.clav.map((c) => c.tira))); const  M = this.g.M, h = j.heroe as any, H = this.H, lejos = Math.hypot(h.x - CX, h.y - CY), d = this.d, fin = (k: number) => H.fija(H.libre(k), null); this.t += dt; if (!q || G.__sinSala3d) { for (const k of [...this.i.clavijas, ...this.i.patas, this.i.tunde]) fin(k); return; }
     if (q.muerto && this.fase !== 'muerta') { this.fase = 'muerta'; this.t = 0; this.despide = 7; for (const c of this.clav) c.on = false; d?.cae(); if (this.f) { const k = j.monstruos.indexOf(this.f); if (k >= 0) j.monstruos.splice(k, 1); this.f = null; } for (const m of this.hijas) if (!m.muerto) (m as any).aturdido = Math.max((m as any).aturdido ?? 0, 4); for (const v of H.V) if (v.est === 'sano' && v.q.que === 'arana') v.q = { ...v.q, que: 'flojo' }; }
     if (this.fase === 'muerta') { /* (se afloja todo. La canción suena una vez más, y ya no hay quien la cante) */ if (this.tu < 1 && this.tu + dt * 0.22 >= 1) this.baja(); this.tu = Math.min(1, this.tu + dt * 0.22); this.obra.tunde.pon(TUNDE[0] + 2.5 * ss(this.tu) * 0.6, mz(TUNDE[2] + 3.4, Y + 3.7, ss(this.tu)), TUNDE[1] + 4.4 * ss(this.tu), 0.3); H.fija(H.libre(this.i.tunde), this.tu < 1 ? [[TUNDE[0], TUNDE[1], TUNDE[2] + 12], [TUNDE[0] + 1.5 * ss(this.tu), TUNDE[1] + 4.4 * ss(this.tu), mz(TUNDE[2] + 3.4, Y + 3.7, ss(this.tu))]] : null); if (this.despide > 0 && (this.despide -= dt) <= 0) this.g.suena('jefe_nana', h.x + 6, h.y - 6, 0.22, 1.25); for (const k of [...this.i.clavijas, ...this.i.patas]) fin(k); if (d) d.paso(dt); return; }
     if (lejos > 62) { for (const k of [...this.i.clavijas, ...this.i.patas, this.i.tunde]) fin(k); return; }
-    for (const m of j.monstruos) if ((m as any).deSeda3d && !this.vistos.has(m)) { const a = M.actores.get(m as any); if (a) { deSeda(a.c.o); this.vistos.add(m); } }
+    for (const m of j.monstruos) if ((m as any).deSeda3d && !this.vistos.has(m)) { const a = M.actores.get(m as any); if (a) { deSeda(a.c.o, { F: 7.5, ralo: 0.3, huevo: huevoDe(a.c) }); titere(a, M); this.vistos.add(m); } }
     if (lejos < 44) this.nueva(j); const des = q.estado === 'perseguir' && !!q.objetivo;
     if (this.fase === 'espera') { if (d) { d.q = this.F.mem.quieto[0] ?? null; } if (des) { if (this.porArriba) { /* (no lo oyó venir: se queda un momento sin saber) */ q.aturdido = Math.max(q.aturdido ?? 0, 3.2); this.fase = 'pelea'; this.t = 0; this.tPelea = 0; } else this.sube(j); } }
     else if (!des && this.fase !== 'cae' && h.muerto) { /* (si uno cae, ella vuelve a su sitio) */ }
@@ -68,5 +70,5 @@ export class Sala {
     this.i.patas.forEach((k, n) => H.fija(H.libre(k), this.fase === 'mueve' ? [[q.x + (n ? 1.6 : -1.6), q.y + 1.2, TRONO[2] + 1.4], [CRUZ[0] + (n ? 0.9 : -0.9), CRUZ[1] + 0.3, CRUZ[2] - 0.6]] : null, 0.1, this.clav.some((c) => c.tira > 0) ? 0.1 : 0.01)); H.fija(H.libre(this.i.tunde), [[TUNDE[0], TUNDE[1] + 0.3, TUNDE[2] + 0.5], [mz(TUNDE[0], q.x, 0.5), mz(TUNDE[1], q.y, 0.5), TUNDE[2] + 3], [q.x, q.y, M.altura(q.x, q.y) + (q.alto ?? 0) / 16 + 2]], 0.6, this.canta > 0 ? 0.07 : 0); this.canta -= dt;
     this.obra.tunde.pon(TUNDE[0], TUNDE[2] + 3.4 + 0.08 * Math.sin(M.tiempo * 1.7), TUNDE[1], 0.3, 0.05 * Math.sin(M.tiempo * 0.8), 0.04 * Math.cos(M.tiempo * 0.7));
   }
-  tira() { this.d?.tira(); this.d = null; }
+  tira() { this.d?.tira(); this.d = null; this.te?.tira(); this.te = null; }
 }

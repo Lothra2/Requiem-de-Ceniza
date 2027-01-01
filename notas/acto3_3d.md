@@ -501,7 +501,7 @@ Quien la miró sin saber nada dijo: «la araña es lo peor: lisa, lila, de plast
 
 **Medido.** Ella, 21 318 triángulos (6 537 en el teléfono) y 95 huesos. Contra la de antes, la sala pide unos 20 dibujos y 40 mil triángulos más en PC (371 y 757 mil), y 9 y 25 mil en el teléfono (171 y 315 mil); la barca, la mesa, la cuna y el timón quedan iguales o más baratos. En la mesa lo quemado baja de 0,7 a 0,1 % en PC y de 1 % en el
 teléfono. El bot la mata en 58 a 60 s con 2 pociones y ninguna muerte, como antes. `limites.cjs movil`: todo cabe, y su programa no suma ni una lámina. Para mirarla: `nido_viste.cjs` con `"ella@3900:137,128,48,-165:(window.__ciegos=false,window.q9=__nido3.sala.jefe,q9&&(q9.estado='perseguir',q9.objetivo=__banco.j.heroe))"` (y `BAN=__tejedoraLisa`).
-**Flojo.** No se vio en un iPhone ni en un PC con tarjeta, y nadie la jugó con las manos. La cara cosida en la grupa se lee solo cuando da la espalda de cerca. De los que cenan, los tres del fondo se leen por lo que hacen y no por la cara, que queda en sombra. Los brazos del delantero que está en el paso a veces cruzan por delante de la cara.
+**Flojo.** No se vio en un iPhone ni en un PC con tarjeta, y nadie la jugó con las manos. La cara cosida en la grupa se lee solo cuando da la espalda de cerca. De los que cenan, los tres del fondo se leen por lo que hacen y no por la cara, que queda en sombra. La mano que está dando el paso a veces cruza por delante de la cara.
 
 **Lo que se aprendió.**
 - Lo que hacía el plástico no era la falta de dibujo: era un solo tono con un solo brillo. Primero tres valores que se separan solos (cara y manos claras, patas oscuras, vientre tibio), después el detalle.

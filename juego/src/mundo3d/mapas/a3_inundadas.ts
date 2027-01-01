@@ -17,7 +17,7 @@ export function plano(def: DefZona, semilla: number): Plano {
   for (let o = 0; o < W * H; o++) { p.cel[o] = C.pisa[o] ? PISO : VACIO; p.mat[o] = C.mat[o]; } p.extra.altura = (x: number, y: number) => C.alto[y * W + x];
   for (const [n, q] of Object.entries(SITIOS)) p.punto(n, q[0], q[1]);
   p.punto('a', BOCA[0], BOCA[1]).salida('a3_selva', 'a', 'cueva', [1, -0.1], 6); p.entrada('arriba', [16, 91]);
-  p.jefe = { cx: 207, cy: 66, r: 20 }; p.extra.despierta = 15; p.extra.miraJefe = [0, 1]; p.extra.radioJefe = 2; p.extra.jefeSolo = true; p.extra.cuerpos = ['ahogado', 'cangrejo_cripta', 'murcielago_gigante', 'ogro'];
+  p.jefe = { cx: 207, cy: 66, r: 20 }; p.extra.despierta = 15; p.extra.miraJefe = [0, 1]; p.extra.radioJefe = 2; p.extra.jefeSolo = true; p.extra.cuerpos = ['ahogado', 'cangrejo_cripta', 'murcielago_gigante', 'trol_pantano', 'bocaferro', ...((globalThis as any).__tanda2Prestada ? ['ogro'] : [])];
   // ------------------------------------------------------------------ los lugares
   p.lugar('S', 13, N('La Garganta por Dentro', 'Inside the Throat'), N('Manos pintadas en la pared, a tres alturas. Las de más arriba las hicieron en puntas de pie.', 'Painted hands on the wall, at three heights. Whoever left the highest stood on tiptoe.'), 'hito')
     .lugar('K', 17, N('El Puerto que No Era', 'The Harbor That Wasn\'t'), N('Oyeron una campana en la niebla y remaron hacia ella. Una campana en la niebla quiere decir puerto.', 'They heard a bell in the fog and rowed toward it. A bell in the fog means harbor.'), 'hito')

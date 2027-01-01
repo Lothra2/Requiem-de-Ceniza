@@ -1,0 +1,191 @@
+{
+ "id": "trol_pantano",
+ "talla": 1.0,
+ "alto": 2.62,
+ "peso": 3.4,
+ "giraMax": 3.6,
+ "cortes": false,
+ "cadenas": [
+  {
+   "huesos": ["pelo_ante_l_1", "pelo_ante_l_2"],
+   "rigidez": 16,
+   "peso": 0.7,
+   "viento": 0.6,
+   "freno": 0.25
+  },
+  {
+   "huesos": ["pelo_ante_r_1", "pelo_ante_r_2"],
+   "rigidez": 16,
+   "peso": 0.7,
+   "viento": 0.6,
+   "freno": 0.25
+  },
+  {
+   "huesos": ["pelo_lomo_1", "pelo_lomo_2"],
+   "rigidez": 16,
+   "peso": 0.7,
+   "viento": 0.6,
+   "freno": 0.25
+  },
+  {
+   "huesos": ["pelo_panza_1", "pelo_panza_2"],
+   "rigidez": 16,
+   "peso": 0.7,
+   "viento": 0.6,
+   "freno": 0.25
+  },
+  {
+   "huesos": ["pelo_barba_1", "pelo_barba_2"],
+   "rigidez": 16,
+   "peso": 0.7,
+   "viento": 0.6,
+   "freno": 0.25
+  }
+ ],
+ "mira": {
+  "huesos": {
+   "spine_03": 0.1,
+   "neck_01": 0.18,
+   "Head": 0.34
+  },
+  "giroMax": 50,
+  "alzaMax": 20
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [7, 16],
+    "nota": "se rasca"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.12,
+   "nota": "ruge"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.09
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.09
+   }
+  ],
+  "dormir": {
+   "clip": "dormir",
+   "mezcla": 0.5,
+   "sale": "dormir_sale"
+  },
+  "dormir_sale": {
+   "clip": "dormir_sale",
+   "mezcla": 0.1
+  },
+  "man_embestida": {
+   "clip": "man_embestida",
+   "mezcla": 0.12
+  },
+  "man_pisoton": {
+   "clip": "man_pisoton",
+   "mezcla": 0.1
+  },
+  "man_golpazo": {
+   "clip": "man_golpazo",
+   "mezcla": 0.1
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.2
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.08,
+    "queda": true
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.08,
+    "queda": true
+   }
+  ],
+  "chocar": {
+   "clip": "chocar",
+   "mezcla": 0.03
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.409,
+   "natural": 1.81,
+   "hasta": 3.4
+  },
+  {
+   "clip": "correr",
+   "zancada": 3.635,
+   "natural": 4.19,
+   "desde": 3.4,
+   "hasta": 6.5
+  },
+  {
+   "clip": "galopar",
+   "zancada": 5.037,
+   "natural": 8.89,
+   "desde": 6.5,
+   "nota": "la carga"
+  }
+ ],
+ "mezclaMarchas": 0.22,
+ "nota": "El trol del pantano.",
+ "luces": [],
+ "variantes": [
+  {
+   "n": "rio",
+   "grupos": [1, 6],
+   "peso": 3
+  },
+  {
+   "n": "manglar",
+   "grupos": [2, 6],
+   "peso": 2,
+   "talla": 0.95
+  },
+  {
+   "n": "mangle",
+   "grupos": [2, 3, 6],
+   "peso": 3,
+   "talla": 1.05
+  },
+  {
+   "n": "nasa",
+   "grupos": [1, 4, 6],
+   "peso": 3
+  },
+  {
+   "n": "colmillon",
+   "grupos": [2, 3, 5],
+   "peso": 0,
+   "talla": 1.06,
+   "nota": "campeones y únicos"
+  }
+ ],
+ "eligeVariante": "al azar por peso; el colmillón si es campeón"
+}

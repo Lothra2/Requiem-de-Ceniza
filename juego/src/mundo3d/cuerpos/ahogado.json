@@ -106,6 +106,27 @@
    "clip": "aturdido",
    "mezcla": 0.18
   },
+  "dormir": {
+   "clip": "dormir",
+   "mezcla": 0.3,
+   "sale": "dormir_sale",
+   "nota": "seco, tirado de cara"
+  },
+  "dormir_entra": {
+   "clip": "dormir_entra",
+   "mezcla": 0.12,
+   "nota": "se le va el agua y se cae en su sitio"
+  },
+  "dormir_sale": {
+   "clip": "dormir_sale",
+   "mezcla": 0.1,
+   "nota": "se para con el agua, primero la cabeza"
+  },
+  "mirar_arriba": {
+   "clip": "mirar_arriba",
+   "mezcla": 0.6,
+   "nota": "debajo del agua"
+  },
   "morir": [
    {
     "clip": "morir_1",

@@ -42,3 +42,4 @@ export function grandeAnda(M: Mundo3D, q: Ent, j: Juego, dt: number): void {
   if (d > 9) for (let i = 0, n = Math.ceil(7 * k * KM()); i < n; i++) { const a = R() * 6.283, r = rnd(1, 9); M.motas.echa({ x: h.x + Math.cos(a) * r, y: y0 + rnd(5, 8.5), z: h.y + Math.sin(a) * r, vx: rnd(-0.7, 0.7), vy: rnd(-1.2, 0), vz: rnd(-0.7, 0.7), dur: rnd(1.8, 3.2), r: HOJA[0] * rnd(0.5, 1.3), g: HOJA[1] * rnd(0.8, 2.2), b: HOJA[2], ta: rnd(0.04, 0.08), gr: 1.5, roce: 1.4, rebota: 0 }); }
 }
 void DE;
+export { y as junto, son, salta, polvo, tiembla, vaho, donde }; // (los usa también cuerpos_tanda2.ts)

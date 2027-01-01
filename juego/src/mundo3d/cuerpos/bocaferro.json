@@ -1,0 +1,175 @@
+{
+ "id": "bocaferro",
+ "talla": 1.5,
+ "alto": 2.62,
+ "peso": 6.0,
+ "giraMax": 2.4,
+ "cortes": false,
+ "cadenas": [
+  {
+   "huesos": ["pelo_ante_l_1", "pelo_ante_l_2"],
+   "rigidez": 16,
+   "peso": 0.7,
+   "viento": 0.6,
+   "freno": 0.25
+  },
+  {
+   "huesos": ["pelo_ante_r_1", "pelo_ante_r_2"],
+   "rigidez": 16,
+   "peso": 0.7,
+   "viento": 0.6,
+   "freno": 0.25
+  },
+  {
+   "huesos": ["pelo_lomo_1", "pelo_lomo_2"],
+   "rigidez": 16,
+   "peso": 0.7,
+   "viento": 0.6,
+   "freno": 0.25
+  },
+  {
+   "huesos": ["pelo_panza_1", "pelo_panza_2"],
+   "rigidez": 16,
+   "peso": 0.7,
+   "viento": 0.6,
+   "freno": 0.25
+  }
+ ],
+ "mira": {
+  "huesos": {
+   "spine_03": 0.1,
+   "neck_01": 0.18,
+   "Head": 0.34
+  },
+  "giroMax": 50,
+  "alzaMax": 20
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [7, 16],
+    "nota": "se rasca"
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.12,
+   "nota": "ruge"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.09
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.09
+   }
+  ],
+  "dormir": {
+   "clip": "dormir",
+   "mezcla": 0.5,
+   "sale": "dormir_sale"
+  },
+  "dormir_sale": {
+   "clip": "dormir_sale",
+   "mezcla": 0.1
+  },
+  "man_embestida": {
+   "clip": "man_embestida",
+   "mezcla": 0.12
+  },
+  "man_pisoton": {
+   "clip": "man_pisoton",
+   "mezcla": 0.1
+  },
+  "man_golpazo": {
+   "clip": "man_golpazo",
+   "mezcla": 0.1
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.2
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.08,
+    "queda": true
+   }
+  ],
+  "sacudon": {
+   "clip": "sacudon",
+   "mezcla": 0.08
+  },
+  "beber": {
+   "clip": "beber",
+   "mezcla": 0.2
+  },
+  "trepar": {
+   "clip": "trepar",
+   "mezcla": 0.1
+  },
+  "chocar": {
+   "clip": "chocar",
+   "mezcla": 0.03
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.409,
+   "natural": 1.26,
+   "hasta": 3.4
+  },
+  {
+   "clip": "correr",
+   "zancada": 3.548,
+   "natural": 3.33,
+   "desde": 3.4,
+   "hasta": 6.5
+  },
+  {
+   "clip": "galopar",
+   "zancada": 5.584,
+   "natural": 8.38,
+   "desde": 6.5,
+   "nota": "la carga"
+  }
+ ],
+ "mezclaMarchas": 0.22,
+ "nota": "Bocaferro, el de la Campana. Uno solo. La campana la mece campana3d.ts (campana_1 la cadena, campana_2 la campana, campana_3 el badajo).",
+ "variantes": [
+  {
+   "n": "bocaferro",
+   "grupos": [],
+   "peso": 1,
+   "talla": 1.271,
+   "nota": "el motor agranda otro 18 % al que tiene nombre: queda en 1,5"
+  }
+ ],
+ "luces": [
+  {
+   "hueso": "luz_hongo",
+   "color": "#8fe0a8",
+   "alcance": 3.2,
+   "fuerza": 0.5
+  }
+ ]
+}

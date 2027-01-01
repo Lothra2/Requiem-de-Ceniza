@@ -3337,6 +3337,7 @@ function actualizarProyectiles(j: Juego, dt: number) {
         if (Math.abs(da) > 0.87) p.guia = null; else { const na = a + Math.max(-2.6 * dt, Math.min(2.6 * dt, da)); p.vx = Math.cos(na) * v; p.vy = Math.sin(na) * v; }
       }
     }
+    if (p.hab?.id === 'flecha_cometa' && !(p as any).corta && !(globalThis as any).__cometaVieja) { (p as any).corta = true; p.vida = Math.min(p.vida, 17 / (Math.hypot(p.vx, p.vy) || 1)); } // (revienta a la vista, no fuera de la pantalla)
     if (p.hab?.id === 'martillo_bendito') { const a = Math.atan2(p.vy, p.vx) + dt * 2.6; const v = Math.hypot(p.vx, p.vy); p.vx = Math.cos(a) * v * 1.01; p.vy = Math.sin(a) * v * 1.01; }
     if (p.hab?.id === 'tornado' || p.efecto === 'tornado') { const a = Math.atan2(p.vy, p.vx) + Math.sin(p.t * 6) * dt * 3; const v = Math.hypot(p.vx, p.vy); p.vx = Math.cos(a) * v; p.vy = Math.sin(a) * v; }
     // (la chispa zigzagueaba tanto que a 9 casillas fallaba la mitad: ahora tiembla menos y la guía la lleva al blanco)
@@ -3361,7 +3362,8 @@ function actualizarProyectiles(j: Juego, dt: number) {
         if (p.deHeroe && p.hab?.bonos?.empuje) g.empuje = 1;
         if (p.deHeroe && p.hab?.bonos?.marca && e.tipo === 'monstruo') (e as Monstruo).marca = Math.max((e as Monstruo).marca ?? 0, val(p.hab.bonos.marca, p.nivelHab ?? 1));
         danar(j, e, g);
-        if (p.explota && !(p.perfora && p.hab?.id === 'flecha_cometa' && !(globalThis as any).__cometaVieja)) { explotar(j, p); p.vida = 0; break; } // (1 ene 2027: la cometa atraviesa, como dice su texto: le pega a cada uno y revienta al final de su alcance o contra un muro. `__cometaVieja` la de antes, que reventaba contra el primero)
+        if (p.perfora && p.hab?.id === 'flecha_cometa' && !(globalThis as any).__cometaVieja) { /* (si adelante no queda a quién pegarle, revienta encima del último: contra uno solo pega igual que antes) */ const v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v; if (!enemigosDe(j, p.deHeroe).some((q) => { if (p.golpeados.has(q.id)) return false; const qx = q.x - p.x, qy = q.y - p.y, al = qx * ux + qy * uy; return al > 0 && al < v * p.vida && Math.abs(qx * uy - qy * ux) < q.radio + p.radio + 0.5; })) p.vida = Math.min(p.vida, 0.9 / v); continue; }
+        if (p.explota) { explotar(j, p); p.vida = 0; break; } // (1 ene 2027: la cometa atraviesa, como dice su texto: le pega a cada uno y revienta al final de su alcance o contra un muro. `__cometaVieja` la de antes, que reventaba contra el primero)
         if (!p.perfora) { p.vida = 0; efecto(j, impactoDe(p), p.x, p.y, 0, 0.5); break; }
       }
     }

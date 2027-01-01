@@ -538,3 +538,37 @@ cuesta 0,2 a 0,7 ms por cuadro. En el teléfono, abierto cuesta el 40 % de un cu
 iPad. Falta verlo en un aparato de verdad.
 
 **Pruebas**: `inventario.cjs pc|movil|chico|ipad|grande [basico,usar,oscuro,thor,merc,siente,lado,azar,costo,feo]` sobre la página armada, con clics y toques de verdad, mirando la partida. `inv_lab.cjs` y `inv_lab.html` son el laboratorio (el panel de verdad sin el mundo detrás).
+
+## Las habilidades (1 de enero)
+«El otro lado de la losa»: en el mismo altar está tallado lo que cada uno puede llegar a ser. De la Marca sale un hilo de sangre que llena lo que ya sabes y se queda temblando en la puerta de lo que sigue. Al aprender, entra, el sello se
+enciende desde adentro, suelta chispas y los cirios se avivan. `__habilidadesViejas` vuelve al tablero de hierro (y al panel de elegir de antes).
+
+| qué | dónde |
+|---|---|
+| qué hace cada clic y cada toque, cómo está cada sello y cada canal, el sello en la mano, cuándo se arma | `mundo3d/habilidades3d.ts` (`window.__hab3d`) |
+| el dibujo de cada clase: dónde va cada poder, por dónde pasa cada canal y qué se talla | `hab_dibujos.ts` (`DIBUJOS`) |
+| el cincel: bultos, miembros, cordones, rayas, canales, tubos y sellos, sin tarjeta | `hab_talla.ts` |
+| el sello: el ícono del poder vuelto relieve, sus cuatro formas, y su foto suelta | `hab_sello.ts` |
+| dónde va cada cosa en PC, teléfono y iPad | `hab_plano.ts` |
+| la sangre que corre, el líquido de los tubos, los sellos que arden y su luz en la piedra | `hab_glsl.ts`, sumado a `F_JUNTA` de `mesa_piedra.ts` |
+| qué dice la ficha (sale en las lascas del inventario, con la foto del sello) | `hab_dice.ts` |
+| elegir qué va en un botón: una esquirla chica al lado del botón del HUD | `hab_elige.ts` |
+| la lógica, la de siempre | `logicaHab`, al final de `ui/juego_ui.ts` |
+
+- **Los dibujos**: la arcanista, un rayo que partió la losa en tres (entre las dos grietas de cada lado la piedra se cayó). Rick, un hombre sentado con un puño cerrado, la palma abierta y la corona. Lavit, un alambique de vidrio y cobre, y por sus
+  tubos corre licor de color en vez de sangre. La cazadora, un ciervo que tiene la Marca en la frente y una lanza entre las astas. Los otros cuatro, la tracería de tres ventanas del retablo. Cada uno está en dos tamaños: el alto (PC y iPad, sobre
+  306 × 368) y el bajo (teléfono, sobre 390 × 365, con sellos de 44).
+- **Un dibujo nuevo** es una función que devuelve `marca` (de dónde sale todo), `pos(rama, fila, carril)`, `via(de, a)` (los puntos del canal) y `talla(G)`, y su renglón en `DIBUJOS`. Con `G` se talla en las medidas del dibujo y con el cero al medio.
+  Entre dos sellos hacen falta 30 puntos en el alto y 46 en el bajo, y el canal que pasa entre dos pide 7. Lo demás (canales, sellos, luz, ficha, dedo) sale solo.
+- **La piedra** es la de la mesa con `que` 4: `Mesa.talla(tal, tid)` recibe lo tallado (cuánto sube, de qué es, cuánta piedra áspera le queda, por dónde late la brasa) y por dónde corre (de quién es cada punto, cuándo le llega, qué tan al medio está,
+  qué es). `Mesa.est4` tiene dos filas de estados por dueño y `sube4` las manda, con la lámina de luz de los sellos (una cuarta parte del tamaño, hecha en código). Nada se vuelve a hornear: aprender solo cambia esos números.
+- **Las formas**: activa redonda, pasiva en rombo, aura con el canto en ondas, definitiva con ocho lóbulos. Apagado es piedra gastada, aprendible respira y tiene sangre en el foso, aprendido arde con el color de su elemento y más con cada nivel.
+- **Apretar hunde y soltar gasta**: si se corre el dedo antes de soltar, no se gastó nada. Un sello aprendido que se corre se levanta, y se suelta en un botón del HUD (PC) o en los cinco de la losa (táctil, que suben solos). En el táctil el
+  primer toque mira y el segundo actúa, como antes, y la ficha tiene además «Aprender» o «Subir» y «Ponerlo».
+- **El HUD**: `boca` (un gancho de una línea en `casillaPoder` y `casillaAtajo`) le dice al panel dónde está cada botón. El que recibe un poder brilla, suelta chispas y suena a hierro.
+- **Él** hace el gesto del poder que se mira (`poderes` de su ficha). Las pasivas, que no tienen clip, se las lleva al pecho.
+- **Trampas**: en `G.cada` la x va con el cero al medio, y los puntos de `pos` y `via` no. La foto del sello cuesta la primera vez (el ícono se pinta tres veces más grande): `alista` las deja hechas. Dos paneles con la cámara corrida se suman, cada uno con su
+  resorte (`escena.ts`), así pasar del inventario a las habilidades no pega un salto.
+
+**Pruebas**: `habilidades.cjs pc|movil|ipad [basico,pone,elige,igual,lee,costo]` sobre la página armada, con clics y toques de verdad. `igual` repite cien acciones al azar en el panel de antes y en el nuevo y compara la partida en cada paso. El laboratorio es
+`hab_lab.html` con `PAG=hab_lab inv_lab.cjs` (`lab.reloj()` para el tiempo de mentira).

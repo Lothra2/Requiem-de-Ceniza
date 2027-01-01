@@ -2,7 +2,7 @@
 import { FORMA } from './mesa_piedra';
 import type { Casilla } from '../juego/heroe';
 
-export type Que = 0 | 1 | 2 | 3; export type Aparato = 'pc' | 'ipad' | 'movil';
+export type Que = 0 | 1 | 2 | 3 | 4; export type Aparato = 'pc' | 'ipad' | 'movil';
 type V2 = [number, number]; type V3 = [number, number, number]; type V4 = [number, number, number, number];
 export interface Nicho { id: Casilla | string; f: number; x: number; y: number; s: number; w: number; h: number; hondo?: number; arde?: boolean; /** adentro de otro hueco: sin labio */ liso?: boolean }
 export interface Plano {

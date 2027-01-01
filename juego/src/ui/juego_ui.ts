@@ -91,6 +91,7 @@ export function prepararHud(conOrbes = false) {
   if (conOrbes && !orbes) { orbes = {}; for (const t of ['vida', 'mana', 'veneno', 'helado'] as const) { orbes[t + '1'] = []; orbes[t + '0'] = []; for (let f = 0; f < 8; f++) { orbes[t + '1'].push(rasterACanvas(orbe(t, 0.985, f))); orbes[t + '0'].push(rasterACanvas(orbe(t, 0, f))); } } }
 }
 export function dibujarCursor(tipo: string, j: unknown = null, pick: unknown = null) {
+  (globalThis as any).__hab3d?.golpes(); // (el botón que recibió un poder, mundo3d/habilidades3d.ts)
   if (ui.mano && (globalThis as any).__inv3d?.mano()) return; // (la página en 3D: lo que llevas pesa y sigue a la mano, mundo3d/inventario3d.ts)
   if ((window as any).__puntero3d?.(tipo, j, pick)) return; // (la página en 3D: la garra de hierro, mundo3d/puntero3d.ts. `__punteroViejo` este de siempre)
   if (E.tactil && !ui.mano) return;
@@ -171,6 +172,7 @@ export function lineasNivel(d: DatosHeroe): [string, string][] {
 }
 /** Lo que hace el botón de un poder (izquierdo o derecho) bajo el puntero: su ficha y, con clic, la elección. */
 export function casillaPoder(j: Juego, lado: 'izq' | 'der', x: number, y: number, w: number, h: number) {
+  if ((globalThis as any).__hab3d?.boca(lado, x, y, w, h)) return; // (con un sello de las habilidades en la mano, el botón lo espera)
   if (!dentro(x, y, w, h)) return;
   const hb = habilidadDe(j.heroe.d[lado]);
   // la ficha entera del poder que está puesto en el botón: qué hace, cuánto pega y cómo se usa
@@ -183,6 +185,7 @@ export const teclaAtajo = (i: number) => (i < 5 ? `${i + 5}` : i === 5 ? '0' : `
 function ponerAtajo(d: DatosHeroe, i: number, id: string) { d.atajos = d.atajos.map((a) => (a === id ? null : a)); d.atajos[i] = id; }
 /** Lo que hace un atajo bajo el puntero: ficha, y con clic lo pone en el botón derecho (o abre la elección si está vacío). */
 export function casillaAtajo(j: Juego, i: number, x: number, y: number, w: number, h: number) {
+  if ((globalThis as any).__hab3d?.boca(i, x, y, w, h)) return;
   if (!dentro(x, y, w, h)) return;
   const hh = j.heroe, id = hh.d.atajos[i];
   if (id && !E.tactil) fichaBarra = [...lineasHab(j, habilidadDe(id), false), ['', ''], [`${T('Tecla', 'Key')} ${teclaAtajo(i)} ${T('o clic: ponerlo en el botón derecho', 'or click: set it on the right button')}`, '#a09070'], [T('Clic derecho: cambiar el poder de este atajo', 'Right click: change this hotkey\'s skill'), '#a09070']];
@@ -602,7 +605,7 @@ let equipoGrande = false;
 /** Dónde queda cada panel en pantalla real (para clics fuera y para la barra). */
 (window as any).__rectPanel = (lado: 'izq' | 'der') => { const [x, y, w, h] = rectPanel(lado), rc = ctx.canvas.getBoundingClientRect(), k = rc.width / W; return [rc.left + x * k, rc.top + y * k, w * k, h * k]; };
 export function rectPanel(lado: 'izq' | 'der'): [number, number, number, number] {
-  { const r = lado === 'der' && ui.der === 'inv' && (globalThis as any).__inv3d?.rect(); if (r) return r; } // (el inventario nuevo, mundo3d/inventario3d.ts)
+  { const r = lado === 'der' && (ui.der === 'inv' ? (globalThis as any).__inv3d?.rect() : ui.der === 'habs' || ui.der === 'elegirHab' ? (globalThis as any).__hab3d?.rect() : null); if (r) return r; } // (el inventario nuevo, mundo3d/inventario3d.ts)
   const k = escPanel(), w = 320 * k, h = 432 * k;
   const y = compacto() ? Math.max(0, (H - h) / 2) : Math.max(0, (H - BAR_H - h) / 2);
   return [lado === 'izq' ? 0 : W - w, y, w, h];
@@ -621,6 +624,7 @@ export function dibujarPaneles(j: Juego, t: number) {
   if (entera) panelesMovil(j, t); else escMovil = 0;
   if (!entera) for (const lado of ['izq', 'der'] as const) {
     const p = ui[lado]; if (!p) continue;
+    if ((p === 'habs' && (globalThis as any).__hab3d?.panel(j, t)) || (p === 'elegirHab' && (globalThis as any).__hab3d?.elegir(j))) continue; // (las habilidades nuevas, mundo3d/habilidades3d.ts. `__habilidadesViejas` las de siempre)
     if (p === 'inv' && (globalThis as any).__inv3d?.panel(j, t)) continue; // (el inventario nuevo. `__inventarioViejo` este de siempre)
     const [x0, y0, , ] = rectPanel(lado), k = escPanel();
     // el panel se dibuja en su tamaño de siempre y se escala; la entrada se pasa al mismo espacio
@@ -2369,3 +2373,5 @@ registrarUI({ ui, rejilla: rejillaObjetos, origen: () => origenPanel });
 void lineasD2;
 /** Lo de siempre, para que el inventario nuevo (mundo3d/inventario3d.ts) haga exactamente lo mismo: las cuentas, las reglas de cada clic y los botones de la ficha. */
 export const logicaInv = { rejillaObjetos, clicEquipo, equiparRapido, casillaPara, ordenarBolsa, armarFicha, ranuraCasa, ponerThor, panelThor, comparacion, lineaCantidad, lugarBolsa, lugarEn, gemaDe, precioCompra, precioVenta, precioApuesta, /** dibuja (o solo hace) algo de siempre con su esquina en (x, y) y a la escala `k` */ conOrigen: (x: number, y: number, k: number, f: () => void) => { const ex = E.x, ey = E.y; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); E.x = (ex - x) / k; E.y = (ey - y) / k; origenPanel = [x, y, k]; try { f(); } finally { ctx.restore(); E.x = ex; E.y = ey; origenPanel = [0, 0, 1]; } }, /** a qué escala se levanta lo que va en el dedo */ escalaMano: (k: number) => { escMovil = k; } };
+/** Lo mismo para las habilidades nuevas (mundo3d/habilidades3d.ts): aprender, poner y las cuentas de cada poder, las de siempre. */
+export const logicaHab = { aprender, ponerEnPoder, ponerAtajo, valoresHab, lineasHab, TIPO_HAB, SIN_NUMERO, posArbol };

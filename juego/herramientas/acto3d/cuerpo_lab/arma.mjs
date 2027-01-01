@@ -11,6 +11,7 @@
 //   todos <héroe> [2|3]         una hoja con todos sus movimientos y los números de cada uno (SAL=carpeta)
 //   clips <sale.png> <cols> <w> <h> <puntos por metro> <héroe> <clip@momentos@rumbo@alza> ...   momentos de sus movimientos, desde donde se pida (su cabecera lo cuenta). `RAIZ3D=carpeta` lee el cuerpo y la ficha de prueba de ahí
 //   guardia <sale.png> ...      su guardia, sus tiros seguidos y un poder, con el actor de verdad y el arma que se diga (su cabecera lo cuenta)
+//   hoja                        la espada del templario contra su cabeza, su tronco y sus piernas mientras la guardia lo recoge de cada golpe (cm)
 //   grande <sale.png> <cols> <w> <h> <puntos por celda> <héroe:rumbo|q:velocidad:segundo:cámara|j:alza:base> ...   de cerca, como se pida
 import { createRequire } from 'module'; import { spawnSync } from 'child_process'; import { dirname, resolve } from 'path'; import { fileURLToPath } from 'url'; import { tmpdir } from 'os'; const AQUI = dirname(fileURLToPath(import.meta.url)), RAIZ = (process.env.RAIZ ??= resolve(AQUI, '../../../..')), require = createRequire(RAIZ + '/package.json'), { build } = require('esbuild');
 const [, , guion, ...resto] = process.argv, sal = `${tmpdir()}/cuerpo_lab_${guion}_${process.pid}.mjs`;

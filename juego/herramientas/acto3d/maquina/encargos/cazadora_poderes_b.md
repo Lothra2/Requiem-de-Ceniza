@@ -1,0 +1,9 @@
+# Encargo: los poderes de la cazadora, la lanza y las trampas
+
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`; en `notas/plan_3d.md` «Qué es AAA para Rick»; en `notas/acto1_3d_heroes.md` «Los poderes de la cazadora» (lo que dejó el de las flechas: la flecha clavada y sus funciones), «La cazadora» y lo que diga de sus clips; y la cabecera de `mundo3d/poderes_cazadora3d.ts`. Son efectos de un juego, en pantalla.
+
+Archivo tuyo: `juego/src/mundo3d/poderes_cazadora3d_b.ts`. La lógica no se toca. Detrás de lo que ya hay.
+`estocada` (un tajo de aire que atraviesa), `jabalina_rayo` (el venablo vuela con el trueno enroscado, atraviesa y queda clavado chispeando), `furia_lanza` (cinco estocadas que se ven las cinco), `furia_tormenta` (el venablo arrastra la tormenta: rayos de verdad a lo que pasa, con su luz y su sombra), `cepo_dientes` (hierro con dientes que se entierra, las hojas encima, y salta: el enemigo queda clavado y se ve por qué), `trampa_chispas` (un palo con espiras de cobre que zumba y suelta arcos), `mina_brasa` (el frasco enterrado, la tierra que respira rojo, y la erupción), `coto_caza` (la definitiva: siembra un anillo de trampas **sin dibujar un aro**: se ve a ella sembrar y la tierra que se levanta en cada punto).
+Las trampas se leen sin tapar el piso: quien mira las distingue de las de los enemigos. El agua, la lluvia y el frío responden (el rayo corre por lo mojado). Nada quema de blanco. Suenan, y no se cortan de golpe.
+
+**Se aprueba** como los del arco: láminas de seis momentos en el Páramo, las Dunas y una cripta, PC y iPhone, 150 al azar en modo teléfono sin un error, el costo del peor, y ningún programa que se arme al usarlos. Láminas en `/tmp/w/acto3d/cazadora_b/`. Puerto 5325, página 4208 con tu propia carpeta de armado. Suma lo tuyo a la sección de las notas.

@@ -1,0 +1,14 @@
+# Encargo: vestir el Muelle de Kesh (`a3_muelle`)
+
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`; en `notas/plan_3d.md` «Qué es AAA para Rick» y «Cómo tiene que verse» de la Ronda 1; en `notas/acto3_3d.md` «El Muelle de Kesh», «El agua viva» y «Los árboles que crecen». Mira una vez `/tmp/w/acto3d/agua/entrega_muelle_pc.png` (el río ya está) y `/tmp/w/acto3d/arboles/claro_pc.png` (la vara del monte).
+
+El plano en gris está aprobado: `TABLAS`, `suelo`, los niveles, los nombres y los caminos no se mueven (si algo se corre, se vuelven a correr `muelle_plano.mjs` y `muelle_bot.cjs`). Se cambia `obra` entera, pieza por pieza, por lo tallado.
+
+**Qué es.** Un pueblo encima de un río que late. Amanecer, niebla baja que se abre a tu paso, faroles que todavía arden. Madera vieja hinchada por el agua, sogas, redes, nasas, pescado colgado, la marca de la última crecida en cada poste. **Nadie clavó nada derecho, y todo está cuidado.** Es la primera vez en tres mundos que se ve gente que vive de algo y no solo que aguanta.
+- **El barco de Oyá**: el que la trajo y el que la espera. Casco remendado de tres maderas, la vela recogida, el farol del palo que se ve desde la plaza (hoy no se ve: que se vea, entre la niebla). Cruje y se mece con el agua.
+- **La Plaza del Pulso**: el gran tambor del pueblo, que late solo, despacio (largo, corto, largo, corto). El agua de alrededor tiembla con cada golpe. Nadie lo toca y nadie explica por qué late. (Es el toque que pide el Gran Tambor de la Selva: que se aprenda acá sin que nadie lo diga.)
+- **La Ceiba y la terraza de Ixel**, con la subida que rodea el tronco y los papeles que se secan. **La casa de Tlalli** y su jardín de remedios. **La fragua flotante de Jorun**: brasas sobre una balsa, y el hierro que silba al meterlo en el río. **El Peñón** y los dos puentes de soga que se mecen. **La Orilla Baja**: las casas de los que no tienen barco. **La Puerta de la Selva**: los últimos faroles, cada vez más separados, y el último apagado.
+- **Con cada nivel del agua cambia lo que se ve**: abajo del muelle hay otro pueblo, el que se tragó el río. Al bajar salen los bajos con su barro, un escalón de piedra tallada que no es de ellos, lo que la gente perdió.
+**Vive**: nueve vecinos en su oficio, garzas, peces que se ven y huyen de tu sombra, un perro del muelle que Thor saluda, ropa tendida, humo de cocina.
+
+**Se aprueba** con láminas de ocho lugares con el agua alta, tres con la media y dos con la baja, en PC, cuatro en iPhone, y el plano desde arriba vestido. Las dos pruebas del plano en verde. En el teléfono no cuesta más que el Oasis (mídelo) y `limites.cjs movil 2` pasa. Archivo nuevo `muelle_obras.ts`. Detrás de `__acto3`. Láminas en `/tmp/w/acto3d/muelle2/`. Puerto 5329. Los cuerpos propios de la gente los hace otro: los prestados se quedan en su sitio.

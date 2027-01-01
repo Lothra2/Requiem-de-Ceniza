@@ -748,6 +748,8 @@ Lo que vieron los ojos de afuera y se arregla una vez para todas las tierras (la
 
 La Zanja de la cripta tiene fondo y tiene gente: los amortajados que no podían pagar un nicho, contra la pared que se ve (`guion_cripta.ts` `HACE.pobres`, `__zanjaVacia`).
 
+En el Pozo el aire rojo va a la mitad: lo que baja hacia la brasa quedaba detrás de un velo de borde duro (`temas3d.ts`, `__pozoVelado`).
+
 Piezas rehechas: la calavera de las Catacumbas (`calavera_boca.ts`, `__bocaPapa`), los nombres de la cripta a cincel (`cripta3d.ts`, `__letrasRectas`), la mesa del convento (`guion_claustro.ts`, `__mesaLisa`), los machones de las bóvedas (`escondites3d.ts`, `__pilaresLisos`), el molino (`paramo_obras.ts`, `__molinoBlanco`) y la textura del revoque (`suelos3.py revoque`: la de antes eran rayitas de costado y de lejos parecía corteza de abedul).
 
 Medido: claridad del héroe en el Convento con la luz nueva contra la de antes, arcanista 75 y 76, monje 61 y 60, cazadora 71 y 71, templario 131 y 131 (`claridad.cjs`). Para saber quién dibuja lo que se ve, `que_hay.cjs <zona> x,y,r`. Para mirar una tierra por sus lugares, `lugares.cjs <carpeta> <zona> 5`.

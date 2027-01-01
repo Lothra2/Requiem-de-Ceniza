@@ -1,0 +1,15 @@
+# Encargo: Nahue, la Novia Ahogada, y sus damas
+
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md` y `ojos.md`; en `notas/plan_3d.md` «Qué es AAA para Rick»; en `notas/acto3_3d.md` «Las Calles» (la fila de ella) y «Los cuerpos de la tanda 2»; en `notas/acto1_3d_cuerpos.md` cómo se hace un jefe y su tela; lo que se dice de ella en `actos.ts:290` y `:554`. Es un personaje de un juego, en pantalla.
+
+Es la cara del acto 3. Se la ve primero de lejos, bajando sola por la calzada todas las noches. Después en su palacio, y ahí se pelea con ella. «Me casé con el agua para que la ciudad no se hundiera. El agua me mintió.» **Nadie tiene que tenerle miedo la primera vez: tienen que quedarse mirándola.**
+
+1. **El vestido lo lleva el agua.** Arriba, algodón blanco bordado en jade y un pectoral de oro viejo. De la cintura para abajo la tela se va volviendo río. La cola mide siete pasos y es agua que corre por las piedras detrás de ella, y el borde es encaje de espuma. Cuando toca el río, la cola y la crecida son la misma cosa (el que viste las Calles hace la ola con ese mismo encaje: pónganse de acuerdo por el archivo, `encaje_glsl.ts`, el primero que llegue lo escribe).
+2. **Para ella el aire es agua.** El pelo negro y el velo suben despacio y se mueven como sumergidos aunque esté en la calle. Todo lo de ella llega un segundo tarde. Deja el piso mojado. Lo único seco es la cara.
+3. **La cara**: hermosa, cansada, de una mujer de la ciudad y no de una muñeca. Se lee de cerca en el diálogo (retrato incluido, como los otros quince) y de lejos por el tocado: plumas de garza y nenúfares, ancho, que no se confunda con nadie.
+4. **Cómo se mueve.** Procesión (lenta, pareja, sin mirar a nadie), darse vuelta una sola vez, sentarse como reina, **bailar sola con alguien que no está** (el brazo puesto en un hombro de aire), levantar el agua con las dos manos, el grito sin voz, quebrarse, quedarse quieta cuando se olvida de la pelea, arrodillarse, quitarse el velo y deshacerse en agua limpia de arriba abajo. Y los ataques que pide su lógica (`hechicera_sangre`), rehechos como cosas del agua: nada de sangre ni de rojo.
+5. **Su reflejo**: el mismo cuerpo, entero, seco y feliz, bailando (lo usa el Palacio, `espejismo3d.ts`). Que se note que es ella antes.
+6. **Las damas** (`hechicera_sangre` con `variante3d: 'dama'`, tres): la cara tapada por el velo mojado, las manos como si llevaran una cola que no está. Quietas dan más miedo que atacando.
+
+**Cuidado con**: 22 mil triángulos en PC y su nivel de teléfono, 16 texturas, el velo que no tape la cara en el diálogo, y nada de vestido rasgado ni de cuerpo a la vista: es una reina de luto.
+**Se aprueba** con: ella de lejos en la calzada con su cola y la ola, de tres cuartos y de espaldas a la distancia del juego, la cara de cerca, el baile en ocho cuadros, la caída en seis, las tres damas, y diez segundos de ella caminando sin que nada se corte ni atraviese. Deja cuatro tomas limpias para una prueba a ciegas: pasa si alguien dice «quiero saber qué le pasó». Bandera `__noviaPrestada`. Puerto 5345, láminas en `/tmp/w/acto3d/novia/`. Notas: «Nahue» en `notas/acto3_3d.md`.

@@ -7,6 +7,8 @@ export const HEROES3D: Heroe3D[] = [
   { clase: 'alquimista', nombre: 'Lavit', talla: 1.09, genero: 'h', elige: ['Lavit, el alquimista', 'Lavit, the alchemist'], luz: [7, 5.8, 3.3] },
   /* (1 ene 2027: la cuarta. `window.__sinCazadora3d` antes de que cargue la página la quita: quedan los otros tres y una partida suya espera guardada, ver `sinCuerpo3d`) */
   ...(!(globalThis as any).__sinCazadora3d ? [{ clase: 'cazadora', nombre: 'Cazadora', talla: 1.08, elige: ['La cazadora', 'The huntress'], luz: [9.0, 6.9, 4.7] } as Heroe3D] : []),
+  /* (el quinto, mientras se termina: `window.__templario3d = true` antes de que cargue la página) */
+  ...((globalThis as any).__templario3d ? [{ clase: 'templario', nombre: 'Templario', talla: 1.09, elige: ['El templario', 'The templar'], luz: [7.6, 6.0, 4.2] } as Heroe3D] : []),
 ];
 const DE = new Map(HEROES3D.map((h) => [h.clase, h]));
 export const heroe3d = (d: Pick<DatosHeroe, 'clase'> | string): Heroe3D => DE.get(typeof d === 'string' ? d : d.clase) ?? HEROES3D[0];

@@ -9,6 +9,7 @@ export const SITIOS: Record<string, { f: number; d: number; mira: number }> = { 
 export const RAMA = { f: 1.9, d: -4.55, mira: [1, 0.72] as [number, number] };
 // (1 ene 2027: ya son cuatro. La arcanista se corre hacia sus velas y la cazadora se agacha entre ella y Rick, con el halcón en su rama; `__sinCazadora3d` los tres de antes, cada uno en su sitio)
 const CUATRO = !(globalThis as any).__sinCazadora3d; if (CUATRO) { SITIOS.arcanista = { f: 1, d: -6.35, mira: -30 }; SITIOS.cazadora = { f: 0.5, d: -3.05, mira: -14 }; }
+if ((globalThis as any).__templario3d) SITIOS.templario = { f: -0.2, d: 7.7, mira: 36 }; // (el quinto, mientras se termina)
 /**
  * Un alto del páramo, afuera de todo: lo que quedó de una capilla de camino a la izquierda, el carromato a la derecha y, en medio, la loma que cae y deja ver a Santa Oria ardiendo del otro lado del valle. El fuego va en el
  * medio, y cada uno tiene su rincón con lo suyo: ella, contra el arco roto, con sus velas; Rick, delante del vacío, con la cruz de los que no bajaron; Lavit, junto a la mesa donde mezcla.

@@ -1,0 +1,262 @@
+{
+ "id": "templario",
+ "nota": "El templario. Lo escriben herramientas/acto3d/cuerpos/heroe_templario.py y heroe_templario_clips.py: no tocar a mano.",
+ "heroe": true,
+ "talla": 1.0,
+ "alto": 1.93,
+ "cortes": false,
+ "ropa": {
+  "grupos": [
+   "pelo",
+   "pelo_bajo",
+   "propio_torso",
+   "propio_piernas",
+   "propio_manos",
+   "piel_manos",
+   "propio_pies",
+   "propio_cinto",
+   "arma",
+   "escudo"
+  ]
+ },
+ "poderes": {
+  "golpe_sagrado": "atacar_1",
+  "celo": "atacar_1",
+  "filo_alba": "atacar_2",
+  "carga": "atacar_3",
+  "corte_sello": "atacar_2",
+  "juicio": "atacar_3",
+  "espadas_votivas": "atacar_1",
+  "sentencia_final": "atacar_3",
+  "golpe_escudo": "atacar_2",
+  "juramento_renovado": "atacar_1",
+  "coro_sellos": "atacar_1",
+  "rezo_alivio": "atacar_1",
+  "saeta_fe": "atacar_1",
+  "martillo_bendito": "atacar_2",
+  "egida_alba": "atacar_1",
+  "campana_penitencia": "atacar_3",
+  "cielo_abierto": "atacar_1"
+ },
+ "acciones": {
+  "espera": []
+ },
+ "luces": {
+  "luz_lampara": {
+   "color": [
+    4.4,
+    2.5,
+    1.05
+   ],
+   "alcance": 8
+  }
+ },
+ "vara": {
+  "hueso": "arma",
+  "mano": "hand_r",
+  "largo": 1.05,
+  "punta": [
+   0,
+   1.043,
+   0
+  ],
+  "pie": [
+   0,
+   -0.235,
+   0
+  ],
+  "luz": "luz_lampara"
+ },
+ "espada": {
+  "hueso": "arma",
+  "mano": "hand_r",
+  "hoja": 0.955,
+  "guarda": 0.088,
+  "punta": 1.049,
+  "pomo": -0.235
+ },
+ "escudo": {
+  "hueso": "escudo",
+  "brazo": "lowerarm_l",
+  "alto": [
+   -0.56,
+   0.234
+  ],
+  "ancho": 0.224
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 6.097,
+   "natural": 2.63
+  },
+  {
+   "clip": "correr",
+   "zancada": 3.587,
+   "natural": 4.6
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_lampara_1"
+   ],
+   "rigidez": 260,
+   "peso": 2.0,
+   "viento": 0.04,
+   "freno": 0.36
+  },
+  {
+   "huesos": [
+    "tela_tira_a_1"
+   ],
+   "rigidez": 60,
+   "peso": 1.1,
+   "viento": 0.45,
+   "freno": 0.4,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_tira_b_1"
+   ],
+   "rigidez": 60,
+   "peso": 1.1,
+   "viento": 0.45,
+   "freno": 0.4,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_a_1",
+    "tela_falda_a_2",
+    "tela_falda_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_b_1",
+    "tela_falda_b_2",
+    "tela_falda_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_c_1",
+    "tela_falda_c_2",
+    "tela_falda_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_d_1",
+    "tela_falda_d_2",
+    "tela_falda_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_e_1",
+    "tela_falda_e_2",
+    "tela_falda_e_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_f_1",
+    "tela_falda_f_2",
+    "tela_falda_f_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_g_1",
+    "tela_falda_g_2",
+    "tela_falda_g_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_h_1",
+    "tela_falda_h_2",
+    "tela_falda_h_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_a_1",
+    "tela_capa_a_2",
+    "tela_capa_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_b_1",
+    "tela_capa_b_2",
+    "tela_capa_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_c_1",
+    "tela_capa_c_2",
+    "tela_capa_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

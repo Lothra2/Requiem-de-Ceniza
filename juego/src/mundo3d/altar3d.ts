@@ -10,7 +10,7 @@ export const BORDE = OJO.b + 0.95;
 const raiz = (v: number) => Math.sqrt(Math.max(0, v));
 /** El perfil de la moldura según la distancia al ojo (el mismo que PERFIL_GLSL). */
 export function perfil(s: number): number { let y = 0.3; if (s < 0.26) y = -0.9 + 1.54 * raiz(1 - ((0.26 - s) / 0.5) ** 2); else if (s < 0.68) y = 0.3 + 0.34 * raiz(1 - ((s - 0.26) / 0.42) ** 2); if (s > 0.72 && s < 1.08) y -= 0.17 * (1 - ((s - 0.9) / 0.18) ** 4); if (s > 1.09 && s < 1.43) y += 0.12 * raiz(1 - ((s - 1.26) / 0.17) ** 2); if (s > 1.46 && s < 2.5) y -= 0.07; if (s > 2.53 && s < 2.79) y += 0.1 * raiz(1 - ((s - 2.66) / 0.13) ** 2); return y; }
-const PERFIL_GLSL = /* glsl */ `
+export const PERFIL_GLSL = /* glsl */ `
 float raiz(float v) { return sqrt(max(v, 0.)); }
 float grieta(vec2 p) { vec2 q = p + (vec2(rn(p * .9 + 3.), rn(p * .9 + 21.)) - .5) * 1.1 + (vec2(rn(p * 3.1), rn(p * 3.1 + 9.)) - .5) * .28; vec2 a = vec2(4.6, -4.2), b = vec2(10.4, -11.), c = vec2(-4.3, 4.3), e = vec2(-6.3, 7.4); vec2 u = q - a, v = b - a; float d = length(u - v * clamp(dot(u, v) / dot(v, v), 0., 1.)); u = q - c; v = e - c; return min(d, length(u - v * clamp(dot(u, v) / dot(v, v), 0., 1.))); }
 float perfil(float s) { float y = .3; if (s < .26) y = -.9 + 1.54 * raiz(1. - pow((.26 - s) / .5, 2.)); else if (s < .68) y = .3 + .34 * raiz(1. - pow((s - .26) / .42, 2.)); if (s > .72 && s < 1.08) y -= .17 * (1. - pow((s - .9) / .18, 4.)); if (s > 1.09 && s < 1.43) y += .12 * raiz(1. - pow((s - 1.26) / .17, 2.)); if (s > 1.46 && s < 2.5) y -= .07; if (s > 2.53 && s < 2.79) y += .1 * raiz(1. - pow((s - 2.66) / .13, 2.)); return y; }
@@ -20,6 +20,8 @@ float alto(vec2 p) { float s = sdOjo(p) + (rn(p * 1.1 + 7.) - .5) * .05, y = per
 /** Lo que escribe cada materia: color y aspereza, normal y oclusión, metal, lo que deja pasar, lo que brilla y qué es (materia.ts). */
 export const SALE_GLSL = /* glsl */ `layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2; void sale(vec3 c, float asp, vec3 n, float ao, float metal, float pasa, float br) { g0 = vec4(clamp(c, 0., 1.), asp); g1 = vec4(n * .5 + .5, ao); g2 = vec4(metal, pasa, clamp(br, 0., 1.), ${TIPO.pieza}. / 255.); }`;
 
+/** La roca del altar, la que mira de frente (la usa también la mesa de adentro, mesa3d.ts): `a` y `b` dos ruidos, `gr` el grano. */
+export const ROCA_GLSL = /* glsl */ `vec3 roca(vec2 p, float a, float b, float gr, out float asp) { vec3 c = mix(vec3(.205, .206, .214), vec3(.365, .358, .352), a * .55 + b * .45) * (.84 + .30 * gr); asp = mix(.34, .62, b); float gi = abs(fb(p * vec2(.62, .9) + 61.) - .5); return c * mix(.50, 1., smoothstep(.0, .012, gi)); }`;
 /** Las palabras cavadas: una lámina a puntos del dibujo (grabado3d.ts) con la hondura, cuándo le llega la sangre y de quién es; y el estado de cada una (cuánto avanzó, cuánto se fue, cuánto arde, cuánto manchó). */
 export const LETRA_GLSL = /* glsl */ `
 uniform sampler2D uLet, uEst; uniform ivec4 uLetR; /* dónde empieza y cuánto mide, en puntos */
@@ -40,6 +42,7 @@ ${RUIDO_GLSL}
 ${OJO_GLSL}
 ${PERFIL_GLSL}
 ${LETRA_GLSL}
+${ROCA_GLSL}
 float smn(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
 float cera(vec2 q) { float d = 99.; for (int i = 0; i < NG; i++) { vec4 u = uGo[i]; if (u.y < .5) continue; float x = q.x - u.x - sin(q.y * .21 + float(i) * 2.) * .8, l = length(vec2(x, max(q.y - u.z, 0.))) - u.y * (.82 + .30 * smoothstep(u.z - u.y * 3., u.z, q.y)); d = smn(d, l, u.y * 1.1); d = smn(d, max(abs(x) - u.y * 1.9, q.y - 2.4), u.y * 1.4); } return d; }
 float domo(float d, float r) { float k = clamp(-d / r, 0., 1.); return r * sqrt(max(1. - (1. - k) * (1. - k), 0.)); }
@@ -47,7 +50,7 @@ vec3 negro(float K) { float t = K * .01; vec3 c; c.r = 1.; c.g = clamp(.39 * log
 void main() {
   if (vQ > .5) { /* el canto del altar: la misma piedra. Arriba la banda de las palabras, después el bocel, y el zócalo hasta el borde */
     vec3 X = vec3(1., 0., 0.), Y = normalize(cross(uCara, X)); vec2 p = vec2(vW.x, dot(vW, Y)); ivec2 px = ivec2(gl_FragCoord.xy); float top = float(uLetR.w), ba = top - gl_FragCoord.y, mo = (gl_FragCoord.y - uFri.x) / uFri.y, a = fb(p * .55 + 2.), b = fb(p * 2.2 + 13.), gr = rn(p * 13.), br = 0., ao = 1.;
-    vec3 c = mix(vec3(.205, .206, .214), vec3(.365, .358, .352), a * .55 + b * .45) * (.84 + .30 * gr); float asp = mix(.34, .62, b); { float gi = abs(fb(p * vec2(.62, .9) + 61.) - .5); c *= mix(.50, 1., smoothstep(.0, .012, gi)); }
+    float asp; vec3 c = roca(p, a, b, gr, asp);
     vec2 g = vec2(fb(p * 2.3 + vec2(.05, 0.)) - fb(p * 2.3 - vec2(.05, 0.)), fb(p * 2.3 + vec2(0., .05)) - fb(p * 2.3 - vec2(0., .05))) * 1.6; vec3 n = normalize(uCara - X * (g.x + (gr - .5) * .20) - Y * (g.y + (rn(p * 13. + 5.) - .5) * .20));
     float sec = 0.; { /* lo que chorreó y se secó: del medio, y de donde quiso */ float q = abs(p.x + .16 * sin(p.y * 3.1) + (rn(p * vec2(3., 1.2)) - .5) * .30), le = rn(vec2(p.x * 3.7, 2.)) * 1.5 + rn(vec2(p.x * 9.1, 5.)) * .5; sec = smoothstep(.55, .30, q); float z = fb(vec2(p.x * 4.4 + (rn(p * vec2(2., 1.1)) - .5) * .5, p.y * .06 + 7.)), an2 = fb(vec2(p.x * .7, 21.)); sec = max(sec, smoothstep(.57, .66, z + (an2 - .5) * .35) * smoothstep(.0, .30, le * 1.7 + .2 - ba * .045 + (gr - .5) * .2)); }
     float lej2 = pow(abs(gl_FragCoord.x / float(uLetR.z) - .5) * 2., 2.);
@@ -72,8 +75,8 @@ void main() {
   sale(c, asp, n, 1. - .55 * hueco, 0., 0., 0.); }`;
 
 /** La cera: blanca de vieja, que deja pasar la luz arriba, donde arde. */
-const V_CERA = /* glsl */ `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; in vec3 position; in vec3 normal; in vec2 cera; out vec3 vW, vN; out vec2 vC; void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vC = cera; gl_Position = projectionMatrix * viewMatrix * w; }`;
-const F_CERA = /* glsl */ `precision highp float; in vec3 vW, vN; in vec2 vC; /* cuánto falta para la llama (1 al lado), y 1 si es mecha */ uniform float uPrende; ${SALE_GLSL}
+export const V_CERA = /* glsl */ `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; in vec3 position; in vec3 normal; in vec2 cera; out vec3 vW, vN; out vec2 vC; void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vC = cera; gl_Position = projectionMatrix * viewMatrix * w; }`;
+export const F_CERA = /* glsl */ `precision highp float; in vec3 vW, vN; in vec2 vC; /* cuánto falta para la llama (1 al lado), y 1 si es mecha */ uniform float uPrende; ${SALE_GLSL}
 ${RUIDO_GLSL}
 void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; if (vC.y > .5) { sale(vec3(.03, .02, .018), .9, n, 1., 0., 0., .1 * uPrende * vC.x); return; } float a = fb(vW.xz * 2.1 + vW.y * vec2(.6, .3)), pol = smoothstep(.2, 1., n.y) * .0; vec3 c = mix(vec3(.47, .45, .41), vec3(.69, .665, .61), a); c = mix(c, vec3(.36, .27, .19), smoothstep(.45, .0, vC.x) * .45 * (1. - a) + pol); /* el hollín y la mugre de abajo */ float san = smoothstep(.62, .74, fb(vec2(vW.x * 1.7 + 5., vW.z * 1.7) + vec2(0., vW.y * .45))); c = mix(c, vec3(.30, .03, .028), san * .72 * smoothstep(.9, .3, vC.x)); float br = pow(vC.x, 2.6) * .060 * uPrende; sale(mix(c, vec3(1., .55, .22), pow(vC.x, 2.6) * .8 * uPrende), .36, n, 1., 0., .55, br); }`;
 const F_CERAE = /* glsl */ `precision highp float; in vec3 vW, vN; in vec2 vC; uniform float uPrende; layout(location = 0) out vec4 o; void main() { vec3 n = normalize(vN); o = vec4(mix(vec3(.045, .028, .016), vec3(1.5, .52, .12), pow(vC.x, 2.4) * uPrende) * (.55 + .45 * n.z), 1.); }`;
@@ -101,8 +104,8 @@ const V_SOM = /* glsl */ `precision highp float; uniform mat4 modelMatrix, viewM
 export const mudo = () => new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: V_SOM, fragmentShader: F_SOM, side: T.DoubleSide, colorWrite: false });
 
 /** La llama de un cirio: una gota que se estira, azul abajo, con el corazón casi blanco. Se dobla con su resorte. También sale dada vuelta en el reflejo. */
-const V_LLAMA = /* glsl */ `precision highp float; uniform mat4 viewMatrix, projectionMatrix; uniform float uEspejo; in vec3 position; in vec4 sitio, cual; out vec2 vU; flat out vec4 vQ; void main() { vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), F = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); float a = sitio.w * .62, h = sitio.w * 2.25; vU = position.xy; vQ = cual; vec3 w = sitio.xyz + R * (position.x * a + cual.y * position.y * position.y * h) + vec3(0., (position.y * 1.1 - .06) * h, 0.) + F * .12; w.y *= uEspejo; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
-const F_LLAMA = /* glsl */ `precision highp float; in vec2 vU; flat in vec4 vQ; /* semilla, cuánto se dobla, viveza */ uniform float uT; layout(location = 0) out vec4 o;
+export const V_LLAMA = /* glsl */ `precision highp float; uniform mat4 viewMatrix, projectionMatrix; uniform float uEspejo; in vec3 position; in vec4 sitio, cual; out vec2 vU; flat out vec4 vQ; void main() { vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), F = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); float a = sitio.w * .62, h = sitio.w * 2.25; vU = position.xy; vQ = cual; vec3 w = sitio.xyz + R * (position.x * a + cual.y * position.y * position.y * h) + vec3(0., (position.y * 1.1 - .06) * h, 0.) + F * .12; w.y *= uEspejo; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
+export const F_LLAMA = /* glsl */ `precision highp float; in vec2 vU; flat in vec4 vQ; /* semilla, cuánto se dobla, viveza */ uniform float uT; layout(location = 0) out vec4 o;
 ${RUIDO_GLSL}
 void main() { float v = vU.y, t = uT * (2.1 + vQ.x * .7) + vQ.x * 40.; float on = (rn(vec2(v * 2.2 - t * 1.6, vQ.x * 9.)) - .5) * .5 * v * v + (rn(vec2(v * 5. - t * 3.1, vQ.x * 5.)) - .5) * .16 * v; float x = vU.x + on; float lar = clamp(.80 + .20 * vQ.z + (rn(vec2(t * 1.3, vQ.x * 3.)) - .5) * .16, .2, 1.); float u = v / lar; if (u > 1. || vQ.z < .02) discard; float w = .74 * pow(max(u, 0.) + .012, .42) * pow(1. - u, .80) * 1.28; float d = abs(x) / max(w, 1e-3); if (d > 1.) discard; float q = 1. - d * d;
   vec3 c = mix(vec3(1.0, .20, .015), vec3(2.1, .92, .16), smoothstep(.0, .55, q)); c = mix(c, vec3(2.35, 1.50, .42), smoothstep(.42, .95, q) * smoothstep(.10, .34, u) * smoothstep(1., .55, u)); c = mix(c, vec3(.06, .09, .30), smoothstep(.10, .01, u) * .8); float me = exp(-pow(vU.x * 7., 2.)) * smoothstep(.02, .10, u) * smoothstep(.27, .12, u); c *= 1. - .72 * me; float al = smoothstep(0., .22, q) * mix(.55, 1., smoothstep(.02, .22, u)); o = vec4(c * al * clamp(vQ.z * 1.2, 0., 1.), al * .9); }`;
@@ -110,7 +113,7 @@ void main() { float v = vU.y, t = uT * (2.1 + vQ.x * .7) + vQ.x * 40.; float on 
 export interface Cirio { x: number; z: number; r: number; h: number; sem: number; /** dónde está la llama */ y: number; k: number; /** cuánto se dobla y a qué velocidad (resorte) */ d: number; vd: number; id: number }
 const rnd = (s: number) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 /** Un cirio con sus chorros: un torno al que la cera derretida le engorda el lado por donde baja. */
-function cirio(q: Cirio, G: { p: number[]; n: number[]; c: number[]; i: number[] }, base: number) {
+export function cirio(q: Cirio, G: { p: number[]; n: number[]; c: number[]; i: number[] }, base: number) {
   const R = rnd(q.sem), N = 34, nd = 6 + Math.floor(R() * 4), D = Array.from({ length: nd }, (_, i) => ({ a: ((i + R() * 0.7) / nd) * 6.283, w: 0.16 + R() * 0.24, l: q.h * (0.16 + R() * R() * 0.86), t: q.r * (0.09 + R() * 0.17) })), f1 = R() * 6, f2 = R() * 6;
   const boca = (a: number) => q.h * (1 - 0.035 * (1 + Math.sin(a * 2 + f1)) - 0.03 * (1 + Math.sin(a * 3 + f2))), radio = (a: number, y: number) => { let r = q.r * (1 + 0.035 * Math.sin(a * 3 + y * 1.3 + f2) + 0.02 * Math.sin(y * 4.1 + f1)); const top = boca(a); for (const d of D) { let e = Math.abs(a - d.a) % 6.283; if (e > 3.1416) e = 6.283 - e; const k = Math.exp(-((e / d.w) ** 2)), baja = top - y, den = Math.max(0, Math.min(1, (d.l - baja) / 0.07 + 0.5)); r += d.t * k * den * (0.62 + 0.38 * Math.min(1, baja / 0.5)) + d.t * 0.55 * k * Math.exp(-(((baja - d.l + 0.1) / 0.1) ** 2)); } const pie = Math.max(0, y); return r + q.r * (0.62 + 0.3 * Math.sin(a * 2.0 + f1) + 0.24 * Math.sin(a * 5 + f2)) * Math.exp(-pie / 0.085) + q.r * 0.14 * Math.exp(-pie / 0.4); };
   // las filas: del charco del pie a la boca, y por adentro hasta la mecha
@@ -121,7 +124,7 @@ function cirio(q: Cirio, G: { p: number[]; n: number[]; c: number[]; i: number[]
   for (let j = 0; j < F - 1; j++) for (let i = 0; i < N; i++) { const a = o0 + j * N + i, b = o0 + j * N + ((i + 1) % N), c = a + N, d = b + N; G.i.push(a, c, b, b, c, d); }
   { const o = G.p.length / 3, M = 6, y0 = base + q.h * 0.92, y1 = base + q.h * 0.92 + 0.3; for (let j = 0; j < 2; j++) for (let i = 0; i < M; i++) { const a = (i / M) * 6.283; G.p.push(q.x + Math.cos(a) * 0.045 + j * 0.03, j ? y1 : y0, q.z + Math.sin(a) * 0.045); G.n.push(Math.cos(a), 0, Math.sin(a)); G.c.push(1, 1); } for (let i = 0; i < M; i++) { const a = o + i, b = o + ((i + 1) % M); G.i.push(a, a + M, b, b, a + M, b + M); } q.y = y1 - 0.12; }
 }
-const hacer = (G: { p: number[]; n: number[]; c: number[]; i: number[] }) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(G.p), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(G.n), 3)); g.setAttribute('cera', new T.BufferAttribute(new Float32Array(G.c), 2)); g.setIndex(new T.BufferAttribute(new Uint32Array(G.i), 1)); g.computeBoundingSphere(); return g; };
+export const hacer = (G: { p: number[]; n: number[]; c: number[]; i: number[] }) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(G.p), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(G.n), 3)); g.setAttribute('cera', new T.BufferAttribute(new Float32Array(G.c), 2)); g.setIndex(new T.BufferAttribute(new Uint32Array(G.i), 1)); g.computeBoundingSphere(); return g; };
 
 /** El altar entero. `inclina`: cuánto mira hacia abajo la cámara (radianes): el friso queda de frente a ella. */
 export class Altar {

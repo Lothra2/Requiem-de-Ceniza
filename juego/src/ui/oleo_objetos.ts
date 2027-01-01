@@ -133,4 +133,6 @@ export function pintarObjeto(d: any, x: number, y: number, w: number, h: number)
   ctx.globalAlpha = al; ctx.drawImage(q.c, X, Y); if (q.aura) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * (0.16 + 0.10 * Math.sin(ya / 520)); ctx.drawImage(q.aura, Xa, Ya); }
   ctx.restore(); return true;
 }
+/** La pieza sola, en su propio lienzo (la mesa del inventario la apoya en la piedra con su luz): null si no tiene pintura o todavía está bajando. */
+export function oleoDe(d: any, W: number, H: number): { c: HTMLCanvasElement; pad: number } | null { if (!tieneOleo(d)) return null; const k = claveForma(d), p = pinturas.get(k); if (p === undefined) { pedir(k); return null; } if (typeof p === 'string') return null; p.uso = performance.now(); return pintar(p, d, Math.max(6, Math.round(W)), Math.max(6, Math.round(H))); }
 G.__oleoObjetos = { estado: estadoOleo, listas: () => hechas.size, clave: claveForma, indice: () => indice, pinturas };

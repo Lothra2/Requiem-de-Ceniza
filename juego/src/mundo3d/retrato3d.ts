@@ -64,9 +64,9 @@ export class Retrato3D {
   /** Hace un gesto ahora (al ponerse algo, al elegirlo). */
   hace(n: string, mez = 0.2) { if (!this.c.md.clips.has(n)) return false; this.gesto = n; this.c.pon(n, mez); return true; }
   /** Lo pinta. El lienzo se pone al día cuando la tarjeta termina (uno o dos cuadros después). */
-  pinta(): boolean {
+  pinta(/** falso: se queda en la tarjeta (la mesa del inventario lo toma de ahí) */ trae = true): boolean {
     if (!this.g || !this.sal || this.leyendo) return false; const r = this.r, antes = r.getRenderTarget(), orden = r.sortObjects, u = this.m.uniforms; r.sortObjects = false; u.uLat.value = this.late; u.uInv.value.multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse).invert(); u.uSM.value.multiplyMatrices(this.camS.projectionMatrix, this.camS.matrixWorldInverse);
-    r.setRenderTarget(this.som); r.clear(true, true); r.render(this.escS, this.camS); r.setRenderTarget(this.g); r.setClearColor(0x000000, 0); r.clear(true, true); r.render(this.esc, this.cam); r.setRenderTarget(this.sal); r.render(this.pleno, this.cam0); r.setRenderTarget(antes); r.sortObjects = orden;
+    r.setRenderTarget(this.som); r.clear(true, true); r.render(this.escS, this.camS); r.setRenderTarget(this.g); r.setClearColor(0x000000, 0); r.clear(true, true); r.render(this.esc, this.cam); r.setRenderTarget(this.sal); r.render(this.pleno, this.cam0); r.setRenderTarget(antes); r.sortObjects = orden; if (!trae) return (this.listo = true);
     this.leyendo = true; const w = this.w, h = this.h, B = this.buf; const pone = () => { this.leyendo = false; if (w !== this.w || h !== this.h) return; const I = this.x.createImageData(w, h), D = I.data; for (let y = 0; y < h; y++) D.set(B.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); this.x.putImageData(I, 0, 0); this.listo = true; };
     r.readRenderTargetPixelsAsync(this.sal, 0, 0, w, h, B).then(pone).catch(() => { this.leyendo = false; }); return true;
   }

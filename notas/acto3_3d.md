@@ -475,6 +475,10 @@ cd juego/herramientas/acto3d/cuerpos && $PY -O tejedora_gente.py ver | exportar 
 `mapas/a3_nido.ts` y la boca de la Selva se abre sola.
 **Flojo.** El pueblo de seda son los zombis con piel tejida, cara lisa y a tirones: de cerca se les nota el cuerpo. Las caritas del lomo de la Tejedora no se leen. Las flores del rosetón llaman mucho en la última vuelta. En la Tela Grande se juntan muchos hilos claros y cuesta ver cuál es cuál. El templario no se probó.
 
+**La tela colgada y las copias, rehechas (2 ene 2027).** Lo colgado iba a rayas parejas y cortado derecho abajo: parecía cortina, no telaraña. Ahora una tela son tres cosas (`SEDA_FM` en `seda_glsl.ts`): hebras **tirantes** que caen donde les tocó, **travesaños** que cuelgan en arco de una a otra, y un **velo** de fibras a lo largo que se adelgaza hasta romperse, con los huecos estirados para donde tira.
+Ninguna hebra mide menos de un punto del dibujo. El borde lo hace `colgadura` (`nido_lugares.ts`): agarrada en unos puntos arriba y en otros abajo, entre punto y punto un arco, y las tirantes salen juntas de cada punto y se abren (`uv` en `pano`). Para probar un dibujo así sin esperar turno: la misma cuenta en numpy (`juego/herramientas/acto3d/seda.py <png> [puntos por celda]`) sale en dos segundos.
+Las cuatro que te copian se confundían. Ahora cada una va por un lado: el bulto, la que va por la cintura y no tiene cabeza (se sigue tejiendo mientras te mueves), la entera, blanca y sin cara, y la última, que **ya agarró tus colores** (`color`, `falta` y `hasta` en `tejido`).
+
 ## El Manglar Negro (`a3_pantano`), en gris y cerrado (1 ene 2027)
 
 **La idea: te llaman por tu nombre, y se juega entera con una ley: todo silencio tiene dueño.** La voz la pone donde quiere, el silencio lo lleva puesto. Donde las ranas cantan y hay luciérnagas no hay nadie, y lo que se pisa sostiene. Donde se callan, hay alguien. No se explica nunca en pantalla. Se aprende con el propio cuerpo:

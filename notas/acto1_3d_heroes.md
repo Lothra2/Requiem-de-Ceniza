@@ -271,3 +271,33 @@ Mirados uno por uno en su hoja, con sus números al lado (`arma.mjs todos <héro
 **Lo flojo**: el 0,40 de Rick al caminar en paz no es el pie apoyado, es el que lleva rozando el piso (la cuenta no los distingue). Nadie lo vio en un iPhone ni en un PC con tarjeta, ni en video: se miró en láminas y se midió cuadro a cuadro. La ropa es lo que traen los héroes: falta mirar las 38 prendas en guardia. Los otros cuerpos (los mercenarios, la gente) siguen con sus clips. En la entrada a la guardia desde una carrera el brazo de la
 arcanista da un latigazo (17 m/s en los dedos, un cuadro). Los libros y talismanes cosidos de la izquierda van con la mano nueva y no se miraron.
 
+## La cazadora (1 ene 2027), primera parte: el cuerpo, el traje y el arco
+La cuarta. Está en el juego detrás de `window.__cazadora3d` (puesta **antes** de que cargue la página: la leen `heroes3d.ts`, `fichas.ts` y `mapas/fogata.ts` al abrir). Sin la bandera todo es como antes: su clase sale con el cuerpo de la arcanista (`SUPLENTE` en `actores.ts`).
+
+| Archivo | Qué tiene |
+|---|---|
+| `cuerpos/heroina_cazadora.py` | El cuerpo, el traje, el carcaj, el arco, la ficha. `armar` (20 s), `clips [clip,...]`, `escribe` (40 s, suelta la ropa en cada clip). `PRUEBA=1` lo escribe en la carpeta temporal. Las costuras (`cose`, `duro`, `cinta`) son las de `heroe_alquimista.py` |
+| `cuerpos/heroina_cazadora_cara.py` | La cabeza en milímetros (como `heroina_cara.py`), medida sobre la hoja de frente y de perfil, los ojos, la ceja pelo por pelo, la capucha (un campo de distancia con sus pliegues), los mechones y la trenza de tres cabos |
+| `cuerpos/heroina_cazadora_clips.py` | `quieto`, `caminar`, `correr` y `atacar_1` propios. Los otros 17 los presta la arcanista (`prestados`: hueso por hueso, con el arco llevado a su lugar) |
+
+**Cuánto pesa**: con lo suyo puesto, 18.385 triángulos el de jugar, 5.500 el liviano y 44.881 el de cerca. 80 huesos y 2,9 MB sin el ropero.
+
+**Quién es y por qué lleva lo que lleva.** Una rastreadora de treinta y tantos. La capucha puesta va en el grupo `pelo`: con un casco se va con él, y queda `pelo_bajo` (el pelo de adelante y las trenzas). El **cuerno de brasa** en la cadera derecha es como los cazadores llevaban el fuego de un campamento a otro: es su luz (`luz_cuerno`) y ahí tiene que prender las
+flechas de brasa. El **brazal izquierdo** para la cuerda y las garras del halcón (las rayas son de él: ahí se posa). Las muescas del carcaj son una por presa grande. El carcaj va también en `arma_3`, más afuera, para cuando se viste de otra cosa.
+
+### Lo que tiene que saber quien haga los movimientos
+- **Huesos nuevos**: `arco` (en `hand_l`: Y hacia la pala de arriba, +Z hacia el blanco, el origen en el medio del puño), `arco_alto` y `arco_bajo` (las palas, pivote a 10 cm del puño), `cuerda` (su medio, a 14,7 cm detrás del puño en reposo), `flecha` (en `hand_r`, el origen en el culatín, Y hacia la punta, grupo 51), `arma` (en `hand_r`, para lo que
+  empuñe con la derecha), `parpado`, `ojo_l`, `ojo_r`, `cuelga_flechas_a` y `_b` (dos resortes distintos: las flechas nunca van juntas), `cuelga_cuerno`, `pelo_cola` y `pelo_trenza` (tres cada una, atadas al pecho). Lo que cuelga de la cintura y la capa, en las cadenas de siempre: el ropero sirve igual.
+- **Tensar**: con los brazos ya en su lugar, lo último antes de `listo` es `Z.tensa(m, k, segundo_en_que_suelta)`. `k` va de 0 (la cuerda sola) a 1 (en los dedos). Pone la cuerda donde está el culatín, dobla las palas lo justo para que la cuerda mida siempre lo mismo (`dobla_palas`: con 51 cm atrás, unos 17°), apunta la flecha a su descanso y la hace temblar al soltar. La
+  cuerda viaja por `pistas` del clip (corrimiento en el marco de `arco`). Las palas giran sobre X: negativo la de arriba, positivo la de abajo.
+- **La mano que tira**: `Z.engancha(m, N, adelante, arriba, codo, w, dedos)` pone el medio de la cuerda `N` en los tres dedos. El culatín queda a (-0,073, 0,100, 0,028) m de la muñeca en el marco de `hand_r`, con `dedo_r_1` a 26° y `dedo_r_2` a 66° (`GANCHO`). El ancla del tiro es la comisura: `hh((-.034, -.072, .060))` en el marco de la cabeza.
+- **El agarre**: `Z.arco(m, P, arriba, blanco, codo, w)`. El medio del puño va a (0,031, 0,080, 0) de la muñeca izquierda. Bajo y de pie: `PB`, `UB`, `FB`. Andando, acostado: `PA`, `UA`, `FA`.
+- **De dónde sale la flecha**: de `flecha` en el evento `golpe`, hacia el +Y del hueso. Todo eso está en la ficha, en `arco` (muesca, descanso a (0,024, 0,052, 0,010) del puño, largo de la flecha 0,745 m). `enMano` dice desde cuándo hasta cuándo se ve la flecha en la mano.
+- **La mirada**: `Z.ojos(m, giro, alza)` y `Z.parpadea(m, segundos...)`. 34° cierran el ojo (`CIERRA`) y el párpado baja solo al mirar abajo.
+- **Todavía con su arco cosido**: mientras no tenga su fila en `EMPUNAN` (`armas3d.ts`) se ve el suyo lleve el arco que lleve, teñido con lo del objeto. Al sumarla, `suya` tiene que valer para `arco_corto` y `arco_largo`, y seguir al hueso `arco`, no a `arma`.
+- **Para el ropero**: `ROPA=todas python heroina_cazadora.py armar clips escribe`. `CUERPO` (talle, brazo, pierna) y `cabeza(p)` ya están. La corona y la máscara van por encima de la capucha.
+
+**Mirarla**: `juego/herramientas/acto3d/cazadora.cjs` (de cerca, junto a los otros tres, andando y tirando, en el juego de verdad).
+
+**Lo flojo**: en su movimiento los pies están clavados (1,5 cm por segundo), pero en el juego el que apoya se corre de 0,1 a 0,3 celdas por segundo cuando el cuerpo no mira justo hacia donde va. `pies_clavados3d.ts` lo arregla solo para quien tiene su fila en `GUARDIAS` (`guardia3d.ts`): al sumarla queda en 0, como la arcanista. La falda y la capa de `caminar` y `correr` van casi a la par de la pierna (en Lavit el ruedo llega 0,16 a 0,29 de ciclo tarde). De los 17 movimientos prestados, los de mano alzada se leen y los golpes son de otra: no tira
+con el arco, sacude el brazo. No tiene `fogata` ni `elegido`: en la pantalla de elegir está parada entre las velas y el farol (`SITIOS`). Nadie la vio en un iPhone ni con una tarjeta de verdad. Al sumarla a lo publicado hay que volver a correr `compartido.mjs`.

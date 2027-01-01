@@ -841,6 +841,110 @@ reconoce a la primera (los cangrejos eran pardos y no se veían).
 **Flojo.** Nadie la vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie. Los doce de esa noche siguen prestados y a puntos (los rehace `gente_noche.md`), y se ven en todas las tomas de la noche. El que nada no tiene un movimiento suyo. Las garzas duermen y no se despiertan. En PC los lugares con más gente pasan del gasto del Bosque: si hace falta bajarlo, lo primero es
 quitarle la sombra a las vidas de las azoteas (`Obrador.cierra`). El medio de las azoteas grandes va casi vacío a propósito, porque ahí se pelea. Falta la prueba con alguien que no sepa nada: las cuatro tomas limpias son `limpia_1` a `limpia_4` en `/tmp/w/acto3d/hundida1b/`.
 
+## El Palacio Ahogado (`a3_hundida2`), en gris y cerrado (2 ene 2027)
+
+**La idea: una boda que no termina, y se juega entera con una ley: lo que falta en el cuarto está en el reflejo, y está de verdad para el que no rompe el agua.** En el piso hay un dedo de agua quieta. Arriba está todo roto. Abajo, la noche de la boda sigue, entera, con techo, con gente y con luz. Una pared lisa que en el agua tiene puerta se
+abre si uno se para donde estaría. Una mesa vacía tiene una copa. Un puente que se cayó aguanta al que lo camina. Correr y pegar rompe el agua, y mientras se calma (un segundo largo) no se ve nada. No se explica nunca en pantalla.
+
+**La ficha.** Qué decide: cuándo quedarse quieto, que es ver todo, y cuándo romper el agua, que es pelear a ciegas. Qué le cuesta: quieto lo alcanzan, y a las patadas despierta la mesa entera. Por qué volvería: **en todo el palacio no hay una sola llave.** Con lo que se aprende al final, desde la primera escalera se llega a ella en medio minuto, y por tres
+puertas que no son lo mismo: la de los invitados, la de la novia (sus damas lo toman a uno por ella y van detrás, como si llevaran la cola, hasta que pega) y la del rey (ella cree que llegó, y se olvida de la pelea en el acto).
+
+| sala | arriba | abajo, en el agua | qué enseña |
+|---|---|---|---|
+| la Escalinata | cuarenta escalones y una pared tapada | llegan todos vestidos de fiesta. Uno solo se va, por la puerta chica, y mira atrás una vez | la primera puerta, con los dos fustes todavía a la vista |
+| el Jardín de Adentro | un estanque, una isla, un puente caído | el puente no se cayó | caminar sobre lo que solo está en el reflejo. Corriendo deja de estar |
+| el Salón de los Invitados | la mesa puesta, las sillas corridas | comen y bailan. Al que se queda quieto lo miran de a uno. En la mesa alta hay dos sillas vacías, arriba y abajo | los que pelean solo se ven abajo |
+| la Cocina | ganchos sin nada | el copero espera a que lo llamen, y dos sacan comida por otra puerta | una cosa, y no una puerta: la copa |
+| la Galería de los Ídolos | diez ídolos con los ojos cerrados y un nicho vacío, el que tiene Jorun | once, con los ojos abiertos. Diez miran todos a la misma pared. El que falta te mira a ti | la mirada dice dónde está la puerta |
+| el Cuarto donde la Vistieron | once peines | la visten, y ninguna le pregunta | lo que ella va a pedir |
+| los Cuartos del Rey | la cama hecha y los baúles vacíos | el rey la espera en la ventana, con los brazos abiertos, al lado de una puerta con luz | **la mentira**: el agua no es agua, es un piso pintado |
+| el Salón del Trono | un vestido sentado | ella baila con alguien que no se ve ni en el agua, porque es el agua | todo junto |
+
+Los rincones, cinco: la Despensa, la Glorieta (la isla), Detrás del que Falta, el Agua de Antes y el Aljibe. Hay dos secretos, están en el código con su aviso.
+
+**La mentira, una sola.** Lo que mostró el agua en todas las salas pasó de verdad. Ahí no: el rey mandó pintar el piso para que ella, desde la puerta, lo viera esperándola. Se descubre por lo que uno ya sabe: en ese cuarto el agua **no se rompe** aunque se la pise corriendo, uno **no se refleja**, a la silla del rey nadie se sentó nunca, y al rey ya se lo vio
+irse por la escalera. El que va a la puerta con luz cae al Aljibe, y de ahí sale, con el golpe, a la escalinata: es el atajo. La puerta de verdad es la única que arriba se ve y en el reflejo no está.
+
+**El palacio respira** (lo que decía el texto de entrada): cada 72 s una ola sale del trono y cruza todas las salas. Las paredes sudan, y el sudor dibuja la puerta que tapan. Así el que nunca mira el agua también pasa, más tarde. La puerta chica no suda: el que se fue por ahí no quería que se supiera.
+
+**Nahue.** El vestido pelea con la lógica de siempre (`hechicera_sangre`) y los golpes le pasan: no hay nadie adentro. Con el agua quieta donde uno está y donde ella baila, a los 2,4 s se olvida, el vestido camina hasta su reflejo y **ahí está entera y le duele**, hasta 8 s si no se le rompe el agua. Cuando se acuerda levanta una ola: al que se mueve lo tumba, al que
+está quieto le pasa por los tobillos. Con el estribillo (cada 16 s) se olvida igual, a medias: le duele la mitad, un momento, y así la gana también el que no entendió. A un quinto de la vida deja de pelear, se arrodilla y dice «Nadie me preguntó». No pide piedad: pide que le pregunten. Abajo hay uno que oficia con las manos vacías. El que se para en su lugar, quieto y con la copa que nunca
+salió de la cocina, escucha lo que contesta: «No.». Se acaba la fiesta, el agua deja de recordar y todas las puertas se descubren. El que no, la puede matar arrodillada, y la boda sigue abajo sin ella.
+
+| archivo | qué tiene |
+|---|---|
+| `mundo3d/palacio_forma.ts` | **todas** las medidas: `SALAS`, `PASOS` (las puertas: en qué pared se ven, arriba o abajo), `BULTOS`, `PUENTES`, `MENTIRA`, `COPA`, el baile, `LUGARES`. Mover algo es tocar acá |
+| `mundo3d/palacio_fiesta.ts` | quién está abajo: `SOMBRAS` (los que se acuerdan, no pelean y enseñan las puertas al cruzarlas) y `GRUPOS` (los que pelean). Los cuerpos prestados se cambian acá |
+| `mundo3d/guion_palacio.ts`, `palacio_novia.ts` | lo que pasa, y ella. `NOVIA` son los números de la pelea |
+| `mundo3d/espejismo3d.ts` | **el espejismo**, para cualquier tierra |
+| `mundo3d/palacio_gris.ts` | las obras en gris, cada sala dos veces |
+| `mundo3d/mapas/a3_hundida2.ts` | el plano y la luz. Lleva `gris = true` |
+
+**El rincón del fondo en diagonal** (`ochava`). En esta cámara las dos paredes que se ven están de costado. En cinco salas el rincón se corta y queda una pared que da de frente: ahí van los tronos, la mesa alta, el espejo, el rey y las rayas del aljibe, y su reflejo cae derecho hacia uno. `fondo(sala, u, v)` da los puntos en esas medidas.
+
+### El espejismo (`espejismo3d.ts`)
+
+Otra escena dibujada al revés, no un filtro. La cámara del cuadro se da vuelta por el agua y dibuja lo que está en la capa 1 de three, a media talla, en las mismas tres láminas de siempre y con los mismos programas (ni los cuerpos ni las piezas necesitan uno nuevo). Una pasada de luz propia, la de la fiesta, con 4 texturas. Y la superficie, con 3.
+
+```
+const e = new Espejismo(M, { W, H, nivel: 0.07, pisos: [{ r: [x0, z0, x1, z1], sala: 1 }], sala: (x, z) => número, pintada: 3 }); M.extra.push(e);
+e.abajo(malla, sala)   // solo está en el agua, y se dibuja solo con su sala      e.ambos(o)  en los dos lados      e.sinReflejo(o)  arriba sí y abajo no
+e.focos.push({ x, y, z, r, c: [5, 3, 1], sala })                                  // las luces de allá (ocho a la vez, las más cercanas)
+e.q.agita(x, z, radio, 1)   e.q.ola(x, z, velocidad, hasta)   e.q.quieta(x, z)    // 1 un espejo, 0 rota. Es pura cuenta: corre en node, la usan la lógica y los bots
+e.llega, e.fiesta                                                                 // cuánto se ve lo de abajo, y cuánto le queda de fiesta
+```
+- En esta cámara el reflejo muestra **solo las paredes del norte y del oeste, el techo y lo que está parado**. Una puerta al sur o al este no se ve nunca en el agua.
+- Lo de abajo se ve desde abajo: una alfombra al ras del piso tapa la sala entera, y a las cajas hay que ponerles la cara de abajo (`ab: true`). Las paredes llegan hasta el techo o se cuela el cielo.
+- Se pinta desde `escena.onBeforeRender`, con la cámara de ese mismo cuadro: un cuadro tarde, temblaba. Así no hizo falta tocar `luz.ts`. En un teléfono eso corta una pasada ya empezada. Si pesara, el sitio es una línea antes de «las láminas», en `Pintor.pinta`.
+- El piso de losa no ondula (`p.extra.parejo`, en `terreno_plano.ts`): con la ondulación de siempre, media sala quedaba fuera del agua.
+
+**Lo que cuesta, medido** en la tarjeta de mentira, el mismo cuadro con el espejo y sin él (`MIDE=1`), y con `limites.cjs movil`:
+
+| en el teléfono (722 x 342) | sin el espejo | con el espejo | lo que dibuja el espejo |
+|---|---|---|---|
+| la puerta, con la ola pasando | 271 ms | 293 ms | 8 llamadas, 26 mil triángulos |
+| el Salón, con 34 personas | 319 | 371 | 35 y 98 mil |
+| el Jardín, desde el puente | 233 | 273 | 11 y 37 mil |
+| el Trono | 268 | 301 | 15 y 45 mil |
+
+Entre un 8 y un 17 % más por cuadro (en la primera medida, sin gente, entre 1 y 13). El cuadro entero, con el espejo, pide de 112 a 164 llamadas en el teléfono y de 259 a 330 en PC, con 0,2 a 0,6 millones de triángulos (el Bosque, 600 y 1,4). Cabe todo: el programa que más texturas pide en la tierra es uno de siempre, con 16. **Falta un aparato de verdad.**
+
+**Probarlo.**
+```
+npx tsx juego/herramientas/acto3d/palacio_plano.mts /tmp/x.json                       # segundos: lo que se pisa, las tres maneras de llegar, que nadie de abajo atraviese una pared
+python3 juego/herramientas/acto3d/palacio_lamina.py /tmp/x.json /tmp/plano.png
+turno.sh sim node juego/herramientas/acto3d/palacio_bot.mjs <recorre|suelto|quieto|patadas|rapido|rey> [semillas]     # el juego y el guion de verdad, en node
+URL=... node juego/herramientas/acto3d/palacio_mira.cjs /tmp/x.png [pc|movil] ["puerta;rota;salon;puente;rey;junta"]   # momentos en una lámina. MIDE=1 los milisegundos, SIN=1 sin reflejo
+URL=... node juego/herramientas/acto3d/palacio_pagina.cjs /tmp/carpeta [pc|movil]                                     # en la página de verdad, caminando: la llegada, la puerta, la copa, la mentira, salir y volver
+```
+A mano, con `__acto3` puesto antes de abrir: `__palacio3.ya(x, y)` lleva a un sitio con el agua quieta, `.abre('servicio')`, `.S` (el reloj y lo que se oye), `.nov` (ella), `.guardada()`. `__sinOlas3` el palacio no respira, `__sinVistazos` la mirada del principio, `__sinEspejismo` apaga el reflejo. Lo guardado va en `palacio3d`, opcional.
+
+**Lo medido.** Se pisan 9 611 celdas (los Escarabajos, 7 692). 72 enemigos: 40 invitados que solo se ven abajo y 32 de los de siempre. El que recorre llega a todos los sitios, los cofres y las puertas, toma la copa, cae en la mentira y sale por el atajo sin trabarse. Puesto en 70 sitios al azar con puertas al azar, los 70 vuelven a la escalinata, 32 s
+el más lejos. Con enemigos, la arcanista del acto 3, tres corridas de cada uno (dos del que ya sabe), sin esquivar y sin muertes:
+
+| | quieto (mira, camina y pega cuando ve) | a las patadas (corre, pega y no mira nunca) | el que ya sabe |
+|---|---|---|---|
+| llega al trono en | 155 a 168 s | 472 a 552 s | 31 s por el puente, 24 por la puerta chica |
+| en total | 194 a 231 s | 577 a 657 s | 64 a 75 s |
+| sangra | 1,2 a 2,1 vidas | 6,8 a 8,1 vidas | 0,4 a 1 vida |
+| pociones | 1 a 2 | 10 a 12 | 0 a 1 |
+| ella dura | 39 a 71 s, de 3 a 5 encuentros | 97 a 105 s, 6 encuentros | 33 a 43 s |
+| pelea a ciegas | 24 a 30 % | 38 a 54 % | |
+| mata | 29 a 30 | 51 a 61 | 1 |
+
+El guion cuesta de 0,1 a 0,2 ms por cuadro. En la página de verdad, caminando, en PC: la mirada de la llegada, la puerta que se abre al llegar, la copa, la caída, salir a las Calles y volver con lo abierto guardado, sin un error.
+
+**Lo que le toca a quien lo vista.**
+- **Regla de oro**: lo que está en un lado y no en el otro tiene que estar en el mismo sitio y a la misma altura, o el reflejo no dice nada.
+- Arriba, frío y pocas cosas. Lo cálido es solo lo de abajo: es la única luz que llama.
+- La gente de abajo, con cuerpo propio y sentada (hoy están parados delante de su silla). El brazo de ella en un hombro de aire. El rey, el mismo cuerpo en la escalera, en el aljibe y en su ventana, para que se lo reconozca.
+- Las puertas que se abren: hoy el revoque baja como una hoja. Tiene que caerse el limo. Y el sudor que la dibuja.
+- El agua que se rompe al correr, la ola que cruza, el puente que asoma cuando ya se lo cruzó.
+- A qué suena: la música está hecha con una campanilla prestada que se acerca cuando uno se queda quieto.
+
+**Flojo.** La pelea está medida solo con la arcanista. Los dos escondidos los jugó un bot, y nadie con las manos. El cortejo de las damas tampoco se miró en movimiento. Lo que se ve al pegarle a un invitado a ciegas (un destello de agua) no se miró en movimiento. Las salas están de a una por espacio: desde una no se ve la otra. En el teléfono se camina con la palanca a medias, y nadie probó
+si cruzar el puente así se siente bien en un iPhone. Y nadie que no leyó esto se paró delante de la primera pared y dijo qué entendió.
+
 ## El agua viva (1 ene 2027)
 
 Una sola agua para todo el juego: `mundo3d/agua3d.ts`. Río, ojo, pozo, laguna o arroyo son `AguaViva` con otros números, y los charcos del suelo leen las mismas ondas. `__aguaVieja = true` antes de cargar deja la de antes en todas partes.

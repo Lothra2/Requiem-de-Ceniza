@@ -7,21 +7,21 @@ import { cel, deBarco, DEL_BARCO, ESCALA, ESPEJO, ESTACADA, H, mapa, MARINEROS, 
 import { anotaManglar, sobre } from '../guion_manglar';
 import { aire, enGris } from '../manglar_luz';
 import { charcoEn } from '../manglar_ruido';
+import { sinPaso } from '../bocas_selva';
 
 /** En gris, con lo que ya había: turba y musgo en lo firme, barro liso y claro por donde llama la voz, corteza en las raíces, tablas en el barco. La tormenta encima: poca luz, fría, y la de las luciérnagas. */
 export const TEMA: Tema3D = { forma: 'campo', capas: capasCon({ 0: 'turba', 1: 'tierra_cueva', 3: 'musgo_sombra', 4: 'losa_cripta' }), pisos: [[[0, 1], [3, 0.95, 1]], [[1, 1], [0, 0.35, 1]], [[8, 1], [3, 0.5, 1]], [[10, 1], [0, 0.25, 1]], [[0, 1], [1, 0.3, 1]]], sube: 1.2, hondo: 2.2, deshace: 2, charcos: 0.5, libro: 'selva', mojado: 0.9,
   amb: (A) => { if (!enGris()) { aire(A); return; } A.lunaD.set(0.5, 0.8, -0.34).normalize(); A.lunaC.setRGB(0.72, 0.95, 1.12); A.cielo.setRGB(0.2, 0.3, 0.33); A.suelo.setRGB(0.07, 0.09, 0.075); A.relleno.setRGB(0.4, 0.52, 0.52); A.niebla.den = 0.011; A.niebla.alto = 5; A.niebla.ruido = 0.5; A.niebla.c.setRGB(0.03, 0.046, 0.05); A.niebla.luna = 0.2; A.vin = 0.5; A.espejo = 0.45; } };
-/** La calzada de la Selva se abre sola cuando esto se quite. Mientras se viste, solo con `__acto3`. */
-export const gris = true;
-const N = (es: string, en: string): [string, string] => [es, en];
+const N = (es: string, en: string): [string, string] => [es, en], TINTA: Record<number, [number, number, number]> = { [QUE.hondo]: [0.5, 0.66, 0.8], [QUE.isla]: [0.95, 1.2, 0.85], [QUE.fango]: [1.25, 1.5, 1.7], [QUE.raiz]: [2, 1.5, 0.95], [QUE.vado]: [1.3, 1.1, 0.9], [QUE.barco]: [2.1, 1.35, 0.75], [QUE.calzada]: [1.7, 1.6, 1.5], [QUE.espejo]: [0.3, 0.42, 0.62], [QUE.tronco]: [1.1, 0.95, 0.8], [QUE.tabla]: [2, 1.35, 0.8], [QUE.choza]: [1.9, 1.2, 0.7] };
 
 export function plano(def: DefZona, semilla: number): Plano {
   const p = new Plano(def, 'a3_pantano', '', semilla, { W, H }), M = mapa(), c = (a: number, b: number): P2 => { const q = cel(a, b); return [Math.floor(q[0]), Math.floor(q[1])]; }, B = (q: P2): P2 => c(...deBarco(q[0], q[1])); anotaManglar(); p.extra.sobre = sobre; p.extra.manglar = M;
   const pinta: Record<number, number> = { [QUE.hondo]: 4, [QUE.isla]: 0, [QUE.fango]: 1, [QUE.raiz]: 2, [QUE.vado]: 2, [QUE.barco]: 3, [QUE.calzada]: 0, [QUE.espejo]: 4, [QUE.tronco]: 4, [QUE.tabla]: 3, [QUE.choza]: 0, [QUE.fuera]: 4 };
   for (let o = 0; o < W * H; o++) { p.cel[o] = M.pisa[o] ? PISO : BORDE; p.mat[o] = pinta[M.que[o]]; } p.extra.altura = (x: number, y: number) => M.alto[y * W + x]; if (!enGris() && !(globalThis as any).__turbaSeca) p.extra.charco = (x: number, y: number) => (M.que[Math.max(0, Math.min(H - 1, Math.floor(y))) * W + Math.max(0, Math.min(W - 1, Math.floor(x)))] === QUE.isla ? charcoEn(x, y) : 0);
+  /* el mapa dice lo mismo que el piso: lo feo sostiene (raíces y tablas, madera clara), lo lindo no (el barro liso, pálido y frío), y el Espejo es un pozo de tinta */ p.extra.mapaTinte = (x: number, y: number): [number, number, number] | null => TINTA[M.que[Math.floor(y) * W + Math.floor(x)]] ?? null;
   for (const [n, a, b] of [['E', -161, 0], ['R', -120, 1], ['V', -80, -42], ['W', -71, 52], ['O', -29, 10], ['D', -26, 92], ['B', -7, -49], ['A', 25, 47], ['U', 40, -91], ['M', 60, -5], ['J', ESPEJO.a, ESPEJO.b], ['N', 106, -58], ['T', 104, 60], ['1', -115, -49], ['2', -126, 41], ['3', -24, -110], ['4', 62, 94], ['5', 79, -38], ['6', 8, 112], ['7', 70, 31]] as [string, number, number][]) p.punto(n, ...c(a, b));
   // ------------------------------------------------------------------ por dónde se llega y se sale
-  p.punto('s', ...c(-172, 0)).salida('a3_selva', 's', 'camino', [1, -1], 9); p.punto('h', ...c(115, -64)).salida('a3_hundida1', 'h', 'baja', [-1, 0.2], 7); p.punto('t', ...c(113, 66)).salida('a3_templo1', 't', 'baja', [-0.2, 1], 7);
+  p.punto('s', ...c(-172, 0)).salida('a3_selva', 's', 'camino', [1, -1], 9); p.punto('h', ...c(115, -64)).salida('a3_hundida1', 'h', 'baja', [-1, 0.2], 7); p.punto('t', ...c(113, 66)).salida('a3_templo1', 't', 'baja', [-0.2, 1], 7); for (const s of p.salidas as any[]) if (sinPaso(s.destino)) s.cerrada = true; /* (mientras no estén, su puerta no llama: la cierran el agua y las raíces) */
   p.entrada('n', c(-160, 0)).entrada('salida_a3_templo1', c(104, 60)).entrada('salida_a3_hundida1', c(106, -58)).entrada('portal', c(-151, 0)).entrada('centro', c(-151, 0));
   p.jefe = { cx: c(ESPEJO.a, ESPEJO.b)[0], cy: c(ESPEJO.a, ESPEJO.b)[1], r: 23 }; p.extra.despierta = 14; p.extra.jefeSolo = true; p.extra.cuerpos = ['hombre_cienaga', 'bruja', 'trol_pantano', 'diablillo', 'brujo_diablillo', 'arana_cueva'];
   // ------------------------------------------------------------------ los lugares

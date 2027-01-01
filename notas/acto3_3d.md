@@ -543,7 +543,7 @@ En la página armada, con `yhuantl.cjs`: el caso `nido` entero en PC (cazadora) 
 **Para abrir otra** (el Manglar es la que sigue): su fila sin `gris`, copiar `yhuantl_nido.cjs` (cuarenta líneas: qué tiene de suyo, cómo se le gana, qué tiene que verse después de cada final) y sumarla a `TIERRAS` en `yhuantl.cjs`. Lo demás lo prueba `yhuantl_tierra.cjs`, igual para todas: la partida de antes, entrar a pie, la piedra, guardar
 adentro, la sala, volver y los dos finales. Con la máquina cargada, sobre la página armada y no sobre la del laboratorio: si alguien toca un archivo, esa se recarga a mitad de la prueba.
 
-## El Manglar Negro (`a3_pantano`), vestido y todavía cerrado (1 ene 2027)
+## El Manglar Negro (`a3_pantano`), abierto (2 ene 2027)
 
 **La idea: te llaman por tu nombre, y se juega entera con una ley: todo silencio tiene dueño.** La voz la pone donde quiere, el silencio lo lleva puesto. Donde las ranas cantan y hay luciérnagas no hay nadie, y lo que se pisa sostiene. Donde se callan, hay alguien. No se explica nunca en pantalla. Se aprende con el propio cuerpo:
 en el Claro de las Ranas se callan a tu paso y vuelven si te quedas quieto, y entonces se ve otro hueco, que no es el tuyo y camina.
@@ -567,7 +567,7 @@ las líneas de verdad de esa persona: Ysolde nunca te dice por tu nombre (te dic
 | archivo | qué tiene |
 |---|---|
 | `mundo3d/manglar_forma.ts` | **todas** las medidas: `ISLAS`, `SENDAS`, `TRAGAN`, `TRONCOS`, `BARCO`, `CHOZAS`, `MANGLES`, `SENTADOS`, `MARINEROS`, `PUESTOS`, `RONDA`, y dónde se sienta cada rana (`ranas`). Mover algo es tocar acá |
-| `mundo3d/mapas/a3_pantano.ts` | el plano: lugares, cofres, quién anda, luz. Lleva `gris = true` |
+| `mundo3d/mapas/a3_pantano.ts` | el plano: lugares, cofres, quién anda, luz, y los colores del mapa (`TINTA`) |
 | `mundo3d/guion_manglar.ts` | quién calla a las ranas, por dónde anda ella, la voz, el barro, la marea, los marineros, la campana y la sala |
 | `mundo3d/manglar_voz.ts` | lo que dice y con la voz de quién, el nombre en el aire (`Letras`) y el susurro |
 | `mundo3d/manglar_coro.ts` | `Concierto`: las ranas, las luciérnagas que se apagan, la sombra de cada hueco y la niebla de atrás |
@@ -609,7 +609,7 @@ semillas). Ninguno muere. El guion cuesta 0,09 ms por cuadro. En el teléfono, 9
 
 ### Vestida (1 ene 2027)
 
-Sigue cerrada (`gris = true`). `__manglarGris = true` antes de cargar deja el gris entero: la luz, las obras, las ranas quietas y las letras de antes. Nada de las medidas, las mareas, las voces ni los secretos se movió: lo único nuevo en el plano son doce cosas chicas que no se atraviesan (`SOLIDOS`) y que en el barro liso no hay ni una rana.
+`__manglarGris = true` antes de cargar deja el gris entero: la luz, las obras, las ranas quietas y las letras de antes. Nada de las medidas, las mareas, las voces ni los secretos se movió: lo único nuevo en el plano son doce cosas chicas que no se atraviesan (`SOLIDOS`) y que en el barro liso no hay ni una rana.
 
 **La luz son ellas.** Hay dos y no se confunden: la amarilla verdosa, que late en oleadas, está donde canta alguien, encima de lo feo que sostiene. La de nácar, pareja y quieta, está en el barro liso, que es lo más lindo del mapa y donde no canta nadie. Cada hueco apaga las dos cosas a la vez: las luciérnagas, una por una hacia donde camina (tiemblan antes de irse), y el piso debajo.
 
@@ -630,7 +630,7 @@ Sigue cerrada (`gris = true`). `__manglarGris = true` antes de cargar deja el gr
 
 **Lo que la ley dice sin una palabra** (y el que juega sin sonido lo ve igual): a uno que corre las ranas le saltan de los pies, a ella se le congelan. Las garzas que duermen paradas en una pata son blancas y quietas, se parecen demasiado, y a su alrededor canta todo el mundo. De los dieciséis que se sientan, tres dan vuelta la cabeza para mirarte, más de lo que da un cuello. En el Caserío de los Sordos ella aprendió a escribir: en las paredes hay cuatro nombres, y uno es el del héroe. Las Casas de Espaldas tienen las ventanas clavadas y manos de barro del lado de afuera. El relámpago, uno de cada dos, deja ver parados en lo hondo a los que siempre están.
 **El que te estudia** aprendió de ella: una sola vez en la vida de un héroe (`manglar_eco` en `visto3d`), y solo si ya lo seguía de antes, es él quien dice el nombre, un segundo después y de otro lado. Se lo ve parado ahí, y cuando uno va ya no está.
-**Las dos bocas del fondo** hablan de lo suyo (`muestra.ts`): la escalera de la torre tiene el agua adentro, las raíces no sueltan la puerta del Templo. Mientras el Manglar siga cerrado, el rastreador sigue culpando al río negro.
+**Las dos bocas del fondo** hablan de lo suyo (`muestra.ts`): la escalera de la torre tiene el agua adentro, las raíces no sueltan la puerta del Templo. Con el Manglar abierto, el rastreador lleva hasta cada una y recién después dice lo suyo.
 
 **Lo medido, vestida** (`claridad.cjs`, diez sitios, PC; entre paréntesis el peor). Arriba, parado. Abajo, adentro del hueco que uno deja corriendo, que es lo más negro que se puede estar:
 
@@ -675,6 +675,55 @@ URL=... JS="__banco.cada=()=>{__manglar3.S.v=7;__manglar3.S.tuyo=10}" node juego
 - Los que Contestaron llevan cada uno su ropa y su tamaño.
 - **La turba viva** (`__turbaSeca` la quita): el claro era un campo liso con un ruido encima. Ahora hay agua entre la turba, charcas y los hilos que las juntan. Una sola cuenta (`charcoEn`, `manglar_ruido.ts`) la usan el piso (`plano.extra.charco`, que cualquier tierra puede dar), lo que crece (`turba`, `manglar_talla.ts`: raíces que salen a
   respirar como dedos, junco en cada orilla, retoños de mangle y la hojarasca que flota) y el reflejo de las luciérnagas, que se dibujan otra vez pegadas a cada charca a la altura de su piso (`uEsp` en 2, `manglar_coro.ts`). El agua va negra y espejada (`cueva.w` en `luz.ts`): con la luz del sitio devuelta pareja parecía pintura verde.
+
+### Se abre (2 ene 2027)
+
+Fuera `gris`. **El río negro se fue para adentro**, de golpe, como quien toma aire antes de llamar: por eso se puede pasar. En la calzada de la Selva quedó lo que había debajo: los mojones negros y con hierba hasta donde llegaba, la hierba del fondo acostada toda para el mismo lado, cuatro peces que no alcanzaron a irse, dos hilos de agua que todavía se van, y el surco ancho de lo que nadaba, que
+se fue con él. Adentro cantan las ranas, y cada tanto se callan todas a la vez. El héroe lo dice una vez. Es `bajante` en `bocas_selva.ts`, sale sola cuando la tierra está en la lista y `__sinBajante` (antes de cargar) la quita: queda la calzada seca y con sol.
+
+| qué | dónde |
+|---|---|
+| el mapa dice lo mismo que el piso: raíces y tablas en madera clara, el barro liso pálido y frío, el Espejo un pozo de tinta | `TINTA` en `mapas/a3_pantano.ts` |
+| las dos puertas del fondo no llaman mientras no estén sus tierras (ni arco ni luz): una la cierra el agua y la otra las raíces | `s.cerrada` en `mapas/a3_pantano.ts` |
+| Oyá cuenta a sus tres: a cuántos les sacaste el barro de la boca. Una vez por cada cuenta, y se puede volver por los que faltan | `SUYOS` en `manglar_voz.ts`, colgado de `__colaDicho3d` (`nido_gente.ts`) |
+| la medida de cada héroe | `CLASE_EN.a3_pantano` en `nivel3d.ts` |
+| los bots pelean con los cinco (`CLASE=`), siempre con la gente del acto 3, y uno juega **sin sonido**: mira el cuadro como sale en la pantalla y elige a la que no tiene luciérnagas (`JEFE=luces`) | `manglar_bot.js` |
+
+**La misión.** `m3_bruja` la da Oyá, se entrega hablándole, y ahí mismo da `m3_escalones`; Jorun da `m3_idolo`. Las dos mandan al fondo del Manglar: el rastreador lleva hasta la boca que toca y, después de verla, dice «Las raíces no sueltan la puerta del Templo» y «La escalera de la torre está llena de agua hasta arriba». Una partida con el encargo a medias lo sigue donde iba.
+
+**Lo medido**, con `&acto=3` (sin eso el banco pone la gente del acto 1: los números de arriba son de esos y no sirven). Pociones en todo el recorrido, sala incluida, sin esquivar nada, una semilla. Nadie muere:
+
+| | llega a ella en (s) | la sala (s) | pociones |
+|---|---|---|---|
+| **escucha** (arcanista, monje, Lavit, cazadora, templario) | 168, 163, 178, 138, 238 | 69, 20, 84, 39, 38 | 7, 11, 6, 6, 9 |
+| **le cree**, y en la sala adivina | 280, 214, 326, 246, 316 | 56, 75, 101, 61, 47 | 12, 10, 11, 4, 11 |
+| **sin sonido**, solo la sala, sin haber sacado a nadie (con un 14 % menos de golpe) | | 54, 19, 84, 78, 41 | 7, 0, 2, 5, 8 |
+
+El que escucha no pisa el barro ni una vez; el que le cree, cinco. Antes de la medida Lavit gastaba 21 y la cazadora 2. El que mira solo la pantalla ve de 0 a 42 puntos de luz alrededor de ella y de 77 a varios miles alrededor de las otras: no hay que oír nada para acertar.
+Con `sim.mjs` (pociones cada cien bajas, cuatro semillas, en ese orden; el ruido llega a la mitad): 8,0, 10,1, 13,1, 6,4 y 5,0. La Selva da 4,2, 6,9, 6,0, 7,4 y 0,6, el Nido 4,2, 3,3, 6,0, 3,8 y 0,3, y las Inundadas, con su medida nueva, 11,5, 4,1, 12,0, 13,1 y 6,2: aprieta más que las dos primeras y queda pareja con las Inundadas (el promedio, 8,5 contra 9,4). El simulador no conoce ni el barro que agarra ni la sala.
+El nombre se probó con «Jo», «Maximilianobravo» (dieciséis, lo más que se puede escribir), «Íñigo Ñúñez» y «Ana de la Peña X», en los dos idiomas y en modo teléfono: se lee entero y se susurra (de 0,8 a 2,7 s). Uno sin ninguna letra no suena, y no falla.
+Ahí aparecieron dos cosas que ya están arregladas. En el teléfono, lo que llamaba desde la derecha se escribía debajo de los botones: ahora sale de ese lado, por encima de la cabeza (`alBorde`). Y uno de cada tantos llamados no se veía: la letra de ancho impar la rechazaba la tarjeta (`manglar_letras.ts`).
+En la página armada, con `yhuantl.cjs`: el caso `manglar` entero en PC (cazadora) y en modo teléfono (templario); entrar a pie con los cinco (4 a 5 s desde el último mojón); 100 pasos al azar por héroe adentro, en modo teléfono, sin un error; y `limites.cjs movil`, que cabe (15 texturas el programa que más pide). **No se refleja**: 141 miradas en la primera lección (5 dentro del relámpago) y en la sala, ni una falla, y al salir de la tierra se apaga. **Sin internet**: todo lo que se pidió jugando está en la lista,
+`acto1_compartido.json` no cambia y la descarga no crece: los dos cuerpos suyos (La que Llama y el hombre de la ciénaga, 1,4 MB) ya viajaban.
+
+**Lo que se lee cada uno**, con las charcas negras (diez sitios, PC, con la ropa del acto 3; entre paréntesis el peor):
+
+| | claridad | contraste | despega |
+|---|---|---|---|
+| arcanista | 99 (93) | 48 (37) | 25 (19) |
+| monje | 91 (84) | 42 (32) | 31 (27) |
+| alquimista | 114 (107) | 55 (42) | 27 (20) |
+| cazadora | 86 (80) | 48 (35) | 19 (13) |
+| templario | 126 (120) | 72 (60) | 35 (31) |
+| teléfono: arcanista | 98 (89) | 47 (42) | 25 (20) |
+| teléfono: cazadora | 92 (89) | 49 (43) | 19 (15) |
+| teléfono: templario | 129 (127) | 74 (59) | 35 (32) |
+| en el hueco: cazadora | 83 (80) | 46 (40) | 21 (19) |
+| en el hueco: monje | 87 (84) | 42 (32) | 33 (32) |
+
+El peor sitio de todos queda por encima del peor del Bosque en claridad y en despega. En contraste, no: en el Espejo la arcanista da 37 (el Bosque, 38), el monje 32 (35) y la cazadora 35 (42). El agua quieta devuelve al héroe justo debajo de él.
+
+**Flojo.** En el simulador no llega a ser la que más aprieta. Nadie lo jugó con las manos, ni en un iPhone, ni lo oyó. El contraste en el Espejo, arriba. En el simulador, al templario el Manglar casi no lo despeina: jugado con el guion gasta lo mismo que los otros. De la calzada, lo que más se ve es el agua negra y el surco: la hierba y los peces son chicos a la distancia del juego. Los textos nuevos (la calzada y las cuatro cuentas de Oyá) esperan que Rick los lea.
 
 ## Las Calles de la Ciudad Hundida (`a3_hundida1`), en gris y cerrada (1 ene 2027)
 

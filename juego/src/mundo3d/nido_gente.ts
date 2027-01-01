@@ -59,8 +59,9 @@ export function cuenta(npc: string, v: number, p: number): [string, string] | nu
 }
 let ahora = { k: '', t: 0 };
 /** Lo que se suma al saludo (historia.ts). Mientras Tunde espera, siempre; después, hasta que la hayan dicho. Quien cerró el encargo antes de que el Nido se pudiera pisar no tiene a quién contar. */
-G.__colaDicho3d = (npc: string, d: DatosHeroe): [string, string] | null => {
+const delNido = (npc: string, d: DatosHeroe): [string, string] | null => {
   if (!G.__acto3d || (npc !== 'oya' && npc !== 'tlalli') || d.acto !== 3) return null; const e = mision(d); if (!e) return null; const S = (d as { nido3d?: NidoGuardado }).nido3d; if (!S && e !== 'espera') return null;
   const v = S?.vivos.length ?? 0, p = S?.perdidos.length ?? 0, k = v + '/' + p, ya = npc + k; if (e !== 'espera' && S?.dicho?.[npc] === k && !(ahora.k === ya && Date.now() - ahora.t < 40000)) return null;
   (guardado(d).dicho ??= {})[npc] = k; ahora = { k: ya, t: Date.now() }; return cuenta(npc, v, p);
 };
+G.__colaDicho3d = (npc: string, d: DatosHeroe) => delNido(npc, d) ?? G.__colaManglar3d?.(npc, d) ?? null; // (los tres del Manglar, manglar_voz.ts)

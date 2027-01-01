@@ -1,0 +1,7 @@
+{
+ "id": "noche_guardia",
+ "alto": 1.8,
+ "peso": 1,
+ "cortes": false,
+ "nota": "El guardia de la cárcel: la lanza (`asta`), la cresta, el escudo a la espalda y el aro de las llaves (grupo 1: se le cae en el tercer golpe). Sale de noche_gente.py y lo mueve noche_gestos.ts: no trae movimientos."
+}

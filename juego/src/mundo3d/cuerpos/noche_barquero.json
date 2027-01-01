@@ -1,0 +1,7 @@
+{
+ "id": "noche_barquero",
+ "alto": 1.74,
+ "peso": 1,
+ "cortes": false,
+ "nota": "El barquero: el sombrero de cono, el capisayo de palma y la pértiga de río (`asta`, tres metros y medio). Sale de noche_gente.py y lo mueve noche_gestos.ts: no trae movimientos."
+}

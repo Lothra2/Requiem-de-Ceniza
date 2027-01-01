@@ -1,0 +1,7 @@
+{
+ "id": "noche_ladron",
+ "alto": 1.76,
+ "peso": 1,
+ "cortes": false,
+ "nota": "El ladrón: la capucha y el saco más grande que él (hueso `saco`), con el oro asomado. Sale de noche_gente.py y lo mueve noche_gestos.ts: no trae movimientos."
+}

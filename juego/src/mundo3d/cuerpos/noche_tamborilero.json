@@ -1,0 +1,7 @@
+{
+ "id": "noche_tamborilero",
+ "alto": 1.84,
+ "peso": 1,
+ "cortes": false,
+ "nota": "El que toca: panza, brazos con pluma y los dos mazos (huesos `mazo_l`, `mazo_r`), pintados como el tambor de la niña. Sale de noche_gente.py y lo mueve noche_gestos.ts: no trae movimientos."
+}

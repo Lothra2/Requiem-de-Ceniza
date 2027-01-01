@@ -47,6 +47,23 @@
    ],
    "peso": 0,
    "talla": 1.06
+  },
+  {
+   "n": "cortina",
+   "grupos": [
+    5
+   ],
+   "peso": 0,
+   "donde": "por nombre"
+  },
+  {
+   "n": "anillos",
+   "grupos": [
+    6
+   ],
+   "peso": 0,
+   "donde": "por nombre",
+   "talla": 1.1
   }
  ],
  "enMano": {

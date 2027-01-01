@@ -838,7 +838,7 @@ reconoce a la primera (los cangrejos eran pardos y no se veían).
 
 (Cada número, tres veces: la calma, la noche entera, el agua arriba.)
 
-**Flojo.** Nadie la vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie. Los doce de esa noche siguen prestados y a puntos (los rehace `gente_noche.md`), y se ven en todas las tomas de la noche. El que nada no tiene un movimiento suyo. Las garzas duermen y no se despiertan. En PC los lugares con más gente pasan del gasto del Bosque: si hace falta bajarlo, lo primero es
+**Flojo.** Nadie la vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie. Los de esa noche ya tienen cuerpo («Los de esa noche», abajo), menos la Novia. El que nada no tiene un movimiento suyo. Las garzas duermen y no se despiertan. En PC los lugares con más gente pasan del gasto del Bosque: si hace falta bajarlo, lo primero es
 quitarle la sombra a las vidas de las azoteas (`Obrador.cierra`). El medio de las azoteas grandes va casi vacío a propósito, porque ahí se pelea. Falta la prueba con alguien que no sepa nada: las cuatro tomas limpias son `limpia_1` a `limpia_4` en `/tmp/w/acto3d/hundida1b/`.
 
 ## El Palacio Ahogado (`a3_hundida2`), en gris y cerrado (2 ene 2027)

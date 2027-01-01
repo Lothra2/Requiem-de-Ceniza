@@ -1,0 +1,7 @@
+{
+ "id": "noche_sacerdote",
+ "alto": 1.76,
+ "peso": 1,
+ "cortes": false,
+ "nota": "El sacerdote: el tocado de plumas de garza (las puntas van en el hueso `pluma`), el pectoral de jade y la túnica blanca. Sale de noche_gente.py y lo mueve noche_gestos.ts: no trae movimientos."
+}

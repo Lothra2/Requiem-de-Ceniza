@@ -1,0 +1,7 @@
+{
+ "id": "noche_mujer",
+ "alto": 1.68,
+ "peso": 1,
+ "cortes": false,
+ "nota": "La madre: el atado en la cabeza (hueso `atado`) y una mano libre para el niño. Sale de noche_gente.py y lo mueve noche_gestos.ts: no trae movimientos."
+}

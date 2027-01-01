@@ -1,0 +1,19 @@
+{
+ "id": "noche_perro",
+ "alto": 0.98,
+ "peso": 1,
+ "cortes": false,
+ "nota": "El perro que tira de la cuerda. `tira` es lo suyo; las marchas son las de Thor. Sale de noche_gente.py.",
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.752,
+   "natural": 1.95
+  },
+  {
+   "clip": "correr",
+   "zancada": 2.365,
+   "natural": 4.17
+  }
+ ]
+}

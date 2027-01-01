@@ -1,0 +1,7 @@
+{
+ "id": "noche_preso",
+ "alto": 1.72,
+ "peso": 1,
+ "cortes": false,
+ "nota": "El preso: la melena, el torso al aire y los tobillos encadenados (hueso `eslabon`: el medio de la cadena, que arrastra). Sale de noche_gente.py y lo mueve noche_gestos.ts: no trae movimientos."
+}

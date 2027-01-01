@@ -39,6 +39,46 @@
     5
    ],
    "peso": 3
+  },
+  {
+   "n": "telares",
+   "grupos": [
+    2,
+    8
+   ],
+   "peso": 0,
+   "donde": "por nombre"
+  },
+  {
+   "n": "tambores",
+   "grupos": [
+    1,
+    7,
+    9
+   ],
+   "peso": 0,
+   "donde": "por nombre"
+  },
+  {
+   "n": "rio",
+   "grupos": [
+    1,
+    5,
+    10
+   ],
+   "peso": 0,
+   "donde": "por nombre"
+  },
+  {
+   "n": "ixmal",
+   "grupos": [
+    1,
+    7,
+    11
+   ],
+   "peso": 0,
+   "donde": "por nombre",
+   "talla": 1.14
   }
  ],
  "luces": {},

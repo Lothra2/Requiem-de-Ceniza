@@ -1,0 +1,7 @@
+{
+ "id": "noche_nina",
+ "alto": 1.23,
+ "peso": 1,
+ "cortes": false,
+ "nota": "La niña del tambor: el tambor chico en el pecho, pintado igual que los palos de su padre. Sale de noche_gente.py y lo mueve noche_gestos.ts: no trae movimientos."
+}

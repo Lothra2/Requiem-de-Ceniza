@@ -1,0 +1,7 @@
+{
+ "id": "noche_farolera",
+ "alto": 1.66,
+ "peso": 1,
+ "cortes": false,
+ "nota": "La farolera: el rebozo, las velas en la cintura y la pértiga de casi tres metros con su llamita (grupo 2). Sale de noche_gente.py y lo mueve noche_gestos.ts: no trae movimientos."
+}

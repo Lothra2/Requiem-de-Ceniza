@@ -6,6 +6,7 @@ import { ARMA_FD, ARMA_FM, ARMA_VD, ARMA_VM } from './armas3d_glsl';
 import { PELO_FD, PELO_FM, PELO_VD, PELO_VM } from './pelaje_glsl';
 import { CAZA_FD, CAZA_VD, CAZA_VM, HERIDA_FM, PLUMA_FM } from './caza_glsl';
 import { SEDA_FM } from './seda_glsl';
+import { FANGO_FM } from './fango_glsl';
 import { COTA_FD, COTA_FM } from './cota_glsl';
 
 export const TIPO = { pieza: 0, suelo: 40, hierba: 80, agua: 120, cuerpo: 160, heroe: 200 } as const;
@@ -166,12 +167,12 @@ ${PELO_FM}${PLUMA_FM}${CRECE_FM}#ifdef PIEZA
   { vec2 iso = vec2((vW.x - vW.z) * 16., (vW.x + vW.z) * 8. - vW.y * 19.5959);
     /* lo alto que tapa al héroe se abre: un óvalo tramado, solo en lo que está más cerca que él */
     if (uVentana.w > 0.) { vec2 e = (iso - uVentana.xy) / uVentanaR; float r = dot(e, e); if (r < 1. && dot(vW, vec3(.61237, .5, .61237)) > uVentana.z + 1.6) { ivec2 q = ivec2(floor(iso)) & 3; float B = float((q.x ^ q.y) & 1) * .5 + float(((q.x >> 1) ^ (q.y >> 1)) & 1) * .125 + float(q.y & 1) * .25 + float((q.y >> 1) & 1) * .0625 + .03; if (B < uVentana.w * smoothstep(1., .45, r)) discard; } }
-    /* lo muy alto que queda delante se deshace en trama (la Selva, uCorta: a qué altura del mundo y desde qué suelo) */ if (uCorta.z > .5 && vW.y > uCorta.x) { ivec2 q = ivec2(gl_FragCoord.xy) & 3; if (float((q.x ^ q.y) & 1) * .5 + float(((q.x >> 1) ^ (q.y >> 1)) & 1) * .125 + float(q.y & 1) * .25 + float((q.y >> 1) & 1) * .0625 + .03 < smoothstep(uCorta.x, uCorta.x + 4., vW.y) * smoothstep(-1., 2.5, vW.x + vW.z - uCorta.y)) discard; }
+    /* lo muy alto que queda delante se deshace en trama (la Selva, uCorta: a qué altura del mundo y desde qué suelo) */ if (uCorta.z > .5 && vW.y > uCorta.x) { ivec2 q = ivec2(gl_FragCoord.xy) & 3; if (float((q.x ^ q.y) & 1) * .5 + float(((q.x >> 1) ^ (q.y >> 1)) & 1) * .125 + float(q.y & 1) * .25 + float((q.y >> 1) & 1) * .0625 + .03 < smoothstep(uCorta.x, uCorta.x + (uCorta.z > 1.5 ? 1.5 : 4.), vW.y) * smoothstep(-1., 2.5, vW.x + vW.z - uCorta.y)) discard; }
     int cl = int(vClase + .5); if (cl > 0 && cl < 9) /* (9: sin pintura, su color tal cual) */ { ivec2 k = cl == 2 ? ivec2(floor(iso)) & 511 : ivec2(floor(vUv)) & 511; int capa = cl == 2 ? 7 : cl + (cl > 2 ? 6 : 7); vec4 A = texelFetch(uSC, ivec3(k, capa), 0), Bn = texelFetch(uSN, ivec3(k, capa), 0); vec2 pe = Bn.xy * 2. - 1.; pe /= sqrt(max(1. - dot(pe, pe), .05)); float hp = -(pe.x - pe.y) * .5, hq = -(pe.x + pe.y) * .5; c.rgb = vC.rgb * A.rgb * 2.; ao *= Bn.w; m.x = Bn.z;
       if (cl == 2) { vec3 R = vec3(.7071, 0., -.7071), U = normalize(vec3(-.25, 1., -.25)); n = normalize(n * 1.2 - R * hp * .7 + U * hq * .7); float mu = smoothstep(.45, .8, n.y + (A.a - .5) * .5 + (rn3(vW * .7) - .5) * .7); vec4 M = texelFetch(uSC, ivec3(k, 3), 0); c.rgb = mix(c.rgb, M.rgb * vec3(.85, .95, .8), mu * .85 * uMusgo); }
       else { vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vUv), uy = dFdy(vUv); float de = ux.x * uy.y - ux.y * uy.x; if (abs(de) > 1e-6) { vec3 Tg = normalize((dx * uy.y - dy * ux.y) / de), Bg = normalize((dy * ux.x - dx * uy.x) / de); n = normalize(n - Tg * hp * .8 - Bg * hq * .8); } } } }
 #endif
-${SEDA_FM}  float mece = 0.;
+${SEDA_FM}${FANGO_FM}  float mece = 0.;
 #ifdef PIEZA
   if (vClase < 9.5) { /* nada sale de un pote de pintura: el azul y el rojo puros de las piezas de antes se apagan hasta parecer algo que estuvo años bajo la lluvia */
     if (c.g > c.r * 1.12 && c.g > c.b * 1.25) { float r = rn3(vW * vec3(7., 9., 7.)), q = rn3(vW * 2.3), k = smoothstep(1.12, 1.6, c.g / max(c.r, .002)); c.rgb = mix(c.rgb, mix(vec3(.05, .056, .026), vec3(.15, .16, .068), r * .75 + q * .35), .97 * k * (1. - m.w)); n = normalize(n + (vec3(r, rn3(vW * 6. + 9.), rn3(vW * 6. + 21.)) - .5) * .9 * k); } /* (el musgo es una alfombra dispareja, no un plato verde) */

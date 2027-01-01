@@ -602,6 +602,14 @@ URL=... JS="__banco.cada=()=>{__manglar3.S.v=7;__manglar3.S.tuyo=10}" node juego
 
 **Falta.** Nadie lo vio en un iPhone ni en una tarjeta de verdad, y nadie lo oyó: la cama del coro, las cuatro lluvias y el susurro están medidos (volumen y bandas) y en WAV en el taller. Su gesto para cuando la agarran y cuando se hunde en la sala. Que la mano de los que se sientan agarre algo suyo. El vuelo de las garzas de cerca es simple. Las hojas de los mangles son pocas y planas: casi siempre las corta el techo, pero en los bordes se nota. La campana, la escala y la estacada se mueven, y el farol de la calzada no se hamaca.
 
+**Lo que marcó quien lo miró sin saber nada (2 ene 2027).** Entendió la trampa (una voz que llama para que pises y te hundas) y le dio ganas de seguir, pero las ranas le parecieron matas, las luces Navidad, el barro una calcomanía, y un tronco tapaba al héroe. Quedó así:
+- **Las ranas** (`manglar_ranas.ts`): lomo casi negro, ojos grandes que agarran la luz y tamaños muy distintos (grandes con grandes, chicas con chicas). Siguen en todas partes a propósito: un piso sin ranas es alguien, así que no puede haber claros por azar.
+- **Las luciérnagas** son puntos y solo unas pocas son grandes. Donde alguien calla se va también la luz que no era de ellas (`manglar_luz.ts`).
+- **El barro** tiene su clase propia, la 13 (`fango_glsl.ts`): nácar que se mueve apenas, burbujas que se inflan y revientan, el anillo de cada gota y la raya de espuma en el borde.
+- **Las letras se abren alrededor de uno** (`LetrasVivas.yo`), y la ventana de los troncos es más ancha.
+- **Lo alto que se corta**, en una tierra a oscuras, se apaga antes de deshacerse (`uCorta.z` en 2): no se ve la trama de puntos.
+- Los que Contestaron llevan cada uno su ropa y su tamaño.
+
 ## El agua viva (1 ene 2027)
 
 Una sola agua para todo el juego: `mundo3d/agua3d.ts`. Río, ojo, pozo, laguna o arroyo son `AguaViva` con otros números, y los charcos del suelo leen las mismas ondas. `__aguaVieja = true` antes de cargar deja la de antes en todas partes.

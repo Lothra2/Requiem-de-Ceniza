@@ -328,8 +328,9 @@ Rick, por la silueta negra que cruzaba la pantalla: «o la eliminas o haz algo m
   lee en el registro y después tocando su cuerpo.
 - **El que dejas vivo tres tierras vuelve con nombre** (Ansel): la tira que le amarraba la quijada le cuelga del cuello, habla, te dice en qué tierras te vio y pelea de frente, con barra de jefe. Deja un único, un raro y el clavo. Una sola vez por héroe.
 - **Cuánto se lo ve**: a lo sumo cinco salidas por mazmorra, la primera entre los 26 y los 44 s y después cada 42 a 72 s (peleando el reloj va más lento, y ahí solo se asoma a mirar). Nunca aparece ni se va a la vista: nace detrás de algo que lo tapa entero o fuera de la pantalla, y se quita recién cuando ya no se lo ve.
-- **Medido**: el bot jugando solo lo vio 3 veces en 390 s en las Catacumbas y 3 en 419 s en la Abadía. En la Cripta, con un reparto anterior, una en 466 s (se quedó peleando), y en las Tumbas una en 146 s. En modo teléfono, con él asomado a la vista, el cuadro va de 5,0 a 5,7 ms de procesador (mediana, con
-  tarjeta de mentira), con 3 llamadas y 17.663 triángulos más. Lo suyo son 0,07 ms, y elegir por dónde salir cuesta 1 ms, solo cuando sale.
+- **Medido**: el bot jugando solo lo vio 3 veces en 390 s en las Catacumbas y 3 en 419 s en la Abadía. En la Cripta, con un reparto anterior, una en 466 s (se quedó peleando), y en las Tumbas una en 146 s. Con la ventana de un PC de 1920 encuentra dónde asomarse en 3 a 11 de
+  cada 30 puntos del suelo, según la tierra, y prueba cada 0,35 s mientras caminas. **Lo que cuesta** con él asomado a la vista (mediana, tarjeta de mentira, y dos medidas iguales ya se llevan 1 ms): en modo teléfono de 0,1 a 0,7 ms más por cuadro, 3 llamadas y unos 17.000 triángulos. En PC, de 0,5 a 1,4 ms,
+  2 llamadas y 13.000. Su cabeza son 0,1 a 0,2 ms. Elegir por dónde salir cuesta 1 ms, solo cuando sale.
 - **En la partida** solo entra `estudia: { s, t, p, h, n }` en el héroe (cuál es, las tierras donde quedó vivo, cuántas veces te vio cada poder, las heridas que le hiciste y si Ansel ya se acostó).
 
 **Lo que sirve para todos** (la paridad):

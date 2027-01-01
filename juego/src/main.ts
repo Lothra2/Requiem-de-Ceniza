@@ -102,7 +102,7 @@ import { arrancarPasoMenu, dibujarPasoMenu, pasoMenuTapa } from './ui/paso_menu'
 import { estadoPueblo, cajasPueblo } from './juego/pueblo_vivo';
 import { OFICIO_PNJ, CAMINANTES } from './datos/pueblo_vivo';
 import { rectsMapa } from './ui/juego_ui';
-import { ui, alzadoMano, dibujarBarra, dibujarPaneles, dibujarArriba, dibujarCursor, dibujarTooltipObjeto, entradaFicha, dibujarFicha, dibujarMapa, dibujarMuerte, hablarCon, alternar, prepararHud, lugarEn, COFRE_W, COFRE_H } from './ui/juego_ui';
+import { ui, logicaInv, alzadoMano, dibujarBarra, dibujarPaneles, dibujarArriba, dibujarCursor, dibujarTooltipObjeto, entradaFicha, dibujarFicha, dibujarMapa, dibujarMuerte, hablarCon, alternar, prepararHud, lugarEn, COFRE_W, COFRE_H } from './ui/juego_ui';
 import { calentarEscalera } from './render/escalera_viva';
 import { panoramicaActiva, monFrente, hitoFrente, dibujarMundo, dibujarLetrerosSalida, picks, aMundo, aPantUI, foco, opciones as opcionesRender, type Pick } from './render/escena';
 import { claveAtlas } from './render/lumbre_viva';
@@ -275,7 +275,7 @@ function guardar() {
   // Muerto, se guarda en el pueblo del acto.
   const i = heroes.findIndex((h) => h.id === d.id);
   const copia: DatosHeroe = JSON.parse(JSON.stringify(d));
-  copia.zona = j.zona.id;
+  copia.zona = j.zona.id; { const m = ui.mano ? logicaInv.lugarBolsa(copia.bolsa, ui.mano) : null; if (m) copia.bolsa.push({ o: JSON.parse(JSON.stringify(ui.mano)), x: m[0], y: m[1], b: m[2] }); } // (lo que está en la mano se guarda en la bolsa: si la página se cierra ahí, no se pierde)
   if (j.heroe.muerto || !ZONAS[copia.zona]) { copia.zona = PUEBLO_DE[copia.acto]; delete (copia as any).pos; }
   else (copia as any).pos = [Math.round(j.heroe.x * 100) / 100, Math.round(j.heroe.y * 100) / 100];
   if (i >= 0) heroes[i] = copia; else heroes.unshift(copia);
@@ -392,7 +392,7 @@ async function irAZona(id: string, entrada: string) {
   soltarAnticipo(); anticipado = null;
   estado = 'zona'; tEstado = 0; cargaK = 0; cargaMsg = TT(ZONAS[id].nombre); cargaActo = ZONAS[id].acto; empezarCarga(cargaActo);
   cerrarPaso(); // (los sonidos y las voces esperan a que la zona esté abierta: nucleo/red.ts)
-  cerrarPaneles(); ui.mano = null;
+  (window as any).__inv3d?.guarda(j); cerrarPaneles(); ui.mano = null; // (lo que llevaba en la mano vuelve a la bolsa: antes se perdía al cambiar de tierra)
   await new Promise((r) => setTimeout(r, 30));
   entrarZona(j, id, entrada);
   // (22 nov 2026, Rick: volvió al Acto 2 por el portal que había abierto en el Acto 1 y apareció de nuevo en la guarida del Acto 1, sin
@@ -1623,7 +1623,7 @@ function hudEscondido(jj: Juego) {
 function dibujarHud(jj: Juego, tiempo: number) {
   // (pruebas, el lab de propuestas del HUD del teléfono, t3910: el mundo sin el HUD de abajo, con la cámara de siempre)
   if ((window as any).__labSinHud) { if (E.tactil) fijarAltoHud(altoHudTactil()); return; }
-  dibujarHud0(jj, tiempo);
+  { const q = (window as any).__inv3d?.rect() as number[] | null; if (q) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, q[0], H); ctx.clip(); } dibujarHud0(jj, tiempo); if (q) ctx.restore(); } // (con el inventario en 3D abierto, el HUD va a su izquierda)
   // el registro entero (H, su placa o su botón táctil), encima del HUD
   if (hudForja()) panelRegistro(jj, aparatoTactil());
 }

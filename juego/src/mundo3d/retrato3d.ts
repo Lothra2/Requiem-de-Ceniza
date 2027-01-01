@@ -63,6 +63,8 @@ export class Retrato3D {
   }
   /** Hace un gesto ahora (al ponerse algo, al elegirlo). */
   hace(n: string, mez = 0.2) { if (!this.c.md.clips.has(n)) return false; this.gesto = n; this.c.pon(n, mez); return true; }
+  /** Solo los planos, sin luz: los alumbra quien lo llama (la mesa del inventario, con sus cirios). `inversa`: de la pantalla al cuerpo. */
+  inversa = new T.Matrix4(); planos(): boolean { if (!this.g) return false; const r = this.r, de = r.getRenderTarget(), orden = r.sortObjects; r.sortObjects = false; this.inversa.multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse).invert(); r.setRenderTarget(this.g); r.setClearColor(0x000000, 0); r.clear(true, true); r.render(this.esc, this.cam); r.setRenderTarget(de); r.sortObjects = orden; return (this.listo = true); }
   /** Lo pinta. El lienzo se pone al día cuando la tarjeta termina (uno o dos cuadros después). */
   pinta(/** falso: se queda en la tarjeta (la mesa del inventario lo toma de ahí) */ trae = true): boolean {
     if (!this.g || !this.sal || this.leyendo) return false; const r = this.r, antes = r.getRenderTarget(), orden = r.sortObjects, u = this.m.uniforms; r.sortObjects = false; u.uLat.value = this.late; u.uInv.value.multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse).invert(); u.uSM.value.multiplyMatrices(this.camS.projectionMatrix, this.camS.matrixWorldInverse);

@@ -51,7 +51,7 @@ export function orbesVivos(j: Juego, P: Pulso, R: number, t: number): (lado: 'v'
 interface Caja { x: number; y: number; w: number; h: number }
 interface GeoPC { clave: string; k: number; W: number; H: number; R: number; V: [number, number]; Mn: [number, number]; x0: number; x1: number; yT: number; hC: number; pod: Caja[]; ven: Caja[]; ata: Caja[]; fr: Caja[]; pla: { id: string; c: Caja }[]; ros: [number, number, number, number]; rec: Caja; xp: Caja; eC: number; tapa: number }
 function geoPC(W: number, H: number): GeoPC | null {
-  const k = Math.min(Math.max(0.68, H / 1080), W / 1720); if (k < 0.5) return null; const u = (v: number) => Math.round(v * k), hC = u(84), yT = H - hC, S = u(54), gS = u(3), lW = u(66), lH = u(104), fW = u(48), fH = u(64), gG = u(9), pW = u(33), pH = u(27), cen = u(150);
+  const k = Math.min(Math.max(0.68, H / 1080), W / 1720); if (k < (G.__inv3d?.rect() ? 0.42 : 0.5)) return null; const u = (v: number) => Math.round(v * k), hC = u(84), yT = H - hC, S = u(54), gS = u(3), lW = u(66), lH = u(104), fW = u(48), fH = u(64), gG = u(9), pW = u(33), pH = u(27), cen = u(150);
   const tot = 2 * (2 * pW + u(4) + gG + lW + gG + 5 * S + 4 * gS + gG + 2 * fW + gG) + cen; let x = Math.round((W - tot) / 2); const x0 = x, yS = yT + u(23), pod: Caja[] = [], ven: Caja[] = [], ata: Caja[] = [], fr: Caja[] = [], pla: GeoPC['pla'] = [];
   const placas = (ids: string[]) => { ids.forEach((id, i) => pla.push({ id, c: { x: x + (i % 2) * (pW + u(4)), y: yT + u(22) + (i >> 1) * (pH + u(3)), w: pW, h: pH } })); x += 2 * pW + u(4); }, V0 = medidas().ventana.vano!;
   const ventana = () => { const v: Caja = { x, y: H - u(3) - lH, w: lW, h: lH }, e = lW / medidas().ventana.w, ey = lH / medidas().ventana.h; ven.push(v); const w = (V0[2] - V0[0]) * e; pod.push({ x: Math.round(x + V0[0] * e), y: Math.round(v.y + V0[3] * ey - w), w: Math.round(w), h: Math.round(w) }); x += lW; };
@@ -61,9 +61,9 @@ function geoPC(W: number, H: number): GeoPC | null {
   return { clave: `${W}x${H}`, k, W, H, R, V, Mn, x0: x0 - u(12), x1: x + u(12), yT, hC, pod, ven, ata, fr, pla, ros: [cx, yT - u(8), rR, rR * 113.5 / 150], rec: { x: cx - cen / 2 + u(4), y: H - u(36), w: cen - u(8), h: u(30) }, xp: { x: x0 + u(14), y: yT + u(8), w: x - x0 - u(28), h: Math.max(3, u(6)) }, eC, tapa: 0 };
 }
 interface Arm { g: GeoPC; izq: HTMLCanvasElement; izqX: number; izqY: number; mon: HTMLCanvasElement; mon0: HTMLCanvasElement; monX: number; monY: number; der: HTMLCanvasElement; derX: number; derY: number; con: HTMLCanvasElement; conX: number; conY: number; ojos: [number, number][]; vela: [number, number]; eG: number; mask: Uint8Array; mw: number; mh: number; my: number }
-let arm: Arm | null = null;
+let arm: Arm | null = null; const ARMS = new Map<string, Arm>(); /* (con el inventario en 3D abierto el HUD va en lo que queda libre: quedan guardados los dos) */ G.__hudArma = (w: number) => { try { armar(w, ctx.canvas.height); } catch { /* se arma al usarlo */ } };
 function armar(W: number, H: number): Arm | null {
-  if (arm && arm.g.clave === `${W}x${H}`) return arm; const g = geoPC(W, H); if (!g) { arm = null; return null; } const t0 = performance.now(), k = g.k, u = (v: number) => Math.round(v * k), eC = g.eC;
+  { const q = ARMS.get(`${W}x${H}`); if (q) return (arm = q); } const g = geoPC(W, H); if (!g) { arm = null; return null; } const t0 = performance.now(), k = g.k, u = (v: number) => Math.round(v * k), eC = g.eC;
   // ---- la casa de la sangre: el aro con su piedra y la gárgola encaramada (sus garras sobre el hierro)
   const eG = 0.36 * k, gp = medidas().gargola, alto = u(330), iw = u(300), [izq0, qi] = lienzo(iw, alto), oy = H - alto; pz(qi, 'casaV', g.V[0], g.V[1] - oy, eC); const gx = g.V[0] - u(4), gy = g.V[1] - oy - g.R - u(15); pz(qi, 'gargola', gx, gy, eG); pieOscuro(qi, iw, alto, u(46));
   const ojos = (gp.ojos ?? []).map(([a, b]) => [gx + (a - gp.ancla![0]) * eG, gy + (b - gp.ancla![1]) * eG + oy] as [number, number]);
@@ -95,7 +95,7 @@ function armar(W: number, H: number): Arm | null {
   // (dentro de los orbes también)
   for (const [ox, oyy] of [g.V, g.Mn]) for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) if (Math.hypot(x * 4 - ox, y * 4 + oy - oyy) < g.R && !mask[y * mw + x]) { mask[y * mw + x] = 1; n++; }
   g.tapa = (n * 16) / (W * H); G.__hudPintadoTapa = +(g.tapa * 100).toFixed(2); G.__hudPintadoMs = Math.round(performance.now() - t0);
-  arm = { g, izq, izqX: 0, izqY: oy, mon, mon0, monX: W - iw, monY: oy, der, derX: W - iw, derY: oy, con, conX: X0, conY: cy0, ojos, vela: [W - iw + mx, oy + my - u(9)], eG, mask, mw, mh, my: oy }; return arm;
+  arm = { g, izq, izqX: 0, izqY: oy, mon, mon0, monX: W - iw, monY: oy, der, derX: W - iw, derY: oy, con, conX: X0, conY: cy0, ojos, vela: [W - iw + mx, oy + my - u(9)], eG, mask, mw, mh, my: oy }; if (ARMS.size > 2) ARMS.clear(); ARMS.set(g.clave, arm); return arm;
 }
 function pieOscuro(q: C2, w: number, h: number, a: number) { q.save(); q.globalCompositeOperation = 'source-atop'; const g = q.createLinearGradient(0, h - a, 0, h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.72)'); q.fillStyle = g; q.fillRect(0, h - a, w, a); q.restore(); }
 function ojiva(q: C2, x: number, y: number, w: number, h: number) { const a = Math.min(h * 0.55, w * 0.62); q.moveTo(x, y + h); q.lineTo(x, y + a); q.quadraticCurveTo(x + w * 0.12, y + a * 0.34, x + w / 2, y); q.quadraticCurveTo(x + w * 0.88, y + a * 0.34, x + w, y + a); q.lineTo(x + w, y + h); q.closePath(); }
@@ -109,7 +109,7 @@ const rectos: Record<string, [number, number, number, number]> = {};
 /** El HUD de PC. false: la pantalla no da el ancho (va la barra de siempre). */
 export function dibujarHudPintado(j: Juego, t: number): boolean {
   for (const q of ['agresivo', 'golpe', 'poder', 'barra', 'casaVida', 'casaMana', 'forjaMsg']) delete hud[q];
-  const W = ctx.canvas.width, H = ctx.canvas.height, A = armar(W, H); if (!A) { fijarAltoHud(96); return false; }
+  const W = G.__inv3d?.ancho(ctx.canvas.width) ?? ctx.canvas.width, H = ctx.canvas.height, A = armar(W, H); if (!A) { if (G.__inv3d?.rect()) return true; fijarAltoHud(96); return false; }
   const g = A.g, k = g.k, u = (v: number) => Math.round(v * k), L = (v: number) => v / RES, rect = (c: Caja): [number, number, number, number] => [L(c.x), L(c.y), L(c.w), L(c.h)], h = j.heroe, d = h.d, P = pulsoHud(j, t), viva = 1 - P.muerto;
   G.__hudForja = () => ({ ...rectos }); fijarAltoHud(Math.round(L(g.hC + u(14))));
   const mx = E.x * RES, my = E.y * RES, en = (c: Caja) => mx >= c.x && mx < c.x + c.w && my >= c.y && my < c.y + c.h;

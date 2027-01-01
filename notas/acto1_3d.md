@@ -444,3 +444,48 @@ abajo. Solo en la página en 3D. `__cosasViejas` vuelve a los dibujos de siempre
   cuenta cortadas, vacías y oscuras: ninguna vacía ni oscura, y 29 llamas que rozan el canto con 2 a 6 puntos.
 - **Flojo**: la ropa con nombre propio se distingue por sus tintes, su capa y su luz, no por una forma suya (en el héroe es igual). `giraCosa` está probada en el laboratorio y falta la ficha que la llame. Nadie lo vio en un iPhone de verdad ni con una tarjeta: los milisegundos
   son de la nube.
+
+## El inventario (1 de enero)
+«El hueco»: en el altar partido de Santa Oria está cavado el cuerpo de quien lo abre. Él es la llave. Cada prenda va donde va en él, en el pecho arde la brasa y abajo están los cinco sellos, prendidos los de los actos que cerró. Es la
+composición C de las tres láminas de la mesa (`/tmp/w/acto3d/mesa/`), puesta en el juego. `__inventarioViejo` vuelve al panel de hierro. La tienda, el baúl y los paneles de Thor y del Ceniciento siguen siendo los de siempre, al lado.
+
+| qué | dónde |
+|---|---|
+| qué hace cada clic, la mano, las cosas que viajan, los números, cuándo se arma | `mundo3d/inventario3d.ts` (`window.__inv3d`) |
+| dónde va cada cosa en PC, teléfono y iPad, a cualquier tamaño | `inv_plano.ts` |
+| la ficha (la lasca) | `inv_lasca.ts` |
+| el hueco con la forma de cada héroe | `mesa_molde.ts` |
+| la piedra, las cosas vivas, el héroe a la luz de los cirios | `mesa3d.ts` y `mesa_piedra.ts` |
+| la lógica, la de siempre | `logicaInv`, al final de `ui/juego_ui.ts` |
+
+- **El molde**: se para el cuerpo del mundo con los brazos abiertos y las manos vacías, se lo mira de frente una vez (176 × 208 puntos) y de ahí salen la distancia al borde y el bulto, que la piedra cava al revés. Los nichos salen de sus
+  huesos. Un héroe nuevo no pide nada: su hueco sale solo.
+- **Nada se vuelve a hornear al mover una cosa.** La piedra con su luz se pinta una vez, en los ratos libres (`alista`, cada 1,3 s mira si cambió la pantalla, el héroe o el acto). Las cosas son cuadros sueltos en la tarjeta (`Mesa.cosas`):
+  cada cuadro la piedra mira hacia la llama a ver si algo la tapa, y por eso la sombra se separa sola cuando la cosa se alza y tiembla con la vela.
+- **El héroe** ya no es un dibujo pegado: sus planos (`Retrato3D.planos`) se alumbran en el mismo pase de luz que la piedra, con las mismas llamas, la brasa, su sombra encima y en la pared. La llama que lo alumbra va 5 unidades
+  adelante de la pared (`salen`): pegada a ella, su sombra tapaba la losa entera y no se leía.
+- **Las letras** van en `Grabado`. Ids 1 a 9, palabras que se llenan. 10, rótulos. 60 a 75, incrustadas (números y dibujitos, con su color en `F_JUNTA`). Los números cuentan: `numeros()` vuelve a escribir solo su faja.
+- **PC**: el panel usa el punto del mundo si con él entran entre 340 y 580 filas, y si no el entero más cercano. La cámara se corre para que el héroe quede en lo que se ve (`corre`) y el HUD se acomoda a la izquierda (`ancho`, en `hud_pintado.ts`).
+- **Táctil**: tocar mira, arrastrar o sostener 0,34 s levanta. La cosa va arriba del dedo, menos cerca del borde de abajo (`alza`), o no se llegaba a las botas. En los nichos manda el medio de la cosa. Soltarla sobre él se la pone, y a sus pies va al
+  piso. Mientras tapa la pantalla el mundo no se dibuja (`tapa`, en `escena.ts`).
+- **Nada se pierde**: si no cabe vuelve sola y dice por qué. Cerrar, cambiar de tierra o guardar con algo en la mano la devuelve a la bolsa (antes, cambiar de tierra la borraba).
+- **Trampas**: la pestaña de otra bolsa se abre si uno se queda 0,23 s con algo en la mano (al pasar de largo la cambiaba sin querer). Delante de un monumento la vista del mundo se abre y el punto cambia: el panel se queda como estaba. Las
+  pruebas se corren en PC sin dibujar el mundo (`rapido`), si no cada gesto tarda segundos.
+
+**Cómo se hace otro panel con las mismas piezas**
+1. Un plano: copia `pc()` o `ipad()` de `inv_plano.ts`. `base(2, w, h, A)` da la piedra; pon nichos con `pon`, cirios con `cirio`, su cera con `chorrea`, y las fajas pulidas de las palabras en `bandas`.
+2. Las fuerzas: una sola cosa manda. `luces` dice qué cirios alumbran (hasta cuatro), `fuerza` cuánto y `brasas` lo que arde sin llama.
+3. `const M = new Mesa(r, plano, molde | null); await M.calienta(); M.pone([]);` en un rato libre. En PC, `await M.recorta()` para el borde mordido.
+4. Las palabras con `M.gra`: `empieza`, `palabra`, `corrido`, `termina(0, 0)`, una `Vena` por palabra, y `M.zonas` con dónde hay letras.
+5. Los objetos: `M.cosas([{ c: fotoCosa(o, w, h), x, y, alza, ... }])`. Solo se repinta si algo cambió.
+6. Lo que contesta: `M.contesta(cuadros, celdas, nichos, polvo)` y `M.luces(...)`.
+7. Cada cuadro: `M.paso(dt); M.cuadro(dt, false); M.copia(ctx, X, Y, e)`. Con un héroe, `M.ponHeroe(retrato)`.
+8. El dedo: `M.punto` lleva de la losa a la pantalla y `M.losa` al revés. La lógica, la del panel viejo por `logicaInv.conOrigen`, con el dibujo apagado (un recorte vacío).
+9. La ficha: `Lascas` (`hace` una vez por tamaño, `pinta` y `botones` en cada cuadro).
+10. Un gancho de una línea en `ui/juego_ui.ts` que pregunta por `window.__algo3d` y, si no está listo, deja el de siempre.
+
+**Medido** (1 de enero, en la máquina sin tarjeta: las milésimas de dibujo son de un procesador haciendo de tarjeta). De la tecla al primer cuadro pasan dos cuadros del juego, y lo que pone el panel son 50 a 65 ms con la máquina libre. El código
+cuesta 0,2 a 0,7 ms por cuadro. En el teléfono, abierto cuesta el 40 % de un cuadro jugando (133 contra 332 ms) porque el mundo no se dibuja, y en el iPad el 42 %. En PC, con el mundo al lado, un 22 % más. Ocupa 12 MB en PC y unos 30 en el teléfono y el
+iPad. Falta verlo en un aparato de verdad.
+
+**Pruebas**: `inventario.cjs pc|movil|chico|ipad|grande [basico,usar,lado,azar,costo,feo]` sobre la página armada, con clics y toques de verdad, mirando la partida. `inv_lab.cjs` y `inv_lab.html` son el laboratorio (el panel de verdad sin el mundo detrás).

@@ -637,9 +637,9 @@ Con las seis cosas quitadas ya no baja nadie a la calle: la noche siguiente est�
 chicos de las azoteas empiezan la noche, y con el agua arriba la hacen bajar antes. Así nadie espera.
 
 **Dos ciudades en las mismas celdas.** Abajo, la calle (0) y el canal (-3,6). Arriba, las azoteas (4,6 a 5,2), que nunca se mojan: el agua sube a 4,2 y las canoas quedan en fila de techo a techo. Zaguanes y arcos se pasan por arriba y por abajo. Desde la calle las casas son pared (ni se ve ni se tira a través). El agua no apura ni pega: lo levanta a uno despacio
-entre las ventanas prendidas, mientras flota nadie lo toca, y lo deja en la azotea más cercana. De cada azotea se baja por una escalera o por un toldo.
+entre las ventanas prendidas, mientras flota nadie lo toca, puede nadar hacia el techo que quiera, y si no elige lo deja en el más cercano. De cada azotea se baja por una escalera o por un toldo.
 
-**Los que pelean.** Los ahogados son los de esa noche que no tienen nombre. Con el agua abajo andan por su calle; mientras suenan los tambores no le pegan a nadie, se paran y miran pasar (si se le pega a uno, despiertan los que tiene cerca); con el agua arriba están en el fondo, de pie, mirando para arriba. Las azoteas son de los diablillos. En el atrio, las damas de la Novia.
+**Los que pelean.** Los ahogados son los de esa noche que no tienen nombre. Con el agua abajo andan por su calle; mientras suenan los tambores no le pegan a nadie, se paran y miran pasar (si se le pega a uno, despiertan los que tiene cerca); con el agua arriba están en el fondo, de pie, mirando para arriba, y los seis más cercanos se le van juntando debajo: donde uno espera arriba, lo esperan abajo. Las azoteas son de los diablillos. En el atrio, las damas de la Novia.
 
 **El mapa.** La calzada va derecho del río al Palacio, con el canal al lado. Al oeste los Telares, la plaza y el mercado; al este los Tamborileros; abajo los que vivían del río. Trece lugares con nombre, cinco de ellos rincones. A la entrada la vista recorre la calzada y vuelve. El barco de Ama pasa por el río del este entre el cuarto y el séptimo golpe: se lo ve desde lo más alto
 de la Torre. Hay dos secretos, están en el código con su aviso. **La cara sur de la casa del tambor va vacía, y el agua de enfrente también**: el porqué está en `RESERVADO` (hundida_forma.ts), y es lo primero que tiene que leer quien la vista.
@@ -672,10 +672,10 @@ A mano, con `__acto3` puesto antes de abrir: `__hundida3.ya('noche', 30)` lleva 
 | lo para lo suyo a los | 0 | 23 | 25 | 0 | 25 | 0 | 29 (salta a los 55) | 54 | 62 |
 | si se lo quitan, llega a los | 7 | 35 | 39 | 27 | 31 | 35 | 40 | 87 | 89 |
 
-- **El que no entiende nada** (no toca nada, camina hacia lo que ve) entra al Palacio en las seis corridas: a los 53, 61, 91, 146, 233 y 340 s. Tres veces por la puerta cuando ella sale, tres por las canoas. Sin muertes, de 0 a 4 vidas de daño.
-- **El que entiende** quita las seis cosas en 269 a 428 s y ve la última noche a los 603 a 755: tres o cuatro noches. 5 a 8 vidas de daño y 7 a 11 pociones en todo ese rato, sin muertes, sin esquivar (la arcanista del acto 3, nivel 42).
+- **El que no entiende nada** (no toca nada, camina hacia lo que ve) entra al Palacio siempre: en seis corridas, a los 83, 152, 278, 295, 394 y 491 s. Cuatro veces por la puerta cuando ella sale, dos por las canoas. Sin muertes, de 0,1 a 6,5 vidas de daño.
+- **El que entiende** quita las seis cosas en 278 a 290 s, sin llamar a la noche ni una vez, y ve la última a los 503: tres vueltas. 4 vidas de daño y 4 a 6 pociones en los 11 minutos, sin muertes, sin esquivar (la arcanista del acto 3, nivel 42). Con las cuatro clases en `sim.mjs` (sin el guion): de 6 a 10 s por grupo y de 3 a 14 pociones cada 100 bajas, sin muertes.
 - **Lo que cuesta.** De 220 a 480 llamadas en PC con 0,5 a 1,1 millones de triángulos (el Bosque, 600 y 1,4), y de 190 a 280 en el teléfono con 0,4 a 0,7. Ningún programa nuevo de la tarjeta. El guion, 0,1 a 0,2 ms por cuadro; mientras el agua se mueve, 4 ms cada medio segundo (en la nube, cargada).
-- **En la página de verdad** (PC): la mirada de la llegada, los golpes, la crecida que lo levanta a uno y lo deja en el techo, salir al Manglar y volver por el Palacio con lo quitado guardado, sin un error.
+- **En la página de verdad** (PC): la mirada de la llegada, los golpes, la crecida que lo levanta a uno y lo deja en el techo, el barco desde la Torre, salir al Manglar y volver por el Palacio con lo quitado guardado, sin un error. En modo teléfono, lo mismo hasta salir al Manglar; la vuelta no se pudo ver (la nube se quedó sin memoria y cerró el navegador).
 
 **Lo que le toca a quien la vista.**
 - Leer `RESERVADO` antes de tocar la plaza.
@@ -686,7 +686,7 @@ A mano, con `__acto3` puesto antes de abrir: `__hundida3.ya('noche', 30)` lleva 
 - El nombre de cada barrio en lo que cuelga: telas a medio hacer, parches de tambor, redes y remos.
 - A qué suena cada golpe en cada barrio, y las voces de abajo del agua. Todo lo de hoy es prestado.
 
-**Flojo.** Las escaleras y los toldos se leen como piedra y tela, no como «por acá». El hilo del tambor (tocar junto con él) no lo probó nadie con las manos. Los ahogados no atacan la canoa: con el agua arriba en la calle no pasa nada. La pelea está medida solo con la arcanista. Desde los techos del este no se ve el Palacio. Y nadie que no leyó esto miró una noche entera y dijo qué entendió.
+**Flojo.** Las escaleras y los toldos se leen como piedra y tela, no como «por acá». El hilo del tambor (tocar junto con él) no lo probó nadie con las manos. El que entiende y el que no, medidos solo con la arcanista. Desde los techos del este no se ve el Palacio. Y nadie que no leyó esto miró una noche entera y dijo qué entendió.
 
 ## El agua viva (1 ene 2027)
 

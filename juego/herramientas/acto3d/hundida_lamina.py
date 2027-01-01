@@ -41,6 +41,8 @@ def pinta(q):
         for k, c in D['cosas'].items():
             if 'y' in c: punto(c['x'], c['y'], 0.3 if k not in ('palma',) else 9, (255, 60, 200), 5)
         for x, y in D['faroles']: punto(x, y, 2, (255, 230, 150), 3)
+        if not alta:
+            for x, y, n in D['lugares']: X, Y = P(x, y, 5); f = F(13); w = d.textlength(n, font=f); d.text((min(max(4, X - w / 2), AN - w - 4), Y - 16), n, fill=(250, 240, 214), font=f, stroke_width=3, stroke_fill=(0, 0, 0))
     else:
         COL = dict(novia=(255, 255, 255), perro=(255, 190, 90), mujer=(255, 130, 170), nino=(255, 170, 200), guardia=(130, 170, 255), preso=(200, 130, 255), barquero=(90, 220, 220), nina=(255, 240, 120), tamborilero=(255, 120, 60), sacerdote=(150, 255, 150), farolera=(255, 220, 60), ladron=(190, 190, 190))
         for cual, an in (('casi', 2), ('nada', 3)):

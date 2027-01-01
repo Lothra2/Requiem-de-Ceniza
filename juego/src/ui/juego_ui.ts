@@ -29,7 +29,7 @@ import { NPCS } from '../datos/npcs';
 import { MISIONES, ZONAS, PUEBLO_DE, type Mision, type Premio } from '../mundo/actos';
 import { rumboSalida, nombreDestino, verboRumbo, nivelMazmorra, variosNiveles, type Rumbo } from '../mundo/rumbos';
 import { MONSTRUOS } from '../datos/monstruos';
-import { saludoDe, relatoDe, ofertaDe, entregaDe, activaDe, aceptar, textoHecho, eleccionDe, hist, avanceDe, decidir, finalCompleto, quienDa } from '../juego/historia';
+import { saludoDe, conCola, relatoDe, ofertaDe, entregaDe, activaDe, aceptar, textoHecho, eleccionDe, hist, avanceDe, decidir, finalCompleto, quienDa } from '../juego/historia';
 import { panelCodice } from './codice';
 import { alternarLibro } from './libro';
 import { miniTactil, rectJefeTactil, disposicion } from './hud_tactil';
@@ -1801,14 +1801,14 @@ function revisarMisiones(j: Juego, id = ui.npc ?? '') {
   const d = j.heroe.d;
   const e = entregaDe(id, d);
   if (e) {
-    if (e.eleccion) { (ui as any).eleccion = e.id; ui.dialogoTexto = TT(e.eleccion.pregunta); Sonido.efecto('mision'); }
+    if (e.eleccion) { (ui as any).eleccion = e.id; ui.dialogoTexto = TT(conCola(id, d, e.eleccion.pregunta, true)); Sonido.efecto('mision'); }
     else entregar(j, e);
     return;
   }
   const o = ofertaDe(id, d);
   if (!o) return;
-  if (o.lateral) { (ui as any).oferta = o.id; ui.dialogoTexto = TT(o.pedido); }
-  else { aceptar(d, o); ui.dialogoTexto = TT(o.pedido); Sonido.efecto('mision'); }
+  if (o.lateral) { (ui as any).oferta = o.id; ui.dialogoTexto = TT(conCola(id, d, o.pedido, true)); }
+  else { aceptar(d, o); ui.dialogoTexto = TT(conCola(id, d, o.pedido, true)); Sonido.efecto('mision'); }
 }
 /** La Lágrima del Olvido: devuelve todos los puntos de atributo y de habilidad (queda solo la habilidad con que arrancó la clase). */
 function olvidar(j: Juego) {

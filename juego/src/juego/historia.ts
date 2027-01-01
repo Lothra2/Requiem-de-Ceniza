@@ -111,10 +111,12 @@ export function lineaDe(npc: string, d: DatosHeroe, tipo: 'lineas' | 'relatos'):
   for (const l of ls) if (cumple(l, d)) r = l.texto;
   return r;
 }
+/** En 3D, la frase que cambia de una partida a otra (mundo3d/nido_gente.ts): va después del saludo, o antes si lo que sigue es un pedido o una pregunta. */
+export function conCola(npc: string, d: DatosHeroe, t: [string, string], antes = false): [string, string] { const c = (globalThis as any).__colaDicho3d?.(npc, d) as [string, string] | null | undefined; return !c ? t : antes ? [c[0] + ' ' + t[0], c[1] + ' ' + t[1]] : [t[0] + ' ' + c[0], t[1] + ' ' + c[1]]; }
 export function saludoDe(npc: string, d: DatosHeroe): [string, string] {
   const n = NPCS[npc];
   const l = lineaDe(npc, d, 'lineas') ?? n.saludo[Math.floor(R() * n.saludo.length)];
-  oirLibro(d, l); return l;
+  oirLibro(d, l); return conCola(npc, d, l);
 }
 /** Lo que cuenta alguien (y si es una pieza del Libro de Odrán, queda anotada). */
 export const relatoDe = (npc: string, d: DatosHeroe): [string, string] => { const l = lineaDe(npc, d, 'relatos') ?? NPCS[npc].relato; oirLibro(d, l); return l; };

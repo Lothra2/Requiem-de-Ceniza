@@ -299,6 +299,7 @@ export const DIALOGOS: Record<string, { lineas?: Linea[]; relatos?: Linea[] }> =
     { acto: 3, activa: 'm3_bruja', texto: ['El Manglar Negro está pasando la selva. Si oyes tu nombre, tápate los oídos y sigue caminando.', 'The Black Mangrove lies past the jungle. If you hear your name, cover your ears and keep walking.'] },
     { acto: 3, activa: 'm3_escalones', texto: ['Los escalones bajan desde el manglar. Cuenta los que bajas. Si al volver no te dan los mismos, no subas.', 'The steps go down from the mangrove. Count them as you descend. If they do not add up on your way back, do not climb.'] },
     { acto: 3, heraldo: 3, texto: ['Mis vigías vieron a un hombre pálido caminar sobre el río, río arriba, sin mojarse. Cantaba.', 'My lookouts saw a pale man walk upon the river, upstream, without getting wet. He was singing.'] },
+    { acto: 3, activa: 'm3_tunde', si: (d: any) => d.misiones.m3_tunde === 2, texto: ['Tunde cruzó el muelle sin mirarme. Lo tiene Tlalli. Ve con ella.', 'Tunde crossed the landing without looking at me. Tlalli has him. Go to her.'] },
     { acto: 3, eleccion: ['m3_tunde', 0], texto: ['Tunde volvió a timonear. No habla mucho. Yo tampoco. Gracias por traerlo.', 'Tunde is back at the helm. He does not talk much. Neither do I. Thank you for bringing him back.'] },
     { acto: 3, eleccion: ['m3_tunde', 1], texto: ['No quiero hablar de Tunde. Haz tu trabajo. Yo haré el mío.', 'I do not want to talk about Tunde. Do your job. I will do mine.'] },
     { acto: 3, hecha: ['m3_madre'], texto: ['El barco está listo. El río ya no sangra, pero todavía sabe a hierro.', 'The ship is ready. The river no longer bleeds, but it still tastes of iron.'] },
@@ -311,10 +312,13 @@ export const DIALOGOS: Record<string, { lineas?: Linea[]; relatos?: Linea[] }> =
   ] },
   tlalli: { lineas: [
     { activa: 'm3_tunde', texto: ['El Nido de la Araña está en la selva, debajo de las raíces más gruesas. Si los hilos te tocan, no tires. Corta.', 'The Spider\'s Nest lies in the jungle, beneath the thickest roots. If the threads touch you, do not pull. Cut.'] },
+    { activa: 'm3_tunde', si: (d: any) => d.misiones.m3_tunde === 2, texto: ['Lo trajiste. Se sentó ahí y no pide nada, solo el río.', 'You brought him. He settled there and asks for nothing but the river.'] },
     { eleccion: ['m3_tunde', 0], texto: ['Tunde se cura despacio. Le doy hojas amargas y le canto. Lo que llevaba adentro no volvió a moverse.', 'Tunde heals slowly. I give him bitter leaves and sing to him. What he carried inside never moved again.'] },
     { eleccion: ['m3_tunde', 1], texto: ['Hiciste lo que había que hacer. No es lo mismo que hacer lo correcto, pero a veces se parecen.', 'You did what had to be done. That is not the same as doing what is right, but sometimes they look alike.'] },
   ] },
   jorun: { lineas: [
+    { eleccion: ['m3_tunde', 0], texto: ['Le vendí una brújula a Tunde. Le avisé que no marca el norte. Dijo que por eso la quería.', 'I sold Tunde a compass. I warned him it does not point north. He said that was why he wanted it.'] },
+    { eleccion: ['m3_tunde', 1], texto: ['Tengo las botas de Tunde. Nadie las vino a pedir, y no las pienso vender. Es la primera vez.', 'I have Tunde\'s boots. No one has come asking for them, and I will not sell them. That is a first.'] },
     { activa: 'm3_idolo', texto: ['El Palacio Ahogado está al fondo de la Ciudad Hundida, pasando el manglar. Lleva algo para respirar. O no respires.', 'The Drowned Palace lies at the bottom of the Sunken City, past the mangrove. Bring something to breathe with. Or do not breathe.'] },
     { hecha: ['m3_idolo'], texto: ['Duermo como un niño desde que el ídolo se fue. El comerciante que lo compró no ha vuelto a pasar. Mejor.', 'I sleep like a baby since the idol left. The trader who bought it has not passed by again. Better.'] },
   ] },

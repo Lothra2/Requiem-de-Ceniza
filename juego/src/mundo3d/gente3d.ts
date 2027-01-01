@@ -16,7 +16,7 @@ const planoDe = (j: Juego) => (j.zona as any).plano as Plano | undefined;
 export function cuerpoGente(e: Ent): { id: string; op: any } { const n = e as Npc, id = n.npc === 'ciro' ? 'ciro' : n.npc, c = cuerpoDe(id, id), F = fichaDe(c), V = (Array.isArray(F.variantes) ? F.variantes : []) as any[], P = g3(e)?.P, v = typeof P?.v === 'string' ? V.find((q) => (q.n ?? q.nombre) === P.v) : V[(P?.v as number) ?? 0]; let g = 1; for (const q of (v?.grupos ?? []) as number[]) g |= 1 << q; return { id: c, op: { grupos: V.length ? g >>> 0 : undefined, tinte: [1, 1, 1], talla: (v?.talla ?? 1) * 1 } }; }
 /** Al llegar: cada uno a su puesto, y los vecinos sin nombre. Verdadero si esta tierra tiene su gente puesta a mano. */
 G.__gente3d = (j: Juego): boolean => {
-  const P = planoDe(j); if (!P || !G.__acto3d || !P.extra.gente) return false; const L = P.extra.gente as Record<string, Puesto>;
+  const P = planoDe(j); if (!P || !G.__acto3d || !P.extra.gente) { (j as any).vecinos3d = []; /* (lo que iba diciendo un vecino se quedaba escrito en la tierra siguiente) */ return false; } const L = P.extra.gente as Record<string, Puesto>;
   for (const n of j.npcs) { const q = L[n.npc]; if (!q) { (n as any).g3 = nace({ x: n.x, y: n.y, mira: [1, 1] }); continue; } n.x = q.x; n.y = q.y; (n as any).g3 = nace(q); }
   (j as any).vecinos3d = [...((P.extra.vecinos ?? []) as Vecino[]), ...((G.__masVecinos3d?.(j, P) ?? []) as Vecino[])].filter((v) => fichaDe(v.id).id).map((v) => { const n = nuevoNpc(v.id, v.x, v.y, 's'); (n as any).vecino = true; (n as any).g3 = nace(v, v.dice); return n; }); return true;
 };

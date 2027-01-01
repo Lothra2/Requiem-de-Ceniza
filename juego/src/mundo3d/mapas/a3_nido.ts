@@ -7,14 +7,16 @@ import { Plano, type P2 } from './plano';
 import { BOCA, cierra, CORTINAS, CX, CY, H, nido, NIVEL, po, SITIOS, TENDIDOS, W } from '../nido_forma';
 import { anotaNido, sobre } from '../guion_nido';
 import { aire, enGris } from '../nido_luz';
+import { ZONAS } from '../../mundo/actos';
+import { ACTO3D } from '../../prueba';
 
 /** En gris (`__nidoGris`): piedra y cal prestadas por la seda. */
 const GRIS: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'roca_cueva', 1: 'tierra_cueva', 3: 'revoque', 4: 'losa_cripta', 7: 'roca_cueva' }), pisos: [[[0, 1], [6, 0.5, 1]], [[1, 1], [4, 0.45, 1]], [[1, 1], [3, 0.3, 1]], [[6, 1], [1, 0.6, 1]], [[1, 1], [3, 0.6, 1]]], sube: 9, hondo: 6, deshace: 3, charcos: 0, libro: 'cueva', mojado: 0.3, amb: (A) => { adentroDe(A, { luna: 0.95, c: [0.86, 0.84, 1.08], cielo: 2, niebla: 0.006, nc: [0.03, 0.026, 0.042], exp: 1.55 }); A.vin = 0.6; A.sat = 0.95; A.espejo = 0.1; A.bajo.set(-32, -48, 0); /* (acá se baja hasta -24 y se tiene que ver) */ } };
 /** Vestida: roca negra mojada, piso oscuro y liso para que los hilos manden, y seda vieja apelmazada donde ella camina. La luz, en nido_luz.ts. */
 const VESTIDA: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'tierra_cueva', 1: 'roca_cueva', 3: 'hueso', 4: 'seda', 6: 'cascajo', 7: 'roca_cueva' }), pisos: [[[0, 1], [1, 0.5, 1]], [[0, 1], [1, 0.4, 1]], [[0, 1], [4, 0.44, 1]], [[0, 1], [6, 0.3, 1]], [[0, 1], [1, 0.4, 1], [3, 0.22, 1]]], sube: 9, hondo: 6, deshace: 2.4, charcos: 0, libro: 'cueva', mojado: 0.6, vara: 0.62, amb: (A) => { adentroDe(A, { luna: 0.3, c: [0.86, 0.88, 1.15], cielo: 1, niebla: 0.006, nc: [0.014, 0.013, 0.022], exp: 1.5 }); aire(A); } };
 export const TEMA: Tema3D = enGris() ? GRIS : VESTIDA;
-/** La boca de la Selva ya está. Mientras se viste, solo con `__acto3`. */
-export const gris = true;
+/** La piedra de viaje, en la boca: a donde dan las tres escalas. */ const VIAJE: P2 = [25, 118]; if (ACTO3D) ZONAS.a3_nido.piedraViaje = true;
+const MAPA: [number, number, number][] = [[1.3, 1.5, 2.15], [0.92, 1.12, 1.72], [0.98, 0.86, 1.2], [1.3, 0.78, 0.6], [1.95, 0.84, 0.3]];
 const N = (es: string, en: string): [string, string] => [es, en], ce = (q: readonly number[]): P2 => [Math.floor(q[0]), Math.floor(q[1])];
 
 export function plano(def: DefZona, semilla: number): Plano {
@@ -32,6 +34,9 @@ export function plano(def: DefZona, semilla: number): Plano {
     .lugar('D', 14, N('La Mesa Puesta', 'The Set Table'), N('Cinco de seda y una silla vacía. El plato está servido.', 'Five made of silk, and one empty chair. The plate is served.'), 'hito').lugar('K', 5, N('La Piedra Sola', 'The Lone Rock'), N('Madera de otro barco, más viejo que el de Oyá.', 'Timber from another ship, older than Oya\'s.'), 'desvio')
     .lugar('q', 10, N('La Última Vuelta', 'The Last Turn'), N('Desde aquí se la oye tomar aire entre verso y verso.', 'From here you can hear her draw breath between verses.')).lugar('E', 17, N('El Muelle de Seda', 'The Silk Landing'), N('El pueblo entero, como lo recuerda alguien que lo extraña.', 'The whole village, the way someone who misses it remembers it.'), 'hito')
     .lugar('Z', 6, N('La Puerta Cosida', 'The Sewn Door'), N('Las puntadas van por dentro.', 'The stitches run on the inside.')).lugar('J', 21, N('El Corazón de la Tela', 'The Heart of the Web'), undefined, 'hito');
+  (p.viaje(VIAJE) as any).suya3d = true;
+  /* el mapa: cada vuelta con su color, la misma ley que la luz (lo de arriba frío y claro, lo de abajo tibio, y donde está ella, brasa), y el canto de cada cornisa a tinta, del lado que cae */
+  p.extra.mapaTinte = (x: number, y: number): [number, number, number] | null => { const X = Math.floor(x), Y = Math.floor(y), i = Y * W + X; if (X < 2 || Y < 2 || X > W - 3 || Y > H - 3) return null; const k = C.seda[i], se = k > 0 && k < 100 && C.cel[i] !== 1; if (C.cel[i] !== 1 && !se) return [0.3, 0.3, 0.4]; const al = se ? C.sedaH[i] : C.alto[i], n = Math.max(0, Math.min(4, Math.round(-al / 6))), q = MAPA[n], cae = !se && [1, -1, W, -W].some((e) => C.cel[i + e] !== 1 && !C.seda[i + e]) ? 0.52 : 1, b = se ? 1.3 : 1; return [q[0] * cae * b, q[1] * cae * b, q[2] * cae * b]; };
   // ------------------------------------------------------------------ lo que hace algo: todo lo lleva un solo guion, porque todo está atado
   p.mec('ni_nido', 'S', { id: 'nido' }); for (const q of CORTINAS) { const L: number[] = []; for (let o = 0; o < W * H; o++) if (C.cel[o] === 1 && cierra(q, (o % W) + 0.5, Math.floor(o / W) + 0.5)) L.push(o); p.mec('ni_cortina', [Math.round(q.x), Math.round(q.y)], { id: q.id, celdas: L, dato: q }); }
   // ------------------------------------------------------------------ los rincones

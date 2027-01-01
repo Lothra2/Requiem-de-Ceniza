@@ -2616,7 +2616,7 @@ function actualizarMonstruo2(j: Juego, m: Monstruo, dt: number) {
   m.cd -= dt * lento; m.pensar -= dt;
   // invocados: siguen al héroe y pelean
   if (m.dueno) {
-    const enem = enemigosDe(j, true);
+    const enem = enemigosDe(j, true).filter((e) => !(e as any).enPaz3d); // (a quien no le hace nada a nadie, su compañía no le salta encima: el Palacio Ahogado, mundo3d/guion_palacio.ts)
     if (!m.objetivo || m.objetivo.muerto || dist(m.objetivo.x, m.objetivo.y, h.x, h.y) > 14) m.objetivo = null;
     if (!m.objetivo) { let bd = 8; for (const e of enem) { const d = dist(e.x, e.y, m.x, m.y); if (d < bd && dist(e.x, e.y, h.x, h.y) <= 14) { bd = d; m.objetivo = e; } } } /* (solo lo que esté cerca de su dueño: si no, lo soltaba y lo volvía a tomar en el mismo cuadro, y Thor se quedaba mirando a uno que no alcanza mientras el héroe se iba) */
     if (m.objetivo) { pelear(j, m, m.objetivo, dt, lento); return; }

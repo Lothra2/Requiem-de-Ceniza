@@ -869,7 +869,7 @@ irse por la escalera. El que va a la puerta con luz cae al Aljibe, y de ahí sal
 
 **Nahue.** El vestido pelea con la lógica de siempre (`hechicera_sangre`) y los golpes le pasan: no hay nadie adentro. Con el agua quieta donde uno está y donde ella baila, a los 2,4 s se olvida, el vestido camina hasta su reflejo y **ahí está entera y le duele**, hasta 8 s si no se le rompe el agua. Cuando se acuerda levanta una ola: al que se mueve lo tumba, al que
 está quieto le pasa por los tobillos. Con el estribillo (cada 16 s) se olvida igual, a medias: le duele la mitad, un momento, y así la gana también el que no entendió. A un quinto de la vida deja de pelear, se arrodilla y dice «Nadie me preguntó». No pide piedad: pide que le pregunten. Abajo hay uno que oficia con las manos vacías. El que se para en su lugar, quieto y con la copa que nunca
-salió de la cocina, escucha lo que contesta: «No.». Se acaba la fiesta, el agua deja de recordar y todas las puertas se descubren. El que no, la puede matar arrodillada, y la boda sigue abajo sin ella.
+salió de la cocina, escucha lo que contesta: «No.». Se acaba la fiesta, el agua deja de recordar y todas las puertas se descubren. El que no, la puede matar arrodillada, y abajo la boda sigue sin ella. Ese, si vuelve otro día, la encuentra de nuevo en su silla: no termina si nadie la termina.
 
 | archivo | qué tiene |
 |---|---|
@@ -913,26 +913,28 @@ Entre un 8 y un 17 % más por cuadro (en la primera medida, sin gente, entre 1 y
 ```
 npx tsx juego/herramientas/acto3d/palacio_plano.mts /tmp/x.json                       # segundos: lo que se pisa, las tres maneras de llegar, que nadie de abajo atraviese una pared
 python3 juego/herramientas/acto3d/palacio_lamina.py /tmp/x.json /tmp/plano.png
-turno.sh sim node juego/herramientas/acto3d/palacio_bot.mjs <recorre|suelto|quieto|patadas|rapido|rey> [semillas]     # el juego y el guion de verdad, en node
+turno.sh sim node juego/herramientas/acto3d/palacio_bot.mjs <recorre|suelto|vuelve|quieto|patadas|rapido|rey> [semillas]     # el juego y el guion de verdad, en node
 URL=... node juego/herramientas/acto3d/palacio_mira.cjs /tmp/x.png [pc|movil] ["puerta;rota;salon;puente;rey;junta"]   # momentos en una lámina. MIDE=1 los milisegundos, SIN=1 sin reflejo
 URL=... node juego/herramientas/acto3d/palacio_pagina.cjs /tmp/carpeta [pc|movil]                                     # en la página de verdad, caminando: la llegada, la puerta, la copa, la mentira, salir y volver
 ```
 A mano, con `__acto3` puesto antes de abrir: `__palacio3.ya(x, y)` lleva a un sitio con el agua quieta, `.abre('servicio')`, `.S` (el reloj y lo que se oye), `.nov` (ella), `.guardada()`. `__sinOlas3` el palacio no respira, `__sinVistazos` la mirada del principio, `__sinEspejismo` apaga el reflejo. Lo guardado va en `palacio3d`, opcional.
 
 **Lo medido.** Se pisan 9 611 celdas (los Escarabajos, 7 692). 72 enemigos: 40 invitados que solo se ven abajo y 32 de los de siempre. El que recorre llega a todos los sitios, los cofres y las puertas, toma la copa, cae en la mentira y sale por el atajo sin trabarse. Puesto en 70 sitios al azar con puertas al azar, los 70 vuelven a la escalinata, 32 s
-el más lejos. Con enemigos, la arcanista del acto 3, tres corridas de cada uno (dos del que ya sabe), sin esquivar y sin muertes:
+el más lejos. Con enemigos, la arcanista del acto 3, tres corridas quieto, cinco a las patadas y cuatro del que ya sabe, sin esquivar y sin muertes:
 
 | | quieto (mira, camina y pega cuando ve) | a las patadas (corre, pega y no mira nunca) | el que ya sabe |
 |---|---|---|---|
-| llega al trono en | 155 a 168 s | 472 a 552 s | 31 s por el puente, 24 por la puerta chica |
-| en total | 194 a 231 s | 577 a 657 s | 64 a 75 s |
-| sangra | 1,2 a 2,1 vidas | 6,8 a 8,1 vidas | 0,4 a 1 vida |
+| llega al trono en | 130 a 135 s | 450 a 552 s | 31 s por el puente, 24 por la puerta chica |
+| en total | 174 a 176 s | 547 a 657 s | 64 a 75 s |
+| sangra | 0,9 a 1,9 vidas | 6,6 a 8,1 vidas | 0,4 a 1 vida |
 | pociones | 1 a 2 | 10 a 12 | 0 a 1 |
-| ella dura | 39 a 71 s, de 3 a 5 encuentros | 97 a 105 s, 6 encuentros | 33 a 43 s |
-| pelea a ciegas | 24 a 30 % | 38 a 54 % | |
-| mata | 29 a 30 | 51 a 61 | 1 |
+| ella dura | 39 a 46 s, 3 encuentros | 97 a 105 s, 6 encuentros | 33 a 43 s |
+| pelea a ciegas | 13 a 17 % | 37 a 54 % | |
+| mata | 22 | 51 a 61 | 1 |
 
-El guion cuesta de 0,1 a 0,2 ms por cuadro. En la página de verdad, caminando, en PC: la mirada de la llegada, la puerta que se abre al llegar, la copa, la caída, salir a las Calles y volver con lo abierto guardado, sin un error.
+El guion cuesta de 0,1 a 0,2 ms por cuadro. En la página de verdad, caminando, en PC y en modo teléfono: la mirada de la llegada, la puerta que se abre al llegar, la copa, la caída, salir a las Calles y volver con lo abierto guardado, sin un error.
+
+**En lo compartido**, una línea en cada uno: `p.extra.parejo` (el piso que no ondula, `terreno_plano.ts`), `ciego3d` (a quien no se ve no se lo marca con el puntero, `puntero3d.ts`) y `enPaz3d` (a quien no le hace nada a nadie, Thor y los demás no le saltan encima, `juego/mundo.ts`).
 
 **Lo que le toca a quien lo vista.**
 - **Regla de oro**: lo que está en un lado y no en el otro tiene que estar en el mismo sitio y a la misma altura, o el reflejo no dice nada.

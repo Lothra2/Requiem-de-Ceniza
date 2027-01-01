@@ -2,6 +2,8 @@
 
 Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`; en `notas/plan_3d.md` «Qué es AAA para Rick»; en `notas/acto1_3d_heroes.md` «El templario» y «Los poderes del templario» (lo que dejó el de la espada); y en `notas/poderes.md` «Las auras del templario a su radio» (qué dice la lógica).
 
+**Antes, un arreglo de la rama de la espada**: de noche sus poderes son hermosos, y **de día se pierden** (mira `/tmp/w/acto3d/templario_a/hoja_dunas_pc.png`: la campana de la sentencia es una raya, las espadas votivas casi no están, el vitral sale a medias). La luz sola no alcanza sobre la arena clara. El vidrio de verdad también oscurece: dale a la materia de `vitral3d.ts` su plomo negro, su color que tiñe lo de atrás y su sombra de colores en el piso, para que de día pese igual que de noche. Con eso mejoran los ocho, y tus auras nacen leyéndose a pleno sol.
+
 **Las auras no son aros en el piso.** A Rick no le gustan los aros, y menos los que no se entienden. **Un aura se lee en lo que le hace al mundo**, y hasta dónde llega se ve porque ahí deja de pasar. Una sola prendida a la vez, siempre, y que a los diez minutos no canse: late con su corazón, calla cuando no hay nadie cerca y crece en la pelea.
 - **Brío**: el acero de él y de los suyos tiene el canto caliente. A cada latido la capa se levanta un palmo y el polvo se corre hacia afuera.
 - **Vigilia**: luz tibia que cae de arriba como por una ventana que no existe, con polvo que sube. La sangre de sus heridas vuelve.

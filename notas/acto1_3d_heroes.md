@@ -237,7 +237,8 @@ Ganchos de una línea: `actores.ts` (frente, movimiento, ojos), `cuerpo.ts` (`ch
 |---|---|---|---|
 | el pie apoyado en los ocho rumbos (celdas por segundo, peor) | 0,02 | 0,02 | 0,02 |
 | pasos por segundo caminando y corriendo | 2,5 y 3 | 2,5 y 3,5 | 3,5 y 4 |
-| llega a su guardia / vuelve a lo suyo (s) | 0,33 / 0,4 | 0,25 / 0,4 | 0,33 / 0,5 |
+| se aparta de darle la cara, lo peor (grados) | 6 | 6 | 6 |
+| llega a su guardia / vuelve a lo suyo (s, en la página) | 0,33 / 0,40 | 0,33 / 0,53 | 0,33 / 0,53 |
 | frenar en seco: lo que resbalan los dos pies (cm) | 16, ahora 2 | 20, ahora 1 | 32, ahora 1 |
 | recibir un golpe: lo que resbalan (cm) | 72, ahora 4 | 58, ahora 6 | 62, ahora 2 |
 | todos sus golpes y poderes juntos (cm, sin `entrada`) | 724, ahora 81 | 429, ahora 184 | 442, ahora 47 |
@@ -253,7 +254,7 @@ delante ya no va pegada al muslo: cuelga a plomo de la cadera (`aPlomo`) y la em
 
 **Para sumar un héroe**: su fila en `GUARDIAS` (pies, peso, giros, zancada, cómo junta o cruza, cómo frena, cómo recibe y cómo se agacha), su rama en `manos` si su arma cosida pide las dos manos, y lo gordas que son sus piernas en `GORDA`. Las armas salen de `EN_GUARDIA`, que ya tiene las once maneras.
 
-**Mirarlo sin navegador**: `node juego/herramientas/acto3d/cuerpo_lab/arma.mjs <guión>` corre el actor de verdad en node y lo pinta por código en dos segundos (rumbos, pisa, andar, saltos, roces, ropa, resbala, todos, grande: su cabecera dice cada uno). Sirve para cualquier cuerpo. **En el juego**: `guardia.cjs movil|pc [héroe]`.
+**Mirarlo sin navegador**: `node juego/herramientas/acto3d/cuerpo_lab/arma.mjs <guión>` corre el actor de verdad en node y lo pinta por código en dos segundos (rumbos, cara, pisa, andar, saltos, roces, ropa, resbala, todos, grande: su cabecera dice cada uno). Sirve para cualquier cuerpo. **En el juego**: `guardia.cjs movil|pc [héroe]`.
 
 ### La nota de los 119 movimientos
 Mirados uno por uno en su hoja, con sus números al lado (`arma.mjs todos <héroe>`): **suyo**, **de cualquiera** (sirve para otro héroe) o **chimbo**.

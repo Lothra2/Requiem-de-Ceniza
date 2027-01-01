@@ -947,6 +947,129 @@ El guion cuesta de 0,1 a 0,2 ms por cuadro. En la página de verdad, caminando, 
 **Flojo.** La pelea está medida solo con la arcanista. Los dos escondidos los jugó un bot, y nadie con las manos. El cortejo de las damas tampoco se miró en movimiento. Lo que se ve al pegarle a un invitado a ciegas (un destello de agua) no se miró en movimiento. Las salas están de a una por espacio: desde una no se ve la otra. En el teléfono se camina con la palanca a medias, y nadie probó
 si cruzar el puente así se siente bien en un iPhone. Y nadie que no leyó esto se paró delante de la primera pared y dijo qué entendió.
 
+## Los Escalones Hundidos (`a3_templo1`), en gris y cerrados (2 ene 2027)
+
+**La idea: el templo cuenta contigo.** De cada rellano bajan varias escaleras y una sola baja de verdad: la que tiene un escalón más que la última. Seis, siete, ocho, nueve y diez. Son cuarenta: los años que la Marca lleva esperando, los mismos que hace que siete marcados subieron. Nadie lo explica en pantalla, y se puede saber de tres maneras:
+
+| con qué | qué dice |
+|---|---|
+| los ojos | los escalones son claros, con su canto, y bajan siempre hacia la cámara: se cuentan de un vistazo |
+| el oído | el tambor da en cada rellano tantos golpes como escalones tiene la que baja, se calla cuatro y vuelve a empezar. Con la cuenta las raíces abren, y cuando se calla aprietan: al que espera para pasar, el templo le dice el número |
+| las dos cosas | por cada golpe una raya de luz baja un escalón en **todas** las escaleras del rellano a la vez. Donde el último golpe cae en el último escalón, es por ahí. En una más corta la raya se acaba antes, en una más larga se queda a mitad |
+
+**La ficha.** Qué decide: por cuál baja, y de qué lado de las raíces pelea (lo que queda del otro lado se queda, y a lo que agarran en el medio lo aprietan: un tercio de la vida a uno común). Qué le cuesta: equivocarse es una vuelta entera por debajo, con los que contaron mal antes, y suben con él al mismo rellano, de a más cada vez. Nunca
+queda encerrado: bajó por una de las falsas y sube por la otra. Por qué volvería: los cuatro rincones buenos están en las vueltas. El que cuenta llega antes, el que se equivoca llega sabiendo más.
+
+| archivo | qué tiene |
+|---|---|
+| `mundo3d/escalones_forma.ts` | **todas** las medidas: `RELLANOS`, `TRAMOS` (cada escalera con su número), `VUELTAS`, `PASOS` (las raíces), `HOYOS`. Mover algo es tocar acá |
+| `mundo3d/mapas/a3_templo1.ts` | el plano: lugares, cofres, quién anda |
+| `mundo3d/guion_escalones.ts` | la respiración, las raíces, las vueltas, el que cuenta, el cuarenta |
+| `mundo3d/escalones_gris.ts` | lo que se ve, en gris |
+
+- **El golpe** es el del Gran Tambor de las Calles (`LATIDO`, `hundida_noche.ts`), al doble (0,75 s). No hay otro reloj. En las vueltas suena más lejos y más grave: el que escucha sabe que no es por ahí.
+- **Los escalones no siempre son los mismos.** Al que ya contó cuarenta, la próxima vez el templo lo espera dado vuelta por la diagonal (`voltea`: lo que bajaba al este baja al sur, con todo adentro). Acordarse de dónde estaba la buena no sirve, contar sí. Y los errores se cuentan de nuevo: se puede intentar bajar sin ninguno. `__temploReves` (antes de
+  abrir) lo fuerza.
+- **El mapa es un cuerpo acostado.** Los rellanos y las que bajan son el espinazo, en diagonal, y las vueltas, una costilla a cada lado. Solo se ve en el mapa grande, que se abre entero al pisar el escalón cuarenta (la Marca dice «Cuarenta», y el tambor se calla cuatro segundos). Antes hay señas: el aire tibio que sale y entra, las llamas
+  que se inclinan todas juntas, los pilares del umbral como dientes, las varas curvas de pared a pared, y en el último rellano una pared que no es pared.
+- **Lo de abajo de todo** se ve primero: al llegar, la mirada sale de la luz roja y sube hasta la puerta (7 s, con un paso vuelve). Y al lado de cada rellano hay un hoyo por donde se la ve, más fuerte cuanto más se baja.
+- **Vesperio** está arriba de una escalera que no baja, mirándola, y cuenta con el tambor: dice ocho, y después diez. En ese rellano la que baja tiene nueve. Al que se acerca después de oírlo una vez entera le dice «Siempre me falta uno», y de ahí en adelante es lo de siempre (lo que tiene para decir, la pelea y que se va a la mitad). Dos textos
+  nuevos: ese y «Es el mismo rellano. Y ya no subes solo».
+- **El último rellano**: al que no se equivocó ni una vez los que duermen no lo atacan si no los toca. Es la primera seña de la ley del Vientre.
+
+**Rincones**: el cuarto del huésped y uno en cada vuelta (el que contó de memoria, la fila, la guía, la cama de raíces). Hay dos secretos, están en el código con su aviso.
+
+**Probarlo** (sin navegador, tarda segundos):
+```
+turno.sh sim node juego/herramientas/acto3d/templo_bot.mjs escalones <plano|recorre|cuenta|nocuenta> [semillas]
+URL=... turno.sh nav node juego/herramientas/acto3d/templo_mira.cjs /tmp/x.png [pc|movil] escalones 'umbral;tres;fuelle;cuenta;vuelta;ultimo'
+```
+`templo_pagina.cjs <carpeta> [pc|movil]` lo camina en la página de verdad (`SOLO=mirada`: la del principio). A mano, con `__acto3` puesto antes de abrir: `__escalones3.ya(x, y)` va, `.enGolpe(k)` pone la cuenta, `.guardada()` lo que queda en la partida (`escalones3d`: hasta dónde bajó, los errores de cada rellano y el cuarenta). `__sinVuelven3` los que suben con uno. `REVES=1` en el bot y en la lámina: dado vuelta.
+
+**Lo medido.** 10 240 celdas, 88 enemigos puestos, 7 cofres. El bot llega a todos los sitios, rincones y cofres en 267 s. Metido adrede en cada raíz al cerrarse, sale siempre, y desde 150 puntos al azar hay camino a la entrada y a la salida, derecho y dado vuelta. Con enemigos, la arcanista del acto 3 (nivel 42), sin esquivar:
+
+| | tarda | se equivoca | mata | pierde | pociones |
+|---|---|---|---|---|---|
+| el que cuenta (5) | 107 a 154 s | 0 | 17 a 37 | 0,3 a 5 vidas | 0 a 7 |
+| el que no (6) | 195 a 285 s | 3 o 4 veces | 58 a 76 | 1,4 a 8,4 vidas | 2 a 13 |
+
+Sin muertes. Vesperio se va a los 18 a 24 s. En la página de verdad: se llega, se baja la primera caminando, se sale al Vientre y se vuelve por las dos puertas hasta el Manglar, sin errores, con 364 llamadas y 498 mil triángulos.
+
+**Flojo, dicho.** Vesperio está de pie: su cuerpo no tiene un clip de sentado. El habla es un letrero sobre la cabeza, sin voz. Los enemigos son prestados. Nadie lo jugó con las manos: el bot no dice si se entiende. La raya que baja por los escalones puede ser demasiada ayuda, hay que verlo con alguien que no sepa nada.
+
+## El Vientre de la Madre (`a3_templo2`), en gris y cerrado (2 ene 2027)
+
+**La idea: acá adentro nada se muere, vuelve a nacer, y nace de ti.** El que cae se hunde, algo corre por debajo del piso hasta la pared, la pared se hincha, y a los 4,4 s sale otro igual y más grande. La primera vez pasa delante de uno, en el primer cuarto, con el único que hay despierto.
+
+**Lo que lo hace jugable: el cordón.** Todos están atados a la pared. Los que duermen (quince) no se paran si no los tocan. Los que tienen hambre (nueve) llegan hasta donde les da el cordón y ni un paso más, y siempre hay por dónde pasar sin que alcancen (lo revisa el bot). El que vuelve a nacer sale **sin cordón**: más grande, más rápido, pega más, lo sigue a
+uno por todas partes y no da ni experiencia ni botín. La segunda vez que cae no sale: se queda adentro.
+
+**La ficha.** Qué decide: si saca el arma. Qué le cuesta: cada uno que mata son dos peleas, y una tercera abajo. Por qué volvería: la pelea de ella es otra según lo que uno hizo, y los dos rincones están detrás de uno con hambre.
+
+| archivo | qué tiene |
+|---|---|
+| `mundo3d/vientre_forma.ts` | **todas** las medidas: `CUARTOS`, `CAMINOS` (no hay una sola recta), `HIJOS` (cada uno con su cordón), y cuánto tiene de carne cada celda |
+| `mundo3d/mapas/a3_templo2.ts` | el plano |
+| `mundo3d/guion_vientre.ts` | los cordones, lo que vuelve a nacer, el canal que aprieta, lo que ella pare en su sala, los que se sientan y el río |
+| `mundo3d/vientre_gris.ts` | lo que se ve, en gris, con sus avisos |
+
+- **Su sala.** La pelea es la de siempre (`juego/jefe_madre.ts`, sin tocar). El guion la deja clavada en su sitio y le suma lo suyo. Al que mató, ella le pare en la sala a los que él hizo nacer, hasta doce y de a tres a la vez, y le dice la frase entera. Al que no mató a nadie lo recibe sola, le dice nada más «Otro hijo», y los que dejó vivos entran
+  detrás de él, se sientan contra la pared, uno más por cada pedazo de vida que ella pierde, y miran. No se los puede tocar.
+- **La muerte** abre el techo: entra el río limpio, sube hasta la rodilla y se lleva lo que quede.
+- **El Paso Angosto** aprieta con el golpe fuerte (cada cuatro) y empuja hacia ella. Volver se puede, cuesta un poco más.
+- **La piedra se vuelve carne** por suerte de cada celda, no por zonas: el piso y los pliegues de la pared salen de la misma cuenta (`carne`), y por eso no hay una línea.
+
+**Rincones**: la cuna de barro y el panal. Hay dos secretos, están en el código con su aviso.
+
+**Probarlo**: lo mismo, con `vientre <plano|recorre|nadie|mata|jefe>` (`LISTA=12` en `jefe`: a cuántos hizo nacer), y `__vientre3` a mano (`.mato(12)`, `.ya(x, y)`). `__sinPartos3`: lo que muere se queda muerto.
+
+**Lo medido.** 6 228 celdas, 24 hijos, 4 cofres. Hay un camino entero de la puerta a ella (167 celdas) por donde ninguno alcanza. Desde 200 puntos al azar se puede ir a los dos lados. La misma arcanista, sin esquivar, tres partidas de cada uno:
+
+| | llega a ella | en el camino | la pelea | pierde en la pelea | pociones |
+|---|---|---|---|---|---|
+| no mató a nadie | 39 s | 0 golpes | 73 a 76 s | 1,4 a 1,7 vidas | 2 |
+| mató todo | 190 a 198 s | 41 muertos, 0,7 a 2,3 vidas | 84 a 102 s | 2,8 a 8,5 vidas | 4 a 14 |
+
+Después del río no queda nadie. La pelea no baja de unos 73 s porque ella tiene su tope de daño por segundo (`TOPE_JEFE`), que es de la lógica y no se tocó.
+
+**Flojo, dicho.** El cuerpo de ella es un trol prestado sobre un montón de barro con brazos de tubo: la de verdad la hace otro. La boca de la nana queda debajo del montón y en gris no se ve: el que la haga le tiene que dar su aviso. Los anillos son rayas de luz. En el camino, matar cuesta tiempo más que sangre. Los cordones se ven en tramos. El río
+es un disco. No se jugó con las manos ni se oyó.
+
+### Los de esa noche (2 ene 2027)
+
+**La idea: agua con forma de persona y una llama chica en el pecho.** De lejos se ve la llama, de cerca lo que lleva cada uno. Lo de hierro y lo de oro no se hizo agua: los grilletes del preso y las llaves del guardia son de verdad. Al que le quitan lo suyo le vuelve el color de los pies a la cabeza mientras ya va corriendo, y es el único que te mira: gira los hombros, levanta la cara y una sola vez se lleva la mano al pecho (los chicos saludan). El guion no se tocó: `hundida_noche.ts` sigue mandando dónde, cuándo y a qué velocidad. `__nochePrestada = true` antes de entrar vuelve a los prestados a puntos.
+
+| quién | se reconoce por | qué hace |
+|---|---|---|
+| el perro | orejas más grandes que la cabeza, rabo largo, flaco: del color del juguete de barro del niño | se levanta contra el collar, escarba el aire, la cuerda lo devuelve, ladra (`tira`) |
+| la mujer | el atado de la cama en la cabeza, con el petate y la olla asomados | la palma nueve segundos, el hombro doce, y después la frente apoyada y el puño que casi no pega. Cuando el agua le llega a las rodillas suelta la puerta y se agacha sobre el niño |
+| el niño | chico, de la mano, con su perro de barro con ruedas | agarrado de la falda: la mira a ella, mira para atrás, esconde la cara |
+| el guardia | lanza, cresta, escudo redondo a la espalda y el aro de llaves, que desaparece de su mano en el tercer golpe | de rodillas, palpa el agua, levanta lo que encontró, no era |
+| el preso | melena, torso al aire, la cadena entre los tobillos que arrastra | sacude los barrotes, y cada tres sacudidas saca el brazo y señala para donde cayó la llave. El torno |
+| el barquero | sombrero de cono, capisayo de palma, pértiga de tres metros y medio | rema parado (la pértiga se clava y no se corre), empuja la cadena hasta temblar |
+| la niña | el tambor en el pecho: su llama arde adentro | en puntas de pie, buscándolo, y le contesta cada latido con los dedos |
+| el que toca | panza, brazos con pluma, los dos mazos | el golpe le nace en los talones. Uno fuerte por latido, uno flojo entre medio, y los dos juntos en el golpe grande |
+| el sacerdote | el tocado de garza, con las dos plumas largas de la nuca | las manos en la compuerta, contando. Después la espalda contra el pilar y las tablas, de cara al río: aguanta, tiembla, se le van las rodillas |
+| la farolera | la pértiga de casi tres metros con su llamita arriba | de puntillas, acuesta la pértiga y busca la mecha |
+| el ladrón | un saco más grande que él, con el oro asomado | mide el hueco, pisa el borde, mira el agua. Salta y a mitad del aire ya sabe. Con la palma, la cruza con un brazo buscando el aire |
+
+**El abrazo.** El que toca suelta los palos (quedan en el piso donde cayeron), corre, se deja caer de rodillas y la niña le entra al pecho. Él ya trae su color y a ella le nace donde la toca. Vuelve con ella en brazos, la cara por encima del hombro: la que te mira es ella.
+
+**En la calma** están tendidos donde el agua los agarró, con su propio cuerpo y lo suyo al lado. El sacerdote sigue sentado contra la compuerta. De los dos chicos y del perro no hay cuerpo (`yace` en `noche_gente.ts`): a propósito.
+
+| archivo | qué tiene |
+|---|---|
+| `cuerpo_agua.ts` | las dos pinturas con los mismos huesos: `agua` (se dibuja después de la luz y tuerce el cuadro de atrás) y `pintada` (la de `materia.ts` con un corte). Las separa el mismo borde de tinta (`uTinta`: por altura, o desde un punto). Y `Rastro`: pisadas que se secan, el charco, las gotas |
+| `noche_rig.ts` | un esqueleto al que se le dice dónde va cada mano, cada pie, la cadera y la cabeza, y dobla lo demás. Sirve para cualquier cuerpo de la gente |
+| `noche_gestos.ts` | la marcha (cada pie se planta en el mundo y no se mueve hasta que se levanta) y cada gesto. `pego` dice a qué hora pega cada uno y el sonido sale en ese cuadro |
+| `noche_gente.ts` | quién junta todo: cuándo le vuelve el color (`vuelve`), la llama, el río que los apaga, la cuerda del perro |
+| `noche_ropa.ts` | qué se pone cada ahogado (según el barrio) y cada diablillo |
+| `cuerpos/noche_gente.py`, `noche_ahogados.py` (taller) | los once cuerpos, hechos con pedazos de los que ya estaban y lo suyo encima, y la ropa que se le suma a `ahogado.c3d` y `diablillo.c3d` sin volver a esculpirlos (`suma`) |
+
+**Los que pelean.** El ahogado tiene tres ropas de la ciudad: la de los telares (envuelta en la tela que tejía, con el palo del telar a la espalda), el que tocaba (su cuero roto de caparazón) y el del río (la red, la nasa y el sombrero roto). Cada uno en su barrio, y tres de cada diez siguen como siempre. Ixmal lleva el tocado, la capa y un bastón que remata en la compuerta que mandó cerrar. Los diablillos, la olla de yelmo, una cortina de capa con palo y argollas, y Zipa los diez collares y el plato. Son variantes `donde: 'por nombre'`: en otra tierra no salen.
+
+**Cómo se hace otro así.** No hay movimientos guardados: todo es una cuenta del tiempo, y por eso el mismo segundo de la noche da siempre la misma postura y las pruebas pueden saltar. Un gesto nuevo es una función de diez renglones en `noche_gestos.ts`. Cuida esto: los dedos y la palma se dicen por separado (`mano`), un palo se agarra con `agarra` (hacia dónde queda el pulgar y de qué lado viene el brazo), y para apoyar algo en una pared se usa `hasta`, que corre la cadera hasta que el hueso llegue.
+
 ## El agua viva (1 ene 2027)
 
 Una sola agua para todo el juego: `mundo3d/agua3d.ts`. Río, ojo, pozo, laguna o arroyo son `AguaViva` con otros números, y los charcos del suelo leen las mismas ondas. `__aguaVieja = true` antes de cargar deja la de antes en todas partes.

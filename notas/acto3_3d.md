@@ -992,6 +992,7 @@ URL=... turno.sh nav node juego/herramientas/acto3d/templo_mira.cjs /tmp/x.png [
 |---|---|---|---|---|---|
 | el que cuenta (5) | 107 a 154 s | 0 | 17 a 37 | 0,3 a 5 vidas | 0 a 7 |
 | el que no (6) | 195 a 285 s | 3 o 4 veces | 58 a 76 | 1,4 a 8,4 vidas | 2 a 13 |
+| el que prueba al azar y no se acuerda de ninguna (4, `TONTO=1`) | 281 a 399 s | 3 a 9 | 65 a 99 | 5 a 13 vidas | 6 a 20 |
 
 Sin muertes. Vesperio se va a los 18 a 24 s. En la página de verdad: se llega, se baja la primera caminando, se sale al Vientre y se vuelve por las dos puertas hasta el Manglar, sin errores, con 364 llamadas y 498 mil triángulos.
 

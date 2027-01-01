@@ -33,7 +33,7 @@ type Hace = (P: Poderes3D) => PoderesDeClase;
 const CLASES: Record<string, () => Promise<Hace>> = {
   monje: () => import('./poderes_monje3d').then((m) => m.poderesMonje),
   alquimista: () => import('./poderes_alquimista3d').then((m) => m.poderesAlquimista),
-  ...((globalThis as any).__cazadora3d && !(globalThis as any).__cazadoraPoderesViejos ? { cazadora: () => import('./poderes_cazadora3d').then((m) => m.poderesCazadora) } : {}),
+  ...((globalThis as any).__cazadora3d && !(globalThis as any).__cazadoraPoderesViejos ? { cazadora: () => Promise.all([import('./poderes_cazadora3d'), (globalThis as any).__lanzaVieja ? null : import('./poderes_cazadora3d_b')]).then(([m]) => m.poderesCazadora) } : {}),
 };
 const hechos = new Map<string, Hace>();
 /** Trae el módulo de la clase (al armar la tierra, con la pantalla del viaje puesta). */

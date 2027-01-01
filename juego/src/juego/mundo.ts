@@ -1877,7 +1877,7 @@ function resolverHabilidad0(j: Juego, parte?: number, cb?: { remate: boolean }) 
         sonar(j, 'trueno'); j.sacudida = 0.5;
         break;
       }
-      if (hb.id === 'lluvia_flechas') { const g = golpeArma(j, mult); j.areas.push({ x: ax, y: ay, radio: r, dano: [g.min * 0.5, g.max * 0.5], elem: 'fisico', t: 0, dur, tick: 0.3, prox: 0.2, deHeroe: true, efecto: 'lluvia_flechas', retraso: 0.2 }); break; }
+      if (hb.id === 'lluvia_flechas') { const g = golpeArma(j, mult); j.areas.push({ x: ax, y: ay, radio: r, dano: [g.min * 0.5, g.max * 0.5], elem: 'fisico', t: 0, dur, tick: 0.3, prox: 0.2, deHeroe: true, efecto: 'lluvia_flechas', retraso: (globalThis as any).__lluviaVieja ? 0.2 : 0.9 }); break; } // (1 ene 2027: sube, se calla y el piso se llena de sombras antes de que caiga. `__lluviaVieja` lo de antes)
       // la Combustión: el aire donde apuntas chupa el calor y a los 0,2 s revienta (el dibujo entero está en
       // render/poderes_vivos.ts: implosión, fogonazo, bola de fuego de Doom, onda, pedazos y el piso que sigue ardiendo).
       // Antes era el anillo de fuego del piso que tardaba casi 4 s: no se leía como un estallido (Rick, 19 nov 2026)
@@ -3361,7 +3361,7 @@ function actualizarProyectiles(j: Juego, dt: number) {
         if (p.deHeroe && p.hab?.bonos?.empuje) g.empuje = 1;
         if (p.deHeroe && p.hab?.bonos?.marca && e.tipo === 'monstruo') (e as Monstruo).marca = Math.max((e as Monstruo).marca ?? 0, val(p.hab.bonos.marca, p.nivelHab ?? 1));
         danar(j, e, g);
-        if (p.explota) { explotar(j, p); p.vida = 0; break; }
+        if (p.explota && !(p.perfora && p.hab?.id === 'flecha_cometa' && !(globalThis as any).__cometaVieja)) { explotar(j, p); p.vida = 0; break; } // (1 ene 2027: la cometa atraviesa, como dice su texto: le pega a cada uno y revienta al final de su alcance o contra un muro. `__cometaVieja` la de antes, que reventaba contra el primero)
         if (!p.perfora) { p.vida = 0; efecto(j, impactoDe(p), p.x, p.y, 0, 0.5); break; }
       }
     }

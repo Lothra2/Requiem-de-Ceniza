@@ -1,0 +1,92 @@
+{
+ "id": "espiritu",
+ "talla": 1.0,
+ "alto": 2.3,
+ "peso": 1.6,
+ "nota": "1,72 m a la cruz, las astas a 3,2 m. El grupo 1 es la piel y no se dibuja: `ciervo3d.ts` pone ahí las hojas. Lo lleva ese archivo, no el actor de siempre.",
+ "cortes": false,
+ "variantes": [
+  {
+   "n": "viejo",
+   "grupos": [],
+   "peso": 1
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": ["cuelga_liquenl_1", "cuelga_liquenl_2"],
+   "rigidez": 26,
+   "peso": 1.2,
+   "viento": 0.4,
+   "freno": 0.2
+  },
+  {
+   "huesos": ["cuelga_liquenr_1", "cuelga_liquenr_2"],
+   "rigidez": 26,
+   "peso": 1.2,
+   "viento": 0.4,
+   "freno": 0.2
+  }
+ ],
+ "luces": {},
+ "mira": {
+  "huesos": {
+   "cuello_1": 0.15,
+   "cuello_2": 0.25,
+   "cuello_3": 0.25,
+   "cabeza": 0.35
+  },
+  "giroMax": 60,
+  "alzaMax": 25
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.3
+  },
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0
+  },
+  "amenaza": {
+   "clip": "amenaza",
+   "mezcla": 0.1,
+   "nota": "baja las astas y escarba"
+  },
+  "embiste": {
+   "clip": "embiste",
+   "mezcla": 0.07
+  },
+  "cornada": {
+   "clip": "cornada",
+   "mezcla": 0.06,
+   "nota": "de abajo para arriba, entra en `golpe`"
+  },
+  "bramar": {
+   "clip": "bramar",
+   "mezcla": 0.25
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 3.55,
+   "natural": 3.04
+  },
+  {
+   "clip": "correr",
+   "zancada": 4.38,
+   "natural": 6.57
+  },
+  {
+   "clip": "galopar",
+   "zancada": 6.13,
+   "natural": 12.99
+  },
+  {
+   "clip": "embiste",
+   "zancada": 6.13,
+   "natural": 12.99
+  }
+ ]
+}

@@ -1,0 +1,99 @@
+{
+ "id": "halcon",
+ "talla": 1.0,
+ "alto": 1.0,
+ "peso": 0.4,
+ "nota": "0,70 m de pico a cola y 1,75 de punta a punta. El origen es donde apoya, entre los pies. En volar, planear, picada y garras el cuerpo va acostado y centrado en el origen. `alto` es para que la esfera de recorte abarque las alas. Lo lleva `halcon_vivo.ts`, no el actor de siempre.",
+ "cortes": false,
+ "variantes": [
+  {
+   "n": "ceniza",
+   "grupos": [],
+   "peso": 1
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": ["cuelga_pihuela_l_1", "cuelga_pihuela_l_2"],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.22,
+   "freno": 0.22
+  },
+  {
+   "huesos": ["cuelga_pihuela_r_1", "cuelga_pihuela_r_2"],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.22,
+   "freno": 0.22
+  }
+ ],
+ "luces": {},
+ "mira": {
+  "huesos": {
+   "cuello_1": 0.2,
+   "cuello_2": 0.25,
+   "cabeza": 0.55
+  },
+  "giroMax": 120,
+  "alzaMax": 60
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "posado",
+   "mezcla": 0.15
+  },
+  "espera": [
+   {
+    "clip": "acicala",
+    "mezcla": 0.2,
+    "nota": "se acomoda las plumas y se sacude (evento sacude)"
+   },
+   {
+    "clip": "desprecio",
+    "mezcla": 0.12,
+    "nota": "mira para abajo, entrecierra el ojo y voltea la cara (evento voltea)"
+   },
+   {
+    "clip": "chilla",
+    "mezcla": 0.1
+   }
+  ],
+  "despega": {
+   "clip": "despega",
+   "mezcla": 0.06,
+   "nota": "suelta el apoyo en `suelta` (0,24 s)"
+  },
+  "volar": {
+   "clip": "volar",
+   "mezcla": 0.06
+  },
+  "planear": {
+   "clip": "planear",
+   "mezcla": 0.25
+  },
+  "picada": {
+   "clip": "picada",
+   "mezcla": 0.12
+  },
+  "garras": {
+   "clip": "garras",
+   "mezcla": 0.04,
+   "nota": "las garras por delante; cierra en `golpe` (0,20 s) y sale aleteando"
+  },
+  "aterriza": {
+   "clip": "aterriza",
+   "mezcla": 0.1,
+   "nota": "toca el apoyo en `toca` (0,52 s)"
+  },
+  "equilibra": {
+   "clip": "equilibra",
+   "mezcla": 0.12
+  },
+  "cae": {
+   "clip": "cae",
+   "mezcla": 0.15
+  }
+ },
+ "marchas": []
+}

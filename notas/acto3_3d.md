@@ -235,6 +235,73 @@ URL=... node juego/herramientas/acto3d/selva_mueve.cjs ceiba /tmp/x pc "33;700;1
 
 **Falta.** Un tambor grabado con dos voces claras (sigue siendo `jefe_tambor` a dos tonos y nadie lo ha oído), y la voz de los monos y de los bambúes (son `silbido` y `madera` con otro tono). Los cuerpos ya son los suyos (abajo, «Los cuerpos de la Selva»): falta que uno toque el tambor con las manos y que duerman en las hamacas (se acuestan donde están). Verla en un iPhone y en una tarjeta de verdad.
 
+## Las Cavernas Inundadas (`a3_inundadas`), en gris (1 ene 2027)
+
+**La idea: la campana mueve el agua, y se juega entera con una ley: el agua viene a lo que canta.** Cada piedra que suena es una colada que cuelga de la pared sobre un ojo de agua. Se le pega y el agua va hasta su punta y ahí se queda. La larga canta grave y su punta está en el fondo: el agua baja. La corta canta agudo y su punta
+está arriba: el agua sube. La campana de Bocaferro es una piedra más, que camina: el agua la sigue a la altura a la que él la lleve. Por eso Ixel dice «sigue el sonido, pero no cantes». No se explica nunca en pantalla.
+
+**La ficha.** Qué decide: con qué agua cruza, y por qué puerta le entra a Bocaferro. Qué le cuesta: el agua que llama es prestada, él oye la piedra y a los 78 s contesta, y la misma agua que abre un camino para a los ahogados. Por qué volvería: con cada agua vio, abajo o arriba, algo a lo que no llegaba, y muerto él la cueva
+le obedece solo a uno.
+
+| archivo | qué tiene |
+|---|---|
+| `mundo3d/inundadas_forma.ts` | **todas** las medidas: `AGUA` (-4, 0 y 3,6), `TRAZOS` (la cueva, trazo por trazo), `ARCOS`, `FLOTAN`, `RESBALAN`, `PIEDRAS`, `CIERRAN`, `FIRMES`, `UNEN`. Mover algo es tocar acá |
+| `mundo3d/mapas/a3_inundadas.ts` | el plano: lugares, cofres, quién anda, luces. Lleva `gris = true` |
+| `mundo3d/guion_inundadas.ts` | la marea, el canto, la ronda de la campana, a quién lleva el agua, los ahogados, los atajos, la escena de la nave y la sala |
+| `mundo3d/inundadas_obras.ts` | lo que se ve en gris: canoas, troncos, balsas, piedras, el arco, las lenguas de cal, las tapas. **Es lo que cambia quien la vista** |
+| `mundo3d/nivel_agua.ts`, `Marea` | nueva, para cualquier tierra: pisos a muchas alturas, lo que flota, arcos por arriba y por abajo, el pie de los tajos cerrado solo, y `orilla` (por dónde lleva el agua a quien levanta, sin cruzar la roca) |
+
+**Tres aguas.** El fondo está a -3,8, lo de en medio de -0,6 a 0,6, las cornisas de paso a 2,8 (con la alta, a la rodilla: lo que dice el texto de entrada) y lo alto de 4,4 para arriba. Se camina con 1,5 encima.
+
+| agua | qué abre | qué hay |
+|---|---|---|
+| baja | la galería de la boca al puerto, el dormitorio y su zanja, el pozo | los ahogados tirados en el barro: se cuentan y se les pega sin que se paren |
+| media | la balsa del canal (la despensa), la balsa del órgano, la entrada a las gradas | los ahogados de pie en el fondo, mirando para arriba |
+| alta | las canoas del puerto, los troncos de la nave, de la boca y de las gradas | los ahogados nadan y llegan a las cornisas |
+
+Ninguna alcanza sola: desde la boca, la baja llega al puerto, la media a nada y la alta a la nave. El suelo entero está a la vista debajo del agua, así que lo que ves con una te dice a dónde ir con otra.
+
+**A Bocaferro se le entra por tres puertas, una por agua.** Con la baja, **por debajo**: el Pozo sin Subida, donde sus pisadas entran y no salen. Arriba de tu cabeza cuelga una piedra mediana y la cornisa está justo a la altura de su punta: se llama el agua encima de uno y el agua te sube (al que se queda ahí sin entender, lo sube
+la campana). Con la media, **por su puerta**: la balsa y la despensa, con dos trols. Con la alta, **por arriba**: a las gradas se entra por abajo, se llama la alta desde la cima y el tronco cruza a la Ventana, que mira su sala.
+
+**La campana.** Su nota es la de la hora del campamento del acto 1 (`campana` a 0,4). Da dos campanadas y el agua se mueve (el texto que ya estaba: «Una vez. Dos.»). Su ronda es baja, media, alta, media, cada 58 s; con la campana metida en el agua suena tapada y en lo alto le sale la octava, así que de oído se sabe qué viene. El
+aro que corre por el agua se abre si sube y se cierra si baja. La primera vez en la Nave Honda se lo ve (19 s, con un paso la vista vuelve): baja de su piedra, el agua baja con él, bebe, se va por la zanja y trepa el pozo de un envión.
+
+**Los ahogados son del agua.** Secos, se caen a los 4 a 7 s donde estén. Con medio metro encima se paran. Lo hondo lo cruzan nadando con la cabeza afuera. Si estás alto y seco, se juntan abajo y te miran. Sacarlos del agua es una manera de pelear.
+
+**El agua levanta y lleva**, siempre por el agua y hasta la orilla más cercana. Mientras te lleva nadie te pega. Hay ocho lenguas de cal por las que se baja y no se sube: son la salida de cada sitio alto.
+
+**La sala.** Con la alta va al 62 % y no embiste, y los ocho ahogados te rodean. Con la baja va al 122 %, embiste más, está solo, y si se estrella queda 3 s aturdido. Cada 17 a 22 s se sacude (2,2 s de aviso) y pide la alta: aturdirlo, congelarlo o sacarle un 7 % de vida en ese rato se lo corta, y debajo del agua no suena. Hay una larga
+al norte y una corta al oeste: las mueves tú, y si él embiste cerca de una, la que canta es la piedra.
+
+**Atajos que quedan abiertos**: la puerta de tablas (del puerto a la boca, se destranca desde el puerto), la losa (de la sala a la nave, desde adentro) y el atasco: con la baja se saca la estaca y los troncos recién se van cuando sube la alta. Rincones: el hueco de la boca, el fondo del puerto, el nido del puerto, la repisa de la nave, detrás
+de las filas del dormitorio, el fondo del canal, la alcoba de las gradas y la Ventana. Hay dos secretos, están en el código con su aviso.
+
+**Probarlo.**
+```
+turno.sh sim node juego/herramientas/acto3d/inundadas_plano.mjs /tmp/x.json [a2_escarabajos]       # sin navegador: lo que se pisa con cada agua, quién queda encerrado, a dónde se llega desde la boca, y ocho semillas de roca
+python3 juego/herramientas/acto3d/inundadas_lamina.py /tmp/x.json /tmp/plano.png [baja|media|alta]  # el plano con cada agua
+URL=... node juego/herramientas/acto3d/inundadas_bot.cjs <recorre|marea|entiende|noentiende|jefe> /tmp/x.json   # SEM=7 JEFE=suya|baja|alta (en `entiende`: arriba o abajo) TOPE=700
+```
+A mano, con `__acto3` puesto antes de abrir: `__inundadas3.ya('baja')` cambia el agua en el momento, `.llama('alta')` la mueve, `.canta('s_larga')` toca una piedra. `__campanaCalla` apaga la ronda, `__sinVistazos` la escena.
+
+**Lo medido.** Se pisan 13 875 celdas entre las tres aguas (los Escarabajos, 7 692): 13 587 con la baja, 8 418 con la media, 6 613 con la alta. Con ocho semillas, lo que cada agua une se une siempre. El bot llega a los treinta y tantos sitios y cofres, toca las once piedras a golpes y abre los tres atajos en 950 s sin trabarse. Parado en 60 sitios al azar
+y cambiando el agua, 60 de 60 quedan en piso firme y con salida a pie. Con enemigos, la arcanista del acto 3 (nivel 42): **el que entiende** llega a Bocaferro en 61 a 63 s por los que cantan y en 161 a 172 s por el puerto. **El que no** le pega a ninguna piedra, explora y espera a la campana: 390, 546 y 631 s. Bocaferro dura de 38 a 45 s con la
+baja (0 a 2 pociones) y cerca de 60 s dejándole su agua (2 o 3). El guion cuesta 0,05 ms por cuadro y 1,4 en el peor, mientras el agua se mueve. En el teléfono cabe todo (16 texturas el programa que más pide). En la página de verdad se entra por la Garganta y se vuelve.
+
+**Lo que le toca al que la vista.**
+- Las medidas no se mueven: la punta de cada piedra es exactamente el agua que llama, y eso se tiene que ver. El verdín llega hoy hasta la alta: faltan las rayas de cal a -4 y a 0 en todas las paredes, y cada punta goteando sobre su ojo de agua.
+- **Lo que enseña sin palabras** está en bruto (`signos`, en `inundadas_obras.ts`): las manos de la boca a tres alturas y, en Los que Cantan, tres figuras con la boca abierta y el agua en la boca, y una cuarta, más chica, con la boca tapada. Talladas de verdad tienen que ser lo primero que se mira: sin eso la ley solo se aprende pegando.
+- La Nave Honda es la catedral: el hoyo del techo, la lluvia en un solo sitio y la única columna de luz, sobre el órgano. En el balcón y en la Ventana la vista ya se abre (`__mirador3d`).
+- Los cuerpos: el trol del pantano y Bocaferro (hoy el ogro), con la campana colgada a unas 5 celdas del piso, que es lo que dice la ley. Al ahogado le faltan `dormir` (secarse y caer) y `dormir_sale` (pararse con el agua): hoy se arman con el final de su muerte y su salida del estanque (`acuesta`, en el guion), y si el cuerpo los trae, los suyos mandan.
+- Los bordes del sur y del este no tienen pared: con la alta el agua pide un cordón de cal que la contenga. El agua se dibuja solo encima de lo que tiene piso (`tiende`), una sola para toda la cueva.
+- La Garganta de la Selva es la otra cara de la boca: la misma soga, la misma agua, y la luz del salto.
+- El sonido: la piedra suena con la campana de siempre a otra altura (0,62, 0,94 y 1,52) más un golpe de piedra. Pide su propia voz de piedra.
+- Para abrirla a la gente se quita `gris` de `mapas/a3_inundadas.ts` y la boca de la Selva se abre sola.
+
+**Flojo.** Está oscura y las cornisas se confunden con la roca: es gris. Lo que flota sube derecho y atraviesa un poco su muelle al bajar. Un enemigo en lo alto y otro al pie de un tajo se pueden pegar si están a menos de dos celdas (el juego no mira alturas). Medido solo con la arcanista: falta pasarle los otros héroes y ver si el de cerca sufre
+la alta. El que entiende y sube por los que cantan se salta el puerto entero. Nadie la oyó ni la vio en un iPhone.
+
 ## El agua viva (1 ene 2027)
 
 Una sola agua para todo el juego: `mundo3d/agua3d.ts`. Río, ojo, pozo, laguna o arroyo son `AguaViva` con otros números, y los charcos del suelo leen las mismas ondas. `__aguaVieja = true` antes de cargar deja la de antes en todas partes.

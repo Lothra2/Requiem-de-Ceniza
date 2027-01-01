@@ -137,10 +137,12 @@ Cruzarla peleando, con dos semillas: **sin idioma** 82 y 116 s, con 9 y 49 s de 
 
 | | la Selva | el Bosque del acto 1 |
 |---|---|---|
-| teléfono | 351 mil, 201 (el peor 512 mil, 276) | 571 mil, 254 (712 mil, 300) |
-| PC | 1.210 mil, 519 (el peor 1.364 mil, 588) | 1.387 mil, 510 (1.418 mil, 522) |
+| teléfono | 353 mil, 202 (el peor 516 mil, 278) | 571 mil, 254 (712 mil, 300) |
+| PC | 1.222 mil, 527 (el peor 1.386 mil, 592) | 1.387 mil, 510 (1.418 mil, 522) |
 
-La selva entera se planta en 0,6 a 1,1 s en esta máquina.
+La selva entera se planta en 0,6 a 1,3 s en esta máquina. El sitio más caro de los retratados es La Flor que Espera (845 llamadas en PC): muchas copias de pocas matas por trozo.
+
+**Lo probado vestida** (1 ene): el bot pasa entero (31 sitios, 1 939 celdas, nadie encerrado de 260, los cuatro toques, las trampas, la reja mal y bien), las mismas 21 637 y 948 celdas, el héroe se ve en 130 sitios al azar en PC y en teléfono (`arboles.cjs`, `SOLO=ve`, apuntado a `a3_selva`), y `limites.cjs movil` cabe en la Selva y en las 14 del acto 1.
 
 **Falta.** Un tambor grabado con dos voces claras (sigue siendo `jefe_tambor` a dos tonos y nadie lo ha oído), y la voz de los monos y de los bambúes (son `silbido` y `madera` con otro tono). Los cuerpos propios: cazacabezas (colgar de un pie, dormir en hamaca, tocar), jabalí y diablillo siguen prestados. El latido en la plaza del Muelle. Verla en un iPhone y en una tarjeta de verdad.
 

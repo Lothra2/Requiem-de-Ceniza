@@ -8,6 +8,7 @@
 //   roces [héroe:base,...]      los brazos contra el cuerpo y la cara, las piernas entre ellas y lo más bajo del arma (cm)
 //   ropa                        cuánto de la falda queda metido en las piernas
 //   resbala [héroe]             los pies en cada golpe y cada poder: como vienen y clavados
+//   piso <héroe> <clips> [n]    cuánto se mete en el piso o flota lo que se cae, se sienta o rueda, con la piel de verdad, y lo más rápido que va cada mano
 //   todos <héroe> [2|3]         una hoja con todos sus movimientos y los números de cada uno (SAL=carpeta)
 //   clips <sale.png> <cols> <w> <h> <puntos por metro> <héroe> <clip@momentos@rumbo@alza> ...   momentos de sus movimientos, desde donde se pida (su cabecera lo cuenta). `RAIZ3D=carpeta` lee el cuerpo y la ficha de prueba de ahí
 //   guardia <sale.png> ...      su guardia, sus tiros seguidos y un poder, con el actor de verdad y el arma que se diga (su cabecera lo cuenta)

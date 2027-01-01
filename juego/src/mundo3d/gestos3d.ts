@@ -8,7 +8,7 @@ import type { Actor, Suceso } from './actores';
 import { calidad, type Luz } from './luz';
 import { NUBE } from './volumen';
 import { DE } from './solidos';
-import { GESTOS } from './gestos_de';
+import { GESTOS } from './gestos_de'; import { DE_HEROES } from './gestos_heroes';
 
 const R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), TAU = Math.PI * 2, KM = () => (calidad.movil ? 0.5 : calidad.tope ? 1.6 : 1), ARDE = 17;
 /** Los que respiran (y echan vaho): los muertos no. */
@@ -25,7 +25,7 @@ export class Gestos3D {
   private gotea(x: number, y: number, z: number, n: number, f: number, dx = 0, dz = 0) { for (let i = 0, N = Math.ceil(n * KM()); i < N; i++) { const a = R() * TAU, v = f * rnd(0.3, 1); this.M.motas.echa({ x, y, z, vx: Math.cos(a) * v * 0.6 + dx * f, vy: rnd(0.2, 1) * f * 0.7, vz: Math.sin(a) * v * 0.6 + dz * f, dur: 0.6, r: 0.34, g: 0.44, b: 0.52, ta: 0.022, gr: 17, roce: 0.4, cl: 1, rebota: 0 }); } }
   private terrones(x: number, z: number, n: number, f: number) { const y = this.M.altura(x, z), P = this.M.poder; P.sol.revienta(x, y + 0.1, z, Math.round(n * KM()), DE.tierra, f, 0.07, { dur: 6 }); P.nubes.echa({ x, y: y + 0.2, z, r: 0.45, dur: 0.9, cl: NUBE.polvo, k: 0.6, crece: 0.9, vy: 0.7 }); }
   suceso(s: Suceso, j: Juego) {
-    this.j = j; const a = s.a, c = a.c, v = s.ev ?? '', M = this.M, sx = Math.sin(a.giro), cx = Math.cos(a.giro), G = GESTOS[a.id + ' ' + v]; if (G) { G(this, s, a); return; }
+    this.j = j; const a = s.a, c = a.c, v = s.ev ?? '', M = this.M, sx = Math.sin(a.giro), cx = Math.cos(a.giro), G = GESTOS[a.id + ' ' + v] ?? DE_HEROES[a.id + ' ' + v]; if (G) { G(this, s, a); return; }
     if (/^sacude/.test(v)) { if (a.id === 'thor') { const p = c.hueso('lomo_3'); for (let i = 0; i < 5; i++) setTimeout(() => { if (M.heroe) this.gotea(p.x, p.y, p.z, 9, 3.4); }, i * 210); } else { const p = c.hueso('hand_l'); this.gotea(p.x, p.y, p.z, 9, 2.6, sx * 0.5, cx * 0.5); } return; }
     if (v === 'rompe' && a.c.arriba.c.n === 'surgir') { this.terrones(s.x, s.z, 11, 4.4); this.son('golpe_hueso', s.x, s.z, 0.4, 0.6); return; } if (/^mano|^pie$/.test(v) && a.c.arriba.c.n === 'surgir') { this.terrones(s.x + rnd(-0.5, 0.5), s.z + rnd(-0.5, 0.5), 4, 2.6); return; }
     if (/^azote/.test(v)) { const p = c.hueso('spine_03'), loco = !!(a.e as any).fm?.frenesi; M.poder.gotas(p.x - sx * 0.5, p.y, p.z - cx * 0.5, loco ? 16 : 7, 2.8, -sx, -cx); if (R() < 0.5) M.estado.sangra(s.x - sx * 0.7, s.z - cx * 0.7, 0.2, 0.6); if (!loco) this.son('penitente_azota', s.x, s.z, 0.34, rnd(0.9, 1.1)); return; }

@@ -1,6 +1,6 @@
 """Cambia unos movimientos en el `.c3d` ya publicado de un héroe y no toca nada más: ni la malla, ni los pesos, ni un byte de los otros clips (29 dic 2026).
 
-    TMP3D=<lo intermedio del héroe> PYTHON cambia_clips.py <monje|alquimista> <clip,clip> [sale.c3d]        sin `sale`, en su sitio, con la ficha
+    TMP3D=<lo intermedio del héroe> PYTHON cambia_clips.py <monje|alquimista> <clip,clip> [sale.c3d]        sin `sale`, en su sitio, con la ficha (`DE=otro.c3d`: de dónde salen los demás movimientos)
 
 Los clips salen de su guión (`heroe_<id>_clips.py`) y la ropa se suelta con los paños ya armados. Hace falta porque el archivo de Lavit que se juega trae cinco movimientos arreglados después de escribirlo (tira_alto, tira_bajo, tira_salto, planta y
 fogata: los codos) que el guión no repite: con `escribe` se pierden. Además deja los clips nuevos en `clips.pkl`, para el día que se vuelva a armar entero."""
@@ -41,7 +41,7 @@ def ficha(ruta, K):
         if m['clip'] in D: k = D[m['clip']]; m['zancada'] = round(float(k['zancada']), 3); m['natural'] = round(float(k['zancada']) / float(k['dur']), 2)
     open(ruta, 'w').write(json.dumps(F, ensure_ascii=False, indent=1) + '\n')
 if __name__ == '__main__':
-    solo = A[1].split(','); p, L = heroe(ID); K = [viste(p, c) for c in L.clips(p, solo)]; dice('movidos y vestidos:', {c['n']: len(c['q']) for c in K}); su = f'{C.RAIZ}/acto1/cuerpos/{ID}.c3d'; mete(su, A[2] if len(A) > 2 else su, K)
+    solo = A[1].split(','); p, L = heroe(ID); K = [viste(p, c) for c in L.clips(p, solo)]; dice('movidos y vestidos:', {c['n']: len(c['q']) for c in K}); su = f'{C.RAIZ}/acto1/cuerpos/{ID}.c3d'; mete(os.environ.get('DE', su), A[2] if len(A) > 2 else su, K)
     if len(A) < 3:
         ficha(f'{C.RAIZ}/src/mundo3d/cuerpos/{ID}.json', K); ru = f'{p.D}/clips.pkl'
         if os.path.exists(ru): V = pickle.load(open(ru, 'rb')); N = {c['n']: c for c in L.clips(p, solo)}; pickle.dump([N.get(v['n'], v) for v in V], open(ru, 'wb'))

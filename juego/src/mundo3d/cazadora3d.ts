@@ -24,7 +24,7 @@ export const EN_MANO_BITS = 15 << 19;
 export const SUELTA_TODO = /^tiro_|^cepo|^entierra|^clava_palo|^siembra|^silba|^senala|^llama_tierra|^bebe|^baja_brazo|^senuelo|^caceria|^quieto_\d/;
 /** Qué lleva en la mano ahora. `F`: la ficha de su cuerpo. */
 export function enLaMano(F: any, a: Actor): number {
-  const c = a.c, k = c.arriba, n = k.c.n, w = c.arma3d, otra = a.id === 'cazadora' && !!w?.nueva && !w.suya && !SUELTA_TODO.test(n), en = (v?: number[]) => { if (v) for (let i = 0; i + 1 < v.length; i += 2) if (k.t >= v[i] && k.t < v[i + 1]) return true; return false; }; if (a.muerto || otra || (w?.pega && !w.suya)) return 0;
+  const c = a.c, k = c.arriba, n = k.c.n, w = c.arma3d, otra = a.id === 'cazadora' && !!w?.nueva && !w.suya && !SUELTA_TODO.test(n), en = (v?: number[]) => { if (v) for (let i = 0; i + 1 < v.length; i += 2) if (k.t >= v[i] && k.t < v[i + 1]) return true; return false; }; if ((a.muerto && !/^morir/.test(n)) || otra || (w?.pega && !w.suya) || (a.id === 'alquimista' && /^quieto(_5)?$/.test(n) && !!w?.nueva && !w.suya && (!!w.r.izq || w.h.fa.manos === 2))) return 0; /* (con la izquierda ocupada Lavit no juega con su frasco) */
   const m = F.masMano?.[n] as number[] | undefined; return (en(F.enMano?.[n]) && (n !== 'guardia' || (k.c as any).flecha !== false) ? 1 << 19 : 0) | (m && en(m.slice(1)) ? 1 << (m[0] - 32) : 0);
 }
 

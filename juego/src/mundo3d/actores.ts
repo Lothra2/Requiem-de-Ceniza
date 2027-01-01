@@ -13,7 +13,7 @@ import { METRO } from './medidas';
 import { fichaDe, gestosDe, saleDe, type Gesto } from './fichas';
 import { EN_MANO_BITS, enLaMano, tiroDe } from './cazadora3d';
 import { empuna, type Receta } from './armas3d';
-import { enGuardia, frenteDeGuardia, ojoDeGuardia } from './guardia3d';
+import { caida, despierta } from './despierta3d'; import { enGuardia, frenteDeGuardia, ojoDeGuardia } from './guardia3d';
 import { cadenaDe, placas, prendeAura, sesga } from './templario3d';
 
 const modelos = new Map<string, { m: Modelo | null; p: Promise<Modelo | null> }>();
@@ -145,8 +145,8 @@ export class Actor {
     if (this.loSuyo(dt, j, sale)) { this.andaba = ''; this.gesto = ''; this.nacio = true; return; } this.nacio = true; if (this.sueltos) this.recoge();
     { const g = e.acc === 'quieto' && e.tipo === 'monstruo' ? clipMente(e, (n) => md.clips.has(n), j.t) : ''; if (g) { if (c.arriba.c.n !== g) c.pon(g, 0.16); c.arriba.vel = 1; this.momentos(sale); this.andaba = ''; this.gesto = ''; this.quietoT = 0; this.avisa = 0; this.estado = (e as Monstruo).estado; return; } }
     { const es = (e as Monstruo).estado as string | undefined; if (es && es !== this.estado) { if (es === 'perseguir' && this.estado && md.clips.has('alerta') && e.acc === 'quieto') { c.pon('alerta', 0.1); this.avisa = md.clips.get('alerta')!.dur; this.gesto = ''; } this.estado = es; } if (this.avisa > 0) { this.avisa -= dt; if (e.acc === 'quieto' && c.arriba.c.n === 'alerta') return; } }
-    if (this.esHeroe && enGuardia(this, j, dt, sale)) return; // (con uno que ya lo vio cerca: guardia3d.ts)
     if (this.id === 'templario' && this.esHeroe && prendeAura(this)) { this.momentos(sale); this.andaba = ''; this.gesto = ''; this.quietoT = 0; return; } // (el gesto de prender un aura: templario3d.ts)
+    if (this.esHeroe && (despierta(this, dt) || enGuardia(this, j, dt, sale))) return; // (con uno que ya lo vio cerca: guardia3d.ts)
     if (e.acc === 'caminar' || e.acc === ('correr' as any)) {
       this.gesto = ''; const huye = ((e as any).fm?.huida?.fase === 'corre' || huyeMente(e)) && md.clips.has('huir'), de = this.deLado, atras = Math.abs(de) > 2.35;
       // la marcha que mejor le queda a lo que avanza de verdad (caminar, trotar, galopar, de costado sin darte la espalda): los pies nunca patinan
@@ -201,7 +201,7 @@ export class Actor {
   /** al terminar de darse vuelta mira a su espalda */ private media = false; private gesto = ''; private gestoAnt = ''; private gestoT = 0; private andaba = ''; private fase = 0; private estado = ''; private avisa = 0;
   private muere(j: Juego, t: Terreno, sale: Suceso[]) {
     this.muerto = true; this.tMuerto = 0; if (this.sueltos) this.recoge(); this.apago = 0; for (const q of (fichaDe(this.id).apagaAlMorir ?? []) as number[]) if (this.gr & (1 << q)) { this.apago |= 1 << q; this.grupo(q, false); } const e = this.e as Monstruo, s = e.sacud, el = ((e as any).mElem ?? '') as string; this.elem = el; const f = s ? Math.min(2.4, (s.k ?? 1) * (1 + (s.f ?? 0) * 1.6) * (s.crit ? 1.35 : 1)) : 0.5, dx = s?.dx ?? 0, dz = s?.dy ?? 0; const c = this.c; void t; void j;
-    if (this.esHeroe || fichaDe(this.id).cortes === false) { c.pon(this.clipDe(['morir_1']), 0.1); c.arriba.vel = 0.9; return; }
+    if (this.esHeroe || fichaDe(this.id).cortes === false) { c.pon(this.esHeroe ? caida(this) : this.clipDe(['morir_1']), 0.1); c.arriba.vel = 0.9; return; }
     if (el === 'frio') { sale.push({ tipo: 'rompe', x: this.x, y: this.y, z: this.z, f, a: this }); this.visible = false; this.c.o.visible = false; return; }
     const D = METRO; c.suelta(dx * (2.6 + f * 2.6), 1.1 + f * 1.5, dz * (2.6 + f * 2.6), s ? { x: this.x - dx * 1.2, y: this.y + D * 0.75, z: this.z - dz * 1.2, r: 5.5, f: 4 + f * 3.2 } : null); sale.push({ tipo: 'cae', x: this.x, y: this.y, z: this.z, f, a: this });
   }

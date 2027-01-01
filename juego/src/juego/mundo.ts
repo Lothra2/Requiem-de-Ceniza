@@ -2398,7 +2398,7 @@ depsFirmas({ mover: (j, e, tx, ty, vel, dt, ultimo) => moverHacia(j, e, tx, ty, 
 depsJefes({ sonar: (j, id, x, y, vol) => sonar(j, id, x, y, vol), particulas: (j, x, y, n, t, c, f, z) => particulas(j, x, y, n, t, c, f, z), efecto: (j, id, x, y, d, e, z, du) => efecto(j, id, x, y, d, e, z, du), letrero: (j, e, t, c) => letrero(j, e, t, c), msg: (j, t, c) => msg(j, t, c), danar: (j, v, g) => danar(j, v, g), golpe: (j, m, k, a) => golpeManiobra(j, m, k, a), enemigos: (j) => enemigosDe(j, false),
   crear: (j, id, nivel, x, y) => (MONSTRUOS[id] ? crearMonstruo(MONSTRUOS[id], nivel, x, y, 0, j.heroe.d.dificultad) : null), lejos: (j, m) => lejosDelJefe(j, m), pelear: (j, m, o, dt, l) => pelear(j, m, o, dt, l), presentar: (j, m) => presentarJefe(j, m),
   mover: (j, e, tx, ty, vel, dt, u) => moverHacia(j, e, tx, ty, vel, dt, u), girar: (e, dx, dy, dt) => { girarHacia(e, dx, dy, dt, sensacionDe(e).giro); } });
-function moverHacia(j: Juego, e: Ent, tx: number, ty: number, vel: number, dt: number, ultimo = false): boolean {
+export function moverHacia(j: Juego, e: Ent, tx: number, ty: number, vel: number, dt: number, ultimo = false): boolean {
   const dx = tx - e.x, dy = ty - e.y, l = Math.hypot(dx, dy);
   if (l < 0.05) return true;
   if (j.t - (e.tMov ?? -9) > 0.12) e.impulso = 0.4;

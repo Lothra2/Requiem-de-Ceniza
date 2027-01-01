@@ -105,6 +105,7 @@ Rick, 31 dic: «incluye al final la revisión con la técnica para el nivel 1, n
 | Behavior Tree | solo los espantapájaros, **falta** en los enemigos | en algunos, **falta** en el resto |
 | Copiar la postura de otro y esconderse de verdad (`tapa3d.ts`, el que te estudia) | sí | sí |
 | Huellas en piso de piedra (`pisadas3d.ts`) | sí, las de él | sí, las de él |
+| Pasar por arriba y por abajo del mismo sitio (`cruce`, `guion_selva.ts`, 1 ene) | **falta**: servirían los puentes de la mina y del claustro | **falta**: las murallas de las Ruinas |
 | Algo que se resuelve pensando | por revisar, tierra por tierra | sí, los Nombres Borrados y el Pozo |
 
 (El acto 1 salió de buscar en el código el 31 de diciembre y no de jugarlo. El 2, de lo aprobado el 28. Lo confirma quien haga la pasada.)

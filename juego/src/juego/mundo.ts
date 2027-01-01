@@ -3626,7 +3626,7 @@ export function recogerSuelo(j: Juego, s: Suelo, solo = false): boolean {
   if (s.o && s.o.rareza !== 'normal') efecto(j, 'pfx:fx_recoger', s.x, s.y, 0, 1, 0, 0.9);
   const h = j.heroe;
   if (s.oro) { h.d.oro += s.oro; if (!(globalThis as any).__oro3?.(j, s)) sonar(j, 'oro'); /* (en el 3D las monedas vuelan al héroe con su sonido: mundo3d/oro3d.ts) */ j.suelo.splice(j.suelo.indexOf(s), 1); return true; }
-  if (s.o && recoger(h.d, s.o)) { sonar(j, 'objeto_cae', undefined, undefined, 0.5); j.suelo.splice(j.suelo.indexOf(s), 1); return true; }
+  if (s.o && recoger(h.d, s.o)) { (globalThis as any).__mano3?.('recoge', s.x, s.y); /* (en 3D se agacha y lo toma: mundo3d/guardia3d.ts) */ sonar(j, 'objeto_cae', undefined, undefined, 0.5); j.suelo.splice(j.suelo.indexOf(s), 1); return true; }
   msg(j, avisoVoz('bolsa_llena', ['No tengo lugar.', 'I have no room.']), '#ff8080');
   if (!solo) sonar(j, 'negado');
   return false;

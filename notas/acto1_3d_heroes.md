@@ -206,3 +206,65 @@ fila o familia sigue con lo que trae cosido. En los nuevos hace falta además `d
 **Lo flojo**: nadie lo vio en un iPhone ni en un PC con tarjeta, y no tiene sonido propio al moverse. El ícono de las legendarias en la bolsa sigue siendo el de su base teñido: la mano ya tiene su silueta y el dibujo todavía no (se puede sacar de la misma forma, con el retrato de `retrato3d.ts`). Con el arma detrás de ella (mirando a la izquierda de la pantalla) la cabeza de la vara asoma por encima de la suya, como con la de antes. De lo nuevo: en guardia el monje cruza los puños delante del
 pecho y las garras o el katar humildes casi no se leen hasta que pega (con los de rango sí). Al correr, la hoja del katar le roza el pecho unos 7 cm, y al terminar un golpe de dos manos el pomo toca la barriga (hasta 12 cm, medido contra cápsulas, un par de cuadros). Los libros, orbes y talismanes de la izquierda siguen siendo los cosidos. El monje pega tres veces en menos de medio segundo
 también con un martillo: el peso se nota en la cadera y en la vuelta, no en el ritmo. En las pruebas, desequipar es `delete equipo.izq`: con `null` el panel del inventario no se dibuja.
+
+## La guardia (1 ene 2027)
+
+Rick: «los movimientos sean de cada héroe diferentes pero naturales», «no quiero que los personajes patinen». Con un enemigo que ya los vio a menos de 14 celdas los tres cambian de cuerpo, no le dan la espalda y pisan de verdad para cualquier lado. **No son clips**: cada pie tiene su sitio en el mundo y de ahí no se
+mueve hasta que le toca levantarlo, y al levantarlo ya sabe dónde va a estar el héroe cuando lo apoye. De las pisadas salen la cadera, el torso que la compensa y los brazos, que llegan un pelo tarde. Por eso vale para cualquier rumbo y cualquier velocidad, frena y gira en su sitio sin patinar, y no engorda ningún `.c3d`.
+
+| Archivo | Qué tiene |
+|---|---|
+| `guardia3d.ts` | Cuándo entran y salen, a quién le dan la cara, a quién miran, cuándo corren para irse, el golpe que reciben, frenar en seco, tomar del piso y abrir. Los números de arriba: `CERCA` 14, `LEJOS` 16,5, `HUYE`, `SALIDA` |
+| `guardia_cuerpo.ts` | Cómo se mueve cada uno: su fila en `GUARDIAS`, sus `manos` y cómo lleva cada clase de arma (`EN_GUARDIA`, la columna que le faltaba a `LLEVA`) |
+| `tela_choca3d.ts` | La falda que no atraviesa las piernas, en todos sus movimientos: el paño alrededor de dos piernas es el hilo tenso que las rodea. Y la faja del monje, que se aparta por donde le queda más cerca |
+| `pies_clavados3d.ts` | El pie que apoya no resbala en ningún golpe ni poder. Si el movimiento se lo lleva lejos, da un pasito |
+
+Ganchos de una línea: `actores.ts` (frente, movimiento, ojos), `cuerpo.ts` (`choca`), `armas3d.ts` (cómo lleva el arma), `mundo.ts` y `cofres3d.ts` (`__mano3`).
+
+- **La arcanista es esgrima**: erguida y de perfil, casi en una línea, el talón de atrás en el aire, la vara apuntándole y la izquierda abierta entre ella y lo que viene. De costado cruza los pies.
+- **Rick es la montaña**: el más bajo de los tres, el peso atrás, descalzo. Los pies rozan el piso y nunca se cruzan: sale uno y el otro llega. La cadera va pareja. Las manos amasan el aire despacio.
+- **Lavit es el conejo**: encorvado y abierto de piernas, los hombros en las orejas, la ballesta arriba que tiembla y vuelve a apuntar, el peso que no se queda quieto. Pasos cortos, y de costado galopa.
+- **Quieto no es una estatua**: el peso pasa de un pie al otro (7 a 10 cm), respira más rápido cuantos más tiene encima, y la mirada va del más cercano al que más se mueve. Si le dan la vuelta, gira con pasos.
+- **El corte**: el que **corre** alejándose (a más de 118 grados del más cercano, más de 0,16 s) da la espalda y corre como siempre. Vuelve a dar la cara al frenar o a menos de 98. Caminando, o corriendo de lado o hacia él, no se la da nunca.
+- **La salida**: medio segundo de vuelta a lo suyo y un gesto que lo termina. Los tres llenan el pecho y lo sueltan. Ella baja la vara, Rick baja el aire con la palma, Lavit sacude la mano.
+- **El golpe que recibe** ya no salta a otro movimiento: el cuerpo se va con él desde donde está y vuelve solo, con los pies clavados. Ella se cubre la cara con el antebrazo, Rick se hunde y casi no se mueve, a Lavit se le va todo. Los que doblan (fuerza de más de 1,7) siguen con su clip.
+- **Sin pelea también**: frenar en seco (los pies paran y el cuerpo sigue de largo), agacharse a tomar lo del piso y la mano en la tapa del cofre. Lo tomado ya es suyo y si se mueve se corta: no frena al que juega.
+- No cambia la velocidad, el daño ni los tiempos del golpe (probado: misma duración y mismo momento con y sin guardia).
+
+**Con números** (en node con el actor de verdad, 60 cuadros, y en la página armada):
+
+| | arcanista | Rick | Lavit |
+|---|---|---|---|
+| el pie apoyado en los ocho rumbos (celdas por segundo, peor) | 0,02 | 0,02 | 0,02 |
+| pasos por segundo caminando y corriendo | 2,5 y 3 | 2,5 y 3,5 | 3,5 y 4 |
+| llega a su guardia / vuelve a lo suyo (s) | 0,33 / 0,4 | 0,25 / 0,4 | 0,33 / 0,5 |
+| frenar en seco: lo que resbalan los dos pies (cm) | 16, ahora 2 | 20, ahora 1 | 32, ahora 1 |
+| recibir un golpe: lo que resbalan (cm) | 72, ahora 4 | 58, ahora 6 | 62, ahora 2 |
+| todos sus golpes y poderes juntos (cm, sin `entrada`) | 724, ahora 80 | 429, ahora 184 | 442, ahora 47 |
+| lo más justo que pasa un brazo del cuerpo (cm) | 6,7 | 8,4 | 3,2 |
+| lo más bajo que va el arma (cm del piso) | 22 | 16 | 53 |
+
+La falda metida en las piernas bajó o quedó igual en los 119 movimientos (al correr, Rick de 2,6 a 0,8 %, ella de 0,5 a 0,1). La faja: `levantarse` de 7,2 a 1,8 cm, `campana_interior` de 3,3 a nada, `elegido` sigue en 6 cm tres cuadros (sentado en el piso) y `loto_dorado` en 4 un cuadro. La túnica de Rick por
+delante ya no va pegada al muslo: cuelga a plomo de la cadera (`aPlomo`) y la empuja la pierna.
+
+**Banderas**: `__sinGuardia` (todo), `__frenaVieja`, `__heridoViejo`, `__piesSueltos`, `__faldaDura`, `__tunicaPegada`.
+
+**Para sumar un héroe**: su fila en `GUARDIAS` (pies, peso, giros, zancada, cómo junta o cruza, cómo frena, cómo recibe y cómo se agacha), su rama en `manos` si su arma cosida pide las dos manos, y lo gordas que son sus piernas en `GORDA`. Las armas salen de `EN_GUARDIA`, que ya tiene las once maneras.
+
+**Mirarlo sin navegador**: `node juego/herramientas/acto3d/cuerpo_lab/arma.mjs <guión>` corre el actor de verdad en node y lo pinta por código en dos segundos (rumbos, pisa, saltos, roces, ropa, resbala, todos, grande: su cabecera dice cada uno). Sirve para cualquier cuerpo. **En el juego**: `guardia.cjs movil|pc [héroe]`.
+
+### La nota de los 119 movimientos
+Mirados uno por uno en su hoja, con sus números al lado (`arma.mjs todos <héroe>`): **suyo**, **de cualquiera** (sirve para otro héroe) o **chimbo**.
+
+| | suyo | de cualquiera | chimbo |
+|---|---|---|---|
+| arcanista (28) | `quieto`, `caminar`, `correr`, `lanzar`, `lanzar_grande`, `al_cielo`, `abanico`, `nova`, `clavar`, `canalizar`, `entrada` | `quieto_2`, `quieto_3` y `quieto_4` (no hace nada, solo está), los seis `atacar_*` (un espadazo con la vara), `aturdido`, `morir_1`, `rodar`, `levantarse` | `herido_*` (resbalaba medio metro) |
+| Rick (49) | sus cuatro marchas y esperas, los tres `atacar_*`, todos los puños, patadas y poderes, `fogata`, `elegido`, `entrada`, `canalizar` | `aturdido`, `morir_1`, `rodar`, `levantarse`, `lanzar` | `herido_*` (se corre y vuelve) |
+| Lavit (42) | `caminar`, `correr`, los `tira_*`, los `tiro_*`, `bebe`, `bebe_fuerte`, `mezcla`, `sopla`, `planta`, `al_cielo`, `quieto_2` a `quieto_4`, `fogata`, `elegido`, `entrada` | `quieto` (está parado con una ballesta), `quieto_5`, `quieto_6`, `lanzar`, `canalizar`, `atacar_1` a `atacar_3`, `morir_1`, `morir_2`, `rodar`, `levantarse` | `herido_*` (mueve 2 cm), `aturdido` (casi no se mueve) |
+
+**Rehecho hoy**: frenar, darse vuelta en su sitio, recibir un golpe (en pelea), recoger y abrir, los cinco que no existían o eran chimbos, en los tres. **Falta, por lo que más se ve**: el parado de Lavit y las esperas de la arcanista (que hagan algo suyo), la cadena de golpes de la arcanista (que pegue como quien nunca quiso pegar),
+`aturdido` de los tres, morir y levantarse de cada uno a su manera. Y los brazos que se meten en el pecho de Rick al cargar: `atacar_3` y `codo` 15 cm, `paso_viento` 12, `atacar_1` 10.
+
+**Lo flojo**: nadie lo vio en un iPhone ni en un PC con tarjeta, ni en video: se miró en láminas y se midió cuadro a cuadro. La ropa es lo que traen los héroes: falta mirar las 38 prendas en guardia. Los otros cuerpos (los mercenarios, la gente) siguen con sus clips. En la entrada a la guardia desde una carrera el brazo de la
+arcanista da un latigazo (17 m/s en los dedos, un cuadro). Los libros y talismanes cosidos de la izquierda van con la mano nueva y no se miraron.
+

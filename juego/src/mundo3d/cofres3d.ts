@@ -131,7 +131,7 @@ export class Cofres3D {
     { const c = this.suyo, T0 = c && TAPA[c.t]; if (!c || !T0 || c.s < 0 || c.s > T0.b + 1.9) { this.rayos.visible = false; this.suyo = c && c.s >= 0 && c.s < 9 ? c : null; } else { const u = this.ur, f = Math.max(0, Math.min(1, (c.s - T0.a) / (T0.b - T0.a))) * Math.max(0, Math.min(1, (T0.b + 1.9 - c.s) / 1.3)), m = c.t === 'maldito'; this.rayos.visible = c.ve && f > 0.01; u.uO.value.set(c.p.x, c.p.y + c.H * 0.7, c.p.z); u.uL.value.set(Math.cos(c.giro) * c.W * 0.84, 0, -Math.sin(c.giro) * c.W * 0.84); u.uF.value = f * f * (c.t === 'madera' ? 0.4 : c.t === 'hierro' ? 0.6 : 1); if (m) u.uC.value.set(0.55, 0.18, 1); else u.uC.value.set(1, 0.66, 0.24); } }
   }
   /** Empieza a abrirse: adentro ya está el oro, y la luz sube con la tapa. */
-  private abre(c: Cofre, j: Juego) {
+  private abre(c: Cofre, j: Juego) { (globalThis as any).__mano3?.('abre', c.p.x, c.p.z); /* (la mano del héroe en la tapa: guardia3d.ts) */
     const M = this.M, m = c.t === 'maldito', rico = c.t !== 'madera'; this.suyo = c; if ((m || c.t === 'noble') && !j.monstruos.some((q) => !q.muerto && !q.dueno && Math.hypot(q.x - c.p.x, q.y - c.p.z) < 12)) M.gracia?.mira(j, c.p.x, c.p.y + 1.1, c.p.z, 1.55, 1.7); M.oro?.cama(c, c.p.x, c.p.y + 0.24, c.p.z, c.giro, c.W * 0.78, c.D * 0.72, Math.round((rico ? 26 : 14) * (calidad.movil ? 0.6 : 1))); M.luz(c.p.x, c.p.y + c.H + 0.55, c.p.z, rico ? 8.5 : 7.5, m ? [5.4, 1.8, 10] : [10.5, 6.4, 1.7], rico ? 2.4 : 1.8, rico ? 5 : 4);
     if (c.k) { const s = Math.sin(c.giro), k = Math.cos(c.giro), f = c.D / 2 + 0.12; c.kv = [c.p.x + s * f, c.p.y + c.H - 0.24, c.p.z + k * f, s * 2.4 + (R() - 0.5), 3.6, k * 2.4 + (R() - 0.5), 0, 0, 0, 0, 9 + R() * 8, (R() - 0.5) * 16]; } void j;
   }

@@ -686,3 +686,36 @@ llevan la Marca. `__tiendaVieja` vuelve a la tienda y al baúl de antes.
   El laboratorio es `trato_lab.html` (`PAG=trato_lab inv_lab.cjs`, con `lab.gestos` y `lab.tira` para las monedas y la tapa cuadro a cuadro). `limites.cjs movil menus` cuenta las texturas de la tienda y del baúl. `inventario.cjs` corre con `__tiendaVieja`, porque prueba los de antes.
 - **Flojo**: nadie lo vio en un iPhone ni en un PC con tarjeta. Los que venden no tienen voz grabada. Las fotos de lo que traen entran en el primer segundo, la primera vez que se ven. En el teléfono el baúl se abre pero no hay lugar para tu cara. La ceja se mueve unos dos
   puntos: se nota más el cabeceo. Las líneas de los cinco, en español y en inglés, esperan que Rick las lea.
+
+## El Libro y el relicario (1 de enero)
+**El Libro de Odrán** es un libro de verdad sobre la losa, abierto al medio en PC y iPad y de a una página en el teléfono, con una vela que se gasta mientras lees. Las hojas son de pergamino: se dan vuelta con el dedo, se doblan, pesan, dejan pasar la luz con lo escrito del otro
+lado, le hacen sombra a la de abajo, y se puede volver a mitad de camino. Lo nuevo lo escribe la pluma delante de ti, negro y mojado, y se seca. Lo que no sabes es un pedazo arrancado con lo que se calcó de lo que decía. Cada hilo tiene su cinta abajo, y el Códice las suyas en el
+canto. **El Códice** es el final de ese mismo libro: el bicho está parado en la hoja, dibujado a pluma, y respira; al tocarlo toma color y gira con el dedo. **El relicario** es la cajita de plata, abierta y vista desde arriba: en la tapa bruñida se ve lo que va a salir antes de
+gastar, y lo de adentro se funde a la vista. `__libroViejo` y `__relicarioViejo` vuelven a los de antes.
+
+| qué | dónde |
+|---|---|
+| el libro: qué hace cada toque, abrir y cerrar, las hojas pintadas, la búsqueda, lo que se escribe solo | `mundo3d/libro3d.ts` (`window.__libro3d`) |
+| la hoja en el aire: la física (dos cantos de 16 tramos que no se estiran, peso, aire, el dedo) | `libro_pliego.ts` |
+| el libro en la tarjeta: tapas, cantos, páginas, hojas, cintas y pluma, la sombra mirada desde la llama | `libro_tomo.ts` (`Mesa.encima`) |
+| qué va en cada hoja y la tinta que la pinta | `libro_hoja.ts` |
+| cintas, pluma, guarda y tapa | `libro_cosas.ts` |
+| dónde va cada cosa en PC, teléfono y iPad | `libro_plano.ts` |
+| el Códice: qué se sabe de cada bicho, cosa y tierra, y el mapa a pluma | `libro_codice.ts`, con `lib_tierras.json` |
+| el bicho en tinta que toma color, la cosa que gira | `libro_lamina.ts` |
+| el relicario: qué va a salir, meter, sacar, fundir | `relicario3d.ts` (`window.__rel3d`), su caja y el metal en `relicario_plano.ts` |
+| los sonidos (broche, lomo, hoja, roce, caída, taco, cinta, pluma; tapa de plata, metal, lo que sale) | `libro_suena.ts`, `hornear/sonido/libro3d.py` (escribe `acto1/sonido/lib.bin` y `lib_banco.json`), `__libroSonidoViejo` |
+
+- **Los textos y la cuenta son los de siempre** (`juego/libro.ts`, `mundo/libro_hilos.ts`, `libro_cierres.ts`, `juego/objetos_d2.ts`): acá solo cambia cómo se ven. Una pieza, un hilo o una receta nueva sale sola.
+- **La letra cae justa en sus puntos**: el ojo ve el plano de la hoja quieta uno a uno, así que una página quieta lee su tinta punto por punto (`texelFetch`) y una en el aire la estira. Lo que ya no está en ese plano (la tapa, lo alzado) tiene su perspectiva, con el ojo debajo del
+  libro (`ojo` en `GeoTomo`), y por eso la hoja se abre hacia arriba al pasar.
+- **La hoja**: el dedo agarra el tramo que tocó y los demás lo siguen. Sola, una mano que no se ve la lleva hasta pasar lo más alto y la suelta. Siempre en pasitos de 1/240, así a 20 o a 120 cuadros cae lo mismo (0,74 s). Puede haber siete en el aire (cuatro en el teléfono). Si hay
+  una yendo para un lado y pides el otro, vuelve esa. Saltar a un hilo son hasta seis hojas seguidas (`tanda`).
+- **Cada hoja son dos láminas**: la tinta (con cuánto tapa) y su bulto, que además dice qué brilla (170 oro, 255 mojado o cera). Con eso el filete de oro y el sello de lacre agarran la vela. El pergamino lo hace la tarjeta, distinto en cada hoja.
+- **La llama que manda se alza para leer** (`uEl`): a su altura de verdad, la sombra de una hoja tapaba la página entera y no se veía su borde.
+- **El Códice nuevo se anota en `codice3d`** (campo opcional): los bichos que tuviste cerca y cuántos cayeron (`juego/hoja.ts` avisa), y las cosas con nombre propio que pasaron por tus manos (sesenta a lo sumo). Una partida de antes
+  arranca con los bichos de las tierras que ya pisó. El mapa a pluma solo muestra lo que anduviste (sale de `mapas`, que la partida ya guardaba). Al dibujar una tierra nueva se vuelve a correr `tierras_codice.mjs`.
+- **Un bicho nuevo no pide nada**: su lámina sale de su cuerpo (`Retrato3D`), en el nivel de jugar. La tinta sale de su hondura y de hacia dónde mira cada punto.
+- **Qué va a salir** (`previo`) mira las mismas reglas que `transmutar` sin tirar un dado: de lo que es al azar dice entre qué, de lo forjado dice entre cuánto y cuánto, y de lo que falta dice qué falta. Una receta nueva pide su renglón ahí (si no, no se anuncia, pero se funde igual).
+- **Trampas**: la bandera `__relicarioViejo` ya existía y quitaba el relicario del juego. En la página en 3D ahora solo cambia el panel. `azar.ts` se queda con el `Math.random` del arranque: cambiarlo después no sirve. La cinta pasa por debajo de la hoja, y en la costura la hoja
+  está más honda: ninguna cinta cuelga de ahí.

@@ -237,6 +237,8 @@ function pasoAnim(j: Juego) {
   }
   if (s > (a.ok ? FUSION + 0.9 : 0.35) && (window as any).__animFijo === undefined) animRel = null;
 }
+/** (mundo3d/relicario3d.ts) lo de adentro del relicario, para el panel nuevo. */
+export const logicaRel = { FUSION, paso: pasoAnim, anim: () => animRel, abierto: () => relAbierto, olvida: () => { relAbierto = null; } };
 /** El panel del relicario: la rejilla de 3 x 4 en su arqueta, el botón de fundir y las recetas que se saben. */
 export function panelRelicario(j: Juego, x: number, y: number, t: number) {
   const U = ui();

@@ -607,6 +607,7 @@ let equipoGrande = false;
 export function rectPanel(lado: 'izq' | 'der'): [number, number, number, number] {
   { const q = lado === 'izq' ? (ui.izq === 'dialogo' ? (globalThis as any).__charla3d : ui.izq === 'viaje' ? (globalThis as any).__viaje3d : ui.izq === 'misiones' ? (globalThis as any).__misiones3d : null) : null, r = q?.rect(); if (r) return r; } // (hablar, viajar y las misiones, nuevos: mundo3d/charla3d.ts, viaje3d.ts y misiones3d.ts)
   { const r = lado === 'izq' && (ui.izq === 'pers' || ui.izq === 'hoja') && (globalThis as any).__per3d?.rect(); if (r) return r; } // (el personaje nuevo, mundo3d/personaje3d.ts)
+  { const r = lado === 'izq' && ui.izq === 'relicario' && (globalThis as any).__rel3d?.rect(); if (r) return r; } // (el relicario, mundo3d/relicario3d.ts)
   { const r = lado === 'izq' && (ui.izq === 'tienda' || ui.izq === 'cofre') && (globalThis as any).__trato3d?.rect(); if (r) return r; } // (el paño del que vende y el baúl por dentro, mundo3d/trato3d.ts)
   { const r = lado === 'der' && (ui.der === 'inv' ? (globalThis as any).__inv3d?.rect() : ui.der === 'habs' || ui.der === 'elegirHab' ? (globalThis as any).__hab3d?.rect() : null); if (r) return r; } // (el inventario nuevo, mundo3d/inventario3d.ts)
   const k = escPanel(), w = 320 * k, h = 432 * k;
@@ -624,12 +625,13 @@ export function dibujarPaneles(j: Juego, t: number) {
   const ex = E.x, ey = E.y, clic = E.clicIzq;
   // (tanda 2 de la revisión de Fable) en el teléfono el inventario, la tienda y el baúl van a pantalla entera, en vistas
   if (ui.izq !== 'dialogo') (globalThis as any).__charla3d?.panel(j, t); (globalThis as any).__viaje3d?.manda(j); (globalThis as any).__misiones3d?.manda(j);
-  (globalThis as any).__trato3d?.antes(j); (globalThis as any).__per3d?.manda(); const entera = pantallaEntera(); // (el personaje nuevo, en el teléfono y el iPad, es la pantalla entera)
+  (globalThis as any).__trato3d?.antes(j); (globalThis as any).__rel3d?.antes(j); (globalThis as any).__per3d?.manda(); const entera = pantallaEntera(); // (el personaje nuevo, en el teléfono y el iPad, es la pantalla entera)
   if (entera) panelesMovil(j, t); else escMovil = 0;
   if (!entera) for (const lado of ['izq', 'der'] as const) {
     const p = ui[lado]; if (!p) continue;
     if ((p === 'habs' && (globalThis as any).__hab3d?.panel(j, t)) || (p === 'elegirHab' && (globalThis as any).__hab3d?.elegir(j))) continue; // (las habilidades nuevas, mundo3d/habilidades3d.ts. `__habilidadesViejas` las de siempre)
     if ((p === 'pers' || p === 'hoja') && (globalThis as any).__per3d?.panel(j, t)) continue; // (el personaje y la hoja de vida nuevos, mundo3d/personaje3d.ts. `__personajeViejo` los de siempre)
+    if (p === 'relicario' && (globalThis as any).__rel3d?.panel(j, t)) continue; // (la cajita de plata, mundo3d/relicario3d.ts. `__relicarioViejo` la arqueta de siempre)
     if ((p === 'tienda' || p === 'cofre') && (globalThis as any).__trato3d?.panel(j, t)) continue; // (el trato nuevo. `__tiendaVieja` la tienda y el baúl de siempre)
     if ((p === 'dialogo' && (globalThis as any).__charla3d?.panel(j, t)) || (p === 'viaje' && (globalThis as any).__viaje3d?.panel(j, t)) || (p === 'misiones' && (globalThis as any).__misiones3d?.panel(j, t))) continue; // (`__charlaVieja`, `__viajeViejo` y `__misionesViejas` los de siempre)
     if (p === 'inv' && (globalThis as any).__inv3d?.panel(j, t)) continue; // (el inventario nuevo. `__inventarioViejo` este de siempre)
@@ -780,7 +782,7 @@ function panelesMovil(j: Juego, t: number) {
 }
 /** Lo de siempre (la tienda, el baúl, el relicario...) a la izquierda del inventario nuevo. Si no caben los dos, el que se toca va adelante (`lado`, en mundo3d/inventario3d.ts). */
 function alLadoMovil(j: Juego, t: number) {
-  const q3 = (globalThis as any).__inv3d, z = ui.izq && ui.der === 'inv' ? (q3.lado() as { x: number; w: number; h: number; ve: number; yo: boolean; corre: () => void } | null) : null; if (!z) return; if ((globalThis as any).__trato3d?.lado(j, z, t)) { q3.trasOtro(j); return; } const D = Math.max(44, Math.ceil(DEDO())), ex = E.x, css = W / Math.max(1, innerWidth);
+  const q3 = (globalThis as any).__inv3d, z = ui.izq && ui.der === 'inv' ? (q3.lado() as { x: number; w: number; h: number; ve: number; yo: boolean; corre: () => void } | null) : null; if (!z) return; if ((globalThis as any).__trato3d?.lado(j, z, t) || (globalThis as any).__rel3d?.lado(j, z, t)) { q3.trasOtro(j); return; } const D = Math.max(44, Math.ceil(DEDO())), ex = E.x, css = W / Math.max(1, innerWidth);
   if (z.ve > 1) {
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, z.ve, H); ctx.clip(); ctx.fillStyle = 'rgb(7,5,4)'; ctx.fillRect(0, 0, z.ve, H); const g = ctx.createLinearGradient(0, 0, z.ve, 0); g.addColorStop(0, 'rgba(40,28,18,0.5)'); g.addColorStop(1, 'rgba(40,28,18,0.06)'); ctx.fillStyle = g; ctx.fillRect(0, 0, z.ve, H); if (ex >= z.ve) { E.x = -1e5; E.clicIzq = false; } const X0 = z.x + 4, CW = z.w - 12, Y0 = 8, CH = H - 16;
     try { if (ui.izq === 'tienda') tiendaMovil(j, X0, Y0, CW, CH, t, D, true); else { const c = ui.izq === 'cofre', r: [number, number, number, number] = c ? [12, 62, 308, 298] : [0, 0, 320, 432], s = Math.max(0.5, Math.min(2, CW / (r[2] - r[0]), (CH - (c ? D + 6 : 0)) / (r[3] - r[1]))), p = ui.izq!; if (c) textoGotico(T('Baúl', 'Chest'), X0 + D + 10, Y0 + D / 2, 18, { medio: true, tono: 'oro' }); recorteMovil(r, s, X0 + Math.floor((CW - (r[2] - r[0]) * s) / 2), c ? Y0 + D + 6 : Y0 + Math.floor((CH - (r[3] - r[1]) * s) / 2), () => (c ? panelCofre(j, 0, 0, t) : dibujarPanel(j, p, 0, t, 0))); } } finally { E.x = ex; ctx.restore(); }

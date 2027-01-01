@@ -83,7 +83,7 @@ const est = {
 };
 /** Para las pruebas: el estado del libro. */
 (window as any).__libro = est;
-export const libroAbierto = () => est.fase !== 'cerrado';
+export const libroAbierto = () => est.fase !== 'cerrado' || !!(globalThis as any).__libro3d?.abierto(); // (el libro de verdad, mundo3d/libro3d.ts. `__libroViejo` vuelve a este)
 
 // ------------------------------------------------------------------ armar las hojas
 const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII'];
@@ -740,6 +740,7 @@ function irA(hoja: number) {
 // ------------------------------------------------------------------ abrir y cerrar
 export function abrirLibro(d: DatosHeroe) {
   if (est.fase !== 'cerrado') return;
+  if ((globalThis as any).__libro3d?.abre(d)) { avisoHud.nuevo = false; return; }
   est.d = d; est.fase = 'abriendo'; est.t = 0; est.vuelta = null; est.escr.clear(); est.quema = null; est.humo = [];
   est.geo = calcGeo(); est.firma = ''; armar(d, est.geo);
   const hayNuevo = est.vistas.some((h) => h.nuevas > 0);
@@ -749,6 +750,7 @@ export function abrirLibro(d: DatosHeroe) {
   Sonido.efecto('libro_abrir', { vol: 0.9 });
 }
 export function cerrarLibro() {
+  if ((globalThis as any).__libro3d?.cierra()) return;
   if (est.fase === 'cerrado' || est.fase === 'cerrando') return;
   terminarEscritos(true);
   est.fase = 'cerrando'; est.t = 0; est.ultimaVista = est.vista;
@@ -757,12 +759,13 @@ export function cerrarLibro() {
   est.volviendo = est.vista > meta;
   if (!est.volviendo) Sonido.efecto('libro_cerrar', { vol: 0.9 });
 }
-export function alternarLibro(d: DatosHeroe) { if (est.fase === 'cerrado') abrirLibro(d); else cerrarLibro(); }
+export function alternarLibro(d: DatosHeroe) { if ((globalThis as any).__libro3d?.abierto()) cerrarLibro(); else if (est.fase === 'cerrado') abrirLibro(d); else cerrarLibro(); }
 
 // ------------------------------------------------------------------ cada cuadro
 let ultimoT = 0;
 /** Dibuja el libro si está abierto y atiende su entrada. Devuelve true si el libro tapa el juego (se come la entrada). */
 export function dibujarLibro(d: DatosHeroe): boolean {
+  if ((globalThis as any).__libro3d?.cuadro(d)) return true;
   if (est.fase === 'cerrado') return false;
   const ahora = performance.now() / 1000, dt = Math.min(0.05, ultimoT ? ahora - ultimoT : 0.016); ultimoT = ahora;
   est.reloj = (window as any).__libroReloj ?? est.reloj + dt;

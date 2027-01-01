@@ -327,7 +327,7 @@ export const olvidarZonas = () => zonasVivas.clear();
 export const MAPA_V = 6; // (4: entrega 6, el hito con su explanada. 5: 22 nov, cada zona del acto 2 con su trazado, silueta y viñetas, acto2_zonas.ts. 6: 22 nov, los monumentos de los actos 2 a 7 en el centro de seis mundos abiertos, monumentos.ts)
 const claveMapa = (z: Zona) => z.id + (z.hueco ? '~o' : '') + '~m' + MAPA_V;
 const empacarMapa = (e: Uint8Array) => { const b = new Uint8Array(Math.ceil(e.length / 8)); for (let i = 0; i < e.length; i++) if (e[i]) b[i >> 3] |= 1 << (i & 7); let s = ''; for (const v of b) s += String.fromCharCode(v); return e.length + ':' + btoa(s); };
-function desempacarMapa(t: string, e: Uint8Array) {
+export function desempacarMapa(t: string, e: Uint8Array) {
   try { const i = t.indexOf(':'); if (+t.slice(0, i) !== e.length) return; const s = atob(t.slice(i + 1)); for (let k = 0; k < e.length; k++) if (s.charCodeAt(k >> 3) & (1 << (k & 7))) e[k] = 1; } catch { /* mapa viejo o roto: se descubre de nuevo */ }
 }
 /** Antes de guardar: anota en el héroe lo descubierto de cada zona visitada en esta sesión. */

@@ -13,6 +13,9 @@ const MENUS = [
   { n: 'hablar', hay: '__charla3d', abre: () => { window.__hablar('odran'); }, listo: () => window.__charla3d.estado().lista && !!window.__charla3d.rostro() },
   { n: 'los encargos', hay: '__misiones3d', abre: () => { window.__ui.izq = 'misiones'; }, listo: () => window.__misiones3d.estado().lista },
   { n: 'el viaje', hay: '__viaje3d', abre: () => { window.__ui.izq = 'viaje'; }, listo: () => window.__viaje3d.estado().lista },
+  { n: 'el libro, con una hoja en el aire', hay: '__libro3d', abre: () => { window.__ui.izq = null; window.__hj = 0; __libro3d.abre(__juego().heroe.d); }, listo: () => { const e = __libro3d.estado(); if (e.lista && e.abre >= 1 && !e.aire.length && !e.tanda && !window.__hj) { window.__hj = 1; __libro3d.pasa(1); } return !!window.__hj && e.lista; } },
+  { n: 'el Códice', hay: '__libro3d', abre: () => { const d = __juego().heroe.d; d.codice3d = { b: { zombi: 3, esqueleto: 1 }, o: [], m: {} }; __libro3d.cierra(); __libro3d.abre(d, 'cx:enemigos'); }, listo: () => { const A = __libro3d.todo(); return !!A?.lista && A.L.estado().some((x) => x.listo); } },
+  { n: 'el relicario', hay: '__rel3d', abre: () => { __libro3d.cierra(); const r = __rel3d.nuevo(); __juego().heroe.d.bolsa = [{ o: r, x: 0, y: 0, b: 0 }]; r.contenido = __rel3d.pide('gemas'); __rel3d.abre(r); }, listo: () => { const e = __rel3d.estado(); return e.lista && e.abre >= 1; } },
 ];
 const { chromium, devices } = require('playwright'); const v = process.argv[2] || 'movil', acto = process.argv[3] || '2';
 const R1 = ['a1_refugio', 'a1_paramo', 'a1_guarida1', 'a1_guarida', 'a1_pastor', 'a1_bosque', 'a1_mina1', 'a1_mina2', 'a1_cementerio', 'a1_cripta', 'a1_abadia1', 'a1_abadia2', 'a1_cata1', 'a1_pozo'], R2 = ['a2_oasis', 'a2_dunas', 'a2_oasis_muerto', 'a2_escarabajos', 'a2_nombres1', 'a2_nombres2', 'a2_ruinas', 'a2_sol', 'a2_tumbas1', 'a2_tumbas2'];

@@ -40,6 +40,7 @@ export function notarHallazgo(d: DatosHeroe, o: Objeto) {
 /** Un monstruo muerto (los invocados, Thor y el Ceniciento no cuentan: no llegan acá). */
 export function contarBaja(d: DatosHeroe, m: { calidad: number; def: { jefe?: boolean }; jefeZona?: boolean }) {
   if (apagada()) return;
+  (globalThis as any).__codice3d?.baja(d, m); // (cuántos de cada uno, mundo3d/libro_codice.ts)
   const h = hojaDe(d), c = (h.m ??= [0, 0, 0]);
   if (m.def.jefe || m.jefeZona || m.calidad >= 3) c[2]++; else if (m.calidad >= 1) c[1]++; else c[0]++;
 }

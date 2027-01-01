@@ -55,6 +55,7 @@ function lista(es: Entrada[], x: number, y: number, vacio: string, dibujarSel?: 
 
 export function panelCodice(j: Juego, x: number, y: number) {
   const d = j.heroe.d;
+  if ((globalThis as any).__libro3d?.codice(j)) return; // (las láminas del libro en 3D, mundo3d/libro3d.ts)
   marco(x, y, 320, 432); titulo(T('Códice', 'Codex'), x, y, 320);
   const pes: [Pestana, string][] = [['notas', T('Libro', 'Book')], ['bestiario', T('Jefes', 'Bosses')], ['decisiones', T('Decisiones', 'Choices')], ['cine', T('Cine', 'Films')]];
   // (21 nov 2026) las notas ahora viven en el Libro de Odrán (J), ordenadas por hilo: la pestaña lo abre

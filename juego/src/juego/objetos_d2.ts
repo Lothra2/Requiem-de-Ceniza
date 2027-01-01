@@ -17,7 +17,7 @@ import { R, entero, elegir, clamp } from '../nucleo/azar';
 const G = globalThis as any;
 export const llavesViejas = () => !!G.__llavesViejas;
 export const pocionesViejas = () => !!G.__pocionesViejas;
-export const relicarioViejo = () => !!G.__relicarioViejo;
+export const relicarioViejo = () => !!G.__relicarioViejo && !G.__acto3d; // (en la página en 3D la bandera solo vuelve a la arqueta de antes: mundo3d/relicario3d.ts)
 export const favoresViejos = () => !!G.__favoresViejos;
 
 // ------------------------------------------------------------------ objetos nuevos

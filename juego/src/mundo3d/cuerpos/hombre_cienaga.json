@@ -1,0 +1,174 @@
+{
+ "id": "hombre_cienaga",
+ "talla": 1.0,
+ "alto": 1.74,
+ "peso": 1.5,
+ "giraMax": 5,
+ "nota": "El hombre de la ciénaga. Muere derritiéndose (`morir_1` corre entero): queda el charco con la mano afuera.",
+ "cortes": false,
+ "variantes": [
+  {
+   "n": "pescador",
+   "grupos": [1, 5],
+   "peso": 4
+  },
+  {
+   "n": "mujer",
+   "grupos": [2, 6],
+   "peso": 3,
+   "talla": 0.96
+  },
+  {
+   "n": "viejo",
+   "grupos": [3, 6],
+   "peso": 3,
+   "talla": 0.97
+  },
+  {
+   "n": "mujer_parda",
+   "grupos": [2, 5],
+   "peso": 2,
+   "talla": 0.95
+  },
+  {
+   "n": "lirios",
+   "grupos": [1, 4, 6],
+   "peso": 0,
+   "talla": 1.07,
+   "nota": "campeones y únicos"
+  }
+ ],
+ "eligeVariante": "al azar por peso; el de los lirios si es campeón",
+ "cadenas": [
+  {
+   "huesos": ["pelo_mata_1", "pelo_mata_2"],
+   "rigidez": 18,
+   "peso": 0.8,
+   "viento": 0.3,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["pelo_boca_1", "pelo_boca_2"],
+   "rigidez": 22,
+   "peso": 0.8,
+   "viento": 0.3,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["tela_reb_1", "tela_reb_2"],
+   "rigidez": 16,
+   "peso": 0.8,
+   "viento": 0.5,
+   "freno": 0.35
+  }
+ ],
+ "luces": [],
+ "mira": {
+  "huesos": {
+   "spine_03": 0.12,
+   "neck_01": 0.2,
+   "Head": 0.4
+  },
+  "giroMax": 62,
+  "alzaMax": 24
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [7, 16],
+    "nota": "se acomoda la cara"
+   }
+  ],
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.14,
+   "nota": "saluda"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.1,
+    "nota": "el abrazo"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.1,
+    "nota": "el brazo largo"
+   }
+  ],
+  "dormir": {
+   "clip": "dormir",
+   "mezcla": 0.5,
+   "sale": "dormir_sale",
+   "nota": "hundido hasta los ojos"
+  },
+  "dormir_sale": {
+   "clip": "dormir_sale",
+   "mezcla": 0.1
+  },
+  "man_embestida": {
+   "clip": "man_embestida",
+   "mezcla": 0.12
+  },
+  "man_pisoton": {
+   "clip": "man_pisoton",
+   "mezcla": 0.1,
+   "nota": "se derrite y revienta"
+  },
+  "man_golpazo": {
+   "clip": "man_golpazo",
+   "mezcla": 0.1
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.18
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.08,
+    "queda": true
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.08,
+    "queda": true
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.621,
+   "natural": 1.39,
+   "hasta": 2.3
+  },
+  {
+   "clip": "correr",
+   "zancada": 2.54,
+   "natural": 3.46,
+   "desde": 2.3
+  }
+ ],
+ "mezclaMarchas": 0.2
+}

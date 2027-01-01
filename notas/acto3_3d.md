@@ -610,6 +610,84 @@ URL=... JS="__banco.cada=()=>{__manglar3.S.v=7;__manglar3.S.tuyo=10}" node juego
 - **Lo alto que se corta**, en una tierra a oscuras, se apaga y se va a jirones (`uCorta.z` en 2): no se ve la trama de puntos, parece un tronco roto.
 - Los que Contestaron llevan cada uno su ropa y su tamaño.
 
+## Las Calles de la Ciudad Hundida (`a3_hundida1`), en gris y cerrada (1 ene 2027)
+
+**La idea: la noche en que la ciudad se hundió se repite, y se juega entera con una ley: a cada uno lo paró una cosa, y la cosa sigue ahí.** Una cuerda, una tranca, una llave que se cae, un hueco. El que sigue a uno hasta el final ve qué lo paró. Lo que se quita de en medio queda quitado, y la próxima noche ese sigue de largo.
+Y el que sigue le abre el paso a otro. No se explica nunca en pantalla.
+
+**La ficha.** Qué decide: a quién sigue esta noche (son doce, y pasan todos a la vez), dónde lo agarra la crecida, y qué le quita a quién. Qué le cuesta: una noche siguiendo a uno es una noche sin ver a los otros, y cada cosa está del otro lado de donde se la ve. Por qué volvería: queda gente parada en una puerta, y desde los
+techos vio la calle que le falta, y desde la calle el techo.
+
+| quién | dónde se queda, todas las noches | qué lo paró | cómo se quita | después |
+|---|---|---|---|---|
+| el perro | tira de la cuerda en el malecón, a la vista de la entrada | la cuerda | se la toca | sube por el techo caído: enseña la primera subida. Si el niño ya pasa, corre detrás de él |
+| la mujer y el niño | golpea la puerta que hay al lado del horno | una tranca, del lado de la plaza | por la plaza, desde el zaguán | suben a la azotea de la plaza. La puerta queda abierta: los Telares y la plaza se unen |
+| el sacerdote | en el séptimo golpe baja la compuerta, y la aguanta con la espalda | le falta la viga | es **la tranca de la otra puerta**: tiene las dos puntas gastadas | la compuerta aguanta 22 s más, para todos y para siempre. Él se va a la azotea de la plaza |
+| la farolera | prende cinco faroles de siete | el tiempo | lo da la viga | prende los dos que nunca se usaron, y el último alumbra un nicho |
+| el guardia y el preso | uno de cada lado de las rejas | la llave se le cae al guardia en el tercer golpe, en el desagüe del puente | se la levanta y se abre | el guardia se salva. El preso corre al torno y suelta la cadena del canal |
+| el barquero | sale de la única casa con luz de su barrio y sube por el canal, al revés de todos. Empuja la cadena con la canoa | la cadena | la suelta el preso | llega al muelle, sube a la niña, y su canoa queda cruzada: une los Tamborileros con los del río |
+| la niña del tambor | espera en el muelle, mirando a la plaza | nadie llega | el barquero o su padre, el que llegue primero | |
+| el que toca | no suelta los palos | alguien tiene que tocar | tocar del otro lado del cuero, cuatro latidos seguidos junto con él, de noche | se va a buscar a la niña. El tambor sigue solo |
+| el ladrón | en el séptimo golpe salta con el saco y no llega | el hueco entre el techo y la Torre | la palma seca que hay al borde: con las dos manos, cae | la palma queda de puente a lo más alto de la ciudad |
+| ella | sale del Palacio y baja por la calzada hasta el agua, sola | nada | no se puede | cuando toca el río, el río entra. La puerta del Palacio la abre ella |
+
+Con las seis cosas quitadas ya no baja nadie a la calle: la noche siguiente están todos en los dos techos que dan a las gradas, callados, y la miran pasar. Ella se da vuelta una vez. La puerta del Palacio no se vuelve a cerrar. Nunca lo miran a uno; el que se salvó, sí.
+
+**La vuelta** (`Noche`, hundida_noche.ts): calma 74 s, noche 62 (siete golpes, uno cada nueve), sube 16, alta 58, baja 14: 3:44 en total. Cada cosa pasa en un golpe, así que se aprende de oído. Quitar algo a mitad de noche vale en el acto: el que le abre la puerta a la que está golpeando la ve pasar. Con un tambor la ciudad se acuerda: el de la plaza y los tres
+chicos de las azoteas empiezan la noche, y con el agua arriba la hacen bajar antes. Así nadie espera.
+
+**Dos ciudades en las mismas celdas.** Abajo, la calle (0) y el canal (-3,6). Arriba, las azoteas (4,6 a 5,2), que nunca se mojan: el agua sube a 4,2 y las canoas quedan en fila de techo a techo. Zaguanes y arcos se pasan por arriba y por abajo. Desde la calle las casas son pared (ni se ve ni se tira a través). El agua no apura ni pega: lo levanta a uno despacio
+entre las ventanas prendidas, mientras flota nadie lo toca, y lo deja en la azotea más cercana. De cada azotea se baja por una escalera o por un toldo.
+
+**Los que pelean.** Los ahogados son los de esa noche que no tienen nombre. Con el agua abajo andan por su calle; mientras suenan los tambores no le pegan a nadie, se paran y miran pasar (si se le pega a uno, despiertan los que tiene cerca); con el agua arriba están en el fondo, de pie, mirando para arriba. Las azoteas son de los diablillos. En el atrio, las damas de la Novia.
+
+**El mapa.** La calzada va derecho del río al Palacio, con el canal al lado. Al oeste los Telares, la plaza y el mercado; al este los Tamborileros; abajo los que vivían del río. Trece lugares con nombre, cinco de ellos rincones. A la entrada la vista recorre la calzada y vuelve. El barco de Ama pasa por el río del este entre el cuarto y el séptimo golpe: se lo ve desde lo más alto
+de la Torre. Hay dos secretos, están en el código con su aviso. **La cara sur de la casa del tambor va vacía, y el agua de enfrente también**: el porqué está en `RESERVADO` (hundida_forma.ts), y es lo primero que tiene que leer quien la vista.
+
+| archivo | qué tiene |
+|---|---|
+| `mundo3d/hundida_forma.ts` | **todas** las medidas: `SUELOS`, `CASAS`, `DOBLES`, `ESCALERAS`, `TAPIAS`, `FLOTAN`, `TOLDOS`, `CIERRAN`, `COSAS`, `FAROLES`, `SITIOS`, `RESERVADO`. Mover algo es tocar acá |
+| `mundo3d/hundida_noche.ts` | la noche, sin nada de dibujo: el reloj, los siete golpes y el camino de cada uno (`plan`). Un camino se escribe una vez y dice dónde se para hasta que le quiten lo suyo (`para`) |
+| `mundo3d/hundida_puesto.ts` | quién anda, los cofres y los nombres de los lugares |
+| `mundo3d/mapas/a3_hundida1.ts` | el plano y la luz. Lleva `gris = true` |
+| `mundo3d/guion_hundida.ts` | la marea, el agua que levanta, arriba y abajo, los de esa noche en pantalla, la tregua, lo que se toca y lo que se guarda (`hundida3d`, opcional) |
+| `mundo3d/hundida_gris.ts` | las obras en gris. Quien la vista cambia esto |
+
+**Probarlo.** Casi todo corre sin navegador:
+```
+npx tsx juego/herramientas/acto3d/hundida_plano.mts /tmp/x.json                       # diez segundos: lo que se pisa, a qué se llega, que nadie atraviese una pared, y dónde termina cada uno según qué se quite
+python3 juego/herramientas/acto3d/hundida_lamina.py /tmp/x.json /tmp/plano.png [baja|alta|noche|doble]
+turno.sh sim node juego/herramientas/acto3d/hundida_bot.mjs <recorre|parado|sigue|noentiende|entiende> [semillas]     # el juego y el guion de verdad, en node. HEROE=monje TOPE=900
+URL=... node juego/herramientas/acto3d/hundida_mira.cjs /tmp/x.png [pc|movil] ["nombre:x,y:fase,segundo:arriba:todo;..."]   # momentos en una lámina, con llamadas y triángulos
+URL=... node juego/herramientas/acto3d/hundida_pagina.cjs /tmp/carpeta [pc|movil]                                     # en la página de verdad: la llegada, la crecida, salir y volver
+```
+A mano, con `__acto3` puesto antes de abrir: `__hundida3.ya('noche', 30)` lleva el reloj a ese segundo, `.quita('puerta')`, `.N` (la noche), `.guardada()`. `__nocheQuieta` para el reloj, `__sinVistazos` la mirada del principio, `__sinGente3` esconde a los de esa noche.
+
+**Lo medido** (1 ene). Se pisan 28 016 celdas entre las dos aguas (el Manglar, 26 335; las Inundadas, 13 907): 24 904 con el agua abajo y 10 716 con el agua arriba, que son una sola red de techos y canoas. 211 enemigos, 120 en la calle y 91 en las azoteas. Parado en 120 sitios de la calle al azar con la crecida encima, los 120 quedan en un techo con salida por las dos aguas, a
+7 celdas de donde estaban (la mitad de las veces) y a 30 a lo sumo. El bot que la recorre llega a los 45 sitios, a los 17 cofres, toca las seis cosas y sale por las dos puntas, sin trabarse.
+- **El que sigue a cada uno** va a 2 o 3 celdas del que camina y a 5 del que corre. Hasta dónde llegan (segundos desde el primer golpe; el río entra a los 62, o a los 84 con la viga):
+
+| | el perro | la mujer y el niño | el guardia | el preso | el barquero | la niña y su padre | el ladrón | el sacerdote | la farolera |
+|---|---|---|---|---|---|---|---|---|---|
+| lo para lo suyo a los | 0 | 23 | 25 | 0 | 25 | 0 | 29 (salta a los 55) | 54 | 62 |
+| si se lo quitan, llega a los | 7 | 35 | 39 | 27 | 31 | 35 | 40 | 87 | 89 |
+
+- **El que no entiende nada** (no toca nada, camina hacia lo que ve) entra al Palacio en las seis corridas: a los 53, 61, 91, 146, 233 y 340 s. Tres veces por la puerta cuando ella sale, tres por las canoas. Sin muertes, de 0 a 4 vidas de daño.
+- **El que entiende** quita las seis cosas en 269 a 428 s y ve la última noche a los 603 a 755: tres o cuatro noches. 5 a 8 vidas de daño y 7 a 11 pociones en todo ese rato, sin muertes, sin esquivar (la arcanista del acto 3, nivel 42).
+- **Lo que cuesta.** De 220 a 480 llamadas en PC con 0,5 a 1,1 millones de triángulos (el Bosque, 600 y 1,4), y de 190 a 280 en el teléfono con 0,4 a 0,7. Ningún programa nuevo de la tarjeta. El guion, 0,1 a 0,2 ms por cuadro; mientras el agua se mueve, 4 ms cada medio segundo (en la nube, cargada).
+- **En la página de verdad** (PC): la mirada de la llegada, los golpes, la crecida que lo levanta a uno y lo deja en el techo, salir al Manglar y volver por el Palacio con lo quitado guardado, sin un error.
+
+**Lo que le toca a quien la vista.**
+- Leer `RESERVADO` antes de tocar la plaza.
+- Las casas son cajas: cada una lleva su cara al sur y al este, que son las que se ven. Las puertas, ventanas y toldos salen de `huecos` y `TOLDOS`. El barrio del río no prende las ventanas esa noche (`oscura`), y desde los techos se tiene que notar.
+- Los de esa noche, con cuerpo propio o con los de la gente del acto, hechos de agua con una luz adentro: hoy son prestados y se ven a puntos. Sus gestos están dichos en `Gesto` (golpea, tira, busca, aguanta, torno, prende, toca, de_rodillas, abraza, vuelta) y hoy se hacen sacudiendo el cuerpo. Con el agua se apagan de abajo arriba.
+- La crecida: que se vea venir por la calzada antes de que suba pareja, y el héroe que nada. El humo de los faroles, el golpe del tambor que mueve el agua de los charcos.
+- El Palacio desde cualquier techo: la cámara no llega (ve unas 42 x 47 celdas), así que tiene que ser su luz. Un reflejo largo y dorado en cada canal que apunte hacia él.
+- El nombre de cada barrio en lo que cuelga: telas a medio hacer, parches de tambor, redes y remos.
+- A qué suena cada golpe en cada barrio, y las voces de abajo del agua. Todo lo de hoy es prestado.
+
+**Flojo.** Las escaleras y los toldos se leen como piedra y tela, no como «por acá». El hilo del tambor (tocar junto con él) no lo probó nadie con las manos. Los ahogados no atacan la canoa: con el agua arriba en la calle no pasa nada. La pelea está medida solo con la arcanista. Desde los techos del este no se ve el Palacio. Y nadie que no leyó esto miró una noche entera y dijo qué entendió.
+
 ## El agua viva (1 ene 2027)
 
 Una sola agua para todo el juego: `mundo3d/agua3d.ts`. Río, ojo, pozo, laguna o arroyo son `AguaViva` con otros números, y los charcos del suelo leen las mismas ondas. `__aguaVieja = true` antes de cargar deja la de antes en todas partes.

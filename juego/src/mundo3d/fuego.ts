@@ -25,6 +25,7 @@ export class Llamas {
   constructor(public tope = 400) { this.g.setAttribute('position', QUAD.p); this.g.setIndex(QUAD.i); this.a = new T.InstancedBufferAttribute(new Float32Array(tope * 4), 4); this.b = new T.InstancedBufferAttribute(new Float32Array(tope * 4), 4); this.a.setUsage(T.DynamicDrawUsage); this.b.setUsage(T.DynamicDrawUsage); this.g.setAttribute('sitio', this.a); this.g.setAttribute('cual', this.b); this.g.instanceCount = 0; this.malla = new T.Mesh(this.g, new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: V_LLAMA, fragmentShader: F_LLAMA, uniforms: { ...comunes }, depthWrite: true, side: T.DoubleSide })); this.malla.frustumCulled = false; }
   empieza() { this.n = 0; }
   pon(x: number, y: number, z: number, r: number, fase = 0, clase = 0, viveza = 1) { if (this.n >= this.tope) return; const i = this.n++ * 4; this.a.array[i] = x; this.a.array[i + 1] = y; this.a.array[i + 2] = z; this.a.array[i + 3] = r; this.b.array[i] = fase; this.b.array[i + 1] = clase; this.b.array[i + 2] = viveza; }
+  /** (subir de nivel) las que estén a menos de `R` crecen un instante */ aviva(x: number, z: number, R: number, k: number) { const a = this.a.array; for (let i = 0; i < this.n * 4; i += 4) { const d = Math.hypot(a[i] - x, a[i + 2] - z); if (d < R) a[i + 3] *= 1 + k * (1 - d / R); } }
   termina() { this.g.instanceCount = this.n; this.a.clearUpdateRanges(); this.b.clearUpdateRanges(); this.a.addUpdateRange(0, this.n * 4); this.b.addUpdateRange(0, this.n * 4); this.a.needsUpdate = this.b.needsUpdate = true; }
 }
 

@@ -1623,7 +1623,7 @@ function hudEscondido(jj: Juego) {
 function dibujarHud(jj: Juego, tiempo: number) {
   // (pruebas, el lab de propuestas del HUD del teléfono, t3910: el mundo sin el HUD de abajo, con la cámara de siempre)
   if ((window as any).__labSinHud) { if (E.tactil) fijarAltoHud(altoHudTactil()); return; }
-  { const q = ((window as any).__inv3d?.rect() ?? ((window as any).__hab3d?.lado() ? (window as any).__hab3d.rect() : null)) as number[] | null; if (q) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, q[0], H); ctx.clip(); } dibujarHud0(jj, tiempo); if (q) ctx.restore(); } // (con el inventario en 3D abierto, el HUD va a su izquierda)
+  { const q = ((window as any).__inv3d?.rect() ?? ((window as any).__hab3d?.lado() ? (window as any).__hab3d.rect() : null)) as number[] | null; const z = ((window as any).__per3d?.rect()?.[2] ?? 0) as number; if (q || z) { ctx.save(); ctx.beginPath(); ctx.rect(z, 0, (q ? q[0] : W) - z, H); ctx.clip(); } dibujarHud0(jj, tiempo); if (q || z) ctx.restore(); } // (con el inventario en 3D abierto, el HUD va a su izquierda)
   // el registro entero (H, su placa o su botón táctil), encima del HUD
   if (hudForja()) panelRegistro(jj, aparatoTactil());
 }

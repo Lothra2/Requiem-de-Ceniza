@@ -572,3 +572,37 @@ enciende desde adentro, suelta chispas y los cirios se avivan. `__habilidadesVie
 
 **Pruebas**: `habilidades.cjs pc|movil|ipad [basico,pone,elige,igual,lee,costo]` sobre la página armada, con clics y toques de verdad. `igual` repite cien acciones al azar en el panel de antes y en el nuevo y compara la partida en cada paso. El laboratorio es
 `hab_lab.html` con `PAG=hab_lab inv_lab.cjs` (`lab.reloj()` para el tiempo de mentira).
+
+## El personaje (1 de enero)
+«El santo que no es»: él, de pie en la hornacina del altar, y delante sus cuatro cirios, fuerza, destreza, vitalidad y energía. **Su altura es tu número** y son la única luz del cuarto, así que uno de mucha fuerza está alumbrado distinto que uno de
+mucha energía. Con puntos por gastar, la sangre baja de la Marca (arde en la clave del arco) hasta el pie de cada cirio y las llamas se inclinan hacia ti. Al sumar late ese lado, el cirio crece ese tanto, la cera chorrea y prende más.
+`__personajeViejo` vuelve a los paneles de hierro (y a la subida de nivel y la caída de antes), `__nivel3dViejo` solo al cartel de nivel y `__velaCaidaVieja` a las palabras sin vela.
+
+| qué | dónde |
+|---|---|
+| qué hace cada clic y cada toque, las llamas, la sangre, dar vuelta la losa, cuándo se arma | `mundo3d/personaje3d.ts` (`window.__per3d`) |
+| la cera de los cirios, cuánto alto le toca a cada número, cuánto alumbra y de qué color | `per_cirios.ts` (`alto01`, `fuerzas`, `TINTE`) |
+| dónde va cada cosa en PC, teléfono y iPad, y el revés | `per_plano.ts` |
+| los dieciséis renglones, y qué te da un punto más | `per_dice.ts` (`FILAS`, `cambios`) |
+| la hoja de vida, con la línea del cantero | `per_hoja.ts` |
+| subir de nivel, la vela de la caída y la que vuelve a prender | `momentos3d.ts` (`window.__momentos3d`) |
+| la llama y el humo en dos dimensiones | `llama2d.ts` |
+| los ocho sonidos | `per_suena.ts`, `hornear/sonido/per3d.py` (escribe `acto1/sonido/per.bin` y `per_banco.json`), `__perSonidoViejo` |
+
+- **El alto** va derecho al principio y cada vez más apretado (`1,25 n / (n + 140)`): 20 puntos son un sexto, 100 la mitad, 300 cuatro quintos. Lo del equipo es cera azul encima de la tuya, y sus cifras van del mismo azul.
+- **Los cirios crecen sin volver a hornear la losa**: `Mesa.crece(caja)` hace de nuevo la cera y rehace lo quieto solo en ese recorte mientras se mueve (un 5 % del panel), y entero una vez al asentarse. El color de cada llama es `Mesa.tin`, lo que arde
+  `cada`, lo que la empuja `sopla`, lo que mide `mide` y cuánto se inclina hacia el que mira `hacia`. Las dos primeras de `luces` son las que tiran la sombra de él: van las dos más fuertes.
+- **Qué te da un punto más** se calcula con `calcular` y un punto más, y se compara: nunca miente. Si con uno no cambia nada, dice con cuántos. Los renglones que se mueven van en verde en la losa misma, con cómo quedarían.
+- **Tocar**: en PC el clic suma al soltar, sostenerlo sigue sumando y correrse antes de soltar no gasta. En el táctil el primer toque mira y el segundo suma, y el signo de más suma al primero.
+- **A la izquierda**: un panel de ese lado necesita el borde mordido por la derecha (`borde` con la cifra al revés), la cámara corrida para el otro lado (`corre` negativo) y el HUD corrido (`corrido` en `hud_pintado.ts`, `izq()` dice cuántos puntos). Con el
+  inventario abierto al otro lado las dos cosas se compensan, y si no queda ancho el HUD no se dibuja.
+- **El revés** es otra `Mesa` con la misma piedra sin hornacina. Se arma después de la cara (en el teléfono, solo con el panel abierto, y se suelta al cerrar). Gira por su eje acostado, así el borde mordido queda del mismo lado.
+- **Las letras que se leen** son las incrustadas (`id` 60 a 95). El 94 es el hueso apagado de los rótulos y 84 a 87 el azul prestado. Los canales de la sangre son los 20 a 25 (oscuros, y no pasan por encima de la cera).
+- **Las texturas**: un iPhone da 16 por programa. La losa con cosas apoyadas (el inventario) pide 16 justas; donde no se apoya nada va `SOLA` y pide 12 (15 en las habilidades, que pedían 19 y en el teléfono habrían salido negras). `limites.cjs movil menus`
+  abre todos los menús y lo revisa: un menú nuevo es un renglón en `MENUS`.
+- **Subir de nivel**: 1,5 s, abajo, encima del HUD. `aviva` multiplica las luces tibias y las llamas que estén a menos de 17 celdas, `avivado` la vela del HUD, y la placa del personaje lleva una llamita mientras queden puntos.
+- **La caída**: la I de «CAÍDO» (la L de «FALLEN») es una vela y su tilde la llama. Se apaga a los 3 s con su humo. Al levantarse, del fuego de la Marca en el HUD (`__marcaHud`) sube una brasa que la prende otra vez. Cuenta los cuadros que se ven y no el
+  reloj, porque cambiar de tierra traba uno largo y no se veía nada.
+
+**Pruebas**: `personaje.cjs pc|movil|ipad [basico,hoja,igual,nivel,muerte,costo]` sobre la página armada. `igual` repite cien puntos al azar en el panel de antes y en el nuevo y compara la partida entera. Las tiras (`lamina`, `crece`, `sube`, `cae`) salen de
+`personaje_laminas.cjs`, con un reloj de mentira. El laboratorio es `per_lab.html` con `PAG=per_lab inv_lab.cjs`.

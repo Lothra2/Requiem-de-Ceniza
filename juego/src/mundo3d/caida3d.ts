@@ -11,6 +11,7 @@ import { pegarGotico } from '../ui/letra_forjada';
 import { puntoGotico, rasterGotico } from '../ui/letra_gotica';
 import { brasaRenglon } from '../ui/brasa_menu';
 import { TITULO } from '../ui/comun';
+import { letraVela, velaCaida } from './momentos3d';
 
 const cl = (v: number) => Math.max(0, Math.min(1, v)), su = (v: number) => { const q = cl(v); return q * q * (3 - 2 * q); }, me = (a: number, b: number, k: number) => a + (b - a) * k, R = Math.random;
 const vieja = () => !!(globalThis as any).__caida3dVieja;
@@ -35,15 +36,17 @@ let linea: { s: string; w: number; tam: number } | null = null;
 /** Lo que se lee: el nombre de lo que pasó, la voz de la Marca y cómo levantarse. */
 export function dibujarCaida(j: Juego): boolean {
   if (vieja()) return false; const t = desdeCaida(j), en = j.idi === 1, k = su((t - 1.7) / 1.2); if (k <= 0) { linea = null; return true; }
-  const S = en ? 'YOU HAVE FALLEN' : 'HAS CAÍDO', A = ctx.getTransform().a || 1; let tam = Math.round(H / (E.tactil ? 8 : 7.4)), kp = puntoGotico(tam, A); const r = rasterGotico(S); while (tam > 18 && r.w * kp / A > W * 0.62) { tam -= 2; kp = puntoGotico(tam, A); }
-  const cel = kp / A, ty = Math.round(H * (E.tactil ? 0.36 : 0.665) + (1 - k) * H * 0.012), tx = Math.round(W / 2 - ((r.w - 4) * cel) / 2), ox = tx - 2 * cel, oy = ty - (r.base + 1) * cel;
+  const S0 = en ? 'YOU HAVE FALLEN' : 'HAS CAÍDO', lv = letraVela(S0), S = lv?.s ?? S0, A = ctx.getTransform().a || 1; let tam = Math.round(H / (E.tactil ? 8 : lv ? 8.3 : 7.4)), kp = puntoGotico(tam, A); const r = rasterGotico(S); while (tam > 18 && r.w * kp / A > W * 0.62) { tam -= 2; kp = puntoGotico(tam, A); }
+  const cel = kp / A, ty = Math.round(H * (E.tactil ? 0.36 : lv ? 0.655 : 0.665) + (1 - k) * H * 0.012), tx = Math.round(W / 2 - ((r.w - 4) * cel) / 2), ox = tx - 2 * cel, oy = ty - (r.base + 1) * cel;
   ctx.save();
   { const g = ctx.createLinearGradient(0, ty - tam * 1.7, 0, ty + tam * 1.55), v = 0.62 * k; g.addColorStop(0, 'rgba(4,1,2,0)'); g.addColorStop(0.36, `rgba(4,1,2,${v})`); g.addColorStop(0.7, `rgba(4,1,2,${v})`); g.addColorStop(1, 'rgba(4,1,2,0)'); ctx.fillStyle = g; ctx.fillRect(0, ty - tam * 1.7, W, tam * 3.25); }
   { ctx.globalCompositeOperation = 'lighter'; const RR = r.w * cel * 0.62, g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1), la = 0.8 + 0.2 * Math.sin(t * 2.6); g.addColorStop(0, `rgba(200,34,12,${0.3 * k * la})`); g.addColorStop(1, 'rgba(120,10,4,0)'); ctx.save(); ctx.translate(W / 2, ty - tam * 0.36); ctx.scale(RR, tam * 1.15); ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); ctx.globalCompositeOperation = 'source-over'; }
+  ctx.save(); if (lv) { /* (las letras, menos la que es una vela) */ const a = ox + lv.x0 * cel, b = ox + lv.x1 * cel; ctx.beginPath(); ctx.rect(0, 0, a - cel * 0.5, H); ctx.rect(b + cel * 0.5, 0, W, H); ctx.clip(); }
   brasaRenglon('caida3d', S, tam, TITULO, tx, ty, k * 0.9, t, 'atras', true); pegarGotico(S, 'sangre', 'grande', ox, oy, kp, k); ctx.save(); ctx.globalAlpha = k * (0.34 + 0.16 * Math.sin(t * 2.6)); pegarGotico(S, 'brasa', 'grande', ox, oy, kp, ctx.globalAlpha); ctx.restore(); brasaRenglon('caida3d', S, tam, TITULO, tx, ty, k * 0.8, t, 'adelante', true);
+  ctx.restore(); if (lv) velaCaida(ox + lv.x0 * cel, ox + lv.x1 * cel, ty + cel, r.alto * cel, cel, t, k, en);
   // la voz de la Marca, debajo
-  const v = lineaCaida(), k2 = su((t - 2.7) / 1); if (v && k2 > 0) { const s = v[en ? 1 : 0]; let q = Math.max(13, Math.round(H / 27)); if (!linea || linea.s !== s) { for (;;) { ctx.font = `italic 500 ${q}px Alegreya, Georgia, serif`; const w = ctx.measureText(s).width; if (w < W * 0.72 || q <= 11) { linea = { s, w, tam: q }; break; } q--; } } ctx.globalAlpha = k2; ctx.font = `italic 500 ${linea!.tam}px Alegreya, Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, linea!.tam / 6); ctx.strokeStyle = 'rgba(8,2,2,.85)'; const y = ty + tam * 0.72; ctx.strokeText(s, W / 2, y); ctx.fillStyle = '#ffab7c'; ctx.fillText(s, W / 2, y); }
+  const v = lineaCaida(), k2 = su((t - (lv ? 3.25 : 2.7)) / 1); if (v && k2 > 0) { const s = v[en ? 1 : 0]; let q = Math.max(13, Math.round(H / 27)); if (!linea || linea.s !== s) { for (;;) { ctx.font = `italic 500 ${q}px Alegreya, Georgia, serif`; const w = ctx.measureText(s).width; if (w < W * 0.72 || q <= 11) { linea = { s, w, tam: q }; break; } q--; } } ctx.globalAlpha = k2; ctx.font = `italic 500 ${linea!.tam}px Alegreya, Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, linea!.tam / 6); ctx.strokeStyle = 'rgba(8,2,2,.85)'; const y = ty + tam * (lv ? 0.80 : 0.72); ctx.strokeText(s, W / 2, y); ctx.fillStyle = '#ffab7c'; ctx.fillText(s, W / 2, y); }
   // y cómo levantarse, cuando ya se puede
-  const k3 = su((t - esperaMuerte()) / 0.7); if (k3 > 0) { ctx.globalAlpha = k3 * (0.72 + 0.28 * Math.sin(t * 3.1)); textoGotico(E.tactil ? (en ? 'Tap to rise' : 'Toca para levantarte') : en ? 'Click to rise' : 'Haz clic para levantarte', W / 2, Math.round(E.tactil ? H * 0.7 : ty + tam * 1.42), Math.max(13, Math.round(H / 32)), { alin: 'center', tono: 'hueso', brillo: 0.35, max: W * 0.7 }); }
+  const k3 = su((t - esperaMuerte()) / 0.7); if (k3 > 0) { ctx.globalAlpha = k3 * (0.72 + 0.28 * Math.sin(t * 3.1)); textoGotico(E.tactil ? (en ? 'Tap to rise' : 'Toca para levantarte') : en ? 'Click to rise' : 'Haz clic para levantarte', W / 2, Math.round(E.tactil ? H * 0.7 : ty + tam * (lv ? 1.56 : 1.42)), Math.max(13, Math.round(H / 32)), { alin: 'center', tono: 'hueso', brillo: 0.35, max: W * 0.7 }); }
   ctx.restore(); return true;
 }

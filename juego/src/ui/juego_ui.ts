@@ -605,6 +605,7 @@ let equipoGrande = false;
 /** Dónde queda cada panel en pantalla real (para clics fuera y para la barra). */
 (window as any).__rectPanel = (lado: 'izq' | 'der') => { const [x, y, w, h] = rectPanel(lado), rc = ctx.canvas.getBoundingClientRect(), k = rc.width / W; return [rc.left + x * k, rc.top + y * k, w * k, h * k]; };
 export function rectPanel(lado: 'izq' | 'der'): [number, number, number, number] {
+  { const r = lado === 'izq' && (ui.izq === 'pers' || ui.izq === 'hoja') && (globalThis as any).__per3d?.rect(); if (r) return r; } // (el personaje nuevo, mundo3d/personaje3d.ts)
   { const r = lado === 'der' && (ui.der === 'inv' ? (globalThis as any).__inv3d?.rect() : ui.der === 'habs' || ui.der === 'elegirHab' ? (globalThis as any).__hab3d?.rect() : null); if (r) return r; } // (el inventario nuevo, mundo3d/inventario3d.ts)
   const k = escPanel(), w = 320 * k, h = 432 * k;
   const y = compacto() ? Math.max(0, (H - h) / 2) : Math.max(0, (H - BAR_H - h) / 2);
@@ -620,11 +621,12 @@ export function dibujarPaneles(j: Juego, t: number) {
   ui.encima = null;
   const ex = E.x, ey = E.y, clic = E.clicIzq;
   // (tanda 2 de la revisión de Fable) en el teléfono el inventario, la tienda y el baúl van a pantalla entera, en vistas
-  const entera = pantallaEntera();
+  (globalThis as any).__per3d?.manda(); const entera = pantallaEntera(); // (el personaje nuevo, en el teléfono y el iPad, es la pantalla entera)
   if (entera) panelesMovil(j, t); else escMovil = 0;
   if (!entera) for (const lado of ['izq', 'der'] as const) {
     const p = ui[lado]; if (!p) continue;
     if ((p === 'habs' && (globalThis as any).__hab3d?.panel(j, t)) || (p === 'elegirHab' && (globalThis as any).__hab3d?.elegir(j))) continue; // (las habilidades nuevas, mundo3d/habilidades3d.ts. `__habilidadesViejas` las de siempre)
+    if ((p === 'pers' || p === 'hoja') && (globalThis as any).__per3d?.panel(j, t)) continue; // (el personaje y la hoja de vida nuevos, mundo3d/personaje3d.ts. `__personajeViejo` los de siempre)
     if (p === 'inv' && (globalThis as any).__inv3d?.panel(j, t)) continue; // (el inventario nuevo. `__inventarioViejo` este de siempre)
     const [x0, y0, , ] = rectPanel(lado), k = escPanel();
     // el panel se dibuja en su tamaño de siempre y se escala; la entrada se pasa al mismo espacio

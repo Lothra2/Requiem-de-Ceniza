@@ -14,6 +14,7 @@ let mom: { t0: number; nivel: number; fuerte: boolean } | null = null;
 export const nivelViejo = () => p10Viejo('__nivelViejo');
 /** Lo llama main.ts con el evento 'nivel': arranca el momento y le da su peso al mundo. */
 export function momentoNivel(j: Juego, tiempo: number, efecto: (id: string, x: number, y: number, z?: number, esc?: number) => void, sonar: (id: string, vol?: number, tono?: number) => void) {
+  if ((globalThis as any).__momentos3d?.subio(j)) return; // (en la página en 3D: las velas se avivan y la Marca susurra, mundo3d/momentos3d.ts. `__nivel3dViejo` el cartel de siempre)
   if (nivelViejo()) return;
   const n = j.heroe.d.nivel, fuerte = n <= 3;
   mom = { t0: tiempo, nivel: n, fuerte };
@@ -26,6 +27,7 @@ export function momentoNivel(j: Juego, tiempo: number, efecto: (id: string, x: n
 }
 /** Encima del mundo: el cartel y el resplandor de pantalla. */
 export function dibujarMomentoNivel(tiempo: number) {
+  if ((globalThis as any).__momentos3d?.dibuja()) return;
   if (!mom || nivelViejo()) return;
   const dur = mom.fuerte ? 3.2 : 2.2, t = tiempo - mom.t0;
   if (t > dur || t < 0) { mom = null; return; }

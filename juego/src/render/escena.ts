@@ -542,7 +542,7 @@ function dibujarMundo0(j: Juego, dt: number, tiempo: number) {
   else panoramica(dt);
   // (pruebas, 7 dic: `__camFija = true` deja la cámara donde está; la usa t3100 con los poderes que mueven al héroe)
   { const w = window as any; if (w.__camFija) { if (!w.__camFijaXY) w.__camFijaXY = [cam.x, cam.y]; cam.x = w.__camFijaXY[0]; cam.y = w.__camFijaXY[1]; } else if (w.__camFijaXY) w.__camFijaXY = null; }
-  for (const q of [(globalThis as any).__inv3d, (globalThis as any).__hab3d]) if (q) { if (q.tapa()) { picksAnt = picks; picks = []; return; } cam.x += q.corre(); } // (el inventario en 3D: en el teléfono tapa el mundo y no se dibuja; en PC la cámara se corre para que el héroe quede en lo que se ve)
+  for (const q of [(globalThis as any).__inv3d, (globalThis as any).__hab3d, (globalThis as any).__per3d]) if (q) { if (q.tapa()) { picksAnt = picks; picks = []; return; } cam.x += q.corre(); } // (el inventario en 3D: en el teléfono tapa el mundo y no se dibuja; en PC la cámara se corre para que el héroe quede en lo que se ve)
   { const M = mundo3dDe(z); if (M) { mundoEn3D(M, j, dt, tiempo); return; } if (relieve3d.alto) relieve3d.alto = relieve3d.pisar = null; } // (acto 1 en 3D)
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   picksAnt = picks; picks = []; vivasMonstruo = 0; finasMonstruo = 0;

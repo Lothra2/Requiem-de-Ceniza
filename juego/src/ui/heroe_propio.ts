@@ -176,5 +176,7 @@ export function marcasCaida(d: DatosHeroe, zona: string, p: (x: number, y: numbe
   });
 }
 void IDI;
+/** (el personaje en 3D, mundo3d/per_hoja.ts) lo mismo que dice la hoja de siempre. */
+export const logicaHoja = { horasTxt, fechaTxt, mejorQueLleva, DIF };
 /** Para las pruebas (t1702): lo mismo que corren los botones. */
 (window as any).__heroePropio = { opciones: opcionesHeroePropio, usarOlvido, cuentaReinicio, hayQueReiniciar, zonasPisadas, tituloDe };

@@ -51,7 +51,7 @@ export function orbesVivos(j: Juego, P: Pulso, R: number, t: number): (lado: 'v'
 interface Caja { x: number; y: number; w: number; h: number }
 interface GeoPC { clave: string; k: number; W: number; H: number; R: number; V: [number, number]; Mn: [number, number]; x0: number; x1: number; yT: number; hC: number; pod: Caja[]; ven: Caja[]; ata: Caja[]; fr: Caja[]; pla: { id: string; c: Caja }[]; ros: [number, number, number, number]; rec: Caja; xp: Caja; eC: number; tapa: number }
 function geoPC(W: number, H: number): GeoPC | null {
-  const k = Math.min(Math.max(0.68, H / 1080), W / 1720); if (k < (G.__inv3d?.rect() || G.__hab3d?.lado() ? 0.42 : 0.5)) return null; const u = (v: number) => Math.round(v * k), hC = u(84), yT = H - hC, S = u(54), gS = u(3), lW = u(66), lH = u(104), fW = u(48), fH = u(64), gG = u(9), pW = u(33), pH = u(27), cen = u(150);
+  const k = Math.min(Math.max(0.68, H / 1080), W / 1720); if (k < (G.__inv3d?.rect() || G.__hab3d?.lado() || G.__per3d?.izq() ? 0.42 : 0.5)) return null; const u = (v: number) => Math.round(v * k), hC = u(84), yT = H - hC, S = u(54), gS = u(3), lW = u(66), lH = u(104), fW = u(48), fH = u(64), gG = u(9), pW = u(33), pH = u(27), cen = u(150);
   const tot = 2 * (2 * pW + u(4) + gG + lW + gG + 5 * S + 4 * gS + gG + 2 * fW + gG) + cen; let x = Math.round((W - tot) / 2); const x0 = x, yS = yT + u(23), pod: Caja[] = [], ven: Caja[] = [], ata: Caja[] = [], fr: Caja[] = [], pla: GeoPC['pla'] = [];
   const placas = (ids: string[]) => { ids.forEach((id, i) => pla.push({ id, c: { x: x + (i % 2) * (pW + u(4)), y: yT + u(22) + (i >> 1) * (pH + u(3)), w: pW, h: pH } })); x += 2 * pW + u(4); }, V0 = medidas().ventana.vano!;
   const ventana = () => { const v: Caja = { x, y: H - u(3) - lH, w: lW, h: lH }, e = lW / medidas().ventana.w, ey = lH / medidas().ventana.h; ven.push(v); const w = (V0[2] - V0[0]) * e; pod.push({ x: Math.round(x + V0[0] * e), y: Math.round(v.y + V0[3] * ey - w), w: Math.round(w), h: Math.round(w) }); x += lW; };
@@ -106,10 +106,12 @@ const PLACA: Record<string, { panel?: PanelId | 'mapa'; lado?: 'izq' | 'der'; es
 };
 const rectos: Record<string, [number, number, number, number]> = {};
 
+/** Lo mismo, corrido `X` puntos a la derecha (con un panel a la izquierda, mundo3d/personaje3d.ts). */
+const CORRE = new WeakMap<Arm, { X: number; a: Arm }>(); function corrido(a: Arm, X: number): Arm { if (!X) return a; const q = CORRE.get(a); if (q?.X === X) return q.a; const g = a.g, c = (b: Caja): Caja => ({ ...b, x: b.x + X }), n: Arm = { ...a, izqX: a.izqX + X, monX: a.monX + X, derX: a.derX + X, conX: a.conX + X, ojos: a.ojos.map(([x, y]) => [x + X, y] as [number, number]), vela: [a.vela[0] + X, a.vela[1]], g: { ...g, V: [g.V[0] + X, g.V[1]], Mn: [g.Mn[0] + X, g.Mn[1]], x0: g.x0 + X, x1: g.x1 + X, pod: g.pod.map(c), ven: g.ven.map(c), ata: g.ata.map(c), fr: g.fr.map(c), pla: g.pla.map((q) => ({ id: q.id, c: c(q.c) })), ros: [g.ros[0] + X, g.ros[1], g.ros[2], g.ros[3]], rec: c(g.rec), xp: c(g.xp) } }; CORRE.set(a, { X, a: n }); return n; }
 /** El HUD de PC. false: la pantalla no da el ancho (va la barra de siempre). */
 export function dibujarHudPintado(j: Juego, t: number): boolean {
   for (const q of ['agresivo', 'golpe', 'poder', 'barra', 'casaVida', 'casaMana', 'forjaMsg']) delete hud[q];
-  const W = Math.min(G.__inv3d?.ancho(ctx.canvas.width) ?? ctx.canvas.width, G.__hab3d?.ancho(ctx.canvas.width) ?? ctx.canvas.width), H = ctx.canvas.height, A = armar(W, H); if (!A) { if (G.__inv3d?.rect() || G.__hab3d?.lado()) return true; fijarAltoHud(96); return false; }
+  const X = Math.round(G.__per3d?.izq() ?? 0), W = Math.min(G.__inv3d?.ancho(ctx.canvas.width) ?? ctx.canvas.width, G.__hab3d?.ancho(ctx.canvas.width) ?? ctx.canvas.width) - X, H = ctx.canvas.height, A0 = armar(W, H), A = A0 && corrido(A0, X); if (!A) { if (G.__inv3d?.rect() || G.__hab3d?.lado() || X) return true; fijarAltoHud(96); return false; }
   const g = A.g, k = g.k, u = (v: number) => Math.round(v * k), L = (v: number) => v / RES, rect = (c: Caja): [number, number, number, number] => [L(c.x), L(c.y), L(c.w), L(c.h)], h = j.heroe, d = h.d, P = pulsoHud(j, t), viva = 1 - P.muerto;
   G.__hudForja = () => ({ ...rectos }); fijarAltoHud(Math.round(L(g.hC + u(14))));
   const mx = E.x * RES, my = E.y * RES, en = (c: Caja) => mx >= c.x && mx < c.x + c.w && my >= c.y && my < c.y + c.h;
@@ -120,13 +122,13 @@ export function dibujarHudPintado(j: Juego, t: number): boolean {
   if (viva > 0.05) for (const [ox, oy] of A.ojos) { const a = (0.5 + 0.16 * Math.sin(t * 2.3) + P.lat * 0.6 + P.jefe * 0.25) * viva; brillo(ox, oy, u(11), '255,72,20', a * 0.8); ctx.fillStyle = `rgba(255,${Math.round(150 + 70 * P.lat)},70,${cl(a + 0.2)})`; ctx.beginPath(); ctx.arc(ox, oy, Math.max(0.9, 1.5 * k), 0, 7); ctx.fill(); }
   malesOrbe(j, g.V[0], g.V[1], g.R / 2, 2, t);
   // ---- el maná: el monje detrás; su vela se achica y se apaga con él
-  { const m = cl((P.kM - 0.03) / 0.25) * viva, par = 0.90 + 0.06 * Math.sin(t * 9.3) + 0.05 * Math.sin(t * 23.7); ctx.drawImage(A.mon, A.monX, A.monY); if (m < 0.995) { ctx.globalAlpha = 1 - m; ctx.drawImage(A.mon0, A.monX, A.monY); ctx.globalAlpha = 1; } if (m > 0.02) brillo(A.vela[0], A.vela[1], u(48) * (0.7 + 0.3 * m), '255,150,60', 0.42 * m * par); }
+  { const m = cl((P.kM - 0.03) / 0.25) * viva, par = 0.90 + 0.06 * Math.sin(t * 9.3) + 0.05 * Math.sin(t * 23.7); ctx.drawImage(A.mon, A.monX, A.monY); if (m < 0.995) { ctx.globalAlpha = 1 - m; ctx.drawImage(A.mon0, A.monX, A.monY); ctx.globalAlpha = 1; } if (m > 0.02) { const av = G.__momentos3d?.avivado() ?? 0; brillo(A.vela[0], A.vela[1], u(48) * (0.7 + 0.3 * m) * (1 + 0.9 * av), '255,150,60', (0.42 + 0.5 * av) * m * par); } }
   pega('m', g.Mn[0], g.Mn[1]); ctx.drawImage(A.der, A.derX, A.derY);
   if (P.subio > 0) for (const c of [g.V, g.Mn]) brillo(c[0], c[1], g.R * 2, '255,190,90', 0.35 * P.subio);
   ctx.restore();
   // los números al pasar por encima
   for (const [c, id] of [[g.V, 'vida'], [g.Mn, 'mana']] as [[number, number], string][]) { const r = rect({ x: c[0] - g.R, y: c[1] - g.R, w: g.R * 2, h: g.R * 2 }); rectos[id === 'vida' ? 'orbeVida' : 'orbeMana'] = r; if (!ui.mano && Math.hypot(mx - c[0], my - c[1]) < g.R) { ui.sobreUI = true; letrero(id === 'vida' ? `${T('Vida', 'Life')}: ${Math.ceil(h.vida)} / ${h.vidaMax}` : `${T('Maná', 'Mana')}: ${Math.floor(h.mana)} / ${h.c.manaMax}`, r[0] + r[2] / 2, r[1] - 10, Math.max(1, Math.round(RES * 1.15)), id === 'vida' ? '#ffb0a0' : '#b8c8ff'); } }
-  hud.casaVida = [0, L(A.izqY), L(u(230)), L(H - A.izqY)]; hud.casaMana = [L(W - u(230)), L(A.derY), L(u(230)), L(H - A.derY)]; hud.barra = [L(g.x0), L(g.yT), L(g.x1 - g.x0), L(g.hC)]; rectos.panel = hud.barra; hud.forjaMsg = [L(u(18)), L(A.izqY + u(8)), 10, 10];
+  hud.casaVida = [L(X), L(A.izqY), L(u(230)), L(H - A.izqY)]; hud.casaMana = [L(X + W - u(230)), L(A.derY), L(u(230)), L(H - A.derY)]; hud.barra = [L(g.x0), L(g.yT), L(g.x1 - g.x0), L(g.hC)]; rectos.panel = hud.barra; hud.forjaMsg = [L(X + u(18)), L(A.izqY + u(8)), 10, 10];
 
   // ---- los poderes: primero lo de adentro, después la consola con sus marcos encima
   const casilla = (hb: Habilidad, c: Caja, extra: Partial<EstadoCasilla> = {}) => {
@@ -157,14 +159,14 @@ export function dibujarHudPintado(j: Juego, t: number): boolean {
   const ag = !!(d as any).agresivo; for (const { id, c } of g.pla) { const def = PLACA[id], enc = !ui.mano && en(c), ab = id === 'registro' ? registroAbierto() : id !== 'agresivo' && id !== 'correr' && (def.panel === 'mapa' ? ui.mapa : ui.izq === def.panel || ui.der === def.panel), sg = id === 'agresivo' ? (ag ? 'espada' : 'escudo') : id === 'correr' ? (h.correr ? 'correr' : 'caminar') : id, s = signo(sg, c.h * 0.29, enc || ab ? 2 : id === 'correr' && !h.correr ? 0 : 1), px = enc && E.izq ? 1 : 0;
     if (enc || ab) brillo(c.x + c.w / 2, c.y + c.h / 2, c.w * 0.6, '255,170,70', 0.35); if (id === 'agresivo' && ag) brillo(c.x + c.w / 2, c.y + c.h / 2, c.w * 0.6, '255,50,20', 0.42); ctx.drawImage(s, Math.round(c.x + c.w / 2 - s.width / 2) + px, Math.round(c.y + c.h / 2 - s.height / 2) + px);
     if (id === 'correr') { const { k: q, agotado } = fraccionAguante(j); if (q < 0.999 || agotado) { const w = c.w - u(8); ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillRect(c.x + u(4), c.y + c.h - u(7), w, u(3)); ctx.fillStyle = agotado ? (Math.floor(t * 6) % 2 ? '#e04a24' : '#7a2010') : q < 0.25 ? '#d07a30' : '#e0bc5c'; ctx.fillRect(c.x + u(4), c.y + c.h - u(7), Math.round(w * q), u(3)); } }
-    if ((id === 'pers' && d.puntosAtrib > 0) || (id === 'habs' && d.puntosHab > 0)) { const q = 0.6 + 0.4 * Math.sin(t * 5); brillo(c.x + c.w - u(5), c.y + u(5), u(12), '255,190,70', q); ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(c.x + c.w - u(5), c.y + u(5), Math.max(1.5, 2.6 * k), 0, 7); ctx.fill(); }
+    if (((id === 'pers' && d.puntosAtrib > 0) || (id === 'habs' && d.puntosHab > 0)) && !G.__momentos3d?.llamita(ctx, c.x + c.w - u(6), c.y + u(8), u(19), id === 'pers' ? 1 : 2)) { const q = 0.6 + 0.4 * Math.sin(t * 5); brillo(c.x + c.w - u(5), c.y + u(5), u(12), '255,190,70', q); ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(c.x + c.w - u(5), c.y + u(5), Math.max(1.5, 2.6 * k), 0, 7); ctx.fill(); }
     rectos['btn_' + id] = rect(c); if (id === 'agresivo') hud.agresivo = rect(c); if (id === 'correr') rectos.correr = rect(c); }
   // ---- las teclas, chicas, en la esquina del marco
   g.ata.forEach((c, i) => placaCifra(teclaAtajo(i), c.x + u(11), c.y + c.h - u(9), 9.5 * k, d.atajos[i] ? 'hueso' : 'hierro', true)); g.fr.forEach((c, i) => placaCifra(String(i + 1), c.x + u(8), c.y + c.h - u(9), 9.5 * k, 'hueso', true));
   // ---- la reliquia de la clase
   { const c = g.rec; reliquiaPintada(j, c.x, c.y, c.w, c.h, t); }
   // ---- las brasas de la Marca y la ceniza del jefe
-  brasasMarca(g.ros[0], g.ros[1], g.ros[2], k, P);
+  brasasMarca(g.ros[0], g.ros[1], g.ros[2], k, P); G.__marcaHud = [L(g.ros[0]), L(g.ros[1]), L(g.ros[2])]; // (dónde arde la Marca: de ahí sale la que prende la vela, mundo3d/momentos3d.ts)
   // ---- con el héroe caído el HUD se apaga, y la Marca no
   if (P.muerto > 0.01) { ctx.save(); ctx.globalAlpha = 0.62 * P.muerto; for (const [c, x, y] of [[A.izq, A.izqX, A.izqY], [A.der, A.derX, A.derY], [A.con, A.conX, A.conY]] as [HTMLCanvasElement, number, number][]) ctx.drawImage(negro(c), x, y); ctx.restore(); const [cx, cy, , rv] = g.ros; pz(ctx, 'rosV', cx, cy, rv / 113.5, P.muerto * (0.7 + 0.2 * Math.sin(t * 2))); brillo(cx, cy, rv * 1.5, '255,80,24', 0.5 * P.muerto); cifraForjada(String(d.nivel), cx, cy, 18 * k); }
   ctx.restore();
@@ -178,7 +180,7 @@ export function dibujarHudPintado(j: Juego, t: number): boolean {
   pistaRoseton(d, L(g.ros[0]), L(g.ros[1]), L(g.ros[3]));
   for (const { id, c } of g.pla) if (!ui.mano && en(c)) { ui.sobreUI = true; const def = PLACA[id], r = rect(c); letrero(id === 'agresivo' ? (ag ? T('Agresivo (Z): ataca solo lo que entra en su alcance', 'Aggressive (Z): attacks whatever comes in reach') : T('Pasivo (Z): no ataca sin tu orden', 'Passive (Z): does not attack without your order')) : id === 'correr' ? (h.correr ? T('Corriendo (R)', 'Running (R)') : T('Caminando (R)', 'Walking (R)')) : `${TT([def.es, def.en])} (${def.tecla})`, r[0] + r[2] / 2, r[1] - 8, Math.max(1, Math.round(RES * 1.15)));
     if (E.clicIzq) { E.clicIzq = false; if (id === 'agresivo') cambiarAgresivo(j); else if (id === 'correr') h.correr = !h.correr; else if (id === 'registro') alternarRegistro(); else if (def.panel === 'mapa') ui.mapa = !ui.mapa; else alternar(def.panel as PanelId, def.lado!); } }
-  botonesTactilesBarra(j, L(W - u(60)), L(A.derY) - 20); fichasBarra(L(g.yT));
-  { const ax = Math.floor(mx / 4), ay = Math.floor((my - A.my) / 4); if (ax >= 0 && ay >= 0 && ax < A.mw && ay < A.mh && A.mask[ay * A.mw + ax]) ui.sobreUI = true; }
+  botonesTactilesBarra(j, L(X + W - u(60)), L(A.derY) - 20); fichasBarra(L(g.yT));
+  { const ax = Math.floor((mx - X) / 4), ay = Math.floor((my - A.my) / 4); if (ax >= 0 && ay >= 0 && ax < A.mw && ay < A.mh && A.mask[ay * A.mw + ax]) ui.sobreUI = true; }
   G.__hudPulso = P; return true;
 }

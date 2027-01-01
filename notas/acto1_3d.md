@@ -400,3 +400,48 @@ al guantelete de siempre, `__punteroLienzo` lo pinta en el lienzo (lo que pasa s
 - **Medido** (1 ene, página armada, en esta máquina sin tarjeta): veinte clics de veinte con cada tamaño, a dos puntos de la esquina de un letrero, con desvío cero. Con el juego trabado a 3 cuadros por segundo la garra no se separa de la mano ni un punto en 416
   lecturas (el de antes, 186 puntos de media y 431 el peor). Diez cambios de estado sin que asome la flecha. En el teléfono, 30 golpes de 30 al marcado. Falta verlo con una tarjeta de verdad y en Windows.
 - **Trampa de las pruebas**: `turno.sh` pisa la variable `D`, por eso la carpeta de las fotos es `FOTOS`.
+
+## Las cosas son cosas (1 ene 2027)
+Rick miraba el dibujo de la bolsa, miraba la mano, y no era la misma cosa. Ahora cada objeto del juego es un cuerpo en 3D también en los menús, pintado por el motor una sola vez y guardado. En la bolsa, el baúl, la tienda, lo que se arrastra y el cinturón de
+abajo. Solo en la página en 3D. `__cosasViejas` vuelve a los dibujos de siempre.
+- **La misma cosa, no una parecida**: el arma y el escudo salen de la misma receta y la misma forja que la mano (`recetaDe`, `Forja`), y la ropa sale del cuerpo del héroe (`.c3d`) con los grupos y los tintes de `vestirHeroe`. No hay un segundo dibujo que mantener: si
+  cambia el arma en la mano, cambia en la bolsa.
+- **Cómo se llama**: `fotoCosa(o, ancho, alto)` da el lienzo a punto entero con fondo transparente, y en el mismo lienzo `som` (la sombra y la luz que deja, a la mitad del tamaño, va debajo desde `-pad`) y `pad`. Da null mientras no está. `pintaCosa` lo deja dibujado en los
+  paneles de siempre (`window.__cosa3d`, un renglón en `icono()` de `ui/comun.ts` y otro en la bolsa de `ui/juego_ui.ts`). `giraCosa(o, ancho, alto)` es la misma cosa grande y viva: `agarra`, `mueve`, `suelta` y `paso(dt)`, con su peso, el fuego prendido y lo de adentro
+  del frasco buscando el piso. La usa la ficha de la mesa (hoy ningún panel de los de siempre la llama).
+- **La rareza** no es un cuadro de color: va en el filo de la cosa (el lado frío se tiñe) y en la luz que derrama sobre lo de abajo. Azul, amarillo, verde, oro y naranja, los de siempre (`RAREZA` en `cosas3d.ts`). Lo común no derrama nada.
+- **Archivos** (`juego/src/mundo3d/`): `cosas3d.ts` (qué forma le toca a cada objeto, el encuadre, el taller de fotos, lo guardado, girarla), `cosas3d_luz.ts` (vela de la izquierda, filo frío, el cuarto que refleja el metal, la mesa, la piedra tallada y el líquido),
+  `cosas3d_formas.ts` (todo lo que no se empuña ni se viste), `cosas3d_ropa.ts` (la prenda sacada del cuerpo y acomodada). Sumar una forma es una función en `cosas3d_formas.ts` y su renglón en `arma()` de `cosas3d.ts`.
+
+| tipo y base | de dónde sale | cómo está puesta | en qué se le ve el nivel |
+|---|---|---|---|
+| arma (30 familias, 515 bases y las 240 con nombre) | `recetaDe` y la forja de la mano | en diagonal en su cuadro, el par cruzado, el asta acortada para que la cabeza se lea | la de siempre: madera y hierro, hilo con su cuenta, tira de seda, fuego |
+| izq: rodela, redondo, cometa, torre, calavera | `escudoDe` | de tres cuartos | materia, clavos, filos, calavera encendida |
+| izq: cuaderno, grimorio, códices (5) y con nombre | `libro` | tomo cerrado, con el lomo a la vista | cuero con correa, bronce con alambique, oro con rueda, escama con conchas, mármol con cara |
+| izq: orbes de cuarzo, tormenta, ascua, perla y sed | `orbe` | en su garra | hierro con soga, plata con rayos, hierro con ascua, concha, oro con aro |
+| torso, cabeza, manos, pies, cinturón (95 bases y las con nombre) | el cuerpo del héroe que juega, sus grupos y sus tintes | el peto derecho, el yelmo de tres cuartos, los guantes uno sobre otro, las botas en par, el cinto enrollado con la hebilla adelante | tela, cuero, tachas, malla, placas, líneas épicas, y la capa de lo único |
+| anillo (5 niveles y 4 con nombre) | `anillo` | parado de costado | aro de hierro, trenzado, garras con piedra, dos piedras más, hojas de corona. La piedra dice qué da |
+| amuleto (5 y 3) | `amuleto` | con su cadena tirada | disco de hueso con soga, moneda, engaste, sol de ocho y de dieciséis puntas |
+| talismán: hueso, cera, ceniza, campana, brasa (y los 5 de los jefes) | `talisman` | colgando de su lazo | un hueso o un manojo, el metal del sello y de la cajita |
+| poción de vida y de maná (5), rejuvenecer (2) | `pocion` | el frasco, apenas volcado | cada familia con su silueta (panza, gota, tallado). De corcho y soga a garras de oro con piedra por tapón, y más grande |
+| antídoto, deshielo, aguante, de fuego, de veneno (3) | `pocion` | el de boticario con su cardo, el redondo con faja de piel, el odre y el cuerno, el que lleva mecha prendida, el de mimbre y el de la calavera | papel, cera, bronce, jaula de hierro |
+| gema: rubí, zafiro, topacio, esmeralda, amatista, diamante, calavera (5) | `gema` | desde arriba, el diamante de perfil | cada una con su corte. Astillada es un pedazo con su roca, agrietada se ve rota, perfecta tiene todas sus caras y prende |
+| runa (20) | `runa` | tablilla con su signo | piedra de río (1 a 7), pizarra con bronce (8 a 14), obsidiana con oro (15 a 20) |
+| pergamino de regreso y de identificar, Lágrima del Olvido, tomo de identificar | `pergamino`, `libro` | rollo atado con su sello, lágrima en plata, tomo con un ojo | |
+| llave de hierro | `llave` | acostada | |
+| trofeos (ceniza, sombra, diente), Cirio del Abad, Relicario de Santa Oria | `unica` | de frente | |
+| Thor: collar (4) y bardas (5) | `collar`, y las bardas de `thor.c3d` | el collar parado, la barda como si él estuviera adentro | cuero, tachas, plata, púas de oro |
+
+- **Lo que cuesta**: a lo sumo dos fotos por cuadro en el teléfono y cuatro en el PC, y se corta a los 5 o 7 ms. La cola atiende a lo que se está mirando. Cada foto, unos 5 ms de forja y 5 de tarjeta en la máquina de la nube (sin tarjeta). Las 41 de la prueba pesan 6,4 MB en el
+  iPhone a 135 puntos por casilla y 0,7 en el PC. Tope 22 MB en el teléfono y 64 en el PC, y se sueltan las que hace más que no se ven. Las láminas de trabajo (unos 10 MB) se sueltan a los 10 s sin fotos. Son lienzos sueltos: cambiar de tierra no las toca.
+- **Lo que arde se mueve** también en la bolsa, solo en el PC: una cosa por vez y a lo sumo treinta por segundo entre todas, sobre el mismo lienzo (`aviva`, `arde` en la forma). `__cosasQuietas` las deja quietas. En el teléfono lo legendario solo late.
+- **Mientras llega**, la casilla espera vacía (a lo sumo 7 s, lo normal son décimas) y entra con un fundido. No muestra el dibujo viejo para después cambiarlo. Si una no se pudo, ahí sí va el dibujo de siempre.
+- **Lo que engorda**: un filo o una cuerda de medio punto no se lee en 29 puntos. `gordo()` corre cada punto por su normal (medio punto en el PC, punto y medio en el iPhone) y las hojas van un 22 % más anchas. La forma es la misma.
+- **Trampas**: la materia de las armas se toma de `materia.ts` y se le cambian tres renglones por texto (`materiaCosa`). Si alguien los toca sale un aviso en la consola y las piedras quedan lisas. Las clases 12 y 13 (piedra tallada, líquido) existen solo acá. El escudo de
+  caparazón llevaba la materia del borde en la cara y parecía una sandía, en la mano también: arreglado en `armas3d_astas.ts`.
+- **Ojo, `window.__banco`** lo pone también el banco de sonidos (`audio/banco.ts`) en el juego de verdad, así que todo lo que pregunta `!G.__banco` en `escena3d.ts` (la precarga del muñeco y de las tierras vecinas, y el que cuida la fluidez) no corre nunca. El taller de
+  fotos pregunta por `__banco.hoja`, que solo tiene el laboratorio. Lo demás queda para quien lo decida.
+- **Laboratorio y prueba**: `cosas_lab.html` con `cosas_lab.cjs <carpeta> '<json>'` (`hoja`, `puestas`, `gira`). `cosas.cjs movil|pc` sobre la página armada: 40 cosas distintas en las tres bolsas, ninguna vacía, agarrar y soltar, la tienda, otra tierra, la bandera. `revisa` del laboratorio pasa las 745 de muestra y
+  cuenta cortadas, vacías y oscuras: ninguna vacía ni oscura, y 29 llamas que rozan el canto con 2 a 6 puntos.
+- **Flojo**: la ropa con nombre propio se distingue por sus tintes, su capa y su luz, no por una forma suya (en el héroe es igual). `giraCosa` está probada en el laboratorio y falta la ficha que la llame. Nadie lo vio en un iPhone de verdad ni con una tarjeta: los milisegundos
+  son de la nube.

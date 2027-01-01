@@ -290,6 +290,7 @@ export function iconoThor(o: Objeto, x: number, y: number, w: number, h: number,
   ctx.restore(); return ok;
 }
 export function icono(o: Objeto, x: number, y: number, w: number, h: number, t = 0) {
+  if ((globalThis as any).__cosa3d?.(ctx, o, x, y, w, h)) return; // (la página en 3D: la cosa de verdad, mundo3d/cosas3d.ts)
   if (o.tipo === 'thor' && iconoThor(o, x, y, w, h, t)) return;
   if (iconoD2(o, x, y, w, h, t)) return;
   if (icono3D(o, x, y, w, h)) return;

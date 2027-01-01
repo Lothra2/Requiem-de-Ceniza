@@ -1,0 +1,9 @@
+// cosas_lab.cjs <carpeta> '<json>': las láminas de las cosas (cosas3d.ts) sin abrir el juego. `[{ "n": "frascos", "que": "hoja", "q": { "filas": ["vida"], "u": 58, "ancho": 900 } }]`. URL=http://127.0.0.1:5319/ QS=movil
+const { chromium } = require('playwright'), fs = require('fs');
+(async () => {
+  const D = process.argv[2], L = JSON.parse(process.argv[3].trim().startsWith('[') ? process.argv[3] : fs.readFileSync(process.argv[3], 'utf8')), t0 = Date.now(), S = () => ((Date.now() - t0) / 1000).toFixed(1) + 's', err = []; fs.mkdirSync(D, { recursive: true });
+  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--no-sandbox', '--mute-audio'] }), p = await b.newPage({ viewport: { width: 640, height: 400 } }); p.on('pageerror', (e) => err.push('PAGE ' + String(e.stack || e).slice(0, 700))); p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) err.push(m.text().slice(0, 500)); });
+  await p.goto((process.env.URL || 'http://127.0.0.1:5319/') + 'cosas_lab.html?' + (process.env.QS || ''), { waitUntil: 'load', timeout: 80000 }); await p.waitForFunction(() => window.__lab && (window.__lab.listo || window.__lab.err), null, { timeout: 80000 }).catch(() => 0); console.log(S(), 'listo', JSON.stringify(await p.evaluate(() => ({ l: window.__lab?.listo, e: String(window.__lab?.err).slice(0, 600), arma: window.__lab?.arma }))));
+  for (const t of L) { const r = await p.evaluate(({ que, q }) => window.__lab[que](q), t).catch((e) => ({ mal: String(e).slice(0, 500) })); if (r.u) { fs.writeFileSync(`${D}/${t.n}.png`, Buffer.from(r.u.split(',')[1], 'base64')); delete r.u; } console.log(S(), t.n, JSON.stringify(r).slice(0, 900)); }
+  for (const e of [...new Set(err)].filter((e) => !/ReadPixels|AudioContext|404/.test(e)).slice(0, 8)) console.log(e); await b.close();
+})();

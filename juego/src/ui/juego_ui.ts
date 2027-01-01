@@ -805,7 +805,7 @@ function tiendaMovil(j: Juego, x: number, y: number, w: number, h: number, t: nu
     ctx.strokeStyle = o.rareza === 'normal' ? '#3a2e20' : colorObj(o) + '90'; ctx.lineWidth = 1; ctx.strokeRect(rx + 0.5, ry + 0.5, colW - 1, rowH - 5);
     // el ícono, en su caja, sin deformarlo
     const cb = rowH - 10, iw = o.w * CELDA_INV - 1, ih = o.h * CELDA_INV - 1, k = Math.min(2, cb / ih, cb / iw);
-    ctx.fillStyle = o.rareza === 'normal' ? 'rgba(40,40,60,0.35)' : colorObj(o) + '30'; ctx.fillRect(rx + 3, ry + 3, cb, cb);
+    ctx.fillStyle = o.rareza === 'normal' || cosas3() ? 'rgba(40,40,60,0.35)' : colorObj(o) + '30'; ctx.fillRect(rx + 3, ry + 3, cb, cb);
     ctx.save(); ctx.translate(rx + 3 + Math.round((cb - iw * k) / 2), ry + 3 + Math.round((cb - ih * k) / 2)); ctx.scale(k, k); if (vid) ctx.globalAlpha = 0.85; icono(o, 0, 0, iw, ih, t); ctx.restore();
     if (!puede) { ctx.fillStyle = 'rgba(200,20,20,0.32)'; ctx.fillRect(rx + 3, ry + 3, cb, cb); }
     const tx = rx + cb + 12, tw = colW - cb - 18, nom = lineasObjeto(o)[0] ?? [TT(o.nombre), '#e0d0b0'];
@@ -869,10 +869,12 @@ const VACIO = { pieza: 'vacio' } as any;
 /** Para el motor, un ícono que no pinta nada: la casilla queda con su fondo de rareza. */
 function sinIcono(w: number, h: number) { const k = `${JSON.stringify(VACIO)}|${w}|${h}|0`; if (!cacheIconos3D.has(k)) cacheIconos3D.set(k, { w: 1, h: 1, data: new Uint8ClampedArray(4) } as any); return VACIO; }
 const COLOR_ENGASTE: Record<string, string> = { rubi: '#dc2828', zafiro: '#3c6ef0', esmeralda: '#28c85a', amatista: '#aa46dc', diamante: '#ebf0ff', topacio: '#f0c83c', runa: '#d2aa5a' };
+/** (la página en 3D) la rareza se ve en la cosa y en la luz que deja, no en un cuadro de color: el motor pinta su casilla como la de algo común. */
+const cosas3 = () => !!(globalThis as any).__cosa3d && !(globalThis as any).__cosasViejas, sinCuadro = (o: Objeto) => (cosas3() ? { ...aLoot(o), rarity: 'normal' as const } : aLoot(o));
 /** Lo pintado y, encima, lo que el motor le ponía a cada casilla de la bolsa: engastes, durabilidad y la flecha de si es mejor. */
 function pintadasInv(x: number, y: number, ps: Pintada[]) {
   for (const p of ps) {
-    pintarObjeto(p.d, x + p.x + 1.5, y + p.y + 1.5, p.w - 3, p.h - 3); if (!p.bolsa) continue;
+    if (!(globalThis as any).__cosa3d?.(ctx, p.o, x + p.x + 1.5, y + p.y + 1.5, p.w - 3, p.h - 3)) pintarObjeto(p.d, x + p.x + 1.5, y + p.y + 1.5, p.w - 3, p.h - 3); if (!p.bolsa) continue;
     const X = x + p.x + 1, Y = y + p.y + 1, w = p.w - 2, h = p.h - 2, o = p.o; ctx.save();
     if (o.huecos) { const n = o.huecos, paso = Math.min(9, (w - 6) / n), x0 = X + (w - paso * (n - 1)) / 2; for (let i = 0; i < n; i++) { const g = gemaDe(o.engarces[i]), cx = x0 + i * paso, cy = Y + h - 9; ctx.fillStyle = '#17120e'; ctx.beginPath(); ctx.arc(cx, cy, 3.4, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#8d7a58'; ctx.lineWidth = 0.8; ctx.stroke(); if (g) { ctx.fillStyle = COLOR_ENGASTE[g] ?? '#c8c8c8'; ctx.beginPath(); ctx.arc(cx, cy, 2.3, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(cx - 0.8, cy - 0.9, 0.7, 0, Math.PI * 2); ctx.fill(); } } }
     if (o.durabMax) { const f = Math.max(0, Math.min(1, o.durab / o.durabMax)); ctx.fillStyle = 'rgba(10,8,8,0.8)'; ctx.fillRect(X + 4, Y + h - 3, w - 8, 2); ctx.fillStyle = f > 0.5 ? '#5abe50' : f > 0.25 ? '#dcb43c' : '#dc3c32'; ctx.fillRect(X + 4, Y + h - 3, Math.max(1, (w - 8) * f), 2); }
@@ -888,7 +890,7 @@ function datosInv(j: Juego, act: number) {
     const pintadas: Pintada[] = [];
     for (const [hid, cas] of Object.entries(CAS_HUD)) {
       const o = cas ? d.equipo[cas] : undefined; if (!o) continue; const q = desc3D(o), e = EQUIPO_HUD.find((z) => z.id === hid);
-      if (e && tieneOleo(q)) { equipo[hid] = { it: aLoot(o), icono3d: sinIcono(e.w - 4, e.h - 4) } as any; pintadas.push({ o, d: q, x: e.x, y: e.y, w: e.w, h: e.h, bolsa: false, compara: 0 }); }
+      if (e && tieneOleo(q)) { equipo[hid] = { it: sinCuadro(o), icono3d: sinIcono(e.w - 4, e.h - 4) } as any; pintadas.push({ o, d: q, x: e.x, y: e.y, w: e.w, h: e.h, bolsa: false, compara: 0 }); }
       else equipo[hid] = { it: aLoot(o), arma3d: arma3dDe(o) };
     }
     const bolsa: ObjetoInv[] = d.bolsa.filter((e) => (e.b ?? 0) === act).map((e) => {
@@ -899,7 +901,7 @@ function datosInv(j: Juego, act: number) {
       // la flecha de la casilla: lo que de verdad le cambia al héroe (calcular del juego), no la suma de números del objeto
       else if (e.o.tipo === 'equipo') { const m = mejoraCacheada(d, e.o); if (m && m.puede && (m.actual || m.veredicto > 0)) compara = m.veredicto; }
       const q = desc3D(e.o), pw = e.o.w * CELDA_INV + 1, ph = e.o.h * CELDA_INV + 1;
-      if (tieneOleo(q)) { pintadas.push({ o: e.o, d: q, x: BOLSA_HUD.x + e.x * CELDA_INV, y: BOLSA_HUD.y + e.y * CELDA_INV, w: pw, h: ph, bolsa: true, compara }); return { it: aLoot(e.o), icono3d: sinIcono(pw - 4, ph - 4), x: e.x, y: e.y, w: e.o.w, h: e.o.h } as ObjetoInv; }
+      if (tieneOleo(q)) { pintadas.push({ o: e.o, d: q, x: BOLSA_HUD.x + e.x * CELDA_INV, y: BOLSA_HUD.y + e.y * CELDA_INV, w: pw, h: ph, bolsa: true, compara }); return { it: sinCuadro(e.o), icono3d: sinIcono(pw - 4, ph - 4), x: e.x, y: e.y, w: e.o.w, h: e.o.h } as ObjetoInv; }
       return { it: aLoot(e.o), arma3d: arma3dDe(e.o), x: e.x, y: e.y, w: e.o.w, h: e.o.h, durabilidad: e.o.durabMax ? e.o.durab / e.o.durabMax : undefined, engastes: e.o.huecos ? Array.from({ length: e.o.huecos }, (_, i) => gemaDe(e.o.engarces[i])) : undefined, compara } as ObjetoInv;
     });
     const ocup = d.bolsa.reduce((s2, e) => s2 + e.o.w * e.o.h, 0);
@@ -1103,7 +1105,7 @@ function rejillaObjetos(j: Juego, todos: EnBolsa[], x: number, y: number, cw: nu
   if (tipo !== 'bolsa') { ctx.fillStyle = '#0a0806'; ctx.fillRect(x, y, cw * C, ch * C); ctx.strokeStyle = '#2a2219'; for (let i = 0; i <= cw; i++) { ctx.beginPath(); ctx.moveTo(x + i * C + 0.5, y); ctx.lineTo(x + i * C + 0.5, y + ch * C); ctx.stroke(); } for (let k = 0; k <= ch; k++) { ctx.beginPath(); ctx.moveTo(x, y + k * C + 0.5); ctx.lineTo(x + cw * C, y + k * C + 0.5); ctx.stroke(); } }
   if (tipo !== 'bolsa') for (const b of lista) {
     const ox = x + b.x * C, oy = y + b.y * C;
-    ctx.fillStyle = b.o.rareza === 'normal' ? 'rgba(40,40,60,0.35)' : colorObj(b.o) + '30'; ctx.fillRect(ox + 1, oy + 1, b.o.w * C - 1, b.o.h * C - 1);
+    ctx.fillStyle = b.o.rareza === 'normal' || cosas3() ? 'rgba(40,40,60,0.35)' : colorObj(b.o) + '30'; ctx.fillRect(ox + 1, oy + 1, b.o.w * C - 1, b.o.h * C - 1);
     if (tipo === 'tienda' && ui.tiendaTipo === 'vidente') { ctx.globalAlpha = 0.85; }
     icono(b.o, ox + 1, oy + 1, b.o.w * C - 1, b.o.h * C - 1, t);
     ctx.globalAlpha = 1;

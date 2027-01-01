@@ -1,6 +1,7 @@
 // node juego/herramientas/acto3d/cuerpo_lab/arma.mjs <guión> [lo suyo]: junta un guión de esta carpeta con el juego (esbuild) y lo corre en node. Nada de navegador.
 //   rumbos                      cuánto patina el pie apoyado de cada héroe en los ocho rumbos, caminando y corriendo, y cuántos pasos por segundo
 //   pisa                        lo mismo en una pelea entera: entra, pega, de costado, huye, frena, le pegan, termina (a 60 y a 30 cuadros)
+//   andar                       caminar y correr en paz: los pies como vienen y clavados, y si la rodilla pega tirones
 //   saltos                      la misma pelea buscando lo que salta de un cuadro a otro, y cuánto tarda en entrar y en salir de la guardia
 //   roces [héroe:base,...]      los brazos contra el cuerpo y la cara, las piernas entre ellas y lo más bajo del arma (cm)
 //   ropa                        cuánto de la falda queda metido en las piernas

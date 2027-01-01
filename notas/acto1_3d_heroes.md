@@ -231,7 +231,7 @@ Ganchos de una línea: `actores.ts` (frente, movimiento, ojos), `cuerpo.ts` (`ch
 - **Sin pelea también**: frenar en seco (los pies paran y el cuerpo sigue de largo), agacharse a tomar lo del piso y la mano en la tapa del cofre. Lo tomado ya es suyo y si se mueve se corta: no frena al que juega.
 - No cambia la velocidad, el daño ni los tiempos del golpe (probado: misma duración y mismo momento con y sin guardia).
 
-**Con números** (en node con el actor de verdad, 60 cuadros, y en la página armada):
+**Con números** (en node con el actor de verdad, a 60 cuadros. En el juego, dando la vuelta a un enemigo: 0,004 de media y 0,045 lo peor. En la página armada, PC y teléfono: 0,002 y 0,02, y cuesta 0,3 a 0,7 ms por cuadro en la nube cargada):
 
 | | arcanista | Rick | Lavit |
 |---|---|---|---|
@@ -240,7 +240,9 @@ Ganchos de una línea: `actores.ts` (frente, movimiento, ojos), `cuerpo.ts` (`ch
 | llega a su guardia / vuelve a lo suyo (s) | 0,33 / 0,4 | 0,25 / 0,4 | 0,33 / 0,5 |
 | frenar en seco: lo que resbalan los dos pies (cm) | 16, ahora 2 | 20, ahora 1 | 32, ahora 1 |
 | recibir un golpe: lo que resbalan (cm) | 72, ahora 4 | 58, ahora 6 | 62, ahora 2 |
-| todos sus golpes y poderes juntos (cm, sin `entrada`) | 724, ahora 80 | 429, ahora 184 | 442, ahora 47 |
+| todos sus golpes y poderes juntos (cm, sin `entrada`) | 724, ahora 81 | 429, ahora 184 | 442, ahora 47 |
+| caminar en paz, el pie apoyado (celdas por segundo, media) | 0,31, ahora 0,01 | 0,70, ahora 0,40 | 0,31, ahora 0,01 |
+| correr en paz | 0,38, ahora 0 | 0,34, ahora 0 | 0,28, ahora 0 |
 | lo más justo que pasa un brazo del cuerpo (cm) | 6,7 | 8,4 | 3,2 |
 | lo más bajo que va el arma (cm del piso) | 22 | 16 | 53 |
 
@@ -251,7 +253,7 @@ delante ya no va pegada al muslo: cuelga a plomo de la cadera (`aPlomo`) y la em
 
 **Para sumar un héroe**: su fila en `GUARDIAS` (pies, peso, giros, zancada, cómo junta o cruza, cómo frena, cómo recibe y cómo se agacha), su rama en `manos` si su arma cosida pide las dos manos, y lo gordas que son sus piernas en `GORDA`. Las armas salen de `EN_GUARDIA`, que ya tiene las once maneras.
 
-**Mirarlo sin navegador**: `node juego/herramientas/acto3d/cuerpo_lab/arma.mjs <guión>` corre el actor de verdad en node y lo pinta por código en dos segundos (rumbos, pisa, saltos, roces, ropa, resbala, todos, grande: su cabecera dice cada uno). Sirve para cualquier cuerpo. **En el juego**: `guardia.cjs movil|pc [héroe]`.
+**Mirarlo sin navegador**: `node juego/herramientas/acto3d/cuerpo_lab/arma.mjs <guión>` corre el actor de verdad en node y lo pinta por código en dos segundos (rumbos, pisa, andar, saltos, roces, ropa, resbala, todos, grande: su cabecera dice cada uno). Sirve para cualquier cuerpo. **En el juego**: `guardia.cjs movil|pc [héroe]`.
 
 ### La nota de los 119 movimientos
 Mirados uno por uno en su hoja, con sus números al lado (`arma.mjs todos <héroe>`): **suyo**, **de cualquiera** (sirve para otro héroe) o **chimbo**.
@@ -265,6 +267,6 @@ Mirados uno por uno en su hoja, con sus números al lado (`arma.mjs todos <héro
 **Rehecho hoy**: frenar, darse vuelta en su sitio, recibir un golpe (en pelea), recoger y abrir, los cinco que no existían o eran chimbos, en los tres. **Falta, por lo que más se ve**: el parado de Lavit y las esperas de la arcanista (que hagan algo suyo), la cadena de golpes de la arcanista (que pegue como quien nunca quiso pegar),
 `aturdido` de los tres, morir y levantarse de cada uno a su manera. Y los brazos que se meten en el pecho de Rick al cargar: `atacar_3` y `codo` 15 cm, `paso_viento` 12, `atacar_1` 10.
 
-**Lo flojo**: nadie lo vio en un iPhone ni en un PC con tarjeta, ni en video: se miró en láminas y se midió cuadro a cuadro. La ropa es lo que traen los héroes: falta mirar las 38 prendas en guardia. Los otros cuerpos (los mercenarios, la gente) siguen con sus clips. En la entrada a la guardia desde una carrera el brazo de la
+**Lo flojo**: el 0,40 de Rick al caminar en paz no es el pie apoyado, es el que lleva rozando el piso (la cuenta no los distingue). Nadie lo vio en un iPhone ni en un PC con tarjeta, ni en video: se miró en láminas y se midió cuadro a cuadro. La ropa es lo que traen los héroes: falta mirar las 38 prendas en guardia. Los otros cuerpos (los mercenarios, la gente) siguen con sus clips. En la entrada a la guardia desde una carrera el brazo de la
 arcanista da un latigazo (17 m/s en los dedos, un cuadro). Los libros y talismanes cosidos de la izquierda van con la mano nueva y no se miraron.
 

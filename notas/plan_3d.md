@@ -118,6 +118,10 @@ Rick, 31 dic: «incluye al final la revisión con la técnica para el nivel 1, n
 | El agua que sube y baja, y que se pisa a cualquier altura (`nivel_agua.ts`, 1 ene) | no va: su agua es el arroyo | por revisar: el Oasis |
 | El momento del impacto en los poderes (núcleo blanco, borde oscuro, el otro vuela, deja huella; 2 ene, `templario_fe_2`) | revisar poder por poder en la arcanista, el monje, Lavit y la cazadora, con una prueba a ciegas | igual |
 | Agua entre el barro con una sola cuenta para el piso, lo que crece en la orilla y el reflejo de cada luz (`extra.charco`, `turba`; 2 ene) | el Páramo, el Camposanto y el Bosque con lluvia: charcas que reflejan antorchas y relámpagos, con su junco y su hojarasca | el Oasis y la orilla del río |
+| Al que le pegan fuerte se cae de verdad (`vuelco3d.ts`: lo tira, lo clava o lo arrastra; 2 ene, lo estrena el templario) | **falta** en la arcanista, el monje, Lavit y la cazadora: qué golpe de cada uno lo merece, y con qué muñeco | igual |
+| El pelaje que se ve de lejos y sin barniz con la lluvia (`PELAJE` en 2, `pelaje_glsl.ts`; 2 ene, lo estrena Thor) | por revisar: el lobo sombrío, las ratas, el necrófago | por revisar: los camellos, los chacales |
+| Lo que se enciende corre por el piso y se paga (la mecha, `guion_nido.ts`; 2 ene) | por revisar: la paja del Refugio, el aceite de la mina | por revisar |
+| El primer fuego avisa antes de quemar a alguien que uno quiere salvar (`chamusca`, 2 ene) | por revisar: los presos de la mina | no hace falta |
 | La prueba a ciegas: alguien que no sabe nada mira cuatro tomas y dice qué pasa | **falta**: ninguna tierra del acto 1 la tuvo | **falta** |
 
 (El acto 1 salió de buscar en el código el 31 de diciembre y no de jugarlo. El 2, de lo aprobado el 28. Lo confirma quien haga la pasada.)

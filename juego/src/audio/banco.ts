@@ -89,4 +89,5 @@ export function bucle(id: string): Bucle | null {
 export function soltarBucles(quedan: Set<string>) { for (const [id, b] of bucles) if (typeof b === 'object' && !quedan.has(id)) bucles.delete(id); }
 export const hayBucle = (id: string) => bancoVivo() && !!amb && id in amb.b;
 
-G.__banco = { estado: () => ({ estado, grupos: [...grupos.keys()], efectos: ficha ? Object.keys(ficha).length : 0, tomas: tomas.size, mb: +(peso / 1048576).toFixed(1), cola: cola.length, bucles: [...bucles].map(([k, v]) => k + (typeof v === 'string' ? ':' + v : '')) }), ficha: () => ficha, tomar, precalentar, bucle };
+/* (se llamaba __banco, igual que el taller de pruebas del 3D: en el juego de verdad apagaba el que cuida la fluidez y las precargas) */
+G.__sonBanco = { estado: () => ({ estado, grupos: [...grupos.keys()], efectos: ficha ? Object.keys(ficha).length : 0, tomas: tomas.size, mb: +(peso / 1048576).toFixed(1), cola: cola.length, bucles: [...bucles].map(([k, v]) => k + (typeof v === 'string' ? ':' + v : '')) }), ficha: () => ficha, tomar, precalentar, bucle };

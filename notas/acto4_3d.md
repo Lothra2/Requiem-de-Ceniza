@@ -330,6 +330,18 @@ piezas se lee sin suavizar. Lo nuevo sabe cuánto mide un punto (`finaV`: una ra
 
 **Flojo, dicho.** No se vio en un iPhone ni en una tarjeta de verdad. Lo que todavía salta un poco es la trenza de los postes, el borde de los cueros y la soga de los palos (geometría fina, no dibujo). Los cofres quedaron barridos del todo, sin nada de nieve encima. En la sala, el cuerpo de la mesa y los tablones del fondo siguen con la pintura de antes.
 
+### La llegada (`llegada_hielo.ts`, 2 ene 2027)
+
+La primera vez que alguien pisa el Fortín, venga del acto 3, de un viaje o de «Otro acto»: quince segundos sin un corte, en perspectiva, y termina en la vista del juego con el héroe y Thor de espaldas en la cubierta. El ojo de la proa con sus pestañas de hielo (0 a 3) · por encima de la borda, el banco de la punta del muelle, con la lámpara prendida y el plato que humea, y nadie (4,5 a 6) · se abre: el pueblo entero en la hora azul, la montaña, la aurora (7 a 11). Ahí se prenden las lámparas, **de la montaña hacia el mar**, primero la del palo de arriba y un pelo después la de la casa, cada una con una nota más grave (`PRENDE`, `NOTAS`) · y la grúa de siempre (12,1 a 15,4).
+
+- **La del muelle no está en la lista, a propósito**: ya estaba prendida. Es la primera seña de la décima y coincide con lo que dice el marinero. No agregarla.
+- Quién decide: `vieneEnBarco` (`llegada.ts`), con `fortin3d.llego`. Entra por `barco`, así el héroe ya nace en la cubierta. `entra` del guion solo pone su propia mirada (`llega`) si no hay toma.
+- Lo que el guion deja tocar: `S.vela` (cuánto alumbra cada lámpara) y `S.lejos` (que se dibujen las llamas de lejos). `tira()` los devuelve.
+- La aurora del cielo es de esta toma (`V_AUR`): desde arriba el juego solo muestra su luz en la nieve. Los halos y los charcos de luz también, porque las luces de verdad llegan a 27 celdas.
+- En modo teléfono, la vista del pueblo entero son unos 780 mil triángulos durante cuatro segundos. Si en un iPhone se traba ahí, lo primero que se saca es la sombra de las casas de atrás.
+- `__sinBarco4` la quita. Se retrata en la página de verdad con `llegada4.cjs pc|movil <salida.jpg> [segundos]` (`HEROE=`).
+- **La llegada y el final son la misma mirada al revés** sigue valiendo: el `sento` sube del muelle a la empalizada. Si se cambia el orden de las lámparas, mirar también ese.
+
 **La fragua, abierta al frente** (2 ene, después de poner a Hakon): tenía un poste justo delante de él y la viga le cruzaba las manos. `abierta` toma `en` (dónde van los postes) y `hueco` (entre qué y qué no hay viga, con sus riostras), y el hierro al rojo le alumbra la barba (luz 3199 del guion). Antes de poner a alguien a trabajar adentro de una casa abierta, mirarlo desde la cámara del juego: lo que tapa casi siempre es la viga de adelante.
 
 ### Los cuerpos del Fortín (2 ene 2027)

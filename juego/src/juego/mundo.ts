@@ -42,6 +42,7 @@ import { soltarPoder } from '../render/peso_poder'; // (el respiro de cámara al
 // (reglas de Diablo 2, 29 nov 2026: inmunidades, maldiciones al héroe, aguante, cambio de arma, cadáver, una sola vida y el Ceniciento)
 import { asignarInmunidad, resMonstruo, inmuneGolpe, vigilarQuiebres } from './inmunes';
 import { componerSueno } from './sueno_coro';
+import * as emb3 from './embestida'; // (la embestida del templario en 3D corre de verdad: `__cargaVieja`)
 import { primeraPelea, primerRaro, apartarDeUmbral } from './primeros10';
 import { asignarMaldiciente, pasoMaldiciones } from './maldiciones';
 import { gastoAguante, puedeCorrer } from './aguante';
@@ -1461,7 +1462,7 @@ export function usarHabilidad(j: Juego, id: string, tx: number, ty: number, obj:
   h.dur = anim === 'atacar' ? durAtaque(h) : durLanzar(h);
   // el golpe cae en el cuadro de impacto de la animación de la clase
   h.golpeEn = h.dur * golpeEnClase(h.d.clase, anim);
-  if (id === 'sentencia_final' && h.d.clase === 'templario' && (globalThis as any).__templeSuena?.has(id) && !(globalThis as any).__sentenciaVieja) { h.dur += 0.9 - h.golpeEn; h.golpeEn = 0.9; } // (en 3D la campana se ve venir: el mismo daño al mismo, nueve décimas después. mundo3d/poderes_templario3d.ts)
+  if (id === 'sentencia_final' && h.d.clase === 'templario' && (globalThis as any).__templeSuena?.has(id) && !(globalThis as any).__sentenciaVieja) { h.dur += 0.9 - h.golpeEn; h.golpeEn = 0.9; } if (emb3.esEmbestida(id, h.d.clase)) h.golpeEn = Math.min(h.golpeEn, emb3.AGACHA); // (en 3D la campana se ve venir: el mismo daño al mismo, nueve décimas después. mundo3d/poderes_templario3d.ts)
   // combo de la clase (el monje pega tres veces en su ataque): solo en golpes directos cuerpo a cuerpo de un impacto
   const gs = melee && anim === 'atacar' && !hb.explota && (Math.round(val(hb.n, basico ? 1 : Math.max(1, nivelHab(h.d, id, h.c)))) || 1) === 1 ? golpesClase(h.d.clase, anim) : undefined;
   (h as any).combo3 = gs ? { i: 0, t: gs.map((f) => f * h.dur), remate: false } : null;
@@ -2033,11 +2034,12 @@ function resolverHabilidad0(j: Juego, parte?: number, cb?: { remate: boolean }) 
     }
     case 'carga': case 'salto': {
       let x = obj && !obj.muerto ? obj.x : tx, y = obj && !obj.muerto ? obj.y : ty;
-      const a = Math.atan2(y - h.y, x - h.x), dd = Math.min(hb.tipo === 'salto' ? 8 : 10, dist(x, y, h.x, h.y));
-      x = h.x + Math.cos(a) * Math.max(0, dd - (obj ? 0.8 : 0)); y = h.y + Math.sin(a) * Math.max(0, dd - (obj ? 0.8 : 0));
+      const a = Math.atan2(y - h.y, x - h.x), em = emb3.esEmbestida(hb.id, h.d.clase); let dd = Math.min(hb.tipo === 'salto' ? 8 : 10, dist(x, y, h.x, h.y)); const solo = em && !(obj && !obj.muerto); if (solo) dd = emb3.alAire(j, h.x, h.y, a, dd);
+      x = h.x + Math.cos(a) * Math.max(0, dd - (obj && !solo ? 0.8 : 0)); y = h.y + Math.sin(a) * Math.max(0, dd - (obj && !solo ? 0.8 : 0));
       if (!pasable(j.zona, x, y)) { const q = libreCerca(j.zona, x, y); x = q[0] + 0.5; y = q[1] + 0.5; }
       [x, y] = caidaSegura(j.zona, h.x, h.y, x, y);
       h.salto = { x0: h.x, y0: h.y, x1: x, y1: y, t: 0, T: hb.tipo === 'salto' ? 0.45 : 0.3, hab: hb };
+      if (em) emb3.prepara(h.salto, obj);
       (h as any).saltoN = n; (h as any).saltoMult = mult;
       break;
     }
@@ -2496,11 +2498,11 @@ function actualizarHeroe(j: Juego, dt: number) {
   if (h.frio > 0) h.frio -= dt;
   // salto o carga
   if (h.salto) {
-    const s = h.salto; s.t += dt;
+    const s = h.salto; s.t += dt; const em = (s as any).em ? emb3.corre(j, h, s as any, dt) : null;
     const k = Math.min(1, s.t / s.T);
-    h.x = s.x0 + (s.x1 - s.x0) * k; h.y = s.y0 + (s.y1 - s.y0) * k;
-    h.acc = 'atacar'; h.t = k * 0.5;
-    if (k >= 1) {
+    if (!em) { h.x = s.x0 + (s.x1 - s.x0) * k; h.y = s.y0 + (s.y1 - s.y0) * k; }
+    h.acc = 'atacar'; h.t = k * 0.5; const en: [number, number] = [h.x, h.y]; if (em?.pega) { h.x = s.x1; h.y = s.y1; } // (el escudo entra antes de frenar: a quién le toca se cuenta desde donde va a quedar, como siempre)
+    if (em ? em.pega : k >= 1) {
       const hb = s.hab, n = (h as any).saltoN, mult = (h as any).saltoMult;
       const r = hb.radio ?? 1.8;
       const extra = hb.dano ? danoHab(j, hb, n) : undefined;
@@ -2508,8 +2510,9 @@ function actualizarHeroe(j: Juego, dt: number) {
       for (const e of enemigosDe(j, true)) if (dist(e.x, e.y, h.x, h.y) <= r + (hb.tipo === 'carga' ? 0.6 : 0) && alcanzaGolpe(j.zona, h.x, h.y, e.x, e.y, e.radio)) { const g = golpeArma(j, mult, hb.elem !== 'fisico' ? hb.elem : undefined, extra); if (hb.tipo === 'carga') g.empuje = 1; if (danar(j, e, g) > 0) ganarFuria(j, 4); }
       efecto(j, hb.tipo === 'salto' ? 'onda_aterrizaje' : 'polvo_carga', h.x, h.y, DIRS.indexOf(h.dir));
       j.sacudida = 0.3; if (!((globalThis as any).__templeSuena?.has(habEnCurso) && h.d.clase === 'templario')) sonar(j, 'golpe_metal'); habEnCurso = null; deDonde = null;
-      h.salto = null; h.acc = 'quieto';
+      if (em) { h.x = en[0]; h.y = en[1]; } else { h.salto = null; h.acc = 'quieto'; }
     }
+    if (em?.fin && h.salto) { h.salto = null; h.acc = 'quieto'; }
     return;
   }
   if (h.torbellino > 0) {

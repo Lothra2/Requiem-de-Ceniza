@@ -1321,7 +1321,7 @@ Alguien que no sabía nada la miró: de lejos 6,5 y 7,5, de cerca 4,5 y al morir
 | `madre_glsl.ts` | la materia, que ahora lee esa lámina. Lo que no cambió quedó letra por letra |
 | `madre_viva.ts` | el reloj de su muerte (`CAE`, `LATE`), el gesto del aguante (`manto`), y el pelo que esquiva los brazos (`peina`) |
 
-**La cara** sale de la misma función que la malla, evaluada punto por punto, así que los párpados, los labios y la nariz tienen el relieve de la cabeza de verdad y no el de sus triángulos. Encima van las rajas: pedazos grandes en la frente, chicos donde la piel se mueve, casi ninguna en los labios y las mejillas, unos que llegaron y otros que no, y algún pedazo que ya se le cayó. Por donde lloró no hay rajas ni polvo: es lo único limpio, brilla, y cada tanto baja una gota. Sus tonos son los del barro del cuerpo. En la tercera fase la brasa sale por esas mismas rajas.
+**La cara** sale de la misma función que la malla, evaluada punto por punto, así que los párpados, los labios y la nariz tienen el relieve de la cabeza de verdad y no el de sus triángulos. Encima van las rajas: pedazos grandes en la frente, chicos donde la piel se mueve, casi ninguna en los labios y las mejillas, unos que llegaron y otros que no, y algún pedazo que ya se le cayó. Por donde lloró no hay rajas ni polvo: es lo único limpio, brilla, y cada tanto baja una gota. Sus tonos son los del barro del cuerpo. En la tercera fase la brasa le sale por esas mismas rajas y por otras que se le abren de la sien al pómulo.
 
 **El pelo** son tiras con aire: cada una lleva de tres a quince raicitas con su grueso, su largo y su punta. Las de abajo tupidas, las de encima ralas, unas que se escapan, una que le cruza la sien y diez raíces redondas que terminan en gota. Nacen de la raya del medio y las más largas se meten en el barro. Algo le anda adentro, y uno de los huevos del nido se mueve solo.
 
@@ -1348,7 +1348,7 @@ Alguien que no sabía nada la miró: de lejos 6,5 y 7,5, de cerca 4,5 y al morir
 
 **Probado**: las tres fases, el tambor, la puesta, la nana, el aguante, la muerte entera y la primera toma de la película, en el banco, las fases y la muerte también en modo teléfono, y la caída en la página de verdad en PC. `__madrePrimera`, en el banco. Nadie la jugó de punta a punta con el cuerpo nuevo, ni se vio en un iPhone ni con una tarjeta de verdad.
 
-**Flojo, dicho.** El pelo de la coronilla, muy de cerca, se ve en planchas anchas. Con la boca entreabierta el labio todavía tiene algún diente de sierra. El parche cerrado sigue siendo lo más redondo de ella: desde lejos las raíces lo sujetan, y de costado es una bola. Las raíces del techo doblan mejor, pero siguen siendo rectas entre codo y codo. Si la matan sin pasar de fase, se abraza con la costra puesta. Los sonidos son los de siempre.
+**Flojo, dicho.** El pelo de la coronilla, muy de cerca, se ve en planchas anchas. Con la boca entreabierta, muy de cerca, al borde del labio le queda algún pico. El parche cerrado sigue siendo lo más redondo de ella: desde lejos las raíces lo sujetan, y de costado es una bola. Las raíces del techo doblan mejor, pero siguen siendo rectas entre codo y codo. Si la matan sin pasar de fase, se abraza con la costra puesta. Los sonidos son los de siempre.
 
 ### Los de esa noche (2 ene 2027)
 

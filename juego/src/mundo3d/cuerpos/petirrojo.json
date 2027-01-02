@@ -1,0 +1,33 @@
+{
+ "id": "petirrojo",
+ "talla": 1.0,
+ "alto": 0.5,
+ "peso": 0.02,
+ "nota": "16 cm de pico a cola, a su medida: quien lo use lo agranda si quiere. El origen es donde apoya, entre los pies; en `volar` va centrado. Grupo 1, la escarcha (solo con `helado`). Lo lleva petirrojo3d.ts.",
+ "cortes": false,
+ "variantes": [
+  {
+   "n": "vivo",
+   "grupos": [],
+   "peso": 1
+  }
+ ],
+ "cadenas": [],
+ "luces": {},
+ "mira": {
+  "huesos": {
+   "cuello_1": 0.15,
+   "cuello_2": 0.2,
+   "cabeza": 0.65
+  },
+  "giroMax": 130,
+  "alzaMax": 70
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "posado",
+   "mezcla": 0.1
+  }
+ },
+ "marchas": []
+}

@@ -14,7 +14,7 @@ import { RECUERDO, RECUERDO_FD, RECUERDO_FM, RECUERDO_GLSL, RECUERDO_VD, RECUERD
 
 export const TIPO = { pieza: 0, suelo: 40, hierba: 80, agua: 120, cuerpo: 160, heroe: 200 } as const;
 
-/** Cómo es la tierra que se está armando: con nieve, sus programas llevan lo de nieve_glsl.ts (las demás no se enteran). Lo pone escena3d.ts antes de hacer nada. */ export const clima = { nieva: false };
+/** Cómo es la tierra que se está armando: con nieve, sus programas llevan lo de nieve_glsl.ts (las demás no se enteran). Lo pone escena3d.ts antes de hacer nada. */ export const clima = { nieva: false, /** la montaña también se abre para dejar ver al que juega (tapadas.ts) */ ventana: false };
 /** Lo que comparten todos los programas: el reloj, el viento, el estado del mundo (quemado, hielo, sangre, agua) y el tamaño del mapa. */
 export const comunes = {
   uT: { value: 0 }, /** el pulso de la Madre en el barro de su casa (barro_vivo_glsl.ts) */ uBarroV: barroV, /** cuánto es de día (0 a 1, lo pone luz.ts): a pleno sol el acero oscurece el canto (cota_glsl.ts) */ uClaro: { value: 0 }, uViento: { value: new T.Vector4(0.7, 0.3, 0.5, 0) }, uEstado: { value: null as T.Texture | null }, uMapa: { value: new T.Vector4(1, 1, 0, 0) }, uAlto: { value: null as T.Texture | null }, uAtlas: { value: null as T.Texture | null }, uAtlasT: { value: new T.Vector2(1, 1) },

@@ -26,8 +26,15 @@ const FRAG = /* glsl */ `
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; in vec3 vW, vN; in vec4 vA, vB, vE; uniform sampler2DArray uSC, uSN; uniform sampler2D uEstado, uHuella; uniform vec4 uMapa, uArena; uniform vec2 uRumbo; uniform float uT, uMojado;
 layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;
 ${RUIDO_GLSL}${MOJA_GLSL}${NIEVE_FD}
+#ifdef VENTANA
+uniform vec4 uVentana; uniform vec2 uVentanaR;
+#endif
 void main() {
-  vec3 N = normalize(vN); vec2 iso = vec2((vW.x - vW.z) * 16., (vW.x + vW.z) * 8. - vW.y * 19.5959); ivec2 q = ivec2(floor(iso)); ivec2 k = ivec2(q.x & 511, q.y & 511);
+  vec3 N = normalize(vN); vec2 iso = vec2((vW.x - vW.z) * 16., (vW.x + vW.z) * 8. - vW.y * 19.5959);
+#ifdef VENTANA
+  /* la montaña que tapa al que juega se abre igual que una casa (materia.ts): solo en las tierras que lo piden (tapadas.ts), porque descartar puntos le quita a la tarjeta de un teléfono un atajo */ if (uVentana.w > 0.) { vec2 e = (iso - uVentana.xy) / uVentanaR; float r = dot(e, e); if (r < 1. && dot(vW, vec3(.61237, .5, .61237)) > uVentana.z + 1.6) { ivec2 v = ivec2(floor(iso)) & 3; float B = float((v.x ^ v.y) & 1) * .5 + float(((v.x >> 1) ^ (v.y >> 1)) & 1) * .125 + float(v.y & 1) * .25 + float((v.y >> 1) & 1) * .0625 + .03; if (B < uVentana.w * smoothstep(1., .45, r)) discard; } }
+#endif
+  ivec2 q = ivec2(floor(iso)); ivec2 k = ivec2(q.x & 511, q.y & 511);
   float w[8] = float[8](vA.x, vA.y, vA.z, vA.w, vB.x, vB.y, vB.z, vB.w);${NIEVE_PESO} float mejor = -9., seg = -9.; int c = 0; float hm = 0.; float borde = rn(vec2(q) * .09) * .16 + rn(vec2(q) * .37) * .1;
   for (int i = 0; i < 8; i++) { if (w[i] < .015) continue; ivec2 kk = i == 7 ? k : k; float h = texelFetch(uSC, ivec3(kk, i), 0).a; float s = w[i] * 1.5 + h * .42 + (i == 0 || i == 3 ? borde : -borde) * .5; if (s > mejor) { seg = mejor; mejor = s; c = i; hm = h; } else if (s > seg) seg = s; }
   vec4 A = texelFetch(uSC, ivec3(k, c), 0), B = texelFetch(uSN, ivec3(k, c), 0); vec3 col = A.rgb; float asp = B.z, ao = B.w; float junto = clamp((mejor - seg) * 7., 0., 1.); ao *= .62 + .38 * junto; /* donde una capa muerde a otra queda una sombra fina */
@@ -82,7 +89,7 @@ export function cargarCapas(raiz: string, r: T.WebGLRenderer, CAPAS: string[] = 
   })());
 }
 export function hacerSuelo(t: Terreno, tex: [T.Texture, T.Texture]): Suelo {
-  comunes.uSC.value = tex[0]; comunes.uSN.value = tex[1]; const u = { ...comunes, uMojado: mojado, uSC: comunes.uSC, uSN: comunes.uSN }, m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: u, ...(clima.nieva ? { defines: { NIEVA: 1 } } : {}) }), s = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: 'precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; in vec3 position; void main() { gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }', fragmentShader: 'precision highp float; out vec4 o; void main() { o = vec4(1.); }', side: T.DoubleSide, colorWrite: false });
+  comunes.uSC.value = tex[0]; comunes.uSN.value = tex[1]; const u = { ...comunes, uMojado: mojado, uSC: comunes.uSC, uSN: comunes.uSN }, m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: u, ...(clima.nieva || clima.ventana ? { defines: { ...(clima.nieva ? { NIEVA: 1 } : {}), ...(clima.ventana ? { VENTANA: 1 } : {}) } } : {}) }), s = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: 'precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; in vec3 position; void main() { gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }', fragmentShader: 'precision highp float; out vec4 o; void main() { o = vec4(1.); }', side: T.DoubleSide, colorWrite: false });
   const grupo = new T.Group(), mallas = trozosDe(t).map(({ g }) => { const q = new T.Mesh(g, m); q.matrixAutoUpdate = false; q.userData.lanza = true; grupo.add(q); return q; }); const gr = cintaRio(t); let rio: T.Mesh | null = null; if (gr) { rio = new T.Mesh(gr, new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VRIO, fragmentShader: FRIO, uniforms: { ...comunes } })); rio.matrixAutoUpdate = false; grupo.add(rio); }
   const ag = laminaAgua(t as any); let lago: T.Mesh | null = null; if (ag) { lago = new T.Mesh(ag, new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VRIO, fragmentShader: FRIO, uniforms: { ...comunes } })); lago.matrixAutoUpdate = false; grupo.add(lago); }
   let cavado: Float32Array | null = null; // (cuánto lleva hundido o levantado cada punto: un cráter encima de otro sumaba el labio de cada uno y con diez meteoros en el mismo sitio crecía un cerro negro que tapaba la pelea)

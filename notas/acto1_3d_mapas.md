@@ -21,6 +21,11 @@ oeste (x chica)**; hacia +x y +y está la cámara, ahí la roca es un borde bajo
 - Lo alto y lo que hay que mirar va contra las paredes del norte y del oeste; en el borde de adelante, solo cosas bajas.
 - Una escalera que baja (`'baja'`) se hunde hacia +y o +x: `rumbo` de la salida (−1,0) o (0,−1) en obra; en roca es un hoyo y el rumbo puede ser cualquiera. Una que sube va en la pared: `rumbo` (1,0) si está al oeste, (0,1) si al norte.
 
+**Al que juega se lo ve siempre (2 ene 2027).** Detrás de una casa o de un árbol se abre una ventana de puntitos (`tapado`, en `escena3d.ts`), pero nadie contaba si quedaba algún sitio sin ella: detrás de la montaña de los Picos había 1.528 celdas donde el héroe desaparecía. Ahora se cuenta y se hornea:
+- `URL=<tu servidor> node juego/herramientas/acto3d/tapados.cjs <lámina.png> <tierras>` mira desde la cámara las rodillas, el pecho y la cabeza en cada celda que se pisa, y dice cuántas quedan tapadas sin ventana y dónde.
+- `HORNEA=1` guarda en `mundo3d/tapadas.ts` las que tapa algo quieto (la roca, un muro). Con eso la montaña también se abre (`VENTANA` en `suelo.ts`, solo en las tierras de esa lista: descartar puntos le quita un atajo a la tarjeta del teléfono). Después se corre otra vez sin `HORNEA`: tiene que decir `bien`.
+- **Si se mueve una pared o la roca, se vuelve a hornear.** Lo que se mueve jugando (una puerta que sube) lo dice el guion con `M.tapaMas`, como `tapa4` en `fortin_forma.ts`. `window.__sinTapadas`, antes de cargar, lo apaga.
+
 ## El plano (`juego/src/mundo3d/mapas/plano.ts`)
 
 `new Plano(def, tema, mapa, semilla, { W, H })`: con `mapa` en letras (una letra son 2 celdas) o vacío y con tamaño (múltiplos de 5) para dibujar a mano alzada, que es lo que se usa en lo grande. Ejemplos completos y buenos:

@@ -1129,8 +1129,59 @@ uno por todas partes y no da ni experiencia ni botín. La segunda vez que cae no
 
 Después del río no queda nadie. La pelea no baja de unos 73 s porque ella tiene su tope de daño por segundo (`TOPE_JEFE`), que es de la lógica y no se tocó.
 
-**Flojo, dicho.** El cuerpo de ella es un trol prestado sobre un montón de barro con brazos de tubo: la de verdad la hace otro. La boca de la nana queda debajo del montón y en gris no se ve: el que la haga le tiene que dar su aviso. Los anillos son rayas de luz. En el camino, matar cuesta tiempo más que sangre. Los cordones se ven en tramos. El río
+**Flojo, dicho.** (Ella ya tiene su cuerpo y sus avisos: «La Madre Ciénaga», abajo.) En el camino, matar cuesta tiempo más que sangre. Los cordones se ven en tramos. El río
 es un disco. No se jugó con las manos ni se oyó.
+
+### La Madre Ciénaga (2 ene 2027)
+
+**La idea: una mujer que se sentó a esperar a sus hijos y el templo le creció encima.** Lo de mujer es la cara, y nada más que la cara: hermosa, cansada, de las que piden. Lo demás es la sala. El vientre es un tambor de verdad (aro de raíces trenzadas, cordaje, un parche de barro tirante con una mano grande y dos chicas pintadas al lado, y una costura), los brazos son raíces que se tuercen juntas, el pelo son lianas con dos nidos, del techo le bajan ocho raíces gordas que le entran por la espalda, y por la falda le salen otras que se van por el piso entrando y saliendo del barro. No hay un aro en ningún aviso.
+
+| archivo | qué tiene |
+|---|---|
+| `cuerpos/madre_cienaga.py` (taller) | el cuerpo entero. La cara sale de `gente_rostro.py` cinco veces más grande. Cada punto dice de qué es (`parte.w`, once clases, en su cabecera). `$PY madre_cienaga.py ver`, `clips nana tambor_3`, `exportar`; `misma` no la vuelve a esculpir (30 s entera) |
+| `cuerpos/madre_clips.py` | los diecisiete movimientos, dichos por dónde va cada mano (muñeca, dedos, palma). Los segundos son los de la pelea |
+| `madre_viva.ts` | la que la mueve: mira en qué anda `jefe_madre.ts` y recorre el clip **con el reloj del ataque**, así el aviso termina justo cuando pega. Encima va lo que un clip no trae: la cintura que gira despacio hacia uno con la falda clavada, los ojos que llegan antes que la cabeza, las manos plantadas que dan un paso cuando ya no llegan (y se corren si uno se les mete debajo), el pulso de la casa, lo que le duele y la luz que le busca la cara |
+| `madre_glsl.ts` | su materia, sin láminas. También el parche que tiembla, lo que empuja desde adentro, la costura que se abre y la costra que cae de a pedazos |
+| `madre_poza.ts` | el charco donde se sienta, con el barro que su peso corrió, y todos sus avisos en ese mismo barro. Lo que anda suelto (gotas, terrones, huevos, charcos, lo que escupe, las raíces que se cierran) es un solo dibujo |
+| `barro_vivo_glsl.ts` | **el barro para vestir la sala**, abajo |
+
+**Las tres fases se ven de un vistazo.** En la primera el tambor está tapado por barro seco y solo se le ve una mano pintada por donde faltan dos pedazos. Al pasar a la segunda lo golpea ella misma y la costra se cae. Al pasar a la tercera mete los dedos en la costura y la abre: adentro está la brasa, detrás de las raíces, y se le raja la sien. Al morir se abraza, el vientre se le cierra, y el barro se aclara de abajo para arriba hasta quedar del color del río.
+
+**Sus avisos.** El tambor: suben los dos hombros y las dos manos, se quedan arriba lo que dura el aire que toma, y el barro del anillo que viene tiembla y se le prenden las venas (el que sigue, apenas). El de la sala, que en la tercera suena solo, es su vientre golpeado desde adentro. Lo que escupe moja el piso antes de caer, y la mancha llega a su tamaño justo cuando cae. Lo que pone corre por debajo desde ella y empuja el barro donde va a salir. La nana: abre los brazos, cierra los ojos y se mece, el barro corre hacia ella, alrededor salen dieciocho raíces echadas para afuera, y al final los abre y abraza.
+
+**Lo que empuja adentro son los que uno mató.** Las manos contra el parche son tantas como le queden por parir (`S.van`). Al que no mató a nadie el vientre solo le late.
+
+**Para vestir la sala con su misma materia.** En un `Cantero`, `k.usa(BARRO_VIVO, color)` (clase 18), como cualquier otra. El color es el tinte (sobre `[150, 130, 110]` no cambia nada), `k.asp` cuánto de seco (255 cuarteado, 40 empapado, en el medio a manchas) y `k.brilla` cuánta brasa le entra por las rajas (0 nada, 120 mucha), que late con ella y corre en una onda desde donde está. Los pliegues de su sala ya van así, de muestra. En un programa propio: `RUIDO_GLSL + BARRO_VIVO_GLSL` y `barroVivo(p, n, mojado, reloj, punto)`, que da color, aspereza, relieve, sombra y raja (así lo usan ella y su charco). `vena(p, t)` es por dónde sube la brasa, y `bicho(q, t)` los que caminan. No pide ni una lámina. El charco termina en lenguas y en islas a unas diez celdas: el piso que venga puede entrarle por debajo sin que se vea la costura.
+
+**Lo que cambió de la pelea: un número que era un error.** Con el radio de la sala en gris (3,2) el que se dejaba arrastrar quedaba a 3,85 celdas y la mordida llega a 3,2: la nana no podía morder a nadie. Ahora mientras canta su falda se abre (`q.radio`, en `guion_vientre.ts`) y el que no camina en contra termina en el regazo. `jefe_madre.ts` no se tocó.
+
+**Para otra como ella.** Un cuerpo que no camina no necesita el reloj de sus clips: `c.toca` deja escribir todos los giros justo antes de armar los huesos, y ahí se muestrea el clip que uno quiera en el segundo que uno quiera (`MadreViva.mueve`). Para que unas manos plantadas no patinen alcanza con guardar dónde se apoyaron y volver a doblar el brazo (quince renglones, al final de esa función).
+
+**Probarla**
+```
+URL=... REC=230,0,440,390 MAG=2 node juego/herramientas/acto3d/madre_mira.cjs /tmp/x.png pc '149,129|tambor|0.3,1.1|0.9;149,129|nana|2|0.6;149,129|f3|1.5'     # con turno.sh nav. Un sexto campo la mira con cámara de cine
+URL=... node juego/herramientas/acto3d/madre_pagina.cjs /tmp/x [pc|movil]     # la página de verdad, con su HUD
+URL=... node juego/herramientas/acto3d/madre_filma.cjs /tmp/x.mp4             # la pelea entera
+```
+`__madrePrestada` antes de cargar: el trol prestado, el montón rosado y los aros.
+
+**Medido.** 21 898 triángulos y 6 674 en el teléfono, 74 huesos, 17 movimientos, 1,33 MB. Su charco y lo suelto suman dos dibujos. En la página de verdad, con ella despierta: 155 llamadas y 489 mil triángulos en PC, 108 a 149 y 245 a 262 mil en modo teléfono, sin errores. El bot, tres partidas de cada uno (arcanista, sin esquivar):
+
+| | la pelea | pierde en la pelea | pociones |
+|---|---|---|---|
+| no mató a nadie | 71 a 77 s | 2,5 a 3 vidas (antes 1,4 a 1,7) | 4 a 5 (antes 2) |
+| mató a doce | 83 a 88 s | 3,3 a 4,5 vidas | 5 a 7 |
+
+Lo que subió es la nana, que ahora muerde al que no camina en contra. `__nanaLejos` la deja como estaba. LIMITES
+
+**Lo que se aprendió.**
+- **La cara manda en todos los niveles.** La pintada para gente de lejos, con los ojos más grandes y oscuros, a 50 puntos de alto es una calavera: en el teléfono lleva la misma cara de cerca con menos puntos.
+- **Un aviso sin aro se lee si el piso hace algo**: tiembla, se levanta y se le prenden venas que buscan camino. Las mismas rajas en celdas (voronoi) eran baldosas de lava.
+- **Barro que se cae a pedazos**: los pedazos llevan la normal del bulto entero, no la suya. Con la suya eran piedras pegadas.
+- **El peso se dibuja afuera del cuerpo**: dos pliegues gordos de barro corrido alrededor y la sombra apretada donde apoya pesan más que cualquier detalle de ella.
+- **Lo que parecía sangre**: el motor mancha a los heridos de rojo. En un cuerpo de barro hay que apagarlo (`uEstados.w`).
+
+**Flojo, dicho.** No se vio en un iPhone ni en un PC con tarjeta, y nadie la jugó con las manos ni la oyó (los sonidos son los de siempre). La sala de alrededor sigue en gris, salvo los pliegues de su pared. La palma no apoya exacto sobre el parche cuando gira la cintura: queda a un dedo. El pelo persigue su sitio con el resorte de siempre y no sabe de sus hombros, así que en los gestos grandes alguna liana los atraviesa. El manto de aguante («¡La carne se cierra!») no tiene gesto propio, solo su letrero. Las raíces del techo, de cerca, se doblan en ángulo.
 
 ### Los de esa noche (2 ene 2027)
 

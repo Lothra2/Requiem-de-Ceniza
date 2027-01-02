@@ -25,7 +25,7 @@ const NOMBRE: Record<string, [[string, string], [string, string]]> = {
 };
 export const presentacionVieja = () => !!(window as any).__presentacionVieja;
 /** El retrato del jefe (null mientras baja). Llamarlo antes lo empieza a bajar. */
-export const retratoJefe = (id: string) => { const im = imagenPortada(`jefes/${id}.webp`); if (im && im.naturalWidth && !campo && !pedido) { pedido = true; setTimeout(() => campoDe(im), 900); } return im; }; // (y el dibujo del papel que arde queda hecho desde que entras a su zona: hacerlo en el momento era un tirón)
+export const retratoJefe = (id: string) => { const im = ((window as any).__retratos3d?.[id] as HTMLImageElement | undefined) ?? imagenPortada(`jefes/${id}.webp`); /* (en el 3D la Madre Ciénaga es otra: trae su propio retrato, madre_viva.ts) */ if (im && im.naturalWidth && !campo && !pedido) { pedido = true; setTimeout(() => campoDe(im), 900); } return im; }; // (y el dibujo del papel que arde queda hecho desde que entras a su zona: hacerlo en el momento era un tirón)
 
 const hs = (a: number, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));

@@ -1176,6 +1176,67 @@ Los seis de la sangre y sus cuatro pasivas. `window.__sangreVieja`, antes de car
 
 **Lo flojo**: nadie los vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie. El juego no tiene una opción de sangre, así que no hay nada que respetar: si algún día la tiene, va en `KM` y en `moja`. De noche y en pasto alto el rastro del desgarro se sigue peor que en la nieve. Las cuatro pasivas son chicas a propósito: el arrebato solo alarga la mezcla de un golpe con el otro. `piel_curtida` y `maestria_hachas` corren sin errores pero no se miraron con lupa. El que abre los brazos al final del río usa el movimiento de `desatar`: si se mueve antes, no los abre. A los de hueso, de piedra y de madera la sangría y el desgarro no les sacan nada, porque no tienen: se ve el golpe y nada más.
 
+### Los golpes de verdad (2 ene 2027, por la tarde)
+Alguien que no sabe nada del juego miró doce cuadros y dijo que lo jugaría por el mundo, todavía no por los poderes: «sangre en astillas, charcos planos, tentáculos brillantes, piezas pegadas encima». Esta es la segunda mano de la sangre de **todos** los héroes y de los poderes del berserker.
+
+| Archivo | Qué tiene |
+|---|---|
+| `mundo3d/sangre_golpe3d.ts` | La sangre de cualquier golpe de cualquier héroe (`Sangre3D`, en `M.poder.sangre`): `Hojas` (la lámina que despega el filo y se rompe en hilos y cuentas), `Gotas`, y quién, cuánto y para dónde |
+| `mundo3d/sangre_piso3d.ts` | La que queda en el piso (`LaminaSangre`): una lámina de 64 celdas que sigue al que juega, como las huellas de la nieve. También lleva el hielo quebrado |
+| `mundo3d/sangre_glsl.ts` | Cómo se ve: en el piso (`suelo.ts`), en los cuerpos (`materia.ts`) y en el pasto (`hierba.ts`). No trae nada: lo leen los primeros en armarse |
+| `mundo3d/sangre_viva3d.ts` (`Rios`) | El río: cintas bajas pegadas al piso, no tubos |
+| `mundo3d/mente_ve3d.ts` (`recibe`, `entume`) | El que recibe un golpe y el que se entume |
+| `mundo3d/berserker_mango.ts` (`pesa`, `exagera`) | El peso de sus golpes sobre el reloj del movimiento, y lo que el torso se tuerce de más |
+| `herramientas/acto3d/sangre.cjs` | La prueba: golpe por golpe, antes y después (`ANTES=1`), de cerca (`MAG`), con el que muere (`MUERE=1`), lo que pone el piso en puntos, y lo que cuesta (`COSTE=1`) |
+
+**Cómo se lanza**: `M.poder.sangre.salta(x, y, z, u, f, { e, hoja, n })`. `u` es para dónde iba la hoja, `f` de 0,1 (un roce) a 2,2 (lo que mata), `e` a quién (le queda encima y reacciona), `hoja` cómo venía de atravesada. Los que ya llamaban a `P.gotas` o a `M.estado.sangra` no tienen que cambiar nada. `estado.sangra(..., true)` solo anota (el pasto, el agua y los poderes que la buscan) y no pinta.
+
+**En el aire** todo lo hace la tarjeta: cada golpe son 16 números por lámina y 11 por gota, y después el procesador no la toca más. La lámina es una sola superficie que pasa por las tres cosas: nace como una raya en el corte, se agujerea (ruido que gana con el tiempo), quedan hilos, y cada hilo se corta en cuentas cuando se adelgaza. Dónde caen las gotas se sabe al nacer (es una parábola), así la mancha cae cuando cae la gota.
+**En el piso** cada punto guarda qué tan adentro de la mancha está. Por eso dos manchas que se tocan se juntan en una con una sola orilla (`MaxEquation`), y de ahí salen el labio, lo hondo y lo que se seca primero.
+**En los cuerpos** van hasta cinco golpes, cada uno en su sitio del reposo (no le nadan por encima al moverse), y chorrean.
+
+| piso | qué hace |
+|---|---|
+| pasto de noche | vino casi negro, hoja por hoja de abajo para arriba, con un filo frío que se mueve con la hoja |
+| piedra, tierra | se mete por lo hondo y por las juntas, con labio y brillo, y baja por la cuesta |
+| nieve | se hunde y tiñe rosado alrededor |
+| arena | se la bebe: queda parda, y se lee el rastro en fila para donde iba la hoja |
+
+**De noche la sangre se ve por el brillo y no por el color**: roja viva parecía pintura encendida. `CLARA` dice qué tan claro es el sitio para la que va por el aire.
+
+**El berserker.** El río es agua baja que se parte y se junta, y al terminar deja el piso vacío, a los demás blancos y vencidos, y el primer golpe que dé en siete segundos pega distinto (`descarga`). En el torrente no aparece nada rojo antes de tocar a nadie: sale del que lo recibió (`lengua`). La lluvia que empuja la voz formaba una cuadrícula porque su siembra salía de un seno: ahora sale de un azar de verdad. El hielo del alarido es un mosaico de pedazos con su número en la cuarta cuenta de la lámina: donde el número cambia hay una raja. Los seis del invierno llevan la luz fría de un lado (`uFrio`). La escarcha es blanca, con agujas.
+
+**La tercera mano** (misma tarde, después de que otra persona mirara los doce: efecto 5,7 de media, venía de 4):
+- Ningún hilo es negro ni largo: lo que se estira se corta en gotas en menos de una décima (`Chorros` y `Sogas`), rojo hondo con canto claro y sin el contorno de las cosas. La ola (`F_OLA`) tenía la espalda negra y parecía una capa tirada en el piso: ahora tiene un piso de rojo, la luz la pasa y la cresta va despareja. Y las piedritas negras que volaban con el que muere eran pedazos de carne (`solidos.ts`, `DE.carne`): también rojos y sin contorno.
+- Lo que corre por el piso es una fila de charquitos que nacen chicos y crecen hasta juntarse, en medio segundo o más (`lame`, `riega`). La lámina de `Charca` sigue haciendo la cuenta (cuestas, piernas, paredes) y ya no se dibuja: tenía el borde recortado. En la nieve lo rosado sigue calando unos segundos después.
+- Los cauces del río salen de distinto largo, ancho y a distinta hora. En un piso claro que no es nieve (la pisada, el mármol) lo fino queda rojo y no pardo.
+- Al que lo recibe se le nota (`llena`): el pecho, el cuello y los brazos se le hinchan con cada latido (`c.forma`), las venas de los brazos se le encienden del hombro a la mano (`uFuria.z`, `pelaje_glsl.ts`), el canto del hacha no se apaga, y todo el vapor que le sale es rojo (`rojoV`), los siete segundos que le dura.
+- Los del último invierno están a cuatro celdas y no a siete, y son dos cosas y no una sola del mismo gris: la ropa oscura con sus pliegues y la nieve que el viento les pegó en los hombros, la cabeza y el pecho. Cada uno lleva lo suyo (`Rasgos`, `LLEVA`): el remo plantado, el hacha al hombro, los cuernos, la barba de hielo.
+- El hielo tiene tres rajas que mandan, abiertas, con la pared de allá y el fondo, y las demás finas. En la iglesia el alarido es un anillo de polvo que sale de los pies pegado al piso.
+- Las chispas del hierro son rayitas cortas y tibias, y en la carne no salta ninguna (`__chispasCuadro`).
+
+**Para volver**: antes de cargar, `__sangreAstilla` (toda la de antes), `__rioTubos`, `__escarchaPintada`. En cualquier momento, `__recortes3d`, `__sinRecibe`, `__sinPeso3d`, `__sombraConos`, `__chispasCuadro`.
+
+**Para quien siga con el golpe de los seis héroes**
+- **El arco de cada arma.** Berserker: `hachazo3d.ts`, `Estela` (el borrón del hierro, 75 ms) y `Arrastre` (lo que se lleva del aire: es el arco que parece agua), y los suelta `lleva()` en `poderes_berserker3d.ts`. Templario: `fe3d.ts`, `Estelas`. Monje: `poderes_monje3d_b.ts`, `Estelas`, y las láminas `luna` y `raya` de `poderes_monje3d.ts`. Cualquier arma con fuego, hielo, rayo, veneno, sombra o sangre suma la suya: `armas3d_viva.ts`, `estela()`. La cazadora (lanza) y el alquimista los dibujan en su archivo de poderes (`raya`).
+- **El instante del contacto.** Lo decide la lógica: `h.t >= h.golpeEn` en `mundo.ts` (ahí resuelve el golpe y deja `j.golpesPoder` y `j.numeros`). En el mismo cuadro lo leen `Poderes3D.golpes` (`poderes3d.ts`) y el `golpe()` de la clase. El movimiento llega a su `ev.golpe` justo ahí: `actores.ts`, donde dice `golpeEn` (`u0`, y para el berserker `pesa`). El mundo clavado es `clavo` en `gracia3d.ts`.
+- **La reacción.** `M.poder.sangre.duele(e, dx, dz, f)`: pone `e.fe3 = { n: 'recibe', t0, dur, x, y, f, v }` (`x, y` es un punto hacia donde lo mandan, `v` de 0 a 3 la manera) y la hace `recibe` en `mente_ve3d.ts`. Más fuerte es subir `f` (tope 1,5) o lo que mueve ahí. Lo que se corre en el piso es `corre3` (`empuja` en `poderes_berserker3d.ts`, `corrido` en `berserker_mango.ts`) y el pecho que se tuerce es `sesga` (`templario3d.ts`).
+- **El que muere.** Está, se ve y no se esconde: **sale volando y queda fuera de la foto**. Con un golpe común en las Dunas (`CADAVER=3` en `sangre.cjs`: cuánto se corrió a cada rato) el berserker lo manda a 9 celdas, el monje a 6,7, el templario a 5,9 y la cazadora a 5,5. Al segundo y medio ya está quieto en el piso y se queda unos diez minutos. Donde murió solo queda la mancha. La fuerza sale de `muere()` en `actores.ts` (`c.suelta(dx * (2.6 + f * 2.6), 1.1 + f * 1.5, ..., { f: 4 + f * 3.2 })`, con un `f` que con un héroe pesado casi siempre llega a su tope de 2,4), y el berserker le suma el envión de `avienta` (lo llama `empuja`, `poderes_berserker3d.ts`). Para que caiga a dos o tres celdas, al lado de su sangre, alcanza con bajar esos números.
+
+**Lo que cuesta** (modo teléfono, en la nube y sin tarjeta, con la máquina cargada: sirve para comparar y no para saber cuánto da un iPhone):
+- El procesador: 0,03 ms por golpe contra 0,01 de antes, y 0,03 ms por cuadro con diez golpes encima contra 0,01 (`MICRO=1`).
+- El cuadro entero, el mismo con esta sangre y con la de antes, uno y uno, ocho heridos y cuarenta golpes en el piso (`PAR=1`): Dunas 330 ms contra 315, Páramo 589 contra 631 y 538 contra 614. Da lo mismo, más o menos un 5 %.
+- Donde no hay sangre cerca no se lee su lámina (`uHaySangre`, y en el pasto solo la hoja que la toca).
+- `limites.cjs movil` en el Páramo, las Dunas y la Selva: todo cabe (16 texturas el que más, el tope de un iPhone). El menú de la mesa también.
+- Al azar en modo teléfono: 150 del berserker con sus tres ramas (Páramo, Dunas, Cripta y nieve) y 50 con cada uno de los otros cinco, sin un error. Ninguno arma un programa en mitad de la pelea, salvo el de la huella en la arena, que se arma con el primer paso y ya era así (`desierto3d.ts`).
+- `vivos.cjs`: del Páramo al Refugio queda viva una sola tierra.
+
+**Lo que costó, para el que siga**
+- Las manchas se vuelven óvalos si salen de la lámina de 4 puntos por celda (`estado.ts`). La forma necesita 16.
+- Un hilo de un punto con contorno es un alambre negro: el tipo 90 no lleva contorno (`luz.ts`).
+- Lo que va en la luz de siempre, de noche, no se ve por más rojo que sea. El filo tiene su brillo propio, apenas.
+- `uniform float uClaro` no está en todos los cuerpos. Antes de usar uno de `comunes` en `materia.ts`, mirar que esté declarado, o cada cuerpo sale sin programa.
+
 ## Sentarse (2 ene 2027)
 
 El verbo del acto 4 es quedarse. El que se queda quieto a menos de un paso mirando un banco se sienta solo (a los 0,75 s), y el que toca un banco va y se sienta. No sale ningún letrero. Con un enemigo que ya lo vio a menos de 15 celdas, no, y si aparece se para. `__deSiempreDePie` lo apaga todo.

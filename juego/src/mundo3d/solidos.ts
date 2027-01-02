@@ -17,7 +17,7 @@ void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; int c = int(v
   else if (c == 3) { float f = rn(vec2(vL.y * 2.2 + vSem * 5., vL.x * 11. + vL.z * 11.)); col = mix(vec3(.11, .07, .045), vec3(.36, .25, .155), f * .7 + r * .3); }
   else if (c == 4) { col = mix(vec3(.055, .042, .03), vec3(.2, .15, .1), r); asp = .95; }
   else if (c == 5) { col = mix(vec3(.42, .37, .28), vec3(.74, .69, .56), r); asp = .6; pasa = .2; }
-  else if (c == 6) { col = mix(vec3(.07, .008, .008), vec3(.215, .03, .025), r); asp = .26; pasa = .3; }
+  else if (c == 6) { /* (con la tinta alrededor y casi negra por dentro, en la arena era una piedrita) */ col = mix(vec3(.245, .015, .020), vec3(.500, .062, .052), r); asp = .22; pasa = .45; br = .035; }
   else if (c == 7) { float g = smoothstep(.46, .56, r); col = mix(vec3(.05, .04, .04), vec3(1., .34, .07), g); br = g * 1.; }
   else if (c == 8) { float g = smoothstep(.6, .72, r + .06 * sin(uT * 5. + vSem * 20.)); col = mix(vec3(.03, .028, .027), vec3(1., .3, .06), g); br = g * .55; asp = .95; }
   else if (c == 10) { col = mix(vec3(.2, .1, .06), vec3(.5, .28, .17), r * .7 + .2 * step(0., n.y)); asp = .8; }
@@ -26,7 +26,7 @@ void main() { vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; int c = int(v
   else if (c == 13) { col = mix(vec3(.60, .67, .75), vec3(.87, .91, .96), r * .7 + .3 * smoothstep(-.3, .8, n.y)); asp = .9; pasa = .25; }
   else { col = mix(vec3(.2, .19, .18), vec3(.46, .44, .42), r); met = .85; asp = .4; }
   if (c > 1 && c != 7 && c != 8) { float L = uMojado * (.45 + .55 * smoothstep(-.2, .7, n.y)); col *= 1. - .3 * L * asp; asp = mix(asp, asp * .45 + .05, L); }
-  g0 = vec4(col, asp); g1 = vec4(n * .5 + .5, ao); g2 = vec4(met, pasa, br, ${TIPO.pieza}. / 255.); }`;
+  g0 = vec4(col, asp); g1 = vec4(n * .5 + .5, ao); g2 = vec4(met, pasa, br, (c == 6 ? 90. : ${TIPO.pieza}.) / 255.); }`;
 
 const planas = (tri: number[][]): T.BufferGeometry => { const p: number[] = [], n: number[] = [], a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), u = new T.Vector3(), v = new T.Vector3(); for (const t of tri) { a.set(t[0], t[1], t[2]); b.set(t[3], t[4], t[5]); c.set(t[6], t[7], t[8]); u.subVectors(b, a).cross(v.subVectors(c, a)).normalize(); p.push(...t); for (let i = 0; i < 3; i++) n.push(u.x, u.y, u.z); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n), 3)); return g; };
 /** Un cristal: prisma de seis caras desparejas con la punta corrida (de y = 0 a y = 1). */

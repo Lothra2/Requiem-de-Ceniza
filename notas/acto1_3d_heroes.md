@@ -866,7 +866,7 @@ Y a él nunca lo tapan: donde está él, las estrellas, las columnas y la égida
 **Lo flojo**: nadie los vio moverse en un iPhone ni con una tarjeta de verdad, y nadie oyó los sonidos. En el pasto alto las marcas del piso se ven poco (la hierba se muere alrededor, pero tapa): los quemados y los surcos se leen en piedra, tierra y arena. Al que no quedó aturdido la lógica lo puede mover mientras su cuerpo está en el aire, así que al pararse se corre hasta una celda. Los gestos del templario son los de antes: esto es lo que sale de ellos.
 
 ## El berserker (2 ene 2027): el cuerpo, el traje y el hacha
-El sexto. Detrás de `window.__berserker3d = true`, **antes** de que cargue la página (la leen `heroes3d.ts`, `fichas.ts` y `mapas/fogata.ts` al abrir). Sin ella el juego no se entera. Esta es la primera parte: el cuerpo, el traje, `quieto`, `caminar` y `correr`. Lo demás es prestado (`PRESTADOS`, al final de sus clips).
+El sexto. Detrás de `window.__berserker3d = true`, **antes** de que cargue la página (la leen `heroes3d.ts`, `fichas.ts` y `mapas/fogata.ts` al abrir). Sin ella el juego no se entera. La primera parte fue el cuerpo, el traje, `quieto`, `caminar` y `correr`. La segunda, todos los demás movimientos (ver «Todos los movimientos del berserker», abajo): ninguno es prestado.
 
 | Archivo | Qué tiene |
 |---|---|
@@ -874,7 +874,7 @@ El sexto. Detrás de `window.__berserker3d = true`, **antes** de que cargue la p
 | `cuerpos/heroe_berserker_cara.py` | La cabeza en milímetros: la cara, los ojos, la ceja, la barba, el bigote, la melena, las trenzas con sus anillas de plomo y los tres dedos de ceniza de la frente |
 | `cuerpos/heroe_berserker_piel.py` | Todo lo que es pelo: `mechones`, `peina`, `pelusa` (los tres niveles), `borde` (un ribete de piel por una línea) y la piel de lobo |
 | `cuerpos/heroe_berserker_traje.py` | El casco, el peto con sus cordones, las correas y los colmillos, la falda de tiras, el cinto y lo que cuelga, los brazos, los nudos, las muñequeras, las botas y el hacha |
-| `cuerpos/heroe_berserker_clips.py` | `Oso` (lo que sabe hacer con el hacha), estar, andar y correr, y los prestados |
+| `cuerpos/heroe_berserker_clips.py` | `Oso` (lo que sabe hacer con el hacha), estar, andar y correr. Lo demás, en `_hacha.py`, `_furia.py`, `_vida.py` y `_voz.py` |
 | `mundo3d/pelaje_glsl.ts` (`PELAJE == 3`) | El pelo largo hebra por hebra, y de cerca el cuero cuarteado, la lana y los poros de la piel. Solo lo lleva él |
 | `berserker.cjs` | `cuerpo`, `cara`, `seis`, `rumbos`, `manos`, `parado`, `hierve`, `huesos`, `limites`, y `claridad`, `pies` y `junto` de `cazadora.cjs` con él. Varias separadas por comas salen de una sola página: con la máquina cargada, abrirla es lo que más tarda |
 
@@ -898,7 +898,7 @@ El sexto. Detrás de `window.__berserker3d = true`, **antes** de que cargue la p
 
 **Lo medido jugando**: el pie que pisa se corre 0,04 celdas por segundo al andar (va a 3,7) y 0,14 al correr (va a 5,9). Dos minutos de andar, correr, girar y pegar al azar: cero errores, cero huesos locos, y la barba se aparta a lo sumo 55 grados de la vertical (quieta está a 28: le cae hacia adelante). El pelo no hierve: de un cuadro al otro el dibujo cambia 1,7 parado y 10,3 andando (la cazadora 2,1 y 10,7, la arcanista 2,9 y 8,7).
 
-**Lo flojo** (dicho por quien lo hizo): el hacha pega con golpes prestados. De cerca, a un metro, en el hombro todavía se adivina que un mechón es una hoja. El paño rojo se infla un poco cuando la rodilla lo empuja. Parado en la nevada la nieve se le junta entera en la punta de las botas y parecen zapatos blancos (es la regla de todos los cuerpos). Nadie lo vio en un iPhone ni con tarjeta.
+**Lo flojo** del cuerpo (dicho por quien lo hizo): de cerca, a un metro, en el hombro todavía se adivina que un mechón es una hoja. El paño rojo se infla un poco cuando la rodilla lo empuja (en guardia se nota más: va abierto de piernas). Parado en la nevada la nieve se le junta entera en la punta de las botas y parecen zapatos blancos (es la regla de todos los cuerpos). Nadie lo vio en un iPhone ni con tarjeta.
 
 ### Lo que tiene que saber quien haga los movimientos
 - **Huesos suyos**: `arma` (en `hand_r`, el origen en el medio del puño, Y hacia el hierro, Z hacia el filo), `quijada`, `parpado`, `ojo_l`, `ojo_r`, `cuelga_barba_1..3` (de la quijada: la barba va con la boca), `pelo_trenza_l_1..2` y `_r_`, `cuelga_panza_1` (en `spine_01`: la panza, la hebilla y las correas bajan un tiempo después que él), `cuelga_huesos_1`, `cuelga_cuchillo_1`, `cuelga_cuerno_1`, la falda (`tela_falda_a..h`) y la piel (`tela_capa_a..c`). Todos los `cuelga_` y `pelo_` son resortes: se mueven solos en el juego, no hay que animarlos. Quedan tres huesos libres.
@@ -910,4 +910,63 @@ El sexto. Detrás de `window.__berserker3d = true`, **antes** de que cargue la p
 - **La tela de un clip en bucle**: su fila en `TELA`. En la piel (`capa`) manda `forma` (24 al andar, 30 al correr): con menos volaba como una bandera, y una piel de lobo mojada pesa ocho kilos. La falda son tiras: `SUELTAS` dice por dónde se abre, y adelante se abre a los dos lados del paño rojo y no por el medio, o las dos rodillas lo inflan.
 - **Qué lleva encima que suene** (para quien haga sus pasos, en el sitio de `cota_suena.ts`): nada de metal salvo la hebilla y los remaches. Cuero grueso que cruje en la cintura cuando pasa el peso, piel mojada que golpea contra la espalda (blando, medio tiempo tarde), dos huesos y un diente que se golpean en la cadera derecha (seco, chico), el cuerno que pega hueco contra la falda, la suela de piel que aplasta en vez de taconear, y el hierro del hacha que de a ratos raspa una piedra. Y él: resopla por la nariz.
 - **Para el ropero**: el casco va en el grupo `pelo` (con cualquier otro se va) y debajo queda `pelo_bajo`, el pelo echado para atrás con la ceniza. La melena, la barba y las trenzas están siempre (grupo 0). Un yelmo cerrado va a tener que tapar la barba o dejarla salir por abajo. La corona y la máscara piden `pelo_bajo` (`ropa3d.ts` ya lo sabe). La capa del ropero sale del mismo molde que la piel (`p.panos['capa']`), que es más corta que la de los otros.
-- **Le falta** (las tablas por clase, igual que dice la sección del templario): `MODO`, `DIBUJOS`, `CLASE`, `SALIDA`, `P`, `ROPA`, `EMPUNAN`, sus poderes y su voz. En la fogata está puesto en un costado (`SITIOS.berserker`) solo para que se pueda elegir.
+- **Le falta** (las tablas por clase, igual que dice la sección del templario): `MODO`, `DIBUJOS`, `CLASE`, `SALIDA`, `P`, `ROPA`, los efectos de sus poderes y su voz (`EMPUNAN` ya está). En la fogata está puesto en un costado (`SITIOS.berserker`) solo para que se pueda elegir.
+
+### Todos los movimientos del berserker (2 ene 2027)
+Ninguno es prestado: 53, 118 segundos, 5,4 MB el archivo. Un oso de luto: primero la cadera, después los hombros, al final lo que cuelga. Él no levanta el hacha: la deja caer y la aprovecha.
+
+| Archivo | Qué tiene |
+|---|---|
+| `cuerpos/heroe_berserker_hacha.py` | `Hachazo` (un movimiento, parte por parte), la cadena y la pareja rápida. `capsulas` y `saca`: el cuerpo en cápsulas, y el hacha entera que se corre sola lo justo para no atravesarlo y para que las dos manos lleguen |
+| `cuerpos/heroe_berserker_furia.py` | `hace` (un movimiento de la guardia a la guardia) y los poderes que salen del hacha: furia y sangre |
+| `cuerpos/heroe_berserker_vida.py`, `_voz.py` | Esperar, recibir, caer. Los gritos, el portal, la fogata, cuando lo eligen, y `torbellino` y `torrente_corre`, que llevan los pies en el juego |
+| `cuerpos/heroe_berserker_mide.py` | Los números de cada movimiento sin dibujar nada: lo que resbalan los pies, el filo contra su camino, la muñeca, lo más bajo del hierro y a cuánto pasa el hacha de cada parte |
+| `mundo3d/berserker_mango.ts` | Su guardia con las dos manos, `LADO_OSO` (para dónde manda al que recibe cada golpe) y `DE_MANGO`. **No importa nada del mundo a propósito**: lo leen `guardia_cuerpo.ts`, `templario3d.ts` y `armas3d.ts`, y cuando estaba junto con lo otro cerraba un círculo y no abría el banco de nadie (`circulos.py` no lo marcaba) |
+| `mundo3d/berserker3d.ts` | El remolino y la carga, pie por pie, y el cuerno que deja de colgar cuando lo sopla |
+| `mundo3d/gestos_berserker.ts` | Lo que suena y salta en cada momento |
+
+- **La cadena.** `atacar_1` sale del piso con una mano, de la pierna derecha al hombro izquierdo, y la izquierda lo recibe arriba (`recibe`). `atacar_2` cae de ahí con las dos y la hoja se clava (`clava`). `atacar_3` la arranca de un tirón (`arranca`) y es el revés ancho, que lo deja de espaldas con el hierro en el piso. De ahí, desenrollándose, sale otra vez el primero (`atacar_1_sigue`). Cada uno se queda quieto un suspiro donde empieza el que sigue, y si no sigue nadie, el final del mismo movimiento lo trae a la guardia (`TERMINA` en `guardia3d.ts`).
+- **El rápido**: con menos de 0,5 s por golpe, `rapido_1` y `_2`, con la derecha subida casi hasta el hierro.
+- **El hacha corrida en la mano** es la curva `corre` (m): el hueso `arma` lleva su corrimiento en el movimiento. Por eso lo que equipe de mango largo sube y baja igual.
+- **El remolino** (`torbellino_entra` y `torbellino`): dos vueltas y media en lo que dura. Un pie queda clavado y gira sobre la bola mientras el otro le pasa por detrás, y el cuerpo se echa contra el hacha. Si al terminar está quieto, cierra la vuelta mirando a donde iba. `__trompo3d` lo deja sin girar.
+- **La carga** (`torrente_sangre`, `torrente_corre`) va por el camino de la embestida del templario (`embestida.ts`, `embestida3d.ts`, que ahora preguntan de quién es): corre a 9,4 celdas por segundo con sus pisadas y no de un punto al otro en 0,3 s. Mismo daño y mismo alcance. `__cargaVieja`, la de antes.
+- **Su guardia**: fila en `GUARDIAS`. Agachado, pasos cortos que no cruzan, la mano derecha al lado del hierro y la izquierda en el pomo. No se cubre. Lo que para sin que lo empujen es `bloqueo`.
+- **Lo que equipa**: gran hacha y martillo van con su cadena (`DE_MANGO`). Hacha, maza, espada, mandoble y lo demás, los golpes de su familia sobre sus piernas (`rapido_1`, `rapido_2`, `tajo_salvaje`).
+
+| poder | qué hace | poder | qué hace |
+|---|---|---|---|
+| `tajo_salvaje` | de hombro a cadera, la hoja se queda adentro y la arranca con la cadera | `rugido` | hacia adelante, el cuello estirado y los brazos atrás |
+| `doble_golpe` | de derecha a izquierda y vuelve por donde vino, más rápido | `bramido` | dos golpes del mango en el pecho y le apunta con el hierro |
+| `hachazo_ancho` | la siega, con una mano en la punta del mango y el paso largo al costado | `grito_guerra` | al cielo, el hacha arriba con un brazo |
+| `salto_lobo` | carrera con los brazos, cae con el filo y una rodilla | `canto_remero` | boga dos veces de pie, como en una canoa |
+| `desatar` | se dobla sobre sí mismo y se abre de golpe | `piel_hierro` | se golpea un brazo, el otro, y los dos juntos |
+| `ejecucion` | el pie encima del blanco, la sube sin apuro y la deja caer | `cuerno_ancestros` | descuelga el cuerno del cinto y sopla |
+| `ira_jarl` | la rodilla arriba y el pisotón | `alarido` | clava el hacha y se agarra la cabeza |
+| `desgarro` | engancha con la barba del hierro y tira | `canto_invierno` | de rodillas, bajito, y la voz lo va levantando |
+| `sangria` | cae del otro hombro y se pasa el filo por la frente | `pacto_herida` | la palma por el filo y el puño que aprieta |
+| `marea_roja` | un latigazo arriba y abajo, como quien sacude una red | `rio_carmesi` | hala como se hala un ancla, tres veces |
+
+Las esperas: la mella del filo (`quieto_2`), la trenza con la anilla (`_3`), resopla y se sacude la piel (`_4`), tararea un remo y se calla (`_5`). `morir_1` se sienta, deja el hacha en las piernas como un remo y se apaga para su izquierda. En la `fogata` asa una pierna en la punta del hacha y le aparta su parte a uno que no está (grupos 51 y 52, hueso `trozo`).
+
+**Qué suena y cuándo** (segundos de cada movimiento. Los que dicen `ev` ya suenan, bajito, con tomas que había):
+
+| momento | qué tiene que sonar |
+|---|---|
+| `raspa` (`atacar_1` 0,10, `atacar_3` 0,62) | hierro contra piedra, corto, **antes** de subir. Es el aviso del golpe |
+| `recibe` (`atacar_1` 0,52) | la madera que llega a la otra palma |
+| `clava` (`atacar_2` 0,52, `salto_lobo` en `cae`, `ejecucion` 0,70) | tierra sorda primero, el hierro después y más bajo |
+| `arranca` (`atacar_3_sigue` 0,07, `tajo_salvaje` 0,55) | tierra que se abre y él que echa aire |
+| cada pisada en guardia, el remolino y la carga (`pisa`) | suela de piel que aplasta, y medio tiempo después la piel mojada contra la espalda |
+| `golpea`, `golpea_2` (`bramido` 0,17 y 0,33, `piel_hierro` 0,15 y 0,32) | madera en cuero con pecho detrás, hueco. Sin metal |
+| `sopla` (`cuerno_ancestros` 0,46 a 1,72) | el cuerno: todavía no tiene toma, suena el grito de la lógica |
+| `suelta` de cada grito (0,38 a 0,50) | su voz. En `canto_invierno` crece de 1,70 a 2,45 y se corta en 3,10 |
+| `canta` y `calla` (`quieto_5` 1,45 y 5,62) | un tarareo de remo cada 2,55 s que se corta a mitad. Falta grabarlo |
+
+**Para quien haga sus poderes**: el hierro está en el hueso `arma`, a 0,68 m del puño y 0,12 hacia +Z. La estela va entre 0,455 y 0,900. `golpe` es siempre el contacto. En `salto_lobo` y `torrente_sangre` el contacto es `cae`. Lo que crece en la voz pasa después de `suelta`, en el final del movimiento, y se corta si camina. `desgarro` hiere en `desgarra`, no en `golpe`.
+**Para quien haga su ropa**: `quieto_3` y `alarido` le ponen las manos en la trenza y el casco, `sangria` le pasa el filo a un dedo de la frente y `bramido` y `piel_hierro` apoyan el mango en el pecho: una coraza que salga más de 2 cm la van a atravesar. Los peores para una falda son `morir_1`, `fogata` y `canto_invierno`.
+
+**Con números**: el pie apoyado en guardia, en los ocho rumbos, 0,006 celdas por segundo de media y 0,02 lo peor. Los pies de todos los golpes y poderes juntos resbalan 73 cm en el taller. El filo va por delante: de 1 a 4 grados en todos los que cortan. El hacha no atraviesa el cuerpo, salvo un cuadro en `ejecucion` (9 cm de mango en la panza) y el mango apoyado en las canillas al sentarse. 150 acciones al azar en modo teléfono, sin un error ni un hueso loco.
+**Banderas**: `__trompo3d`, `__cargaVieja`, y las del templario que valen para él (`__cadenaVieja`, `__sinLado`, `__sinGuardia`).
+**Mirarlo**: `RAIZ3D=<carpeta> arma.mjs clips sal.png ... berserker atacar_1@golpe@35@18` sin navegador, y `caza_filma.cjs` con `"heroe": "berserker"` y `"antes": "window.__berserker3d = true;"` en el juego.
+
+**Lo flojo**: la lógica le da unas cuatro décimas antes de soltar la voz, así que lo que hace antes (los golpes en el pecho, descolgar el cuerno) pasa apurado. El paño rojo sigue abultando con las piernas abiertas y las puntas de las botas siguen blancas quieto en la nieve: no se tocaron. Su sitio junto al fuego (`SITIOS.berserker`) le deja la hoguera a cuatro metros, y lo que asa tendría que tenerla a uno y medio, adelante y a su izquierda. El pedazo que aparta se hunde en el piso al cerrar la vuelta. El remolino cortado por un golpe o una caminata salta a lo que siga en una décima. Nadie lo oyó, ni lo vio en un iPhone ni con una tarjeta de verdad.

@@ -96,6 +96,19 @@
   ]
  },
  "luces": {},
+ "enMano": {
+  "fogata": [
+   0,
+   99
+  ]
+ },
+ "masMano": {
+  "fogata": [
+   52,
+   4.34,
+   8.8
+  ]
+ },
  "hacha": {
   "hueso": "arma",
   "mano": "hand_r",

@@ -24,6 +24,7 @@ oeste (x chica)**; hacia +x y +y está la cámara, ahí la roca es un borde bajo
 **Al que juega se lo ve siempre (2 ene 2027).** Detrás de una casa o de un árbol se abre una ventana de puntitos (`tapado`, en `escena3d.ts`), pero nadie contaba si quedaba algún sitio sin ella: detrás de la montaña de los Picos había 1.528 celdas donde el héroe desaparecía. Ahora se cuenta y se hornea:
 - `URL=<tu servidor> node juego/herramientas/acto3d/tapados.cjs <lámina.png> <tierras>` mira desde la cámara las rodillas, el pecho y la cabeza en cada celda que se pisa, y dice cuántas quedan tapadas sin ventana y dónde.
 - `HORNEA=1` guarda en `mundo3d/tapadas.ts` las que tapa algo quieto (la roca, un muro). Con eso la montaña también se abre (`VENTANA` en `suelo.ts`, solo en las tierras de esa lista: descartar puntos le quita un atajo a la tarjeta del teléfono). Después se corre otra vez sin `HORNEA`: tiene que decir `bien`.
+- `ventana_mira.cjs <lámina.png> <tierras> [cuántas]` lo pone en esas celdas y lo retrata. En el terreno la ventana se abre solo de los pies para arriba: más abajo, detrás de una cuesta no hay nada, y en la Selva se abría un hueco negro. Las 33 tierras abiertas y las dos del acto 4 ya están horneadas.
 - **Si se mueve una pared o la roca, se vuelve a hornear.** Lo que se mueve jugando (una puerta que sube) lo dice el guion con `M.tapaMas`, como `tapa4` en `fortin_forma.ts`. `window.__sinTapadas`, antes de cargar, lo apaga.
 
 ## El plano (`juego/src/mundo3d/mapas/plano.ts`)

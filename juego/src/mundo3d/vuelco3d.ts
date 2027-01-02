@@ -11,14 +11,15 @@ type V3 = [number, number, number];
 const suave = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export interface ComoVuela {
   /** lo que da vuelta (radianes por segundo, la cabeza se va para donde lo empujan) */ giro?: number; /** lo que se queda en el piso si nadie lo aturdió (s) */ yace?: number; /** el cuadro quieto: cuánto se queda clavado en el contacto antes de salir (s) */ espera?: number;
+  /** mientras espera, lo que le pega lo lleva puesto: dónde va su panza a los `t` segundos (`de`: dónde estaba), y cuánto se dobla alrededor (radianes) */ lleva?: (t: number, de: V3) => V3 | null; dobla?: number;
   /** clavado: a dónde llega el pecho, en cuánto llega y cuánto se queda */ clava?: { x: number; y: number; z: number; va: number; dur: number } | null;
   /** hasta dónde se lo deja ir (celdas): sale rápido y el aire lo frena, que después tiene que volver a donde lo tiene la lógica */ lejos?: number; /** ¿hay algo alto ahí? */ tapa?: (x: number, z: number) => boolean; alChocar?: (x: number, y: number, z: number) => void; alCaer?: (x: number, y: number, z: number, f: number) => void;
 }
 export class Vuelco extends Muneco {
-  vt = 0; toco = -1; k = 0; private sube = 0.4; private choco = false; private solto = false; private pecho = 0; private de: V3; private ap: Float32Array; private aq: Float32Array; private rp: Float32Array; private rq: Float32Array; private ant: Float32Array;
+  vt = 0; toco = -1; k = 0; private sube = 0.4; private choco = false; private solto = false; private pecho = 0; private de: V3; private ap: Float32Array; private aq: Float32Array; private rp: Float32Array; private rq: Float32Array; private ant: Float32Array; private v0: V3; private P0: Float32Array; private panza = 0; private puesto = false; private flojo = 0; private firme: [number, number][] = [];
   constructor(readonly A: Actor, readonly e: Monstruo, v: V3, readonly op: ComoVuela) {
     super(A.c, v[0], v[1], v[2], null); const N = A.c.md.nudos, H = A.c.md.huesos; this.pecho = Math.max(0, N.findIndex((q) => /^(spine_03|lomo_3)$/.test(H[q.h].n))); this.ap = new Float32Array(A.c.gp.length); this.aq = new Float32Array(A.c.gq.length); this.rp = new Float32Array(A.c.gp.length); this.rq = new Float32Array(A.c.gq.length); this.ant = new Float32Array(this.p.length);
-    const o = this.pecho * 3; this.de = [this.p[o], this.p[o + 1], this.p[o + 2]]; this.da(v, op.giro ?? 0);
+    const o = this.pecho * 3; this.de = [this.p[o], this.p[o + 1], this.p[o + 2]]; this.v0 = v; this.P0 = this.p.slice(); this.panza = Math.max(0, N.findIndex((q) => /^(spine_01|spine_02|lomo_2)$/.test(H[q.h].n))); this.puesto = !!op.lleva && !!op.espera; if (this.puesto) this.da([0, 0, 0], 0); else this.da(v, op.giro ?? 0);
   }
   /** A cuánto está el pecho del piso. */ alto(): number { return this.p[this.pecho * 3 + 1] - this.A.y; }
   /** Le da una velocidad a todo el cuerpo, y la vuelta alrededor de su medio. */
@@ -26,8 +27,13 @@ export class Vuelco extends Muneco {
     const P = this.p, B = this.a, n = P.length / 3, d = 1 / 60, l = Math.hypot(v[0], v[2]) || 1, wx = (v[2] / l) * giro, wz = (-v[0] / l) * giro; let cx = 0, cy = 0, cz = 0; for (let i = 0; i < n; i++) { cx += P[i * 3] / n; cy += P[i * 3 + 1] / n; cz += P[i * 3 + 2] / n; }
     for (let i = 0; i < n; i++) { const o = i * 3, rx = P[o] - cx, ry = P[o + 1] - cy, rz = P[o + 2] - cz; B[o] = P[o] - (v[0] - wz * ry) * d; B[o + 1] = P[o + 1] - (v[1] + wz * rx - wx * rz) * d; B[o + 2] = P[o + 2] - (v[2] + wx * ry) * d; } this.toco = -1; this.k = 0; this.quieto = 0; this.t = 0; if (this.vt > 0) this.vt = 0.01;
   }
+  /** Doblado sobre lo que le pega: la panza va con el golpe, y la cabeza, los brazos y las piernas se quedan atrás y se cierran encima. */
+  private pliega(Q: V3, k: number) { const P = this.p, B = this.a, D = this.P0, o = this.panza * 3, l = Math.hypot(this.v0[0], this.v0[2]) || 1, ux = this.v0[0] / l, uz = this.v0[2] / l; for (let i = 0; i < P.length; i += 3) { const x = D[i] - D[o], y = D[i + 1] - D[o + 1], z = D[i + 2] - D[o + 2], s = x * ux + z * uz, h = Math.abs(y), a = (this.op.dobla ?? 0.9) * k * Math.min(1, h / 0.9) * (y < 0 ? 0.55 : 1), c = Math.cos(a), q = Math.sin(a), s2 = s * c - h * q; B[i] = P[i]; B[i + 1] = P[i + 1]; B[i + 2] = P[i + 2]; P[i] = Q[0] + x - ux * s + ux * s2; P[i + 1] = Q[1] + Math.sign(y) * (h * c + s * q); P[i + 2] = Q[2] + z - uz * s + uz * s2; } }
   override paso(dt: number, t: Terreno | null) {
-    this.vt += dt; const e = this.e as any, P = this.p, B = this.a, op = this.op, n = P.length / 3, cl = op.clava; if (op.espera && this.vt < op.espera && !e.muerto) return; if (this.k > 0) { this.k = Math.min(1, this.k + dt / this.sube); if (this.k > 0.6) return; }
+    this.vt += dt; const e = this.e as any, P = this.p, B = this.a, op = this.op, n = P.length / 3, cl = op.clava;
+    if (this.puesto) { const Q = !e.muerto && this.vt < op.espera! ? op.lleva!(this.vt, [this.P0[this.panza * 3], this.P0[this.panza * 3 + 1], this.P0[this.panza * 3 + 2]]) : null; if (Q) { this.pliega(Q, suave(0, 1, this.vt / op.espera!)); return; } /* lo suelta: sale doblado, y el tronco tarda un cuarto de segundo en volver a estar firme */ this.puesto = false; this.da(this.v0, op.giro ?? 0); this.vt = op.espera! + 1e-3; this.flojo = 0.24; this.U.forEach((q, i) => { if (q[3] > 0 && q[3] < 1) { this.firme.push([i, q[3]]); q[3] *= 0.1; } }); }
+    if (this.flojo > 0 && (this.flojo -= dt) <= 0) for (const [i, w] of this.firme) this.U[i][3] = w;
+    if (op.espera && this.vt < op.espera && !e.muerto) return; if (this.k > 0) { this.k = Math.min(1, this.k + dt / this.sube); if (this.k > 0.6) return; }
     if (op.lejos && !cl && !(this.k > 0)) { const o = this.pecho * 3, s = suave(op.lejos * 0.45, op.lejos, Math.hypot(P[o] - this.de[0], P[o + 2] - this.de[2])); if (s > 0) { const f = Math.exp(-dt * 26 * s); for (let i = 0; i < n; i++) for (const q of [i * 3, i * 3 + 2]) B[q] = P[q] - (P[q] - B[q]) * f; } }
     this.ant.set(P); super.paso(dt, t);
     if (cl && !(this.k > 0) && this.vt < cl.va + (e.muerto ? 4 : cl.dur)) { /* el pecho va de un tirón a su sitio y ahí se queda */ const u = Math.min(1, this.vt / cl.va), o = this.pecho * 3, q = [cl.x, cl.y, cl.z]; for (let i = 0; i < 3; i++) P[o + i] = B[o + i] = this.de[i] + (q[i] - this.de[i]) * u; if (u >= 1 && !this.choco) { this.choco = true; op.alChocar?.(cl.x, cl.y, cl.z); } }

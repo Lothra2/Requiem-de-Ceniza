@@ -1,0 +1,15 @@
+# Encargo: se abren la Ciudad Hundida y el Templo, y el acto 3 se cierra
+
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`; en `notas/acto3_3d.md` las Calles, el Palacio, el Templo (las dos tierras), Nahue, la Madre Ciénaga y «Se abre Yhuantl» (cómo se conectó lo de antes), y de «El Manglar Negro» solo «Se abre». Las misiones del acto 3 están en `mundo/actos.ts` (`m3_escalones`, la de la Madre, `m3_idolo` de Jorun y las demás del 255 al 300). La prueba que se amplía es `yhuantl.cjs`.
+
+Las cuatro tierras están vestidas, con sus jefas y su gente, y se juegan enteras. Falta que la gente entre, que el hilo de las misiones las cosa y que el acto termine. Es revisar y conectar, no inventar.
+
+1. **Jugarlas de verdad con los cinco héroes** (arcanista, monje, Lavit, cazadora, templario) con los bots que ya tienen (`hundida`, `palacio_bot`, `templo_bot`): el que entiende y el que no. Hasta hoy casi todo se probó solo con la arcanista. Mide siempre con `&acto=3`.
+2. **Las misiones, de punta a punta**: Oyá manda a los Escalones, el cuarenta abre el Vientre, la Madre cae, y se vuelve al Muelle a contarlo. Jorun manda por el ídolo (la torre de las Calles, el Palacio, Nahue), con sus dos finales. Se ofrecen, se siguen en el mapa y en el rastreador, se entregan, pagan, y el Libro gana sus páginas. Quien las tenía a medias sigue donde iba. Nadie queda encerrado: de cada jefa se sale.
+3. **Qué pasa después de la Madre**: la gente del Muelle lo sabe (cada uno dice una línea distinta según lo que hiciste), el río cambia, y el barco del acto 4 todavía no sale: que lo diga alguien con una razón de la historia, sin cartel de «próximamente». El gancho de la película queda puesto donde muere la Madre (`pelicula_3` la hace otro): mientras no esté, un fundido corto y honesto.
+4. **La dificultad** con `sim.mjs`: pociones cada cien bajas y vida mínima de los cinco contra el Manglar. La Ciudad aprieta un poco más que el Manglar, el Templo un poco más que la Ciudad, la Madre es la pelea más larga del acto (entre dos y tres minutos para quien entendió), y nadie gasta el doble que otro (`CLASE_EN` en `nivel3d.ts`).
+5. **Abrirlas**: fuera `gris` y las banderas que las cierran, las bocas del Manglar y la torre se abren contando por qué, piedras de viaje, mapa grande y minimapa, cama de sonido, la guía hasta adentro.
+6. **Sin internet**: `compartido.mjs` con lo nuevo, y cuánto suma.
+7. **El repaso del acto entero**: una partida nueva del acto 3, con un héroe que nunca lo pisó, desde el barco hasta la Madre, jugada por bots en PC y en modo teléfono sin un error, y el tiempo que toma cada tierra.
+
+**Se aprueba** con `yhuantl.cjs` y los casos nuevos (`calles`, `palacio`, `templo`, `madre`) en PC y en modo teléfono (entrar, la lección de cada una, el final bueno y el otro, entregar, guardar y abrir ahí adentro), `limites.cjs movil 3`, `claridad.cjs` con los cinco, 100 acciones al azar por héroe en modo teléfono, y una partida de antes con las misiones a medias. Una lámina de ocho momentos en `/tmp/w/acto3d/cierra3/`. Puerto 5352, página armada 4216. Notas al día y el estado en `notas/plan_3d.md`.

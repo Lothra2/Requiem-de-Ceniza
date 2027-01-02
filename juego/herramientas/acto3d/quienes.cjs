@@ -1,0 +1,7 @@
+// quienes.cjs <zona...>: qué enemigos hay en cada tierra, con qué cuerpo 3D sale cada uno y cuántos
+const { chromium } = require('/home/user/requiem-3d/node_modules/playwright');
+(async () => { const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--no-sandbox', '--mute-audio'] });
+  for (const z of process.argv.slice(2)) { const p = await b.newPage({ viewport: { width: 640, height: 400 } }); p.on('pageerror', (e) => console.log('ERR', String(e).slice(0, 200)));
+    await p.addInitScript(() => { window.__sinVistazos = true; window.__ciegos = true; window.__m3dMovil = true; window.__acto3 = true; }); await p.goto((process.env.URL || 'http://127.0.0.1:5301/') + 'acto1_banco.html?heroe=arcanista&movil=1&zona=' + z, { timeout: 80000 }); await p.waitForFunction(() => window.__banco?.M, null, { timeout: 180000 });
+    console.log('== ' + z + '\n' + await p.evaluate(async () => { const j = __banco.j, c = {}; for (const m of j.monstruos) { if (m.dueno) continue; const A = __banco.M.actores.get(m); const k = m.def.id + (m.variante3d ? ' (' + m.variante3d + ')' : '') + ' -> ' + (A?.id ?? A?.c?.md?.id ?? '?'); c[k] = (c[k] ?? 0) + 1; } return Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, v]) => '  ' + v + ' ' + k).join('\n'); })); await p.close(); }
+  await b.close(); })();

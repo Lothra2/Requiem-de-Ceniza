@@ -86,7 +86,7 @@ export function agachar(db: number, seg: number, soloAmbiente = false) {
 // ------------------------------------------------------------------ quién calla
 /** Cuánto importa cada sonido: cuando ya hay demasiados, el que importa menos se corta (o ni entra). */
 export function importancia(id: string): number {
-  if (/^p_|^paso|^s_|chapoteo|chispa|click|hojas/.test(id)) return 0; if (/^v_.*_(alerta|ataque|dolor)$|grunido|chillido|libro_|objeto_cae|susurro/.test(id)) return 1;
+  if (/^p_|^ct_|^paso|^s_|chapoteo|chispa|click|hojas/.test(id)) return 0; if (/^v_.*_(alerta|ataque|dolor)$|grunido|chillido|libro_|objeto_cae|susurro/.test(id)) return 1;
   if (/^jefe_|rugido_jefe|muerte_heroe|dolor_heroe|nivel|objeto_unico|mision|negado|mana_falta|portal|trueno|campana|marca_|santuario|golpe_critico|v_jefe/.test(id)) return 3; return 2;
 }
 interface Voz { fin: number; prio: number; nodo: GainNode; t0: number; id: string }

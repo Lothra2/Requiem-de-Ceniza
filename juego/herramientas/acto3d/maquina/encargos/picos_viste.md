@@ -1,0 +1,17 @@
+# Encargo: vestir los Picos de Hrimgard (`a4_picos`)
+
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md` y `ojos.md`; en `notas/plan_3d.md` «Qué es AAA para Rick»; en `notas/acto4_3d.md` «Lo que vale para todo el acto», «El motor del frío» y «Los Picos» entero con «Lo que le toca a quien los vista» (es un secreto para Rick: las leyes no se nombran en los commits). Mira una vez `/tmp/w/acto3d/picos/plano.png` y `/tmp/w/acto3d/picos/seis.png`. El plano, las huellas y el sol rasante están aprobados y son lo mejor que tiene el acto: **se viste sin tocarlos** (`F1`, `F2`, `TIRAS`, `PENAS`, `SITIOS`, `ENTIERROS`, `MANADAS`, las filas). Lo que se ponga encima no puede tapar ni una huella que cuente algo.
+
+**Lo que haces**, en este orden:
+1. `picos_obras.ts` en lugar de `picos_gris.ts` (que queda detrás de `__picosGris`). **La roca**: hoy es una mancha casi negra con rayas blancas parejas. Es pizarra que se parte en láminas, con colmillos, vetas de óxido, hielo viejo azul en las grietas, líquen, y **el sol bajo que le da de costado en rosa y cobre**: cada farallón tiene un lado encendido y uno en sombra azul. La nieve se junta donde se juntaría (arriba y a sotavento), no en rayas.
+2. **Lo que alguien hizo**: los túmulos de los jarls (cada uno con lo suyo, sin abrir, una piedra volteada), el vigía de trescientos inviernos y el que se sentó a su lado, el trineo, el altar, la polea de los gigantes en la boca de las Minas (enorme: que se vea desde el medio del mapa y dé ganas de ir), el campamento del fuego de anoche, el de los ocho bandidos, las dos cuevas, y **los dos arcos de las salidas a cielo abierto**, que hoy no se ven.
+3. **Los siete**: cada uno se reconoce de lejos por cómo quedó, con su cosa en la mano. Nada de tripas: dan pena, no asco. Los cuerpos pueden ser de los que hay, quietos y escarchados (`SIENTA`, `gestos_gente2.ts`), con la escarcha del hielo 3D.
+4. **La cornisa y el tobogán**: la nieve colgada con su labio y su grieta, que se vea que se va a caer si uno sabe mirar. El tobogán es hielo que se ve por dentro, y el que baja se sienta (falta la pose: una por héroe o una que sirva a todos).
+5. **La cumbre** es el premio del acto. Hoy cuesta 680 mil triángulos en modo teléfono: a menos de 350 mil sin que se note, con el sol haciendo sombras también ahí y el cielo de la tarde detrás (hoy es un pozo negro alrededor). Que se vean las filas acabándose y las lámparas del pueblo.
+6. **Lo vivo**: el viento que se lleva la nieve de los filos en hilos largos, dos cuervos que saben, el vapor de los que respiran abajo (solo los que dicen las notas), la sombra de una nube que cruza la montaña entera.
+7. Los sonidos propios, del código: el paso en la costra y en la nieve honda, el crujido de la cornisa, las dos notas graves que contestan de lejos, el silencio de la cumbre.
+
+El primer enterrado queda a un costado y el que no mira casi nunca cae en él: córrelo lo justo para que sí (es donde se aprende) y corre otra vez los tres bots.
+
+**Cuentas**: en modo teléfono, tope 330 mil triángulos andando y 16 texturas por programa (`limites.cjs movil`). `vivos.cjs a4_picos,a1_refugio` tiene que dejar viva una sola. El héroe se lee siempre: la nieve clara detrás ayuda, no lo oscurezcas.
+**Entregas**: la tierra vestida y todavía cerrada (`gris = true` sigue puesto), notas al día en «Los Picos», seis tomas limpias sin letreros en `/tmp/w/miradas/pi1/` (de PC en Fino, una desde la cumbre) y dos en modo teléfono. Puerto 5361.

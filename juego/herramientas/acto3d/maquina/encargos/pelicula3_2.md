@@ -14,3 +14,6 @@ Alguien que no sabe nada miró las dos. La idea pega: «Sí, pena, en el tambor 
 
 **No se toca**: el orden de las tomas, el silencio, las dos líneas, los sonidos. La Madre y Nahue son de otros: úsalas como estén.
 **Se aprueba** con las mismas dos tiras de doce en `/tmp/w/miradas/pe4/` (1 y 2), y tres planos de cerca a tamaño entero (3, la farolera o su mano; 4, el pájaro; 5, el héroe). Bandera `__cierre3Primera`. Puerto 5350, láminas en `/tmp/w/acto3d/peli3/`.
+
+**Lo que cambió desde que se escribió esto (2 de enero, mediodía):** la Madre Ciénaga tiene cuerpo, gestos y muerte nuevos (`madre_viva.ts`, `b24703d7`): abraza lo que lleva, se aclara, le corre agua, brota, y eso dura 7 segundos antes de tu primera toma. Sus últimos latidos caen con los tambores de la película (`LATE`): si mueves esos tiempos, mueve los suyos. El río del Vientre también es otro (`b39d1151`): entra por el norte con un frente de espuma, y la toma `ultimo` ya muestra a la heroína entera.
+**Otra persona está cosiendo las misiones del acto** (`yhuantl_fondo.cjs`, el paso de la Madre a la película y de la película al Libro): no toques eso, y si encuentras un corte feo ahí, dímelo en el informe.

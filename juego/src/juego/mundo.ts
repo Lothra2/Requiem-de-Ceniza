@@ -2096,9 +2096,11 @@ const MALDICION_PFX: Record<string, { blanco?: string; piso?: string; jaula?: bo
   amplificar: { blanco: 'fx_maldicion' }, debilidad: { blanco: 'fx_explosion_oscura' }, terror: { piso: 'fx_tentaculos_sombra', blanco: 'fx_maldicion' },
   sifon_vida: { blanco: 'fx_robo_vida' }, huesos_vidrio: { blanco: 'fx_sello_maleficio' }, decrepitud: { blanco: 'fx_reloj_detenido' },
 };
+/** En 3D la arcanista dibuja lo suyo con los nombres de siempre (mundo3d/poderes3d.ts). Los de la Forja no los conoce: la Tormenta blanca, el Latido galvánico y el golpe de sus fuegos chicos salían invisibles, y los tiros de los enemigos se apagaban sin reventar (2 ene 2027). `__forja3dVieja` lo de antes. */
+const sinForja = (suyo: boolean) => suyo && !!(globalThis as any).__acto3d && !(globalThis as any).__forja3dVieja;
 export function efectoDe(e: string, elem: Elemento, hb?: Habilidad, proyectil = false): string {
   // pixelfx: el efecto que la Forja asignó a esta habilidad (las flechas, virotes y el tornado siguen con los suyos)
-  const up = hb && usosPfx.hab.get(hb.id);
+  const up = hb && !sinForja(hb.clase === 'arcanista') && usosPfx.hab.get(hb.id);
   if (up && !/flecha|virote|tornado/.test(EFECTOS[e] ?? e)) { const id = proyectil ? up.proy : up.area ?? up.proy; if (id) return 'pfx:' + id; }
   if (hb?.id === 'marea_roja' || hb?.id === 'rio_carmesi') return 'nova_sangre';
   // proyectiles de luz o martillo y de veneno: las saetas nuevas de la Forja
@@ -3381,7 +3383,7 @@ function actualizarProyectiles(j: Juego, dt: number) {
 function impactoDe(p: Proyectil): string {
   // (27 dic 2026: el chorro de la Campana y del ahogado revienta en agua, no en astillas de hielo, y el pegote de la Madre en barro: render/tiros_jefe.ts, `__tirosViejos`)
   if (!p.deHeroe && !(globalThis as any).__tirosViejos) { if (p.efecto === 'pfx:fx_chorro_agua') return 'pfx:fx_salpicadura'; if ((p.fuente as Monstruo | undefined)?.def?.id === 'madre_cienaga') return 'pfx:fx_baba'; }
-  if (p.efecto.startsWith('pfx:')) { const im = usosPfx.impacto.get(p.efecto.slice(4)); if (im) return 'pfx:' + im; }
+  if (p.efecto.startsWith('pfx:') && !sinForja(!p.deHeroe || p.hab?.clase === 'arcanista')) { const im = usosPfx.impacto.get(p.efecto.slice(4)); if (im) return 'pfx:' + im; }
   const sug = LUZ_EFECTO[p.efecto]?.impacto; if (sug) return sug;
   const IMP: Partial<Record<Elemento, string>> = { fuego: 'explosion_fuego', frio: 'estallido_esquirlas', fisico: 'chispas_carne', rayo: 'impacto_rayo', veneno: 'impacto_veneno', luz: 'impacto_sagrado', sangre: 'salpicadura_sangre' };
   return /hueso/.test(p.efecto) ? 'impacto_hueso' : IMP[p.elem] ?? 'chispas_metal';

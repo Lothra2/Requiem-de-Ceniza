@@ -7,6 +7,7 @@ import { sonarEn, type Juego } from '../juego/mundo';
 import { junto as y, son, salta, polvo, tiembla, vaho, donde } from './cuerpos_selva';
 import { CampanaViva } from './campana3d';
 import { calidad } from './luz';
+import { DE_NOVIA, vidaNovia } from './novia3d';
 
 type Hace = (g: Gestos3D, s: Suceso, a: Actor) => void; type V3 = [number, number, number];
 const R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), KM = () => (calidad.movil ? 0.5 : 1), LODO: V3 = [0.2, 0.13, 0.07], AGUA: V3 = [0.24, 0.33, 0.34], CHISPA: V3 = [6, 3.4, 1.1], /** su nota: la de la hora del campamento (guion_inundadas.ts) */ NOTA = 0.4;
@@ -34,8 +35,9 @@ function pisa(M: Mundo3D, a: Actor, j: Juego, q: string, k: number): void {
   const en = M.poder.enAgua(p.x, p.z); if (d < 30) { sonarEn(j, 'paso', p.x, p.z, 0.34 * k, rnd(0.42, 0.5)); if (en) sonarEn(j, 'chapoteo', p.x, p.z, 0.2 * k, rnd(0.55, 0.7)); } if (d > 24) return; if (en) M.poder.salpica(p.x, pi, p.z, 1.5 * k); else polvo(q.startsWith('pie') ? 'ball_' + q.slice(-1) : 'hand_' + q.slice(-1), 0.5, 2)({ M } as any, null as any, a);
 }
 interface Vida { k: string; f: number; c: CampanaViva | null; callada: number; /** la pisada que todavía no sonó */ debe: number }
-const VIDAS = new WeakMap<Actor, Vida>(); export const DE_TANDA2 = /^(trol_pantano|bocaferro)$/;
+const VIDAS = new WeakMap<Actor, Vida>(); export const DE_TANDA2 = /^(trol_pantano|bocaferro|nahue|dama)$/;
 export function vidaTanda2(a: Actor, j: Juego, dt: number): void {
+  if (DE_NOVIA.test(a.id)) { vidaNovia(a, j, dt); return; } // (la Novia y sus damas: novia3d.ts)
   const M = mundo3dDe(j.zona); if (!M) return; let v = VIDAS.get(a); if (!v) { VIDAS.set(a, (v = { k: '', f: 0, c: null, callada: 0, debe: 0 })); if (a.id === 'bocaferro' && a.c.md.ix.has('campana_3')) { const c = (v.c = new CampanaViva(a.c)); c.piso = (x, z) => M.altura(x, z); a.c.choca = c as any; } }
   // las pisadas de la marcha: los pies, y los puños cuando galopa
   const u = a.c.arriba, k = u.c, f = u.t / k.dur, K = a.id === 'bocaferro' ? 1.5 : 0.7, e = a.e as any; if (k.n === v.k && k.bucle && /^(caminar|correr|galopar)$/.test(k.n)) for (const q of ['pie_l', 'pie_r', 'puno_l', 'puno_r']) { const w = k.ev[q]; if (w === undefined) continue; const m = w / k.dur; if (v.f <= f ? v.f < m && f >= m : m > v.f || m <= f) { pisa(M, a, j, q, K * (k.n === 'galopar' ? 0.9 : 1)); /* (y la campana lo acusa: si el cuerpo no la mece bastante, el badajo igual se despierta) */ if (v.c && q[1] === 'i') { const s = q === 'pie_l' ? 1 : -1; v.c.empuja(Math.cos(a.giro) * s * 4.2, -Math.sin(a.giro) * s * 4.2); v.debe = 0.2; } } } v.k = k.n; v.f = f;

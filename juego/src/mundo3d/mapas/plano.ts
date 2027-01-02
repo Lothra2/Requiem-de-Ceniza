@@ -18,7 +18,7 @@ export interface Pelea {
   /** 1 campeones, 2 un único con su séquito */ calidad?: 0 | 1 | 2; nombre?: [string, string]; mods?: string[];
   /** salen cuando el héroe se acerca a `vista` celdas: del piso, del techo por un hilo, de su tumba, del agua */ surge?: 'piso' | 'techo' | 'tumba' | 'agua' | 'huesos'; vista?: number;
   /** qué hacen mientras no te ven (vida_monstruos.ts) */ hace?: 'come' | 'reza' | 'fuego' | 'charla' | 'duerme' | 'huesos' | 'quieto'; /** van y vienen por estos puntos */ ronda?: P2[];
-  /** cómo se llama este grupo (para el guion: `cae`) */ id?: string; /** qué variante lleva el que manda (la ficha del cuerpo) */ viste?: string;
+  /** cómo se llama este grupo (para el guion: `cae`) */ id?: string; /** qué variante lleva el que manda (la ficha del cuerpo), y si la llevan todos */ viste?: string; visten?: boolean;
   /** no están hasta que el guion los llama */ espera?: string; /** cuántos niveles más que la zona */ mas?: number; /** cuánto aguanta y cuánto pega esta pelea respecto de lo que pesa su zona ([vida, daño], sin él 1 y 1) */ fuerza?: [number, number];
 }
 /** Algo del mapa que hace algo (guion3d.ts): telas que se queman, rejas, palancas, derrumbes, carros, atajos. */

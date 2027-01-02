@@ -4,7 +4,7 @@ import type { P2 } from './hundida_forma';
 
 const N = (es: string, en: string): [string, string] => [es, en];
 export interface Grupo { x: number; y: number; quien: [string, number][]; /** en una azotea */ alto?: boolean; op?: Partial<Pelea> }
-const A = 'ahogado', B = 'hombre_cienaga', I = 'diablillo', J = 'brujo_diablillo', K = 'cangrejo_cripta', M = 'murcielago_gigante', S = 'hechicera_sangre';
+const A = 'ahogado', B = 'hombre_cienaga', I = 'diablillo', J = 'brujo_diablillo', K = 'cangrejo_cripta', M = 'murcielago_gigante', S = 'hechicera_sangre', /** las damas de la Novia (dama.c3d, novia3d.ts) */ DAMA = (globalThis as any).__noviaPrestada ? {} : { viste: 'dama', visten: true };
 /**
  * Los ahogados son los de esa noche: los que no tienen nombre. Con el agua abajo andan por su calle; mientras suenan los tambores no le pegan a nadie, se paran y miran pasar; con el agua arriba están en el fondo, de pie, mirando para arriba.
  * Las azoteas son de los diablillos, que les vaciaron las casas. Los dos mundos no se mezclan: los de arriba no bajan y los de abajo no suben, salvo por una escalera y detrás de uno.
@@ -23,7 +23,7 @@ export const PELEAS: Grupo[] = [
   { x: 100, y: 70, alto: true, quien: [[I, 4]], op: { r: 3 } }, { x: 137, y: 71, alto: true, quien: [[I, 1], [I, 3], [J, 1]], op: { r: 3, calidad: 2, nombre: N('Zipa, el de los Anillos', 'Zipa of the Rings'), id: 'zipa' } }, { x: 109, y: 99, alto: true, quien: [[I, 3], [J, 1]], op: { r: 3 } }, { x: 133, y: 94, alto: true, quien: [[I, 4]], op: { r: 2 } }, { x: 168, y: 99, alto: true, quien: [[I, 3], [J, 1]], op: { r: 3 } }, { x: 198, y: 97, alto: true, quien: [[M, 5]], op: { r: 4 } }, { x: 192, y: 68, alto: true, quien: [[M, 4]], op: { r: 2 } },
   { x: 104, y: 123, alto: true, quien: [[I, 4]], op: { r: 2.5 } }, { x: 167, y: 123, alto: true, quien: [[I, 4]], op: { r: 2.5 } }, { x: 100, y: 142, alto: true, quien: [[I, 3]], op: { r: 2.5 } }, { x: 165, y: 142, alto: true, quien: [[I, 3], [J, 1]], op: { r: 2.5 } }, { x: 139, y: 165, alto: true, quien: [[I, 4]], op: { r: 2.5 } }, { x: 104, y: 191, alto: true, quien: [[I, 3], [J, 1]], op: { r: 2.5 } }, { x: 170, y: 190, alto: true, quien: [[I, 4]], op: { r: 2.5 } },
   // las damas de la Novia, en el atrio: siguen esperando que vuelva
-  { x: 62, y: 38, alto: true, quien: [[S, 2]], op: { r: 2, hace: 'quieto', mira: [0, 1] } }, { x: 94, y: 38, alto: true, quien: [[S, 1], [S, 1]], op: { r: 2, calidad: 1, hace: 'quieto', mira: [0, 1] } },
+  { x: 62, y: 38, alto: true, quien: [[S, 2]], op: { r: 2, hace: 'quieto', mira: [0, 1], ...DAMA } }, { x: 94, y: 38, alto: true, quien: [[S, 1], [S, 1]], op: { r: 2, calidad: 1, hace: 'quieto', mira: [0, 1], ...DAMA } },
 ];
 export interface CofreP { x: number; y: number; id: string; alto?: boolean; escondido?: boolean; /** aparece cuando pasa esto en la noche */ de?: string }
 export const COFRES: CofreP[] = [

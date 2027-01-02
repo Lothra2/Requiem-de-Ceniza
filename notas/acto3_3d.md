@@ -947,6 +947,48 @@ El guion cuesta de 0,1 a 0,2 ms por cuadro. En la página de verdad, caminando, 
 **Flojo.** La pelea está medida solo con la arcanista. Los dos escondidos los jugó un bot, y nadie con las manos. El cortejo de las damas tampoco se miró en movimiento. Lo que se ve al pegarle a un invitado a ciegas (un destello de agua) no se miró en movimiento. Las salas están de a una por espacio: desde una no se ve la otra. En el teléfono se camina con la palanca a medias, y nadie probó
 si cruzar el puente así se siente bien en un iPhone. Y nadie que no leyó esto se paró delante de la primera pared y dijo qué entendió.
 
+## Nahue, la Novia Ahogada, y sus damas (2 ene 2027)
+
+**La idea: para ella el aire es agua, y el agua es su vestido.** Arriba es una reina de la ciudad: algodón blanco con greca de jade, pectoral de oro viejo, un abanico de plumas de garza más ancho que los hombros y tres nenúfares. De la cintura para abajo el algodón se va en hilos y es un río, que la sigue por el piso con la misma orilla de encaje que trae la crecida. Las manos van apoyadas en una superficie que
+nadie más ve. En cada cachete, las dos rayas de jade de la que se casa, que son también por dónde lloró. `__noviaPrestada` (antes de cargar) vuelve a los cuerpos prestados.
+
+**Un cuerpo, tres sitios, dos números**: cuánto hay alguien adentro y cuánto es tela seca. En las Calles, entera y de agua. Arriba en su Palacio, el vestido vacío (la banda, las plumas, el pectoral y la ropa se quedan en su lugar, y por el cuello y las mangas se ve que no hay nadie). Cuando se olvida se junta con su reflejo y aparece. Abajo, en el agua, la misma, seca: la falda es algodón hasta el piso con su greca y el velo blanco
+para atrás. El velo de la cara solo está arriba, y se lo quita una vez: al final, parada, de espaldas al altar y de frente a uno.
+
+| archivo | qué tiene |
+|---|---|
+| `herramientas/acto3d/cuerpos/nahue.py`, `nahue_clips.py` | la mujer y lo que lleva cosido. Treinta movimientos: la procesión, la vuelta, sentada, el baile (4 s, dos compases), la ola (`golpe` a 1,05), el grito, quebrarse, arrodillarse, mirar arriba, y `morir_1` (se quita el velo, se para, se deshace de arriba abajo, el vestido queda de pie y cae) |
+| `herramientas/acto3d/cuerpos/dama.py` | las damas: el velo mojado esculpido de una pieza sobre la cara, las manos con la cola que no está. Variantes `peineta`, `marchita` (la corona seca) y `larga` |
+| `mundo3d/novia_tela.ts` | **la falda, el pelo, el velo y las mangas se sueltan jugando**, no vienen en los clips. De dónde cuelgan lo dice `ancla` en la ficha (metros, en el reposo) |
+| `mundo3d/novia_cola.ts` | la cola (una soga que dobla por donde ella dobló), lo que deja mojado, y las olas |
+| `mundo3d/novia_glsl.ts` | la materia: `pielNovia(o)` para cualquier cuerpo suyo, el velo y el agua. Sin una lámina nueva |
+| `mundo3d/novia3d.ts` | la vida: qué hace en cada sitio. La corre `vidaTanda2` |
+
+**La red** (`Red`, sirve para cualquier tela). Cada punto quiere ir a su lugar con pereza, y la pereza crece hacia la punta: por eso todo lo suyo llega un segundo tarde. Encima, el largo de cada hilo, los muslos, la silla y el piso. Ningún hilo pasa de su largo (`topa`). Como no está horneada, sentarse, arrodillarse o darse vuelta de golpe salen solos, y el cuerpo pesa la mitad.
+Para vestir a otro: una ficha con `ancla.cintura` alcanza (las damas son eso).
+
+**Los ataques**, cosas de agua. Lo que tira no es fuego: es una ola chica que corre por el piso con su encaje, y revienta en gotas (`olasDe` se pone delante de quien pinta los proyectiles, sin tocarlo). Cuando se acuerda, la boca se abre y salen burbujas, sin voz, y el anillo de agua corre con la punta rizada. De ellas no sale sangre ni hay rojo en ningún lado: salpican agua.
+
+**Probarlo.**
+```
+PY nahue.py armar clips          PY dama.py armar clips          (un minuto cada uno)
+URL=... node juego/herramientas/acto3d/novia_mira.cjs /tmp/x.jpg "junta#ola#rinde#muere" [pc|movil]     # momentos en una lámina. En vez de milisegundos, cámaras de cerca: su cabecera dice cómo
+URL=... node juego/herramientas/acto3d/novia_mide.cjs [pc|movil]                                       # diez segundos caminando y quince en su sala, cuadro por cuadro
+```
+`__noviaQuieta` deja la tela como la dibuja el molde.
+
+**Lo medido** (2 ene, la tarjeta de mentira de la nube, con la máquina cargada). Ella, 12,7 mil triángulos y 9,3 mil más de lo que se le suelta; en el teléfono, 3,0 y 4,3. Nahue pesa 1,05 MB (28 movimientos, 31 huesos) y la dama 497 KB (12,1 y 2,7 mil). Diez segundos bajando por la calzada y quince en su sala, cuadro por cuadro: nada se sale de su lugar, el ruedo no pasa nunca bajo el piso y la cola no se corta
+(lo más que se separan dos de sus puntos son 0,36 celdas, y 0,62 en el teléfono). La tela y la cola cuestan de 1,3 a 1,5 ms por cuadro en PC y 1,2 en modo teléfono. El bot del Palacio que mira y pega llega y gana igual que antes (168 s, 1 poción, ella 37 s).
+
+**En lo compartido**, una línea en cada uno: `DE_TANDA2` y `vidaTanda2` (cuerpos_tanda2.ts) corren `vidaNovia`; `visten` en un grupo viste a todos y no solo al que manda (plano.ts, poblar3d.ts); `...DAMA` en los dos grupos del atrio (hundida_puesto.ts); su renglón en `charla_gente.ts`. La que baja por la calzada se cambia desde palacio_novia.ts (`CUERPO.novia`), porque guion_hundida.ts lo estaba tocando otro: cuando se pueda, va ahí.
+El final cambió de orden: dice «No.», se deshace (`deshace`, 8,9 s) y recién cuando cae el vestido se acaba la pelea, así el oro no aparece mientras se quita el velo.
+
+**Lo que se aprendió.** El derecho de una malla que se arma jugando tiene que mirar para afuera: al revés, la luz la deja negra y parece que está mal pintada. La ropa se corta a la talla del cuerpo que la lleva, y una mecha tirante se pone como una espina: que le sobre un poco. Un encaje que cruza la cara se lee como una venda, y un velo blanco liso y alto como una capucha: la cara tiene que estar debajo. Una pluma
+ancha es un disfraz; fina y vencida, una garza.
+
+**Flojo.** Nadie la vio en un iPhone ni con una tarjeta de verdad. En las Calles, hacia el segundo 32 de la noche, su camino pasa por encima de una canoa varada y la cola la cruza (es el plano, no ella). Sobre el agua alta la cola todavía se lee como algo apoyado arriba. De muy cerca las mechas sueltas son tubos de tres lados. Los sonidos son los que ya estaban. El brazo de ella en el hombro de aire se mueve poco en los 4 s del baile.
+La Novia no tiene charla escrita: el retrato se miró prestándole el nombre a Oyá (`DE=` en `caras.cjs`). Las láminas, en `/tmp/w/acto3d/novia/`.
+
 ## Los Escalones Hundidos (`a3_templo1`), en gris y cerrados (2 ene 2027)
 
 **La idea: el templo cuenta contigo.** De cada rellano bajan varias escaleras y una sola baja de verdad: la que tiene un escalón más que la última. Seis, siete, ocho, nueve y diez. Son cuarenta: los años que la Marca lleva esperando, los mismos que hace que siete marcados subieron. Nadie lo explica en pantalla, y se puede saber de tres maneras:

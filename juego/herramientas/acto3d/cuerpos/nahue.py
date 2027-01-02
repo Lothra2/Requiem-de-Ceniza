@@ -1,13 +1,14 @@
 """Nahue, la Novia Ahogada (acto 3, 2 ene 2027). Se casó con el agua para que la ciudad no se hundiera, y el agua le mintió. Una mujer de la ciudad: treinta y pocos, los pómulos anchos de su gente, los párpados que no durmieron, y en cada cachete las dos rayas
 de jade con que se pinta a la que va a casarse, que son también por dónde lloró. Arriba, algodón blanco bordado en jade y un pectoral de oro viejo. En la cabeza, un abanico de plumas de garza y tres nenúfares, más ancho que los hombros: es lo que se reconoce de lejos.
 
-De la cintura para abajo este archivo no tiene nada, a propósito: la falda, la cola, el pelo que flota, el velo y las mangas de agua se sueltan jugando (novia_tela.ts), con su peso de agua y no horneados en cada clip. Acá va la mujer y lo que lleva cosido.
+De la cintura para abajo este archivo no tiene nada, a propósito: la falda, la cola, el pelo que flota, el velo, las mangas y (segunda mano) las plumas se sueltan jugando (novia_tela.ts, novia_prendas.ts), con su peso de agua y no horneados en cada clip. Acá va la mujer y lo que lleva cosido.
+Las dos rayas de jade, el poro, los ojos y la trama del algodón tampoco están: los dibuja la tarjeta (novia_glsl.ts) con `ancla.marco`, que dice dónde queda su cabeza en el reposo. Un punto pintado cada medio centímetro no da para una raya.
 
     $PY nahue.py armar | clips [clip,clip] | tira clip:f:rumbo,...        (gente.py; los movimientos, en nahue_clips.py)
 
-La clase de cada punto (`zona`) la lee novia_glsl.ts: 1 piel, 2 pelo, 3 algodón, 4 oro, 5 pluma, 6 pétalo, 7 jade, 8 el velo abierto del retrato. Lo que se dobla solo en el agua (pluma y pétalo) lleva cuánto se dobla en `parte.z`; el algodón, a cuánto está de su orilla."""
+La clase de cada punto (`zona`) la lee novia_glsl.ts: 1 piel, 2 pelo, 3 algodón, 4 oro, 6 pétalo, 7 jade, 13 el ojo. Lo que se dobla solo en el agua (pluma y pétalo) lleva cuánto se dobla en `parte.z`; el algodón, a cuánto está de su orilla."""
 import os, sys
-os.environ['TMP3D'] = '/tmp/w/acto3d/novia/taller'
+os.environ.setdefault('TMP3D', '/tmp/w/acto3d/novia2/taller')
 from al2_ropa import *
 from comun_cuerpos import junta_piezas, pega, campo_de, u_rot
 import gente_cabezas as CAB, gente_pelo as PE, gente_rostro as RS, json, struct
@@ -19,12 +20,9 @@ def persona(): return G.Persona('nahue', alto=1.755, kc=1.17, km=1.14, hombros=.
 
 # ------------------------------------------------------------------ la cara
 def nahue(p, ropa=None):
-    q = RS.cara(p, PIEL, sexo=1.0, yn=-47.5, yb=-68.0, yc=-110.5, ancho=.975, quijada=.93, menton=.90, pomulo=3.0, hueco=1.3, cachete=.9, frente=.4, ceno=-.9, hundido=.5, arruga=.10, bolsa=.52, surco=.22, oreja=.76, cuello=.86, asim=(.9, .6), rugoso=.10,
-        ojos=dict(alto=5.1, bajo=5.0, sube=2.2, baja=-2.5, pico=.2, carga=.45, pega=4.9, globo=14.6), nariz=dict(sale=17.0, puente=.4, giba=.5, grueso=.84, punta=6.6, aleta=15.6, cae=.1, torcida=.3), boca=dict(medio=23.0, arriba=1.14, abajo=1.28, baja=.55), iris=c3(.170, .100, .055), ojera=1.25, rubor=.50, kohl=.42, pestanas=1.1, labio=c3(.345, .185, .160),
-        ceja=dict(col=c3(.040, .032, .034), g=.64, alza=.30, ceno=-.55, cae=.30, arco=1.15, claro=c3(.10, .085, .085)), piel_pelo=[(lambda q: CAB.zona_pelo(q, -3), c3(.050, .044, .050), .97)], tapado=lambda q: CAB.zona_pelo(q, -3)); loc = CA.marco(p.c, p.kc)[3]
-    for m in p.L:                                                                                      # las dos rayas de jade de cada cachete (la que se casa), una más corta que la otra, y el punto de la barbilla
-        if m.nombre not in ('cara', 'cara_lejos'): continue
-        x, y, z = loc(m.V).T; ax = np.abs(x); g = 1.5 if m.nombre == 'cara_lejos' else 1.0; n = rn(m.V, 120, 711, 2); r = sum(sm(.0021 * g, .0012 * g, np.abs(ax - a - .0012 * np.sin(y * 60))) * sm(-.0215, -.0245, y) * sm(b - .004, b + .002, y) for a, b in ((.0275, -.052), (.0365, -.044))); d = sm(.0030 * g, .0017 * g, np.hypot(x, y + .0935)); k = np.clip((r + d) * (.80 + .3 * n), 0, .94) * (z > .03); m.C = mez(m.C, JADE * 1.05, k); m.M = np.array(np.broadcast_to(m.M, (len(m.V), 4)), float); m.M[:, 0] = np.where(k > .4, .42, m.M[:, 0])
+    q = RS.cara(p, PIEL, sexo=1.0, yn=-47.5, yb=-68.0, yc=-110.5, ancho=.975, quijada=.93, menton=.90, pomulo=3.0, hueco=1.3, cachete=.9, frente=.4, ceno=-.9, hundido=.5, arruga=.20, bolsa=.72, surco=.34, oreja=.76, cuello=.86, asim=(.9, .6), rugoso=.10,
+        ojos=dict(alto=5.1, bajo=5.0, sube=2.2, baja=-2.5, pico=.2, carga=.45, pega=4.9, globo=14.6), nariz=dict(sale=17.0, puente=.4, giba=.5, grueso=.84, punta=6.6, aleta=15.6, cae=.1, torcida=.3), boca=dict(medio=23.0, arriba=1.14, abajo=1.28, baja=.55), iris=c3(.170, .100, .055), ojera=1.45, rubor=.50, kohl=.42, pestanas=1.1, labio=c3(.345, .185, .160),
+        ceja=dict(col=c3(.040, .032, .034), g=.64, alza=.30, ceno=-.55, cae=.30, arco=1.15, claro=c3(.10, .085, .085)), piel_pelo=[(lambda q: CAB.zona_pelo(q, -3), c3(.050, .044, .050), .97)], tapado=lambda q: CAB.zona_pelo(q, -3))
     return q
 CAB.nahue = nahue
 
@@ -69,8 +67,6 @@ def gorro(p, q):
         for i in range(8): z0 = .064 - .022 * i; k.mechon([hh(a, s) for a in ((.0025, .1050 - .0011 * i * i, z0), (.030, .1015 - .0013 * i * i, z0 - .002), (.058, .078 - .002 * i, z0 - .006), (.0775, .034 - .004 * i, z0 - .015), (.0790, -.006 - .006 * i, z0 - .026 - .002 * i), (.0700, -.040 - .005 * i, z0 - .040 - .003 * i))], np.array([.0050, .0088, .0098, .0100, .0092, .0060]), funde=.0036, n=12)
         k.mechon([hh(a, s) for a in ((.003, .0865, .0790), (.028, .0800, .0775), (.055, .0610, .0610), (.0735, .0260, .0390), (.0785, -.0120, .0210), (.0800, -.0500, .0120))], np.array([.0050, .0086, .0098, .0098, .0090, .0060]), funde=.0034, n=12)
     V, N, T, tg, tt = k.malla(.0034); K, Mb = CA.pinta_pelo(V, N, T, tg, tt, NEGRO[1], NEGRO[2], NEGRO[0], 7140, ceniza=0); m = p.mete('pelo', V, N, T, K, (.34, 0, .10, 0), 'Head', 620, 1, 0, None, .016, .36, piso=.50, zona=2); m.fina = 1.5
-    ropa = getattr(p, 'sobre', None)                                                                    # los mechones mojados que se quedan pegados: de la sien al pecho, por delante de los hombros
-    PE.mechones(p, q, 'guedejas', lambda P, N: sm(-26, -12, P[:, 1]) * sm(28, 16, P[:, 1]) * ((P[:, 2] < 30) & (np.abs(P[:, 0]) > 58) & (P[:, 2] > -46)), lambda P: np.interp(P[:, 2], [-46, 30], [330, 285]), 8.0, NEGRO, sep=8.0, dado=5, n=9, sentido=lambda P, N: CAB.por_la_piel(CAB.abajo(P), N, .35), cae=.62, pega=2.4, aire=5, rizo=3.0, vueltas=1.6, junta=.85, cada=7, revuelto=1.0, debajo=ropa, tope=46, sombra=.75, M=(.30, 0, .10, 0), pesos=lambda V, t, W0, P0: CAB.cae_al_pecho(p, q, V, np.pad(W0, ((0, 0), (0, max(0, p.nb - W0.shape[1]))))))
     # la banda de oro viejo: dos hilos y un canal con discos de jade
     n = 44; a = np.linspace(0, PI2, n + 1); el = lambda g, dy: np.array([hh((math.sin(q_) * .0885 * g, .0500 + .0150 * math.cos(q_) + dy, -.0060 + math.cos(q_) * .1085 * g)) for q_ in a]); pf = ((.985, -.0135), (1.045, -.0125), (1.060, -.0085), (1.020, -.0055), (1.020, .0055), (1.060, .0085), (1.045, .0125), (.985, .0135)); X = np.stack([el(g, dy) for g, dy in pf]); K = np.stack([np.tile(c, (n + 1, 1)) for c in (ORO_H, ORO, ORO_C, ORO_H, ORO_H, ORO_C, ORO, ORO_H)]); K = K * (1 + .16 * rn(X.reshape(-1, 3), 60, 7150, 2)).reshape(8, n + 1, 1); pone_rej(p, 'banda', X, K, M_ORO, 'Head', 4, hacia=hh((0, .05, -.006)), liviana=.45)
     O = []
@@ -82,20 +78,12 @@ def gorro(p, q):
         c = hh((.0865, -.0330, -.004), s); nn = u_(Rh @ n3(s, -.05, .42)); R_ = C.u_rot(nn, 0.0); O = [(v @ R_.T * ke + c, t, K_, M_, 50) for (v, _, t), K_, M_ in ((C.torno([(0, .0030), (.0130, .0040), (.0135, 0)], 10), JADE_C, M_JADE), (C.torno([(.0135, .0048), (.0190, .0040), (.0195, -.002), (.0135, -.002)], 12), ORO_C, M_ORO))]
         for j, dx in enumerate((-.008, 0, .008)): v, _, t = C.torno([(0, 0), (.0020, -.004), (.0026, -.030 - .006 * (j == 1)), (.0044, -.036 - .006 * (j == 1)), (0, -.042 - .006 * (j == 1))], 5); O.append((v * ke + c + Rh @ n3(dx * .8, -.017, dx * .5) * ke, t, ORO if j != 1 else ORO_C, M_ORO, 50))
         p.suma(f'orejera_{l}', O, 'Head', liviana=.5, parte=1, zona=4)
-    # el abanico: dos vueltas de plumas. Las de los lados se van para atrás y se vencen; a su derecha falta una y otra está quebrada
-    L = []; rg = np.random.default_rng(717); at = Rh @ n3(0, .25, -1.0)
-    for vuelta_, (m, l0, l1, w, K1, K2, z0) in enumerate(((23, .400, .600, .0178, GARZA * .80, GARZA_P * .80, -.052), (15, .250, .385, .0158, GARZA * .97, mez(GARZA, GARZA_P, np.float64(.45)), -.030))):
-        for i in range(m):
-            f_ = (i / (m - 1) - .5) * 2; an = f_ * math.radians(112 if vuelta_ == 0 else 98) + rg.normal(0, .034)
-            if vuelta_ == 0 and i in (4, 5): continue
-            b = hh((math.sin(an) * .074, .048 + math.cos(an) * .046, z0 - .020 * abs(f_))); d = Rh @ n3(math.sin(an), math.cos(an) * .98 + .06, -.24 - .62 * abs(f_) ** 1.6); L.append(penacho(b, d, at, (l0 + (l1 - l0) * abs(f_) ** 1.3) * rg.uniform(.93, 1.06), w * rg.uniform(.9, 1.1), (.24 + .80 * abs(f_) ** 1.4) * rg.uniform(.75, 1.3), K1, K2, s=vuelta_ * 40 + i, roto=.50 if (vuelta_, i) == (0, 7) else None))
-    z_ = mete_rej(p, 'plumas', L, M_PLUMA, 5, liviana=.5, piso=.66); z_.M = np.array(z_.M, float); z_.M[:, 2] = np.tile([0, .42, 0], len(z_.M) // 3)      # (lo que deja pasar la luz dice a cuánto está del raquis: con eso la tarjeta le dibuja las barbas)
     # los nenúfares: uno en cada sien y otro arriba, corrido, con sus hojas
-    L = nenufar(hh((.0830, .0560, .0420)), Rh @ n3(.80, .30, .62), .078, .2, 1.0, 1) + nenufar(hh((-.0840, .0520, .0380)), Rh @ n3(-.84, .26, .58), .066, .5, .92, 2) + nenufar(hh((.0330, .1120, .0420)), Rh @ n3(.30, .78, .62), .050, .9, .80, 3); mete_rej(p, 'nenufares', L, M_FLOR, 6, liviana=.45, piso=.62)
+    L = nenufar(hh((.0830, .0560, .0420)), Rh @ n3(.80, .30, .62), .078, .2, 1.0, 1) + nenufar(hh((-.0840, .0520, .0380)), Rh @ n3(-.84, .26, .58), .066, .5, .92, 2) + nenufar(hh((.0330, .1120, .0420)), Rh @ n3(.30, .78, .62), .050, .9, .80, 3); z_ = mete_rej(p, 'nenufares', L, M_FLOR, 6, liviana=.45, piso=.62); z_.M = np.array(z_.M, float); z_.M[:, 2] = np.concatenate([np.tile([0, .45, 0], X.shape[0]) if X.shape[1] == 3 else np.full(X.shape[0] * X.shape[1], .45) for X, _, _ in L])      # (lo que deja pasar la luz dice a cuánto está del nervio)
     mete_rej(p, 'hojas', [hoja_agua(hh((.0980, .0250, .0200)), Rh @ n3(.90, .05, .42), .062, .4), hoja_agua(hh((-.0960, .0300, .0100)), Rh @ n3(-.92, .12, .36), .056, 2.1), hoja_agua(hh((-.0620, .0900, .0330)), Rh @ n3(-.52, .62, .58), .046, 3.9, HOJA * 1.25)], (.34, 0, .25, 0), 6, liviana=.7, piso=.55)
     for m in p.L:
-        if m.nombre.startswith(('cara', 'ojo', 'muela', 'ceja', 'pestana', 'lagrim', 'mano')): m.zona = 1
-        elif m.nombre.startswith('guedejas'): m.zona = 2
+        if m.nombre.startswith('ojo'): m.zona = 13
+        elif m.nombre.startswith(('cara', 'muela', 'ceja', 'pestana', 'lagrim', 'mano')): m.zona = 1
 
 # ------------------------------------------------------------------ el cuerpo
 def torso(c, g=1.0): R.talle(c, [('pelvis', .930, -.004, .128, 1.20), ('spine_01', 1.045, .004, .104, 1.18), ('spine_02', 1.150, .002, .100, 1.20), ('spine_03', 1.300, -.006, .113, 1.30), ('spine_03', 1.430, -.026, .086, 1.50)], gordo=g); R.hombros(c, .050 * g); [c.huevo(c.w('spine_03', (.050 * s, 1.262, .060)), n3(.050, .052, .038) * c.e * g, c.giro_w('spine_03'), k=.045) for s in (1, -1)]
@@ -132,9 +120,14 @@ def armar():
     nk = p.w('neck_01', (0, 1.52, 0)); eje_ = u_(p.J('Head') - p.J('neck_01')); rad = lambda V: np.linalg.norm((V - p.J('neck_01')) - ((V - p.J('neck_01')) @ eje_)[:, None] * eje_, axis=1); alt = lambda V: (V - p.J('neck_01')) @ eje_
     def arriba(c): torso(c, 1.06); [R.manga(c, s, (.0500, .0520, .0580, .0680), .40, 0, k=.030) for s in (1, -1)]
     brz = lambda V: np.max([p.a_lo_largo(V, f'lowerarm_{l}', f'hand_{l}') for l in 'lr'], 0)
+    def sisa(V):
+        """Por dónde del brazo va (0 el hombro, 1 el codo) y a cuánto de su eje."""
+        t = np.stack([p.a_lo_largo(V, f'upperarm_{l}', f'lowerarm_{l}') for l in 'lr']); d = np.stack([np.linalg.norm(V - p.J(f'upperarm_{l}') - np.clip(t[i], 0, 1.4)[:, None] * (p.J(f'lowerarm_{l}') - p.J(f'upperarm_{l}')), axis=1) for i, l in enumerate('lr')]); i = d.argmin(0); a = np.arange(len(V)); return t[i, a], d[i, a]
+    def corta(V, tg):
+        t, d = sisa(V); es = (tg == 1) | p.es_manga(V, tg) | ((tg == 4) & (d < .085 * e) & (t > .12)); return np.where((rad(V) < .060 * e) & (alt(V) > -.055 * e), -1.0, np.where(es, (.34 - t) * .27 * e, (V - p.w('spine_01', (0, .985, 0)))[:, 1]))
     def sombra(K, V, N, tg, n1, cv): return mez(mez(K, COTON[2], .55 * sm(.50, .32, cv)), COTON[2] * .55, .9 * (tg == 4))
-    V0, W0, c0 = p.prenda('huipil', arriba, COTON, 30, h=.0046, pliega=lambda c: R.tramos_manga(c, .066, .0050, .030) + [(p.w('spine_01', (0, 1.02, 0)), yb(1.33), .14, .0042, .034, .8)], meta=1500, pesos='mangas', pinta=sombra, corta=lambda V, tg: np.where((rad(V) < .060 * e) & (alt(V) > -.055 * e), -1.0, np.maximum((V - p.w('spine_01', (0, .985, 0)))[:, 1], np.where((tg == 1) | p.es_manga(V, tg), .02, -1))), ceniza=0, M=M_TELA, fina=1.3, color=.030)
-    m = next(x for x in p.L if x.nombre == 'huipil'); m.zona = 3; mg = p.es_manga(m.V, np.zeros(len(m.V))) | (brz(m.V) > -.45) & (np.abs(m.V[:, 0]) > .16 * e); m.M = np.array(np.broadcast_to(m.M, (len(m.V), 4)), float); m.M[:, 3] = np.where(mg, np.clip((.415 - brz(m.V)) * .26 / .30, 0, .49), .5 + .49 * np.clip((m.V[:, 1] - p.w('spine_01', (0, .985, 0))[1]) / .50, 0, 1))      # 0 a 0,49: la manga, de su boca para arriba (0,30 m); 0,5 a 1: el talle, de la cintura para arriba (0,50 m)
+    V0, W0, c0 = p.prenda('huipil', arriba, COTON, 30, h=.0046, pliega=lambda c: [(p.w('spine_01', (0, 1.02, 0)), yb(1.33), .14, .0060, .046, .8)], meta=1150, pesos='mangas', pinta=sombra, corta=corta, ceniza=0, M=M_TELA, fina=1.3, color=.030)
+    m = next(x for x in p.L if x.nombre == 'huipil'); m.zona = 3; m.M = np.array(np.broadcast_to(m.M, (len(m.V), 4)), float); m.M[:, 3] = .5 + .49 * np.clip((m.V[:, 1] - p.w('spine_01', (0, .985, 0))[1]) / .50, 0, 1)      # 0,5 a 1: el talle, de la cintura para arriba (0,50 m)
     ch = p.masa(); arriba(ch); cH = campo_de(ch); O, X = pectoral(p, cH)
     V, N, T, K, M = junta_piezas(O); K = K * (1 + .20 * rn(V, 70, 7301, 2) - .10 * sm(.2, .8, rn(V, 24, 7302, 2)))[:, None]; W = p.torso_pesos(V, ch); zo = np.where(M[:, 1] > .5, 4, 7); P_ = p.mete('pectoral', V, N, T, K, M, W, 9999, 0, piso=.5, liviana=.40); P_.zona = lambda V, N, K: np.where(K[:, 1] > K[:, 0] * 1.05, 7, 4)
     # ---- la faja: jade tejido, dos cordones de oro y la placa del medio
@@ -149,7 +142,7 @@ def armar():
     hh, Rh, ke, loc = CA.marco(p.c, p.kc); rd = lambda A: [[round(float(x), 4) for x in v] for v in np.asarray(A).reshape(-1, 3)]; cin = fila(.978, .012)[:-1]; ban = np.array([hh((math.sin(q_) * .0905, .0560 + .0150 * math.cos(q_), -.0060 + math.cos(q_) * .1115)) for q_ in np.linspace(math.radians(62), math.radians(298), 15)]); fre = np.array([hh((math.sin(q_) * .0935, .0600 + .0150 * math.cos(q_), -.0060 + math.cos(q_) * .1155)) for q_ in np.linspace(math.radians(-64), math.radians(64), 9)])
     raiz = []
     for i in range(30): u = (i + .5) / 30; an = math.radians(95 + 170 * u); f_ = i % 3; raiz.append(hh((math.sin(an) * .070, (.018, -.018, -.046)[f_], -.022 + math.cos(an) * .074)))
-    p.ancla = dict(cintura=rd(cin), velo=rd(ban), frente=rd(fre), pelo=rd(raiz), cabeza=rd([hh((0, .020, -.010))])[0], talla=round(float(e), 4)); p.sobre = None; return p, q
+    p.ancla = dict(cintura=rd(cin), velo=rd(ban), frente=rd(fre), pelo=rd(raiz), cabeza=rd([hh((0, .020, -.010))])[0], talla=round(float(e), 4), marco=[round(float(x), 5) for x in np.stack([hh((0, 0, 0)), hh((1, 0, 0)) - hh((0, 0, 0)), hh((0, 1, 0)) - hh((0, 0, 0)), hh((0, 0, 1)) - hh((0, 0, 0))]).ravel()]); p.sobre = None; return p, q
 armar.id = 'nahue'
 def remata(ruta):
     """Lo que se dobla y la orilla del bordado viajaron en lo que brilla (mat.a): pasan a `parte.z` y el brillo queda en cero, para que en un retrato sin su programa nada se prenda."""

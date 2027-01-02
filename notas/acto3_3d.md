@@ -986,8 +986,49 @@ El final cambió de orden: dice «No.», se deshace (`deshace`, 8,9 s) y recién
 **Lo que se aprendió.** El derecho de una malla que se arma jugando tiene que mirar para afuera: al revés, la luz la deja negra y parece que está mal pintada. La ropa se corta a la talla del cuerpo que la lleva, y una mecha tirante se pone como una espina: que le sobre un poco. Un encaje que cruza la cara se lee como una venda, y un velo blanco liso y alto como una capucha: la cara tiene que estar debajo. Una pluma
 ancha es un disfraz; fina y vencida, una garza.
 
-**Flojo.** Nadie la vio en un iPhone ni con una tarjeta de verdad. En las Calles, hacia el segundo 32 de la noche, su camino pasa por encima de una canoa varada y la cola la cruza (es el plano, no ella). Sobre el agua alta la cola todavía se lee como algo apoyado arriba. De muy cerca las mechas sueltas son tubos de tres lados. Los sonidos son los que ya estaban. El brazo de ella en el hombro de aire se mueve poco en los 4 s del baile.
+**Flojo de la primera mano** (la canoa, el agua alta, los tubos del pelo, el brazo del baile y la charla los cerró la segunda, abajo). Nadie la vio en un iPhone ni con una tarjeta de verdad. En las Calles, hacia el segundo 32 de la noche, su camino pasa por encima de una canoa varada y la cola la cruza (es el plano, no ella). Sobre el agua alta la cola todavía se lee como algo apoyado arriba. De muy cerca las mechas sueltas son tubos de tres lados. Los sonidos son los que ya estaban. El brazo de ella en el hombro de aire se mueve poco en los 4 s del baile.
 La Novia no tiene charla escrita: el retrato se miró prestándole el nombre a Oyá (`DE=` en `caras.cjs`). Las láminas, en `/tmp/w/acto3d/novia/`.
+
+### Nahue, segunda mano: la materia (2 ene 2027)
+
+Quien la miró sin saber nada puso la idea en 8 y la materia entre 5 y 7: plumas de plástico lila, una cola que era una lámina celeste, garabatos blancos de lejos, tajos negros en la falda, mangas de tubo, pelo de goma, cara de maniquí. La idea, los clips, la pelea y los números no se tocaron. `__noviaPrimera` antes de cargar la devuelve entera (cuerpo `nahue_primera.c3d`
+y código `novia_primera*.ts`, que no bajan si no se piden).
+
+**La causa de casi todo era una sola: lo fino se decidía con un número fijo.** La trama, las barbas y el encaje preguntaban cuánto mide un punto y la respuesta era siempre la del juego (2,3 cm), también en los retratos y en las películas: de cerca no aparecían nunca y de lejos se volvían garabatos. Ahora `PX` es lo que mide un punto en su cuerpo **de verdad**, con la cámara que sea (`dFdx` de su lugar), y cada
+cosa se vuelve su promedio antes de no caber. De lejos el encaje es una orilla de espuma.
+
+| archivo | qué tiene |
+|---|---|
+| `novia_red.ts` | la red suelta (`Red`, `Tejido`, `Cosido`), aparte para que la use cualquiera |
+| `novia_prendas.ts` | las plumas (cada una con su resorte flojo: al parar siguen temblando), el pelo (dos cintas por mecha que dan la cara al que mira, y las hebras las corta la tarjeta, cada una de su largo) y las mangas (un paño que cuelga del brazo, se junta en la sisa y se abre en la boca) |
+| `novia_glsl.ts` | algodón de telar con sus hilos gordos y la raya que deja el agua, bordado con puntada y gastado, pluma de garza, piel con poro y gotas, el ojo entero (clase 13), la falda que se abre en hebras, y `fantasma` |
+| `novia_cola.ts` | la cola con lomo de ocho centímetros y canto parado. La corriente va hacia ella (también los pétalos que se le caen), se mete por las juntas del piso (lee la oclusión del suelo), dobla y hace la red de luz en lo de abajo, y en la orilla lleva burbujas con relieve |
+| `novia3d.ts` | a dónde mira, los párpados y los dedos (`ojos`, por el gancho `toca` del cuerpo), lo que queda de ella en el vestido vacío, y la borda de las canoas |
+
+**El vestido vacío.** Le queda agua con su forma: por los filos siempre asoma algo, y cada seis u ocho segundos sube desde la cintura, se le ve la cara un momento y se va por los puños. Cuanto más se olvida, más se llena (se lee antes de que se junte). Al deshacerse queda un segundo entera de agua, adentro del vestido. Es su misma malla con sus huesos, pintada después de la luz.
+
+**Mira.** En la procesión la cabeza no se mueve y los ojos sí: pasa de largo y te mira. De rodillas, al levantar la ola y al final, la cabeza va detrás de los ojos. `__noviaMira = [x, y, z]` le dice a dónde (para las láminas).
+
+**El baile.** La mano viaja con él y no con el pecho de ella (`con=None`): cuando ella se arquea el brazo se estira, cuando se acerca se dobla y la mano se corre del hombro a la nuca. Por eso pesa.
+
+**La canoa.** `conBorda` levanta el piso en la borda de lo que quedó varado (`FLOTAN`) y la cola le pasa por encima como un paño. Sirve igual para el ruedo de la falda.
+
+**La charla.** Tres saludos y un relato en `datos/npcs.ts`, en los dos idiomas. El retrato la viste con `retrataNovia` (una línea en charla3d.ts). No está puesta en ningún sitio del juego todavía: se abre con `hablarCon(j, 'nahue')`. Falta que Rick los lea.
+
+**Medido.** Ella entera, 21 933 triángulos en PC (10 937 el cuerpo y 10 996 lo que se le suelta, la cola con sus olas incluida) y 7,7 mil en el teléfono. El archivo pesa 869 KB (antes 1 052): las plumas, las mangas y los mechones salieron de él y los movimientos lentos van a siete cuadros. Diez segundos por la calzada y quince en su sala, cuadro por cuadro (`novia_mide.cjs`): nada se sale de su lugar, el ruedo
+no baja del piso, el hilo que más se estira 1,8 veces (antes 2,4), y la tela con la cola cuestan de 1,9 a 3,3 ms por cuadro con la máquina cargada (antes, en la misma prueba, de 2,3 a 3,1). El cuadro entero en su sala (`ms.cjs`, la tarjeta de mentira) cuesta lo mismo que con `__noviaPrimera`: 398 contra 448 ms en PC y 280 contra 384 en modo teléfono al lado del trono, 400 contra 385 y 302 contra 289 a diez pasos. Sus programas piden 3 texturas y
+7 atributos a lo sumo. `limites.cjs movil` con ella en pantalla en las dos tierras: todo cabe (`ANTES='js'` es nuevo y sirve para poner a alguien delante). En la película del cierre se la miró de día y aguanta igual. Las láminas, en `/tmp/w/acto3d/novia2/` (`antes_y_ahora.jpg`, `anda2.mp4` los diez segundos).
+
+**Lo que se aprendió.**
+- Los tajos negros no eran color: en el fondo de cada pliegue la tela se da vuelta y se veía el revés, con el derecho para adentro. En un paño que se arma jugando, el derecho es el que mira (`if (dot(n, VE) < 0.) n = -n`).
+- Un dibujo pegado a algo que se afina (hebras, barbas) tiene que apagarse por cuántos puntos le quedan **a esa hebra ahí**, no por lo lejos que esté: si no, se quiebra en rayitas.
+- Un motivo de encaje de 28 cm es un garabato aunque esté bien dibujado. De siete para abajo es encaje.
+- Un paño con el brazo adentro se escapa por los costados: se lo ata a su sitio (nunca a más de cuatro centímetros) y se lo saca solo del tramo en que está más metido. Empujado por los dos a la vez, el codo lo cruza.
+- El brillo que sale del relieve, de a un punto, se vuelve una rejilla. En el pelo el brillo va pintado a lo largo.
+- El clip lento guardado a siete cuadros por segundo es el mismo: el juego une uno con otro. Lo rápido que tenía adentro (parpadear) se hace jugando.
+
+**Flojo.** Nadie la vio en un iPhone ni con una tarjeta de verdad, y nadie que no supiera nada la miró todavía con esta materia. De media distancia el borde de las plumas grandes y las puntas del pelo de los costados todavía se leen como un peine. Los pétalos siguen siendo de papel. La luna los tiñe a los dos de lila. Cuando baila en el mismo sitio la cola se junta detrás como una gota grande. Con el agua alta la cola
+es unos hilos de espuma y un verde más claro: ya no parece apoyada, pero casi no se ve. La charla no se abre en ningún momento del juego.
 
 ### Vestido (2 ene 2027)
 

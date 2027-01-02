@@ -88,6 +88,14 @@ export const NPCS: Record<string, NPC> = Object.fromEntries(([
     equipo: { torso: { tipo: 'tunica', mat: 'cu_tela_negra' }, piernas: { tipo: 'tunica_larga', mat: 'cu_tela_negra' }, cinturon: { mat: 'cuerda' }, cabeza: { tipo: 'capucha', mat: 'cu_tela_negra' } },
     saludo: [['Yo era de Santa Oria. Hui antes de la brasa. Soñé con ella una semana antes de que cayera.', 'I was of Santa Oria. I fled before the ember. I dreamed of it a week before it fell.']],
     relato: ['Ozmaren. Así se llama. Los hermanos antiguos no lo encerraron: lo partieron en brasas y enterraron cada pedazo bajo un canto distinto. Tú llevas su ceniza en la piel. Eso te deja oírlo.', 'Ozmaren. That is its name. The old brothers did not imprison it: they split it into embers and buried each piece beneath a different song. You carry its ash on your skin. That is why you can hear it.'] },
+  // (la Novia Ahogada: no está en ningún pueblo. Habla solo cuando alguien la tiene delante, charla3d.ts)
+  { id: 'nahue', nombre: ['Nahue, la Novia Ahogada', 'Nahue, the Drowned Bride'], oficio: 'relato', sprite: 'oya',
+    cuerpo: { genero: 'm', piel: 'cu_piel_morena', peinado: 'largo', pelo: 'cu_pelo_negro', musculo: 0.1 },
+    equipo: { torso: { tipo: 'tunica', mat: 'cu_tela_blanca' }, piernas: { tipo: 'tunica_larga', mat: 'cu_tela_blanca' }, cinturon: { mat: 'oro' } },
+    saludo: [['Me casé con el agua para que la ciudad no se hundiera. El agua me mintió.', 'I married the water so the city would not sink. The water lied to me.'],
+      ['Todas las noches me visten y todas las noches bajo por la calzada. Todavía no sé quién me espera abajo.', 'Every night they dress me and every night I walk down the causeway. I still do not know who waits at the bottom.'],
+      ['Bailo para que se olvide de la ciudad. Si paro, sube.', 'I dance so it will forget the city. If I stop, it rises.']],
+    relato: ['Preguntaron quién iba a ser la novia y nadie levantó la mano. Me miraron a mí. Mi padre dijo que sí antes de que yo abriera la boca, y todos aplaudieron. Desde esa noche espero que alguien me lo pregunte.', 'They asked who would be the bride and no one raised a hand. They looked at me. My father said yes before I opened my mouth, and everyone clapped. Since that night I have waited for someone to ask me.'] },
   // ----------------------------------------------------------- Acto 4: el Fortín de Vel
   { id: 'sigrun', nombre: ['Jarla Sigrun', 'Jarl Sigrun'], oficio: 'misiones',
     cuerpo: { genero: 'm', piel: 'cu_piel_clara', pelo: 'cu_pelo_rubio', peinado: 'trenzas', musculo: 0.7, alto: 1.05 },

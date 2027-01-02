@@ -12,6 +12,7 @@ import { alLado, engancha } from './panel_izq';
 import type { DatosHeroe } from '../juego/heroe';
 import type { Juego, Npc } from '../juego/mundo';
 import { modeloDe, pedirModelo } from './actores';
+import { retrataNovia } from './novia3d';
 import { cuerpoGente } from './gente3d';
 import { calidad } from './luz';
 import { Mesa, type Viva } from './mesa3d';
@@ -74,7 +75,7 @@ export async function alista(j: Juego | null = G.__juego?.() ?? null, prisa = fa
 /** El cuerpo de quien habla, de cerca: el mismo del mundo, con lo que lleva puesto ahí y sin su mesa ni su yunque. */
 function trae(j: Juego, a: Armado, npc: string) {
   if (!a.lista || deQuien === npc || pidiendo === npc) return; const e = j.npcs.find((q) => q.npc === npc) as Npc | undefined, { id, op } = e ? cuerpoGente(e) : { id: npc, op: {} as any }; const md = modeloDe(id); if (!md) { pidiendo = npc; void pedirModelo(id).then(() => { if (pidiendo === npc) pidiendo = ''; }); return; }
-  const q = PERSONA[npc] ?? {}, { pl, M } = a; if (R) idos.push(R); R = new Rostro(a.r, md, { ...q, grupos: 1, talla: op.talla ?? 1, nivel: md.lods.length > 2 ? 2 : 0 /* (sin nivel de cerca, el de jugar: el 1 es el liviano) */ }); deQuien = npc; const K = pl.K * (q.cerca ?? 1), pone = () => R!.encuadra(K, pl.busto[0], pl.busto[1], pl.fy), pies = pone(), yt = pl.piso + 6 * pl.f - pl.busto[1]; Object.assign(pl.heroe, { K, y: yt + pies, pie: pl.busto[1] - pies }); pl.mira = [R.visto![1], 0.95]; M.ponHeroe(R); pone(); const u = (M as any).mHer.uniforms, c = DETRAS[ZONAS[j.zona?.id ?? '']?.acto ?? 1] ?? DETRAS[1]; u.uLunaC.value.set(c[0] * 0.85, c[1] * 0.85, c[2] * 0.85); u.uRel.value.set(0.13 + c[0] * 0.09, 0.10 + c[1] * 0.09, 0.08 + c[2] * 0.09); R.animo = { ...R.animo, ...(q.de ?? {}) }; const hr = (M as any).hr as number[]; a.fin.uniforms.uHr.value.set(hr[0], pl.h - hr[1] - hr[3], hr[2], hr[3]); a.fin.uniforms.uDh.value = (R as any).g.depthTexture; for (let i = 0; i < 4; i++) R.vive(0.05); heroeT = 0; saludar = true;
+  const q = PERSONA[npc] ?? {}, { pl, M } = a; if (R) idos.push(R); R = new Rostro(a.r, md, { ...q, grupos: 1, talla: op.talla ?? 1, nivel: md.lods.length > 2 ? 2 : 0 /* (sin nivel de cerca, el de jugar: el 1 es el liviano) */ }); deQuien = npc; retrataNovia(R, md); /* (la Novia trae su ropa y su pelo aparte) */ const K = pl.K * (q.cerca ?? 1), pone = () => R!.encuadra(K, pl.busto[0], pl.busto[1], pl.fy), pies = pone(), yt = pl.piso + 6 * pl.f - pl.busto[1]; Object.assign(pl.heroe, { K, y: yt + pies, pie: pl.busto[1] - pies }); pl.mira = [R.visto![1], 0.95]; M.ponHeroe(R); pone(); const u = (M as any).mHer.uniforms, c = DETRAS[ZONAS[j.zona?.id ?? '']?.acto ?? 1] ?? DETRAS[1]; u.uLunaC.value.set(c[0] * 0.85, c[1] * 0.85, c[2] * 0.85); u.uRel.value.set(0.13 + c[0] * 0.09, 0.10 + c[1] * 0.09, 0.08 + c[2] * 0.09); R.animo = { ...R.animo, ...(q.de ?? {}) }; const hr = (M as any).hr as number[]; a.fin.uniforms.uHr.value.set(hr[0], pl.h - hr[1] - hr[3], hr[2], hr[3]); a.fin.uniforms.uDh.value = (R as any).g.depthTexture; for (let i = 0; i < 4; i++) R.vive(0.05); heroeT = 0; saludar = true;
 }
 /** Antes de que le hables: aquel a quien vas (o el que tienes más cerca) ya está del otro lado de la vela, con un cuadro de ensayo para que la tarjeta termine ahí sus programas y suba su ropa, y no cuando se abre. */
 function acerca(j: Juego, lejos = 12, quien?: string) {

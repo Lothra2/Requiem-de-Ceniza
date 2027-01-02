@@ -5,7 +5,7 @@
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url';
 const [, , DE, PED] = process.argv, SALE = fileURLToPath(new URL('../../acto1_compartido.json', import.meta.url));
 const TOMA = [
-  /^assets\/(manifiesto\.json|fx\/efectos_pfx\.json|portada\/portada\.json|voz\/indice\.json)$/, /^assets\/voz\/(arcanista|monje|alquimista|cazadora|templario)(_[hm])?\/(es|en)\/[^/]+$/, // (con un héroe nuevo en 3D: sumar su voz)
+  /^assets\/(manifiesto\.json|fx\/efectos_pfx\.json|portada\/portada\.json|voz\/indice\.json)$/, /^assets\/voz\/(arcanista|monje|alquimista|cazadora|templario|berserker)(_[hm])?\/(es|en)\/[^/]+$/, // (con un héroe nuevo en 3D: sumar su voz)
   /^prueba\/icono(_180)?\.png$/, /^prueba\/mov\/b\/((manifiesto|poses_poder)\.json|b_thor_\d_0\.[0-9a-f]+\.webp)$/, /^prueba\/mov\/extra\/(manifiesto\.json|discos\/discos\.json|fx\/fx_columna_botin\.webp)$/,
   /^prueba\/mov\/extra\/pz\/(pz\.json|(arma|oro|gema|botin)_[^/]+\.webp)$/, /^prueba\/mov\/extra\/iconos\/(obj\/)?[^/]+$/, /^prueba\/mov\/extra\/audio\/((orquesta|bucles)\/)?(?!final_|intro\.)[^/]+$/,
   /^prueba\/mov\/extra\/portada\/((ilustrada|nombre|jefes)\/[^/]+|pixel3\/urraca_vuelo\.png|pelis\/a[1234]\.webp)$/, /^prueba\/mov\/extra\/(hud|portales|letra)\/[^/]+$/, // (la carta de cada acto que se pisa y la del que sigue: con el acto 4 en 3D, sumar la a5)

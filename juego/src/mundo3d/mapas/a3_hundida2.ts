@@ -3,7 +3,7 @@
 import type { DefZona } from '../../mundo/zona';
 import type { Tema3D } from '../temas3d';
 import { capasCon } from '../temas3d';
-import { BULTOS, cierra, COFRES, COPA, H, LUGARES, MENTIRA, palacio, PASOS, SITIOS, SILLA_SOLA, SILLAS, W, ce, type R4 } from '../palacio_forma';
+import { ALTAR, BULTOS, cierra, COFRES, COPA, H, LUGARES, MENTIRA, palacio, PASOS, SITIOS, SILLA_SOLA, SILLAS, W, ce, type R4 } from '../palacio_forma';
 import { GRUPOS } from '../palacio_fiesta';
 import { anotaPalacio, sobre } from '../guion_palacio';
 import { BORDE, MURO, PISO, Plano, VANO } from './plano';
@@ -24,7 +24,7 @@ export function plano(def: DefZona, semilla: number): Plano {
   // ------------------------------------------------------------------ lo que hace algo
   const celdas = (r: R4) => { const L: number[] = []; for (let y = r[1]; y < r[3]; y++) for (let x = r[0]; x < r[2]; x++) L.push(ce(x, y)); return L; };
   p.mec('pa_palacio', [86, 30], { id: 'palacio' }); for (const q of PASOS) if (q.que === 'reflejo' || q.que === 'reja') { const r = cierra(q); p.mec('pa_puerta', [Math.floor((r[0] + r[2]) / 2), Math.floor((r[1] + r[3]) / 2)], { id: q.id, celdas: celdas(r) }); }
-  p.mec('pa_copa', [Math.floor(COPA.x), Math.floor(COPA.y)], { id: 'copa' });
+  p.mec('pa_copa', [Math.floor(COPA.x), Math.floor(COPA.y)], { id: 'copa' }); p.mec('pa_habla', [Math.floor(ALTAR.x), Math.floor(ALTAR.y)], { id: 'habla' });
   // ------------------------------------------------------------------ los rincones. (Los dos escondidos: no contárselo a Rick)
   for (const q of COFRES) p.cofre(q.p, 'cerrado', { id: q.id, escondido: !!q.escondido }); p.mec('pa_silla', [Math.floor(SILLAS[SILLA_SOLA].x), Math.floor(SILLAS[SILLA_SOLA].y)], { id: 'silla' });
   // ------------------------------------------------------------------ quién anda: los del agua y los de arriba

@@ -29,8 +29,8 @@ def armar():
     # ---- el cuello parado, el gorro hasta las cejas, y la nieve
     def cuello_(c): [c.tubo(ronda(lambda a: c.w('spine_03', (math.sin(a) * r_, y - .034 * math.cos(a), -.034 + math.cos(a) * r_ * 1.0)), 23), g * e, k=.014) for y, r_, g in ((1.492, .118, .0250), (1.530, .116, .0240), (1.562, .108, .0200))]
     Vc, Wc, _ = p.prenda('cuello', cuello_, tuple(x * .92 for x in FIELTRO), 52, h=.0055, meta=260, pesos=lambda V: p.tabla(len(V), spine_03=1.0), ceniza=0, M=(.86, 0, .0431, 0), piso=.44, pinta=lambda K, V, N, tg, n1, cv: mez(K, NIEVE_C * .97, .8 * sm(.35, .85, N[:, 1] + .3 * n1) * (V[:, 2] < p.w('spine_03', (0, 1.5, .02))[2])))
-    gorro_hundido(p, tuple(x * f for x, f in zip(CRUDO, ([.94, .92, .88], [.94, .92, .88], [.9, .9, .9])))); nevado_tela(p, 'nieve', tc, .030, .40, alto=p.w('spine_03', (0, 1.345, 0))[1], dado=2)
-    nevado(p, 'nieve_gorro', [(hh((.004, .134, -.046)), .060 * e, .018 * e, .062 * e), (hh((-.030, .116, -.080)), .044 * e, .016 * e, .040 * e)], p_cabeza(p), meta=90, dado=5, parte=1)
+    GT_ = tuple(x * f for x, f in zip(CRUDO, ([.94, .92, .88], [.94, .92, .88], [.9, .9, .9]))); cpg_, LANA_G = gorro_hundido(p, GT_), GT_[0]; nevado_tela(p, 'nieve', tc, .017, .38, alto=p.w('spine_03', (0, 1.425, 0))[1], dado=2, pano=FIELTRO[0] * 1.02)
+    nevado(p, 'nieve_gorro', [(hh((.004, .134, -.046)), .060 * e, .018 * e, .062 * e), (hh((-.030, .116, -.080)), .044 * e, .016 * e, .040 * e)], p_cabeza(p), meta=150, dado=5, parte=1, sobre=(cpg_, LANA_G))
     rz = p.raiz(); o = n3(0, .9, .35); p.esq.agrega('vaso', rz, o); p.suma('vaso', vaso(), 'vaso', o, np.eye(3), parte=11, liviana=.8, piso=.62); p.esconde('piernas', ('faldon', 'sayo'), margen=.10); p.esconde(('sayo', 'faldon'), 'capa', margen=.14); p.esconde('pelo', ('gorro',), hondo=.05, margen=.012, hunde=.003); tapa_craneo(p, 'gorro', .012); return p, None
 # ---------------------------------------------------------------- los movimientos: todos sentado, de cara a la montaña
 def clips(p, solo=None):

@@ -218,6 +218,7 @@ def tapa_de(q, pelo=None):
         j = list(m.j); j[6] = j[6] * en(q['ma'](j[0])); m.j = tuple(j)
         if getattr(m, 'jf', None) is not None: j = list(m.jf); j[6] = j[6] * en(q['ma'](j[0])); m.jf = tuple(j)
     return luego
+ROJO = .85                                                                                              # cuánto se enrojece el blanco hacia los rincones (norte_pelo.finas lo baja: a este tamaño todos parecían haber llorado)
 def ojos(p, q, iris, blanco, mira=(0, 0), ciego=False, nube=None, n=12, anillos=(0, 2.25, 3.0, 4.6, 5.9, 6.9, 8.8, 12.6)):
     """Los dos globos: la pupila honda, el iris con sus hebras y su borde oscuro, el blanco enrojecido en los rincones, la sombra del párpado de arriba y una luz."""
     h, R, r = q['h'], q['R'], q['ojos']['globo']; ir, bl = np.asarray(iris, float), np.asarray(blanco, float); O = []; kk = lambda j, i: 0 if j == 0 else 1 + (j - 1) * n + i % n; T = [t for j in range(1, len(anillos)) for i in range(n) for t in ([(0, kk(1, i), kk(1, i + 1))] if j == 1 else [(kk(j - 1, i), kk(j, i), kk(j, i + 1)), (kk(j - 1, i), kk(j, i + 1), kk(j - 1, i + 1))])]; W = []
@@ -228,7 +229,7 @@ def ojos(p, q, iris, blanco, mira=(0, 0), ciego=False, nube=None, n=12, anillos=
             for i in range(n if a else 1):
                 b = 2 * math.pi * i / n + .2; u, w = a * math.cos(b), a * math.sin(b); d = X * u + Y * w + mi * (math.sqrt(max(0, r * r - a * a)) + .7 * max(0, 1 - (a / 6.9) ** 2)); v.append(h((n3(*OJO) + d) / 1000, s)); he = .5 + .5 * math.sin(b * 9 + 1.7 * math.sin(b * 4) + s); yy, xx = d[1], d[0]
                 if ciego: c = mez(ir * (.85 + .2 * he), bl, np.float64(np.interp(a, [1, 5, 6.9, 8], [0, .15, .30, 1])))
-                else: c = c3(.022, .020, .024) if a < 2.4 else ir * ([1.34, 1.18, .95] if a < 3.3 else [1.06, 1.02, 1.0]) * (.78 + .46 * he) * (1.10 - .34 * yy / 6) if a < 5.5 else ir * .42 if a < 6.0 else mez(ir * .18, bl * .55, np.float64(.45)) if a < 7.0 else mez(bl, c3(.640, .385, .330), np.float64(np.interp(abs(xx + .3 * yy), [8.2, 12.8], [0, .85])))
+                else: c = c3(.022, .020, .024) if a < 2.4 else ir * ([1.34, 1.18, .95] if a < 3.3 else [1.06, 1.02, 1.0]) * (.78 + .46 * he) * (1.10 - .34 * yy / 6) if a < 5.5 else ir * .42 if a < 6.0 else mez(ir * .18, bl * .55, np.float64(.45)) if a < 7.0 else mez(bl, c3(.640, .385, .330), np.float64(np.interp(abs(xx + .3 * yy), [8.2, 12.8], [0, ROJO])))
                 au = float(arcos(q, (n3(*OJO) + d)[None] * [s, 1, 1])[0][0]); k.append(np.asarray(c) * (1 - float(np.interp(au, [-5.5, -2.5, .5], [0, .30, .72]))))
         O.append((np.array(v), np.array(T, np.int32), np.clip(np.array(k), 0, 1), (.08 if not ciego else .20, 0, .1, 0), 180)); W.append(v)
         c = n3(*OJO) + (mi * 1.0 + X * .17 * s + Y * .17) * (r + .55) / math.sqrt(1 + 2 * .17 ** 2); a_, b_ = X * 1.55, Y * 1.55; O.append((np.array([h((c + t) / 1000, s) for t in (-a_ - b_, a_ - b_, a_ + b_, b_ - a_)]), np.array([(0, 1, 2), (0, 2, 3)], np.int32), c3(.96, .96, .93) * (.5 if ciego else 1), (.2, 0, 0, .34 if not ciego else .1), 60))

@@ -685,7 +685,7 @@ Alguien que no sabía nada la miró: «quien vea solo la que no hiciste nada no 
 - Un pájaro posado en algo que no se mueve no pesa: la rama es un resorte (`cede`) y cabecea con cada picotazo.
 - Plumas: cada punto de la pluma con los pesos del sitio donde está, no los de su raíz. Con los de la raíz, al bajar la cabeza las del cuello se metían en el pecho y quedaba pelado.
 
-**Retoques de paso**: el niño de la noche ya no tiene cuernos de pelo (y su pelo también se vuelve agua: estaba marcado como metal) y el guardia lleva su casco de mosaico (`noche_gente.py`). «Hiciste lo suficiente» (`suelta`) es haberles quitado lo suyo a cuatro de los seis: con eso el héroe suelta el aire, con menos cierra la mano.
+**Retoques de paso**: la niña del tambor tiene ojos, cejas y boca de verdad (`rasgos` en `noche_gente.py`: pintados en una cara de pocos puntos no se leían), el niño de la noche ya no tiene cuernos de pelo (y su pelo también se vuelve agua: estaba marcado como metal) y el guardia lleva su casco de mosaico (`noche_gente.py`). «Hiciste lo suficiente» (`suelta`) es haberles quitado lo suyo a cuatro de los seis: con eso el héroe suelta el aire, con menos cierra la mano.
 
 **Probarla.** En las láminas, `{"i": "marca", "ts": [3], "js": "HI(1)"}` y `HI(0)` muestran los dos gestos del héroe con cualquiera (`QUIEN=`), y `"video"` graba también la última toma.
 En la página, `cierre3_pagina.cjs` dice ahora en qué segundo fue el peor cuadro, y con `RAPIDO=1` pasa de una foto a la otra sin saltarse las tomas de cerca.

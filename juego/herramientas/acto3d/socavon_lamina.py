@@ -11,7 +11,7 @@ def tono(h):
     for (a, p), (b, q) in zip(CO, CO[1:]):
         if h <= b: t = max(0, min(1, (h - a) / (b - a))); return tuple(int(p[i] + (q[i] - p[i]) * t) for i in range(3))
     return CO[-1][1]
-NOM = {'sale': 'los Picos', 'balde': 'el balde', 'puesto': 'el que se sienta', 'mesa': 'la mesa', 'balcon': 'el balcón', 'banco': 'el banco', 'agua': 'el agua', 'cuentas': 'las cuentas', 'pozo': 'el hierro y ella', 'pesas': 'las pesas', 'cama': 'la cama', 'sigrid': 'Sigrid', 'guante': 'el guante', 'lobos': 'los lobos', 'cava': 'donde cavaban', 'U': 'el último', 'baja': 'la Veta', 'farolB': 'el farol'}
+NOM = {'sale': 'los Picos', 'balde': 'el balde', 'puesto': 'el que se sienta', 'mesa': 'la mesa', 'balcon': 'el balcón', 'andamio': 'los tres', 'banco': 'el banco', 'agua': 'el agua', 'cuentas': 'las cuentas', 'pozo': 'el hierro y ella', 'pesas': 'las pesas', 'cama': 'la cama', 'sigrid': 'Sigrid', 'guante': 'el guante', 'lobos': 'los lobos', 'cava': 'donde cavaban', 'U': 'el último', 'baja': 'la Veta', 'farolB': 'el farol'}
 def panel(pos):
     im = Image.new('RGB', (W * E, H * E), (12, 12, 15)); d = ImageDraw.Draw(im, 'RGBA'); Q = P['pos'][pos]; h = Q['h']; pie = set(P['pie'])
     for i, c in enumerate(P['cel']):

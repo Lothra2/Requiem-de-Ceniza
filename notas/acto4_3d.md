@@ -598,3 +598,85 @@ El acabado de cerca. No se movió una medida, una fila ni un color de la nieve: 
 **Lo medido.** En modo teléfono, con las mismas cuentas de antes y de ahora (miles de triángulos): campo 177 y 177, laguna 159 y 160, filo 187 y 188, abrigo 171 y 172, la cumbre 279 y 283. Texturas por programa, 16 (`limites.cjs movil`). Un cuadro en la tarjeta de mentira, entre 1 y 5 ms más sobre 35. La sombra se hornea en un cuadro solo, al entrar y cuando cae la cornisa; en la garganta, un pedazo cada tres cuadros. Lo que titila al correr la cámara un tercio de punto (la vara es la nieve lisa: cambia 2,4 y salta un 3,5 %): barco 3,0 y 4,1 %, remos 1,6 y 1,7 %, arco 3,3 y 5 %, peña 2,6 y 4,2 %, farallón 1,4 y 1,3 %, cofre 5,3 y 8,7 % (con las rayas, 7,1 y 8,2 %; los puntos de raya blanca fina en el mismo cuadro bajaron de 480 a 113, lo que queda es el herraje). La roca que tira a violeta en las mismas cinco tomas, de 26 a 15 %, contando el cielo.
 
 **Flojo de esta mano.** De muy lejos (la mirada de la cumbre) las paredes del terreno se leen a teja chica. El hueso, al lado del portal encendido, se pone amarillo por la luz y de un vistazo puede pasar por madera vieja. Falta verlo en un teléfono de verdad.
+
+## Los Socavones (`a4_minas1`), en gris y cerrados (2 ene 2027)
+
+**La idea que se recuerda: la balanza no miente. Pesa a todos, y a ti no te encuentra.** Dos pisos enteros cuelgan de la misma soga (la de la polea de los Picos, «gruesa como un hombre, todavía tensa»). Cuando uno baja, el otro sube, con la gente que tenga encima. Nadie lo dice nunca, y por qué uno no pesa, menos.
+
+**Dónde estamos.** No es una mina con cosas grandes: es el cuarto de ellos. Las alturas son sus muebles: la mesa (8), el asiento (0), el piso (-8) y el hoyo que cavaron en él buscando el corazón del niño (-16), de donde sale la luz roja.
+**La brújula**, que se aprende con los pies: al norte se sube, al sur se baja, a los lados es el medio. Cada piso colgado atraca arriba por su borde norte, abajo por el sur y a media altura por el lado de la roca. A la misma altura los dos se tocan y se cruza.
+
+**La ficha.**
+- **Qué decide**: a quién hace pesar y dónde lo deja. Uno que te persigue vale más vivo en el sitio justo que muerto en cualquiera, y los muertos se quedan donde caen y siguen pesando: dónde muere cada uno decide a dónde se va el piso.
+- **Qué le cuesta**: dejarse seguir. El que los mata donde estén se queda sin nadie que pese y paga con la vuelta larga, a oscuras. El agua arregla cualquier cosa, pero tarda, y lo que le das a un piso se lo quitas al otro.
+- **Por qué volvería**: la balanza queda distinta cada vez, desde cada piso se ve un sitio al que no se llegaba, y quedan tres cosas que no se resuelven peleando: la del pozo del hierro, Sigrid y el último plato.
+- **Las cinco ideas más obvias de una mina, ninguna usada**: vagonetas sobre rieles, barriles de pólvora y derrumbes, cristales de colores que alumbran, el ascensor con su palanca, y el gigante que se despierta y te corre.
+
+**Cómo se enseña, y cómo se da vuelta** (sin un cartel):
+
+| dónde | lo que se ve | lo que enseña |
+|---|---|---|
+| la puerta del balde | una gota cae y la piedra sube un dedo (27 gotas, 31 s). Al que se queda al lado esperando se le vuelve un chorro (6 s) | se abre con peso, y quedarse sirve |
+| el puente de la grieta | uno está sentado en un plato y el puente está bajo. Te ve, se para, y detrás de él el puente se levanta. Tú te subes al plato y no pasa nada | los demás pesan, tú no. Si cae en el plato, el puente se queda. Si no: traer a otro, o soltar el nudo de la red de piedras |
+| los siete del borde | helados, mirando el fondo. Al entrar al piso se sueltan uno por uno, y cada uno que se mueve (o que cae) raja el hielo que lo pegaba al muelle. Al quinto el piso entero se viene abajo, y del otro lado sube otro con cinco bandidos alrededor de su fuego | la balanza grande |
+| abajo | se asienta solo a media altura, al lado del de ellos. Si vienen a buscarte y caen del tuyo, se hunde otra vez. Si cruzas tú, el camino queda abierto | dónde muere cada uno |
+| el agua | helada a mitad de caer. Se calienta, y una canaleta que gira la manda al piso del oeste, al del este o al pozo chico | un peso que se manda de lejos, con tiempo para llegar |
+| la pared de las cuentas | un dibujo por renglón y sus rayas: un hombre una, un lobo media, uno de hielo una y media, una piedra seis, un corazón rojo catorce, y un hombre sin ninguna | quien la lee sabe cuánto pesa cada uno |
+| **el último plato** | no queda nadie que pese por uno. Se sube y no pasa nada. Se queda pensando, y baja con cada latido (seis, 7 s). Si camina, vuelve a subir | **se da vuelta: sí pesas, cuando te quedas** |
+
+La primera lección es una gota que abre una piedra y la última un latido que baja un plato: es lo mismo, y el verbo del acto cierra la ley de la tierra. Antes hay dos avisos: quieto encima del hierro, ella sube un poco y vuelve a bajar. Y Thor (0,4) hace crujir lo que tú no.
+
+**Las cuatro maneras de cruzar**: a nivel (tú, y cualquiera que te siga). **La cuchara**, de la mesa al banco: aguanta a quien no pesa, y al que viene detrás lo voltea. Montado, hasta arriba o hasta abajo. Y **por las tablas** de los que vinieron después por hierro, la vuelta entera por debajo: no hay que entender nada. Pasa por la cama, por adentro de un guante remendado con soga de barco, por donde duermen los lobos (cinco
+camas, y al lado de una un par de botas) y por **el balcón**, debajo de todo, donde la vista sube y se ve la balanza entera: si nadie la movió todavía, los siete lo ven pasar allá abajo y se mueve ahí, con gente. Atajo que se abre desde abajo: **el farol**, por dentro. Sube solo con quien no pesa; arriba, baja con el que se queda quieto.
+
+**La que bajó por hierro** (`trae(d, 'guante')`). Es una mujer hecha, de oficio. En el pozo del hierro hay dos platos chicos: arriba el hierro, atado con un cordón rojo (el de sus guantes: «El cordón se lo cortó ella. Para trabajar mejor»), abajo algo rojo a oscuras. Bajó para que el hierro subiera, que era lo único que tenía para pesar, y no quedó nadie arriba. Cualquiera que pese y se pare en el hierro la sube, o el agua. Uno
+solo, quieto, casi: con Thor al lado, sí. Sale sentada, mirando para arriba, entera. Hay que quedarse a su lado para que abra la mano. Una sola línea, la del guante.
+
+**Sigrid.** Espera abajo, al lado de su lumbre. Los dos pisos llevan su farol, así que la luz va a donde va el piso, y ella camina mientras haya luz. Se le dice que espere o que venga: esperando se para debajo del farol, encima de lo que lo lleva, y ahí no le pasa nada nunca, tampoco si uno se va a otra tierra y vuelve (`seQueda3d`). A oscuras da tres señas sin una letra (a los 2,2 s se abraza, a los 4,4 mira atrás, a los 6,6 deja
+de contestar) y a los 9 pasa lo que pasa: es la traición de la misión, la misma, pero la manda la oscuridad y no la distancia (`destinoEscolta.d0`). Por las tablas no llega nunca. El camino bueno es dejarla en el piso del oeste, mandar el agua al del este y subirse cuando ella pasa a la altura de la terraza. **Pesa como tres**, y la balanza lo dice antes que nadie: al farol que a ti te sube, a ella no.
+
+**Cuánto pesa cada uno** (`PESA`, `AGUA`, `BALANZA`): un hombre 1, vivo o muerto. Un helado 1,5, y 1 cuando se le cae la costra. Un lobo 0,6, Thor 0,4, Sigrid 3, el hierro 1, ella 1,7. El que juega 0, hasta 0,6 si lleva cinco segundos quieto. Un piso se va al fondo con 7 de diferencia y lo suelta con menos de 5,8. El agua entra a 0,8 por segundo, gotea a 0,3 y caben 22; cuerpos cuentan hasta 13: por eso el agua siempre puede más. La
+primera vez manda el hielo: cinco que se movieron o cayeron encima, y 3 de agua valen uno.
+
+**Dos secretos** (a Rick no se le cuentan). En la balanza chica se para el petirrojo y su platito baja. Uno se para en el otro y nada: el pájaro pesa más. Si se queda, se nivelan. Y en la mesa de ellos hay un puesto de más, con un plato de tu tamaño encima de un dedal: al que se lo calienta le viene el de la casa, que no se ve (tres pasos, el plato de la sopa, la cuchara que se levanta sola), y le sirve.
+
+| archivo | qué tiene |
+|---|---|
+| `mundo3d/socavon_forma.ts` | **todas** las medidas: `TRAZOS` (lo que se pisa), `PLATOS`, `MUELLES`, los pesos, `SITIOS`, `FAROLES` (hasta dónde se camina con luz), `BULTOS` (lo que dejaron), `ALTOS` (lo que taparía a uno) |
+| `mundo3d/mapas/a4_minas1.ts` | el plano: lugares, cofres, quién anda, el color del mapa grande |
+| `mundo3d/guion_socavon.ts` | la balanza, los pesos, el hielo, el balde, el puente, el agua, el pozo, la cuchara, el farol, el último plato, los tres de la tabla (un nudo, y bajan solos), Sigrid, los dos secretos |
+| `mundo3d/socavon_gris.ts` | lo que se ve, en gris |
+
+**Enganches nuevos, de una línea, en `juego/mundo.ts`** (sirven a cualquier tierra con pisos a distinta altura): `__otroPiso3d` (a otra altura no se pega), `__salta3d` (dónde cae un salto: no cruza la roca, no sube más de 4,6 ni baja más de 9,5, y al hoyo no se salta), y `seQueda3d` en un aliado (no viaja con uno). La partida gana `socavon3d` (opcional): lo abierto, el agua, dónde descansa la balanza, los caídos y dónde quedó Sigrid.
+
+**Los que caen en lo que cuelga** se quedan y pesan: `S.caidos` los anota aparte, mientras dure su cuerpo de verdad se ve ese, y cuando el juego lo retira sale uno barato en el mismo sitio. Se guardan al salir y vuelven al entrar (y los siete y los cinco que ya cayeron no se levantan de nuevo). `sobre` le dice al que va encima dónde va a estar el piso un suspiro después (`vel`), porque el cuerpo lo sigue con atraso y los pies se hundían.
+
+**Probarlo.**
+```
+npx tsx juego/herramientas/acto3d/socavon_plano.mts /tmp/x.json && python3 juego/herramientas/acto3d/socavon_lamina.py /tmp/x.json /tmp/x.png [tres|arriba|nivel|abajo]      # un segundo: qué se pisa, distancias, y el plano con la balanza en cada posición
+turno.sh sim node juego/herramientas/acto3d/socavon_bot.mjs <recorre|entiende|camina|sigrid|oscuro|encerrado|saltos|escena> [semillas]      # HEROE=monje,templario  FUERTE=1 (nivel 48)  VERBO=1  y `js` con JS='...' para mirar algo
+URL=... turno.sh nav node juego/herramientas/acto3d/socavon_mira.cjs /tmp/x.png [pc|movil] 'siete;baja;nivel;ella;latido'      # en el banco. GRANDE=1, la vista abierta
+URL=... SOLO=llega|escena|vuelve|sigrid|veta turno.sh nav node juego/herramientas/acto3d/socavon_pagina.cjs /tmp/x [pc|movil]      # la página de verdad
+```
+A mano, `__acto4` antes de abrir y `__ir('a4_minas1')`. `__socavon4.ya('muelleA')` va a un sitio, `.balanza(1|0|-1)` pone el piso del oeste arriba, a nivel o abajo, `.despierta()` los siete, `.manda()` le dice a Sigrid, `.S` todo lo que se mueve. `__sinVistazos` sin las dos miradas.
+
+**Lo medido.** 14 972 celdas de piso y 1 625 que cuelgan, 69 enemigos, 7 cofres. De la boca a la Veta, 558 celdas a pie sin tocar un plato. La vuelta entera sin pelear, con cada cosa que se mueve, los 7 cofres y los dos secretos, 10 min 43 s. De 600 sitios al azar, con la balanza en sus tres posiciones y a mitad de camino, se sale siempre. 940 saltos desde los bordes con los cuatro que saltan: ninguno en el abismo, ninguno sin salida.
+
+| bot (tres semillas por héroe) | tarda | sangre (vidas) | pociones |
+|---|---|---|---|
+| el que entiende | monje 1:47 a 1:58, berserker 1:55 a 1:59, cazadora 2:01 a 2:15, templario 2:22 a 2:26, alquimista 2:31 a 2:39, arcanista 2:22 a 3:22 | 1,5 a 6,4 | 0 a 10 |
+| el que solo camina | monje 2:22 a 2:30, berserker 2:33 a 2:36, cazadora 2:28 a 2:40, arcanista 2:58 a 3:07, alquimista 3:06 a 3:14, templario 3:12 a 3:25 | 2,4 a 7,1 | 1 a 11 |
+
+Nadie murió. La que pasa más justa es la cazadora: llegó a quedar con el 5 % de la vida. **La escena grande pasa siempre**: con los seis, también a nivel 48 con el doble de golpe, el hielo se suelta a los 6 s con seis o siete de ellos vivos y el héroe encima, y el piso tarda 10 s en llegar abajo. Sigrid por la luz, 3 min, y a lo más 3 s a oscuras. El guion cuesta 0,06 ms por cuadro, y en el peor, de 4 a 19. En el teléfono cabe todo (16 texturas), queda viva una sola tierra al salir, y `tapados.cjs` dice bien con la balanza en las tres posiciones. En la página de verdad,
+sin errores: la puerta, la escena entera con la vista abierta, salir a los Picos con siete caídos y Sigrid esperando y volver, el último plato y la salida a la Veta (dice que el camino todavía no se abre).
+
+**Lo que le toca a quien la vista.**
+- **No se puede perder**: que los dos pisos sean de la misma soga, el tonel que se llena, el hielo del muelle que se raja de a pedazos (`hielo(n)`), las rayas de la pared que se cuentan, el cordón y el guante como lo único rojo arriba, y que lo que lleva un farol se lo lleve de verdad. La esquina de adelante de cada piso va sin soga a propósito: cruza justo por delante de todo lo que hay encima.
+- **La luz**: `FAROLES` dice dónde y hasta dónde, y Sigrid camina por esa cuenta: lo que se ve alumbrado tiene que ser lo mismo. Lo demás puede ir más oscuro que ahora. El piso de tierra pareja es del gris: con la pizarra nevada de los Picos no se leía nada.
+- **El teléfono**: entre 218 y 360 mil triángulos (los Picos, 151 a 253). Lo que pesa es la roca de los tajos y las sombras de los faroles, no las formas grises.
+- **Cuerpos**: Sigrid va prestada (`halla`, con su serrucho en la mano): le falta el suyo, con un clip de sentada, otro de abrazarse y otro de quedarse. La del pozo es una figura gris: merece `helados.py`. Los helados, los bandidos y los lobos ya son los suyos. Ballestero, el de Santa Oria.
+- **Sonidos**: todos prestados. Hacen falta: el hielo que se raja cinco veces, cada vez más hondo; el piso que baja y el que llega; la gota en el balde; el plato que cede. Y la escena grande sin música es media escena.
+- Si se mueve una medida, volver a correr `socavon_plano.mts`, los bots y `tapados.cjs` con `HORNEA=1` y todo abierto: `ANTES='const X=__socavon4,S=X.S;S.puerta=true;S.gotas=27;S.puertaK=1;S.calzado=true;S.farol=true;S.ella=true;S.p=-8;X.balanza(0);'`.
+
+**Flojo, dicho.** Nadie lo jugó con las manos: los bots dicen que se puede, no que se entienda. Las señas de Sigrid se leen de cerca, y de lejos la tercera (se queda atrás) es la que más se nota. La canaleta dice con letras a qué piso apunta, además de con un dibujo: hay que ver si sobra. El que mata a los cinco bandidos en su propio piso nunca llega a saber del agua. El que llega por los Picos sin la misión de Hakon no ve a Sigrid, así que
+la lumbre está sola. Los textos nuevos esperan que Rick los lea, y no se le pueden mostrar sin contarle la ley.

@@ -24,7 +24,7 @@ import { juntaLuces, Pintor, calidad, ambienteBase, type Luz } from './luz';
 import { A_CAMARA, DERECHA, PPC, PUNTOS_ALTO, METRO } from './medidas';
 import { clima, comunes, mojado, TIPO } from './materia';
 import { Estado } from './estado';
-import { Actor, cuerpoDeMonstruo, estoyEn, modeloDe, pedirModelo, soltarModelos, type Suceso } from './actores';
+import { Actor, cuerpoDeMonstruo, estoyEn, modeloDe, nombraDeLaTierra, pedirModelo, soltarModelos, type Suceso } from './actores';
 import { VA_SOLO } from './reglas';
 import { Poderes3D } from './poderes3d';
 import { Portales3D, arcosDe } from './portal3d';
@@ -131,7 +131,7 @@ export class Mundo3D {
   /** De dónde viene la luz del rayo de ahora. */
   rayoDe(x: number, y: number, z: number) { pintor().amb.rayoD.set(x, y, z).normalize(); }
   relampago(k = 1) { this.rayo.t = 0; this.rayo.k = k; const p = pintor(), a = Math.random() * 6.283; p.amb.rayoD.set(Math.cos(a), 0.55 + Math.random() * 0.35, Math.sin(a)).normalize(); this.alRayo?.(k); }
-  private actor(e: Ent, id: string, op: any = {}): Actor | null { let a = this.actores.get(e); if (a) return a; const md = modeloDe(id); if (!md) { void pedirModelo(id); return null; } a = new Actor(e, id, md, op); this.actores.set(e, a); this.escena.add(a.c.o); if (!op?.sinSombra) pintor().lanzan.push(a.L); return a; }
+  private actor(e: Ent, id: string, op: any = {}): Actor | null { let a = this.actores.get(e); if (a) return a; const md = modeloDe(id); if (!md) { void pedirModelo(id); return null; } a = new Actor(e, id, md, op); if ((e as any).def) nombraDeLaTierra(e as any); this.actores.set(e, a); this.escena.add(a.c.o); if (!op?.sinSombra) pintor().lanzan.push(a.L); return a; }
   private saca(e: Ent, a: Actor) { this.actores.delete(e); this.escena.remove(a.c.o); const L = pintor().lanzan, i = L.indexOf(a.L); if (i >= 0) L.splice(i, 1); a.tira(); }
   /** Pinta el mundo. `sx`, `sy`: el punto del dibujo (plano del juego) que queda en el centro; `w`, `h`: cuántos puntos se ven. Devuelve el lienzo y cuánto correrlo. */
   dibuja(j: Juego, dt: number, sx: number, sy: number, w: number, h: number, quieto = false, cine: T.PerspectiveCamera | null = null): { img: HTMLCanvasElement; rx: number; ry: number; w: number; h: number } {

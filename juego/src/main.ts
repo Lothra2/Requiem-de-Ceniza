@@ -21,7 +21,7 @@ import { abreOpciones3d, enOpciones3d, pasoOpciones3d } from './mundo3d/opciones
 import { cierraPregunta3d, enPregunta3d, pasoPregunta3d } from './mundo3d/pregunta3d';
 import type { Foto } from './mundo3d/losa3d';
 import { prepararLlegada as prepararLlegada3d, llegando as llegando3d, pasoLlegada as pasoLlegada3d, veloHud as veloHud3d, partidas3d, enPortada as enPortada3d, vieneEnBarco, oscuroBarco } from './mundo3d/llegada';
-import { caminoCerrado, avisoDe, empiezaEn, abreActo3 } from './mundo3d/muestra';
+import { caminoCerrado, avisoDe, empiezaEn, abreActo3, actoDe } from './mundo3d/muestra';
 import { ponHeroe3d, nombre3d, sinCuerpo3d } from './mundo3d/heroes3d';
 import { dibujarCaida as caida3d } from './mundo3d/caida3d';
 import './mundo3d/puntero3d'; import { elegirBlanco } from './mundo3d/puntero_blanco';
@@ -29,7 +29,7 @@ import { pasoVoz } from './audio/voz';
 import { hojaEntrar, avisoTitulo } from './ui/heroe_propio';
 import { aspectoCreado, reiniciarAspecto } from './ui/crear_aspecto';
 import { partidaEnEnlace } from './ui/traslado';
-import { ofrecerCopia, pedirPersistencia } from './ui/resguardo';
+import { copiaTrasBaul, ofrecerCopia, pedirPersistencia } from './ui/resguardo';
 import { pedirOleos } from './ui/iconos_oleo';
 import { registrar as registrarInstalacion, abrirInstalar } from './nucleo/instalar';
 import { alTerminar, arrancaSinRed } from './nucleo/sin_red';
@@ -457,7 +457,7 @@ async function irAZona(id: string, entrada: string) {
   const voz = VOZ_MARCA[id]; if (voz && nueva) vozMarca(j, voz);
   ((j as any).vistas ??= new Set()).add(id);
   msg(j, ZONAS[id].nombre, '#e0c890');
-  if (z.tipo === 'pueblo') { const libre = () => estado === 'juego' && !ui.izq && !ui.der && !ui.mapa && !ui.confirmar && !(ui as any).npc && !llegando3d(), ofrece = (n: number) => { if (estado !== 'juego' || j?.zona.id !== id) return; if (libre()) ofrecerCopia(j.idi === 1, libre); else if (n < 40) setTimeout(() => ofrece(llegando3d() ? n : n + 1), 3000); }; /* (con la portada del acto puesta, espera: la placa le tapaba el nombre) */ setTimeout(() => ofrece(0), 4000); } // (24 dic 2026: la copia de la partida fuera del teléfono, ui/resguardo.ts)
+  if (z.tipo === 'pueblo' && !ACTO3D /* (en 3D, al cerrar el baúl: copiaTrasBaul) */) { const libre = () => estado === 'juego' && !ui.izq && !ui.der && !ui.mapa && !ui.confirmar && !(ui as any).npc && !llegando3d(), ofrece = (n: number) => { if (estado !== 'juego' || j?.zona.id !== id) return; if (libre()) ofrecerCopia(j.idi === 1, libre); else if (n < 40) setTimeout(() => ofrece(llegando3d() ? n : n + 1), 3000); }; /* (con la portada del acto puesta, espera: la placa le tapaba el nombre) */ setTimeout(() => ofrece(0), 4000); } // (24 dic 2026: la copia de la partida fuera del teléfono, ui/resguardo.ts)
   if (z.tipo !== 'pueblo') pista('fuera', E.tactil ? ['Mueve al héroe con el pulgar izquierdo o tocando el suelo. Golpe pega al más cercano, el arco lanza tus poderes y abajo están tus pociones.', 'Move with your left thumb or by tapping the ground. Hit strikes the nearest foe, the arc casts your powers and your potions are below.'] : ['Clic izquierdo sobre un monstruo para pegarle. Clic derecho lanza tu poder. 1 a 4 toma pociones.', 'Left click a monster to strike it. Right click casts your power. 1 to 4 drinks potions.']);
   // (el teléfono en pelea: el consejo de principiante salía a un héroe de nivel 64 en la sala del trono de Aun-Saar, iluminada en oro y con el
   //  jefe por despertar. Solo para quien empieza (nivel 12 o menos), en una mazmorra oscura de verdad y sin jefe. `__consejoOscuroViejo`)
@@ -701,7 +701,7 @@ function controlar(jj: Juego, dt: number) {
   // allá arriba, y los nombres de lo que pasaba por debajo iban saltando. `__panoToca` lo de antes
   pickEncima = ui.sobreUI || pano ? null : encimaDe();
   // (pueblo vivo: el que camina se para mientras tengas el puntero encima, así no se escapa del clic)
-  for (const n of jj.npcs) (n as any).encima = pickEncima?.tipo === 'npc' && pickEncima.ref === n;
+  for (const n of [...jj.npcs, ...(((jj as any).vecinos3d ?? []) as Npc[])]) (n as any).encima = pickEncima?.tipo === 'npc' && pickEncima.ref === n;
   if (pano) { if (!ui.sobreUI) { E.clicIzq = false; E.clicDer = false; } return; }
   const [mx, my] = aMundo(E.x / ZM, E.y / ZM);
   // (objetos de Diablo 2) apuntando un frasco: el clic en el mundo lo tira
@@ -850,8 +850,9 @@ function controlar(jj: Juego, dt: number) {
   // (el teléfono en pelea, 19 dic 2026: el héroe se paraba encima de la gente al hablar. Camina hasta un paso antes (1,5 casillas, del lado
   //  de donde viene) y al llegar se para del todo, sin el resto de la marcha. `__hablarEncimaViejo` lo de antes)
   if (h.hablar && ((window as any).__hablarEncimaViejo ? llega(h.hablar.x, h.hablar.y, 2) : listoHablar(h, h.hablar))) { hablarCon(jj, h.hablar.npc); h.hablar = null; h.camino = null; (h as any).hablarEn = null; if (!(window as any).__hablarEncimaViejo) { h.destino = null; if (h.acc === 'caminar' || h.acc === 'correr') h.acc = 'quieto'; } }
+  if (ACTO3D) copiaTrasBaul(ui.izq === 'cofre', IDI === 1, () => estado === 'juego' && !ui.izq && !ui.der && !ui.mapa && !ui.confirmar && !llegando3d() && !cerrando3d());
   // (pueblo vivo: el que te habla, te vende o te cura deja lo suyo y te mira mientras tengas su panel abierto)
-  for (const n of jj.npcs) n.hablando = ui.npc === n.npc && !!(ui.izq || ui.der);
+  for (const n of [...jj.npcs, ...(((jj as any).vecinos3d ?? []) as Npc[])]) n.hablando = ui.npc === n.npc && !!(ui.izq || ui.der);
   if (h.usar && llega(h.usar.cx + 0.5, h.usar.cy + 0.5, 2.2 + Math.max(h.usar.hw, h.usar.hh) / 2)) { usarObjeto(jj, h.usar); h.usar = null; h.camino = null; }
   // puertas selladas por la historia: la variante del objeto sigue a la misión y no se puede pasar antes
   sellosHistoria(jj);
@@ -896,7 +897,7 @@ function revivir(jj: Juego) {
   if (jz?.jefe && !vj.has(jz.id) && h.d.nivel < nivelEnDificultad(jz.nivel, h.d.dificultad) + 2 && jj.monstruos.some((m) => !m.muerto && m.def.id === jz.jefe && Math.hypot(m.x - h.x, m.y - h.y) < 16)) {
     vj.add(jz.id); setTimeout(() => msg(jj, jz.acto === 1 ? ['Odrán: «Eso de allá abajo te queda grande todavía. Junta fuerza en el Bosque y el Camposanto, y vuelve.»', 'Odran: "That thing down there is still too much for you. Gather strength in the Wood and the Churchyard, then come back."'] : ['La Marca arde bajo la piel: todavía no. Junta fuerza en otras tierras y vuelve.', 'The Mark burns under your skin: not yet. Gather strength in other lands and come back.'], '#d8c8a0'), 2500);
   }
-  zonaPendiente = { id: PUEBLO_DE[h.d.acto], entrada: 'centro' };
+  zonaPendiente = { id: PUEBLO_DE[ACTO3D ? Math.min(h.d.acto, actoDe(h.d)) /* (una tierra que se cerró no recibe a nadie) */ : h.d.acto], entrada: 'centro' };
   if (enCuerpo) setTimeout(() => msg(jj, ['Tu cuerpo quedó donde caíste, con todo lo que llevabas puesto. Ve a buscarlo: la calavera del mapa lo marca.', 'Your body lies where you fell, with everything you wore. Go and get it: the skull on the map marks it.'], '#e8dcc0'), 1200);
   if (sinCosto) { msg(jj, ['Despiertas junto al fuego. La luna no te quitó nada.', 'You wake by the fire. The moon took nothing from you.'], '#e0a090'); return; }
   msg(jj, xpMenos > 0 ? [`Despiertas junto al fuego. Perdiste ${perdido} de oro y ${xpMenos} de experiencia.`, `You wake by the fire. You lost ${perdido} gold and ${xpMenos} experience.`] : [`Despiertas junto al fuego. Perdiste ${perdido} de oro.`, `You wake by the fire. You lost ${perdido} gold.`], '#c08080');
@@ -1542,13 +1543,13 @@ async function arrancar() {
     await esperarPortada();
   } catch (e) { console.error(e); cargaMsg = 'Error: ' + e; return; }
   prepararHud();
-  if (ACTO3D) { ganchos(); const qs = new URLSearchParams(location.search), de = qs.get('heroe'), dos = /^[23]$/.test(qs.get('acto') ?? ''), nace = qs.get('acto') === '3' ? heroeActo3 : heroeActo2; /* (?heroe=monje: para probar con otro héroe; si no hay partida suya, la pone adelante. &acto=2 o 3: la de prueba de ese acto) */ const suya = (h: DatosHeroe) => h.clase === de && (!dos || String(h.id).startsWith('acto' + qs.get('acto') + '-')); if (de && !(heroes[0] && suya(heroes[0]))) { const i = heroes.findIndex(suya); heroes.unshift(i >= 0 ? heroes.splice(i, 1)[0] : dos ? nace(de) : heroeActo1(de)); } if ((!heroes.length || sinCuerpo3d(heroes[0])) && !(window as any).__sinElegir3d) { await aElegir3d(false); return; } await jugar3d(heroes[0] ?? heroeActo1()); return; } // (la primera vez se elige con quién y se llega por el arco, después junto al fuego)
+  if (ACTO3D) { ganchos(); const qs = new URLSearchParams(location.search), de = qs.get('heroe'), dos = /^[234]$/.test(qs.get('acto') ?? ''), nace = qs.get('acto') === '4' ? heroeActo4 : qs.get('acto') === '3' ? heroeActo3 : heroeActo2; /* (?heroe=monje: para probar con otro héroe; si no hay partida suya, la pone adelante. &acto=2, 3 o 4: la de prueba de ese acto) */ const suya = (h: DatosHeroe) => h.clase === de && (!dos || String(h.id).startsWith('acto' + qs.get('acto') + '-')); if (de && !(heroes[0] && suya(heroes[0]))) { const i = heroes.findIndex(suya); heroes.unshift(i >= 0 ? heroes.splice(i, 1)[0] : dos ? nace(de) : heroeActo1(de)); } if ((!heroes.length || sinCuerpo3d(heroes[0])) && !(window as any).__sinElegir3d) { await aElegir3d(false); return; } await jugar3d(heroes[0] ?? heroeActo1()); return; } // (la primera vez se elige con quién y se llega por el arco, después junto al fuego)
   let vista = false; try { vista = localStorage.getItem('marca.intro') === '1'; } catch { /* */ }
   estado = vista ? 'menu' : 'intro'; tEstado = 0; introT = 0; if (!vista) { if (introPeli()) { const hi = heroeDeIntro(); prepararPelicula(guionIntro(), hi); prepararIntroDe(hi); } else precargarCine('intro', 0); introEspera = Sonido.mudo(); }
   aplicarMusicaEstado(); ganchos();
 }
 /** (28 dic 2026) La página del acto 1 en 3D sale a su propia portada, no a la pantalla de héroes del juego de siempre (mostraba la arcanista de antes y dejaba crear clases que acá no tienen cuerpo). `__salidaVieja` lo de antes. */
-function aLaPortada3d() { (window as any).__sinGuardar = true; const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;background:#020204;z-index:60;opacity:0;transition:opacity .35s'; document.body.appendChild(v); requestAnimationFrame(() => requestAnimationFrame(() => { v.style.opacity = '1'; })); setTimeout(() => location.reload(), 450); }
+function aLaPortada3d() { (window as any).__sinGuardar = true; try { sessionStorage.setItem('acto1.sale', '1'); } catch { /* nada */ } const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;background:#020204;z-index:60;opacity:0;transition:opacity .35s'; document.body.appendChild(v); requestAnimationFrame(() => requestAnimationFrame(() => { v.style.opacity = '1'; })); setTimeout(() => location.reload(), 450); }
 /** (acto 1 en 3D) Se juega con esta partida: pasa a ser la primera de la lista. `directo`: viene de elegir héroe, la llegada no espera otro toque. */
 async function jugar3d(d: DatosHeroe, directo = false) { conLlaves(d); abreActo3(d); const i = heroes.indexOf(d); if (i > 0) heroes.splice(i, 1); if (i !== 0) heroes.unshift(d); guardarPartidas(); ponerPartidas3d(d); llego3d = false; directo3d = directo; const c = JSON.parse(JSON.stringify(d)); c.zona = empiezaEn(d).id; delete c.pos; await empezarPartida(c); }
 let directo3d = false;
@@ -1567,7 +1568,7 @@ async function aMenu3d() {
   ganchos(); const linea = (d: DatosHeroe): [string, string] => { const q = nombre3d(d), r = resumenDe(d); return [`${q} · ${r[0]}`, `${q} · ${r[1]}`]; };
   const tras = (f: () => Promise<void>) => () => { void (async () => { for (let i = 0; ; i++) { try { await traeBase3d(); break; } catch (e) { if (i > 4) { reportarFallo(e, 'base'); location.reload(); return; } await new Promise((r) => setTimeout(r, 1500)); } } cierraMenu3d(); await f(); })(); };
   await abreMenu3d({ idi: () => IDI, resumen: () => (heroes.length ? linea(heroes[0]) : null), seguir: tras(() => (sinCuerpo3d(heroes[0]) ? aElegir3d(true) : jugar3d(heroes[0], true))), elegir: tras(() => aElegir3d(true)), opciones: () => { opcionesDesde = 'menu3d'; estado = 'opciones'; reiniciarOpciones(); }, idioma: () => { opciones.idioma = IDI ? 0 : 1; fijarIdioma(opciones.idioma); guardarOpciones(); }, volumen: () => opciones.efectos, actos: () => Math.max(0, ...heroes.map((d) => actoAlcanzado(d) - 1)) });
-  estado = 'menu3d'; tEstado = 0; Sonido.ambiente('cueva'); setTimeout(() => { void traeBase3d().catch(() => { /* se vuelve a pedir al elegir */ }); }, 2700); // (después de la entrada: leer el manifiesto traba un cuadro)
+  estado = 'menu3d'; tEstado = 0; try { if (sessionStorage.getItem('acto1.sale')) { sessionStorage.removeItem('acto1.sale'); setTimeout(() => ofrecerCopia(IDI === 1, () => estado === 'menu3d'), 3600); } } catch { /* nada */ } /* (volvió de jugar: acá la copia de la partida no tapa nada) */ Sonido.ambiente('cueva'); setTimeout(() => { void traeBase3d().catch(() => { /* se vuelve a pedir al elegir */ }); }, 2700); // (después de la entrada: leer el manifiesto traba un cuadro)
 }
 let foto3d: Foto | null = null;
 /** La pausa de la página del acto en 3D, en la losa (mundo3d/pausa3d.ts): el mundo queda quieto y ni se pinta; atrás está su última foto, sin el HUD. */

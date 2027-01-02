@@ -30,4 +30,7 @@ export function ofrecerCopia(en: boolean, libre: () => boolean = () => true) {
   document.body.appendChild(p); requestAnimationFrame(() => requestAnimationFrame(() => { p.style.transform = 'translate(-50%,0)'; })); setTimeout(() => { if (placa === p) quitar(); }, 14000);
   const mira = setInterval(() => { if (placa !== p) { clearInterval(mira); return; } if (!libre()) { clearInterval(mira); quitar(); escribirResguardo({ av: antes ?? 0 }); } }, 120);
 }
+let baul = false;
+/** En los actos en 3D (2 ene 2027) la placa no sale al llegar a un pueblo: caía encima de la llegada, que es lo primero que se ve de cada acto. Sale la primera vez que uno cierra su baúl, con la pantalla ya libre (main.ts la llama en cada cuadro), o al salir a la portada. */
+export function copiaTrasBaul(abierto: boolean, en: boolean, libre: () => boolean) { if (baul && !abierto) setTimeout(() => ofrecerCopia(en, libre), 700); baul = abierto; }
 if (typeof window !== 'undefined') { G.__ofrecerCopia = (en = false, libre?: () => boolean) => ofrecerCopia(en, libre); G.__faltaCopia = faltaCopia; }

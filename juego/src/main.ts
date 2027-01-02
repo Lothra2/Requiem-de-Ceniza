@@ -12,7 +12,7 @@ import { PRUEBA, ACTO3D, quitarCruda } from './prueba';
 import { alista3d, entrar3d, m3, precarga as precarga3d, puede3d, salir3d } from './mundo3d/escena3d';
 import { separaGrupos } from './mundo3d/separa3d';
 import { heroeActo1, heroeActo2, heroeActo3, conLlaves } from './mundo3d/demo';
-import { cerrando as cerrando3d, pasoCierre as pasoCierre3d, empezarCierre as empezarCierre3d, hayCierre as hayCierre3d, cartelActo as cartelActo3d, cartelVivo as cartelVivo3d } from './mundo3d/cierres3d';
+import { cerrando as cerrando3d, pasoCierre as pasoCierre3d, empezarCierre as empezarCierre3d, hayCierre as hayCierre3d, cartelActo as cartelActo3d, cartelVivo as cartelVivo3d, repasaCierre as repasaCierre3d } from './mundo3d/cierres3d';
 import { armaElige, resumenDe, pasoElige } from './mundo3d/elige3d';
 import { abreMenu3d, cierraMenu3d, menuSangre, pasoMenu3d } from './mundo3d/menu3d';
 import { actoAlcanzado } from './juego/libro';
@@ -1049,7 +1049,7 @@ function procesarEventos(jj: Juego) {
       }, 4500);
     }
     else if (e.tipo === 'heraldo_huye') guardar();
-    else if (e.tipo === 'cinematica') empezarCine(e.dato, () => { if (j) Sonido.musica(MUSICA_ACTO(j.zona.acto, j.zona.tipo) as any); });
+    else if (e.tipo === 'cinematica') { const vuelve = () => { if (j) Sonido.musica(MUSICA_ACTO(j.zona.acto, j.zona.tipo) as any); }; if (j && repasaCierre3d(j, e.dato, vuelve)) Sonido.musica(null as any); else empezarCine(e.dato, vuelve); }
     else if (e.tipo === 'epilogo') { repeticion = true; ui.izq = ui.der = null; estado = 'final'; finalT = 0; Sonido.musica('intro'); }
   }
 }

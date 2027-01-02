@@ -1,7 +1,8 @@
 // Cómo se pinta el suelo: ocho capas de pixel art (suelos.py) elegidas por punto según su peso y su propio relieve (la piedra asoma entre el barro, la hierba muerde el camino), charcos en lo hondo,
 // y encima lo que le pasó al mundo: quemado, escarcha, sangre. Cada punto de la textura es un punto del dibujo, clavado al mundo: al caminar no hierve.
 import * as T from 'three';
-import { comunes, mojado, MOJA_GLSL, RUIDO_GLSL, TIPO } from './materia';
+import { clima, comunes, mojado, MOJA_GLSL, RUIDO_GLSL, TIPO } from './materia';
+import { NIEVE_FD, NIEVE_PESO, NIEVE_SANGRE, NIEVE_SUELO } from './nieve_glsl';
 import { OLA_SUELO, RECUERDO_SUELO } from './recuerdo_glsl';
 import { trozosDe, cintaRio, MARGEN, R2, type Terreno } from './terreno';
 import { lamina } from './piezas';
@@ -21,10 +22,10 @@ const ARENA_GLSL = (globalThis as any).__arenaPapel ? '' : /* glsl */ `    if (c
 const FRAG = /* glsl */ `
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; in vec3 vW, vN; in vec4 vA, vB, vE; uniform sampler2DArray uSC, uSN; uniform sampler2D uEstado, uHuella; uniform vec4 uMapa, uArena; uniform vec2 uRumbo; uniform float uT, uMojado;
 layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;
-${RUIDO_GLSL}${MOJA_GLSL}
+${RUIDO_GLSL}${MOJA_GLSL}${NIEVE_FD}
 void main() {
   vec3 N = normalize(vN); vec2 iso = vec2((vW.x - vW.z) * 16., (vW.x + vW.z) * 8. - vW.y * 19.5959); ivec2 q = ivec2(floor(iso)); ivec2 k = ivec2(q.x & 511, q.y & 511);
-  float w[8] = float[8](vA.x, vA.y, vA.z, vA.w, vB.x, vB.y, vB.z, vB.w); float mejor = -9., seg = -9.; int c = 0; float hm = 0.; float borde = rn(vec2(q) * .09) * .16 + rn(vec2(q) * .37) * .1;
+  float w[8] = float[8](vA.x, vA.y, vA.z, vA.w, vB.x, vB.y, vB.z, vB.w);${NIEVE_PESO} float mejor = -9., seg = -9.; int c = 0; float hm = 0.; float borde = rn(vec2(q) * .09) * .16 + rn(vec2(q) * .37) * .1;
   for (int i = 0; i < 8; i++) { if (w[i] < .015) continue; ivec2 kk = i == 7 ? k : k; float h = texelFetch(uSC, ivec3(kk, i), 0).a; float s = w[i] * 1.5 + h * .42 + (i == 0 || i == 3 ? borde : -borde) * .5; if (s > mejor) { seg = mejor; mejor = s; c = i; hm = h; } else if (s > seg) seg = s; }
   vec4 A = texelFetch(uSC, ivec3(k, c), 0), B = texelFetch(uSN, ivec3(k, c), 0); vec3 col = A.rgb; float asp = B.z, ao = B.w; float junto = clamp((mejor - seg) * 7., 0., 1.); ao *= .62 + .38 * junto; /* donde una capa muerde a otra queda una sombra fina */
   vec2 d = B.xy * 2. - 1.; float dy = sqrt(max(1. - dot(d, d), .05)); vec2 pe = d / dy; vec3 n;
@@ -35,16 +36,23 @@ void main() {
 ${ARENA_GLSL}    if (uArena.w > .5) { vec2 hu = vW.xz / 64.; float e = 1. / 900., h0 = textureLod(uHuella, hu, 0.).r, hx = textureLod(uHuella, hu + vec2(e, 0.), 0.).r - textureLod(uHuella, hu - vec2(e, 0.), 0.).r, hz = textureLod(uHuella, hu + vec2(0., e), 0.).r - textureLod(uHuella, hu - vec2(0., e), 0.).r; n = normalize(n - vec3(hx, 0., hz) * 1.15); float ho = clamp(-h0, 0., 1.); ao *= 1. - ho * .55; col *= 1. - ho * .3; }
     float ra = smoothstep(.4, .78, rn(vec2(al * .05 - uT * .55, tv * .07 + uT * .03))), hi = rn(vec2(al * .34 - uT * 3.6, tv * 2.1)) * .6 + rn(vec2(al * .8 - uT * 6.4, tv * 5.2 + 5.)) * .4, co = smoothstep(.5, .86, hi) * (.25 + .75 * ra) * uArena.y * smoothstep(.5, .95, N.y); col = mix(col, vec3(.93, .78, .56), clamp(co * .42, 0., .6)); n = normalize(mix(n, N, clamp(co, 0., .7)));
     float gl = h12(vec2(q)); brilla += step(.9972, gl) * pow(max(0., sin(uT * (1.2 + fract(gl * 971.) * 2.2) + gl * 9771.)), 20.) * uArena.z; }
-  /* lo que le pasó al mundo: x quemado, y escarcha, z sangre, w brasa viva */
+${NIEVE_SUELO.replace(/TIPO_AGUA/g, `${TIPO.agua}.`).replace(/TIPO_SUELO/g, `${TIPO.suelo}.`)}  /* lo que le pasó al mundo: x quemado, y escarcha, z sangre, w brasa viva */
   vec4 E = texture(uEstado, (vW.xz + uMapa.zw) * uMapa.xy); float bn = rn(vec2(q) * .21);
   float quema = smoothstep(.12, .6, E.x + (bn - .5) * .45 * step(.02, E.x));
+#ifdef NIEVA
+  quema *= .22; /* (el calor derrite antes de quemar) */
+#endif
   if (quema > 0.) { vec3 ceniza = mix(vec3(.05, .045, .043), vec3(.2, .19, .185), pow(rn(vec2(q) * vec2(.33, .5)), 3.) * .8 + A.a * .12); col = mix(col, ceniza, quema * (c > 3 ? .72 : .94)); asp = mix(asp, .95, quema); pasa *= 1. - quema; n = normalize(mix(n, N, quema * .35)); }
   if (E.w > .01) { float r = rn3(vec3(vec2(q) * .16, uT * .7)), g = smoothstep(1. - E.w * .75, 1., r * .7 + bn * .45); brilla = max(brilla, g * .9); col = mix(col, vec3(1., .3, .06), g); }
   if (uRayas.w > 0.) { col = mix(col, dot(col, vec3(.3, .59, .11)) * vec3(.92, 1.03, .97), .62); float ry = rayasDe(vW, N.y); col = mix(col, vec3(.66, .64, .53) * (.72 + .5 * A.a), ry); asp = mix(asp, .5, ry); } /* (la cal que dejó cada agua) */
   ${RECUERDO_SUELO}  /* el charco: el agua llena lo hondo de la capa */
-  float nivel = vE.x * 1.25 - .22 - quema * .1; vec3 am = mojaDe(vW); if (am.x > 0.) { /* lo que el agua deja al bajar queda en lo hondo del barro; al subir, los hilos llegan primero por ahí */ float so = vW.y - uAguaN.x; nivel = so < 0. ? -1. : max(nivel, am.x * max(.16 + .3 * smoothstep(.04, .9, uAguaN.y - vW.y), uAguaN.w * .78 * smoothstep(.5, .05, so))) * (uRayas.w > 0. ? .62 : 1.); col *= 1. - .34 * am.x; if (uRayas.w > 0.) asp *= 1. - .5 * am.x; } nivel -= reM.x * 1.3; float agua = step(A.a, nivel) * step(.3, N.y), orilla = smoothstep(nivel + .28, nivel, A.a) * step(.05, vE.x);
+  float nivel = vE.x * 1.25 - .22 - quema * .1;
+#ifdef NIEVA
+  if (nv || hie) nivel = -1.;
+#endif
+  vec3 am = mojaDe(vW); if (am.x > 0.) { /* lo que el agua deja al bajar queda en lo hondo del barro; al subir, los hilos llegan primero por ahí */ float so = vW.y - uAguaN.x; nivel = so < 0. ? -1. : max(nivel, am.x * max(.16 + .3 * smoothstep(.04, .9, uAguaN.y - vW.y), uAguaN.w * .78 * smoothstep(.5, .05, so))) * (uRayas.w > 0. ? .62 : 1.); col *= 1. - .34 * am.x; if (uRayas.w > 0.) asp *= 1. - .5 * am.x; } nivel -= reM.x * 1.3; float agua = step(A.a, nivel) * step(.3, N.y), orilla = smoothstep(nivel + .28, nivel, A.a) * step(.05, vE.x);
   col *= 1. - .38 * orilla; asp = mix(asp, asp * .5, orilla * .8);
-  if (E.z > .02) { float s = smoothstep(.5 - E.z * .5, .62 - E.z * .5, bn * .7 + (1. - A.a) * .4); col = mix(col, vec3(.105, .007, .008) * (.6 + A.a * .9), s * .92); asp = mix(asp, .2, s); }
+${NIEVE_SANGRE}  if (E.z > .02) { float s = smoothstep(.5 - E.z * .5, .62 - E.z * .5, bn * .7 + (1. - A.a) * .4); col = mix(col, vec3(.105, .007, .008) * (.6 + A.a * .9), s * .92); asp = mix(asp, .2, s); }
   float hielo = smoothstep(.25, .6, E.y + (bn - .5) * .3 * step(.02, E.y));
   if (agua > .5) { tipo = ${TIPO.agua}.; float hondo = clamp((nivel - A.a) * 3., 0., 1.); col = mix(col * .6, uRayas.w > 0. ? vec3(.07, .15, .125) : vec3(.028, .032, .03), hondo * .85); if (E.z > .1) col = mix(col, vec3(.16, .01, .01), E.z * .7); n = vec3(0., 1., 0.); asp = mix(.34, .06, smoothstep(.0, .42, hondo)); /* (la orilla es un dedo de agua sobre el barro: ahí se ve el fondo, y recién adentro hace espejo) */ ao = 1.; metal = hielo; pasa = 0.; if (hielo > 0.) { float gr = smoothstep(.06, .0, abs(rn(vec2(q) * .13) - .5)) * .5 + smoothstep(.05, .0, abs(rn(vec2(q) * .31 + 9.) - .5)) * .3; col = mix(col, vec3(.17, .29, .37) + gr * .34, hielo * .85); } }
   else { float L = uMojado; col *= 1. - .3 * L * asp; asp = mix(asp, asp * .55 + .14, L * (.4 + .6 * step(A.a, .5))); if (hielo > 0.) { float f = hielo * smoothstep(-.1, .75, n.y + (A.a - .5) * .9); col = mix(col, vec3(.26, .35, .42) * (.55 + A.a * .7), f * .86); asp = mix(asp, .34, f); } }
@@ -70,7 +78,7 @@ export function cargarCapas(raiz: string, r: T.WebGLRenderer, CAPAS: string[] = 
   })());
 }
 export function hacerSuelo(t: Terreno, tex: [T.Texture, T.Texture]): Suelo {
-  comunes.uSC.value = tex[0]; comunes.uSN.value = tex[1]; const u = { ...comunes, uMojado: mojado, uSC: comunes.uSC, uSN: comunes.uSN }, m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: u }), s = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: 'precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; in vec3 position; void main() { gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }', fragmentShader: 'precision highp float; out vec4 o; void main() { o = vec4(1.); }', side: T.DoubleSide, colorWrite: false });
+  comunes.uSC.value = tex[0]; comunes.uSN.value = tex[1]; const u = { ...comunes, uMojado: mojado, uSC: comunes.uSC, uSN: comunes.uSN }, m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: u, ...(clima.nieva ? { defines: { NIEVA: 1 } } : {}) }), s = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: 'precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; in vec3 position; void main() { gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }', fragmentShader: 'precision highp float; out vec4 o; void main() { o = vec4(1.); }', side: T.DoubleSide, colorWrite: false });
   const grupo = new T.Group(), mallas = trozosDe(t).map(({ g }) => { const q = new T.Mesh(g, m); q.matrixAutoUpdate = false; q.userData.lanza = true; grupo.add(q); return q; }); const gr = cintaRio(t); let rio: T.Mesh | null = null; if (gr) { rio = new T.Mesh(gr, new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VRIO, fragmentShader: FRIO, uniforms: { ...comunes } })); rio.matrixAutoUpdate = false; grupo.add(rio); }
   const ag = laminaAgua(t as any); let lago: T.Mesh | null = null; if (ag) { lago = new T.Mesh(ag, new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VRIO, fragmentShader: FRIO, uniforms: { ...comunes } })); lago.matrixAutoUpdate = false; grupo.add(lago); }
   let cavado: Float32Array | null = null; // (cuánto lleva hundido o levantado cada punto: un cráter encima de otro sumaba el labio de cada uno y con diez meteoros en el mismo sitio crecía un cerro negro que tapaba la pelea)

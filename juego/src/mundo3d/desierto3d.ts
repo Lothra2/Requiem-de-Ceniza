@@ -58,7 +58,7 @@ class Huellas {
 
 // ------------------------------------------------------------------ los velos: la arena que el viento levanta
 /** Sábanas de arena que cruzan a ras del suelo: tiras largas con el viento, deshilachadas por punto. Pocas en calma, muchas en la tormenta. */
-class Velos {
+export class Velos {
   malla: T.Mesh; private n = calidad.movil ? 44 : 130; private a: Float32Array; private b: Float32Array; private v: { x: number; z: number; h: number; l: number; t: number; T: number; k: number; w: number }[] = []; private g = new T.InstancedBufferGeometry(); u: Record<string, { value: any }>;
   constructor() {
     this.a = new Float32Array(this.n * 4); this.b = new Float32Array(this.n * 4); this.g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); this.g.setIndex([0, 1, 2, 0, 2, 3]); this.g.setAttribute('va', new T.InstancedBufferAttribute(this.a, 4).setUsage(T.DynamicDrawUsage)); this.g.setAttribute('vb', new T.InstancedBufferAttribute(this.b, 4).setUsage(T.DynamicDrawUsage));

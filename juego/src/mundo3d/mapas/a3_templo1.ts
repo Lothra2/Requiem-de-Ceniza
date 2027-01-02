@@ -8,7 +8,7 @@ import { anotaEscalones } from '../guion_escalones'; import { aire, enGris } fro
 import { Plano } from './plano';
 
 /** En gris: losa en los rellanos, piedra oscura en las que bajan, tierra con hueso en las vueltas, y en el último el barro rojo que ya no es piedra. Adentro, de noche, y la luz la ponen los braseros. */
-const GRIS: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'losa_cripta', 1: 'tierra_cueva', 3: 'barro_rojo', 4: 'toba_piso', 6: 'cascajo', 7: 'roca_cueva' }), pisos: [[[0, 1], [6, 0.2, 1]], [[1, 1], [4, 0.4, 1]], [[1, 1], [6, 0.5, 1]], [[3, 1], [1, 0.75, 1]], [[0, 1], [3, 0.45, 1]]], sube: 7, hondo: 6, deshace: 2.4, charcos: 0, libro: 'cueva', mojado: 0.4,
+const GRIS: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'losa_cripta', 1: 'tierra_cueva', 3: 'barro_rojo', 4: 'toba_piso', 6: 'cascajo', 7: 'roca_cueva' }), pisos: [[[0, 1], [6, 0.2, 1]], [[1, 1], [4, 0.4, 1]], [[1, 1], [6, 0.5, 1]], [[3, 1], [1, 0.75, 1]], [[0, 1], [3, 0.45, 1]]], sube: 7, hondo: 6, deshace: 2.4, charcos: 0, libro: 'cripta', mojado: 0.4,
   amb: (A) => { adentroDe(A, { luna: 0.62, c: [1, 0.9, 0.76], cielo: 1.5, niebla: 0.006, nc: [0.03, 0.02, 0.018], exp: 1.5 }); A.vin = 0.6; A.espejo = 0.06; A.bajo.set(-40, -58, 0); } };
 /** Vestida: el piso lo pinta templo_glsl.ts (las losas, el barro que sube por las juntas, las raíces) y la luz la compone templo_luz.ts. */
 const VESTIDA: Tema3D = { ...GRIS, pisos: [[[0, 1]], [[1, 1]], [[1, 1]], [[0, 1]], [[0, 1]]], deshace: 1.2, mojado: 0.62, amb: (A) => aire(A, false) };

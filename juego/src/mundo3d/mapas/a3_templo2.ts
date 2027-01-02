@@ -8,7 +8,7 @@ import { anotaVientre } from '../guion_vientre'; import { aire, enGris } from '.
 import { Plano } from './plano';
 
 /** En gris: la losa de arriba y el barro rojo, cada vez más, y al final con hebras claras, como la carne. Sin luna: lo que alumbra es de ella. */
-const GRIS: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'losa_cripta', 1: 'barro_rojo', 3: 'seda', 4: 'tierra_cueva', 6: 'cascajo', 7: 'roca_cueva' }), pisos: [[[0, 1], [6, 0.3, 1]], [[0, 1], [1, 0.62, 1]], [[1, 1], [0, 0.5, 1]], [[1, 1], [4, 0.4, 1]], [[1, 1], [3, 0.3, 1]]], sube: 8, hondo: 5, deshace: 2.2, charcos: 0.2, libro: 'cueva', mojado: 0.8,
+const GRIS: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'losa_cripta', 1: 'barro_rojo', 3: 'seda', 4: 'tierra_cueva', 6: 'cascajo', 7: 'roca_cueva' }), pisos: [[[0, 1], [6, 0.3, 1]], [[0, 1], [1, 0.62, 1]], [[1, 1], [0, 0.5, 1]], [[1, 1], [4, 0.4, 1]], [[1, 1], [3, 0.3, 1]]], sube: 8, hondo: 5, deshace: 2.2, charcos: 0.2, libro: 'cripta', mojado: 0.8,
   amb: (A) => { adentroDe(A, { luna: 0.3, c: [1, 0.74, 0.62], cielo: 1.15, niebla: 0.008, nc: [0.05, 0.018, 0.016], exp: 1.5 }); A.vin = 0.7; A.espejo = 0.14; A.bajo.set(-22, -36, 0); } };
 /** Vestida: el piso y la roca los pinta templo_glsl.ts (losas que se hunden en el mismo barro del cuerpo de ella) y la luz la compone templo_luz.ts. */
 const VESTIDA: Tema3D = { ...GRIS, pisos: [[[0, 1]], [[0, 1]], [[0, 1]], [[0, 1]], [[0, 1]]], charcos: 0, mojado: 0.7, amb: (A) => aire(A, true) };

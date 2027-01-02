@@ -6,6 +6,7 @@
 import { PIZARRA_VIEJA } from './picos_vieja_glsl';
 /** (la pieza que trae medido su filo lo avisa con el brillo: `losa` y `caida` en picos_talla.ts) */ const PIEZA_VA = (globalThis as any).__picosPi1 ? '' : 'pzFilo = vM.w > .1 ? vUv.x - 1024. : 9.; ';
 
+/** Las caras grandes de las losas sueltas, tan lisas, parecían una foto estirada. La pizarra se abre en lascas: pedazos de orilla derecha, uno más alto que el otro, cada uno con su tono entero, y el canto del que asoma agarra la luz. `__losaLisa`, antes de cargar: como antes. */ const LASCAS = (globalThis as any).__losaLisa ? '' : 'if (vM.z > .1 && vM.w > .1) { vec3 N1 = normalize(vN), T1 = normalize(cross(vec3(.28, .31, .91), N1)), U1 = cross(N1, T1); vec2 q1 = vec2(dot(vW, T1), dot(vW, U1)), g1, g2; float d1, h1, k1, d2, h2, k2; hojaP(q1 * vec2(.42, .95) + 5., d1, h1, k1, g1); hojaP(q1 * vec2(1.15, 2.3) + 17., d2, h2, k2, g2); float s1 = h1 - k1, s2 = h2 - k2, r1 = smoothstep(.075, .0, d1) * smoothstep(.10, .45, abs(s1)), r2 = smoothstep(.11, .0, d2) * smoothstep(.15, .5, abs(s2)); cp *= (.74 + .46 * h1) * (.90 + .20 * h2) * (1. + r1 * (s1 > 0. ? .55 : -.45)) * (1. + r2 * (s2 > 0. ? .26 : -.24)); np = normalize(np + (T1 * g1.x + U1 * g1.y) * r1 * (s1 > 0. ? .55 : -.30) + (T1 * g2.x + U1 * g2.y) * r2 * (s2 > 0. ? .28 : -.16)); nq = max(nq, .85 * smoothstep(.10, .03, d1) * step(s1, -.22) * step(.42, h2)); cp = mix(cp, vec3(.62, .69, .78), .85 * smoothstep(.10, .03, d1) * step(s1, -.22) * step(.42, h2)); } ';
 /** Lo que hace falta antes. Va dentro de NIEVA. */
 export const PIZARRA_FD = /* glsl */ `
 #ifdef NIEVA
@@ -76,7 +77,7 @@ export const PIZARRA_SUELO = /* glsl */ `
 export const PIZARRA_PIEZA = /* glsl */ `
 #ifdef NIEVA
 #ifdef PIEZA
-  if (vClase > 1.5 && vClase < 2.5 && uPizarra.x > .5) { vec3 cp, np; float ap, op, hv, nq; ${PIEZA_VA}pizarra(vW, normalize(gl_FrontFacing ? vN : -vN), vM.z > .1 && vM.w > .1 ? 2. : 0., cp, np, ap, op, hv, nq); c.rgb = mix(cp * vC.rgb * 2., cp, max(nq, hv)); n = np; ao = op * vC.a; m = vec4(ap, 0., max(hv * .8, nq * .4), 0.); }
+  if (vClase > 1.5 && vClase < 2.5 && uPizarra.x > .5) { vec3 cp, np; float ap, op, hv, nq; ${PIEZA_VA}pizarra(vW, normalize(gl_FrontFacing ? vN : -vN), vM.z > .1 && vM.w > .1 ? 2. : 0., cp, np, ap, op, hv, nq); ${LASCAS}c.rgb = mix(cp * vC.rgb * 2., cp, max(nq, hv)); n = np; ao = op * vC.a; m = vec4(ap, 0., max(hv * .8, nq * .4), 0.); }
   else if (vClase > 8.5 && vClase < 9.5 && uPizarra.x > .5 && abs(vM.x - .8863) < .003 && abs(vM.z - .3922) < .003) { vec3 cp, np; float ap, op; nieveP(vW, normalize(gl_FrontFacing ? vN : -vN), uRumbo, cp, np, ap, op); c.rgb = cp * vC.rgb / vec3(.729, .780, .847); n = np; ao = op * vC.a; m = vec4(ap, 0., .42, 0.); }
 #endif
 #endif

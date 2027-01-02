@@ -645,3 +645,54 @@ mil triángulos (lo que pide la ciudad jugando), el banco 288 y 525, y las abier
 
 **Flojo.** La nube pinta sin tarjeta y va a dos cuadros por segundo: en la página de verdad, en las tomas de cerca ningún cuadro se sale de los demás, pero en las dos primeras de la ciudad sí, y falta verla en un iPhone y en un PC. Se miró solo con la arcanista: con los otros cuatro falta. En la página de verdad se probó en PC (entera hasta la última toma, saltándola, y desde el Libro hasta el banco), y el teléfono, parado y acostado, solo en el banco de pruebas. No quedó grabada: con la máquina cargada iba a dos segundos por cuadro (`"video"` en `cierre3.cjs` la graba). Nadie oyó los sonidos, solo se midieron. La cara de la farolera es la de siempre, hecha para verse de lejos, y es la más floja de las de cerca. El cuero sigue con la pintura de
 revoque de la Selva, que tira a musgo. El hocico del perro y la cabeza del niño quedan fuera de foco delante de la puerta. La primera y la última toma dependen de cómo termine vestido el Vientre (`ubica` corre al héroe para el sur del chorro, y `rumbo` la deja a ella siempre detrás). El que ya vio la ciudad de noche la reconoce, pero nadie que no sepa nada la miró todavía.
+
+### Segunda mano (2 ene 2027): de lejos se entendía, de cerca eran muñecos
+
+Alguien que no sabía nada la miró: «quien vea solo la que no hiciste nada no sabrá qué falta», «la farolera es un muñeco de tubos», «el pájaro es una bola de plástico», «el héroe tiene la misma cara en los dos finales». El orden, el silencio, las dos líneas y los sonidos son los mismos. Las tomas nuevas entran en el lugar de las viejas
+(`renueva`, cine_tomas3.ts). `__cierre3Primera = true` antes de que empiece vuelve a las de la primera mano.
+
+**La idea que lo ordena: las dos versiones son la misma toma hasta el segundo en que llega el sol.** Al que nadie le quitó lo suyo también se lo ve de carne y a color, con la ciudad acordándose alrededor, a punto de terminar su cosa chica. Ahí le da el sol por un costado, lo vuelve agua delante de uno, y el agua se viene abajo. Queda lo que tenía en la mano.
+
+| toma | si se lo quitó | si no |
+|---|---|---|
+| `seco` | la ciudad pintada y la fila arriba | se pinta dos segundos, con todos en la azotea, y el río se lleva hasta eso |
+| `farol` | tapa la llama, sopla, y la cara se le va para el sol | la misma mano, el mismo aire, y el sol llega antes que el soplido. El farol queda prendido de día. Es el de la calle forjado otra vez por encima (chapa a martillo, hollín, remaches, la cera de todas las noches) |
+| `puerta` | a la altura de los ojos del niño: de ella se ve lo que ve él. La cierra, deja la palma en la madera, y baja la mano a buscar la suya: se agarran | las dos manos no llegan a tocarse. En la puerta queda la de ella, mojada, que chorrea y se seca |
+| `palos` | ella con la oreja en el tambor, él los deja y la busca con los ojos | los palos caen solos |
+| `banco` | el guardia llega primero y aguanta el peso hasta que el otro, con la cadena, da los dos pasos que le faltan. La bajan a la vez, y se miran | el guardia por fin encuentra las llaves. Quedan las llaves al sol |
+| `nadie` | | se vuelven agua antes de que pase la sábana. Detrás quedan las manchas en el piso, el juguete del niño y el perro, de agua, esperando al lado de Vesperio |
+| la última | al héroe se le llena el pecho, suelta el aire largo y el arma se le baja | lo blanco le cae en la palma, cierra la mano, aprieta y no mira, ni con el segundo paso |
+
+| archivo | qué tiene |
+|---|---|
+| `cine_tomas3.ts` | las siete tomas y lo tallado para ellas (la hoja de la puerta de cerca, la rama, la mecha, las llaves, el juguete). `Nuevo.recuerda` es el recuerdo que viene y se va, `Nuevo.pierde` el sol que vuelve agua a uno |
+| `cine_gestos3.ts` | el banco entre dos (`puntas`, los pies clavados con `pisa`, lo que hace el peso con `pesa`), la llave, la mano del niño |
+| `cine_agua3.ts` | `Moja` (gotas, golpe y charco), `ManoMojada` (la mano en la madera), `LlamaCerca` (una llama de mecha para verla de cerca), `CueroCerca` (el cuero del tambor a un brazo, con una mano pintada fuera de foco) |
+| `gesto_final3.ts` | el gesto del héroe, encima de lo que haga, para los cinco esqueletos: hacia dónde va cada tramo del brazo, cuánto cierran los dedos, hombros, pecho, cabeza y párpados |
+| `petirrojo3d.ts`, `petirrojo.c3d`, `cuerpos/petirrojo.py` | **el petirrojo**, para quien lo necesite: `Petirrojo.trae(M)`, `manda(dt, 'picotea', t)` o `vive(dt)`. Posado, escucha, picotea, salta, canta, sacude, vuela, despega, aterriza y **helado** (tieso, hecho una bola, con agujas de hielo: `escarcha = 1`). 16 cm de verdad; el origen es donde apoya |
+| `cine_farolera.c3d`, `cuerpos/cine_farolera.py` | un cuerpo de plano cerca que son dos: la farolera entera (grupo 1) y **la doble de manos** de la madre (grupo 2, de espaldas y sin cara). Con el movimiento de la toma hecho en el taller, tela incluida. `Figura` lo acepta porque su nombre empieza con `cine_` |
+
+**Lo que se aprendió.**
+- **Una pérdida se entiende si se interrumpe algo.** Ver a alguien que ya no está no dice nada. Verlo tomar aire para soplar y que no llegue, sí.
+- **Una doble de manos**, como en el cine: nadie le pide la cara a quien se filma de espaldas, y una sola malla buena alcanzó para dos mujeres.
+- **Una cabeza cortada por el cuello parece un descuido.** Cortada por debajo del hombro, con la cámara a la altura del niño, es lo que ve él. El niño de la película mide seis años (`talla` 0,9).
+- Lo que se pinta a cuadros para verlo desde arriba, a un brazo son cuadros de una cuarta. Para esa toma se dibuja otra vez, sin foco desde el dibujo, y sin dejar hondura: el desenfoque se lo lleva al fondo solo.
+- La herida de los cuerpos (`HERIDA`) sin usar queda en el cero del cuerpo. En la gente ahí no hay nada, en un pájaro posado están las patas, y las ponía al rojo.
+- Adentro de una capucha no se recorta la cara (`tapa_craneo`): de arriba no se nota, de cerca queda un agujero al lado de la boca.
+- Lo lechoso era el desenfoque: el agua no deja hondura escrita, y la tomaba por la pared de atrás. Se dibuja después del desenfoque (`renderOrder` 9995, `transparent` sin mezclar).
+- Las «dos bolas» eran la pintura gastada de la puerta, tallada como dos lentejas que de arriba se leen y de costado flotan. La película trae su propia hoja.
+- El sol bajo entra por el este y deja la puerta en negro: para una toma de frente, `rumbo` cerca de 200 (viene del sur).
+- Un pájaro posado en algo que no se mueve no pesa: la rama es un resorte (`cede`) y cabecea con cada picotazo.
+- Plumas: cada punto de la pluma con los pesos del sitio donde está, no los de su raíz. Con los de la raíz, al bajar la cabeza las del cuello se metían en el pecho y quedaba pelado.
+
+**Retoques de paso**: el niño de la noche ya no tiene cuernos de pelo (y su pelo también se vuelve agua: estaba marcado como metal) y el guardia lleva su casco de mosaico (`noche_gente.py`). «Hiciste lo suficiente» (`suelta`) es haberles quitado lo suyo a cuatro de los seis: con eso el héroe suelta el aire, con menos cierra la mano.
+
+**Probarla.** En las láminas, `{"i": "marca", "ts": [3], "js": "HI(1)"}` y `HI(0)` muestran los dos gestos del héroe con cualquiera (`QUIEN=`), y `"video"` graba también la última toma.
+En la página, `cierre3_pagina.cjs` dice ahora en qué segundo fue el peor cuadro, y con `RAPIDO=1` pasa de una foto a la otra sin saltarse las tomas de cerca.
+
+**Lo probado.** En el banco, las siete tomas en las dos versiones, y el gesto con los cinco héroes en los dos finales con la pantalla acostada; parada, con cuatro (falta la arcanista): ahí el cuadro se corre para que el puño entre (`encuadra`). En la página de verdad, sin errores y de vuelta al juego: el monje en PC, el alquimista en el teléfono acostado, el templario y la cazadora en el
+teléfono parado (pasando de una toma a la otra, no de corrido), y desde el Libro con la cazadora. Saltándola, con la arcanista, el monje, el templario y la cazadora: al monje, que se sienta, la cámara lo dejaba afuera del cuadro, y ahora se lo mide otra vez en el negro. En la película del acto 2 queda igual que antes. Grabadas enteras con sus sonidos las dos, con la arcanista (73 s, 12 cuadros por segundo). En modo teléfono las tomas de cerca piden de 194 a 210 llamadas y de 321 a 395 mil triángulos, las abiertas hasta 354 y 705, y ningún programa pasa de 9 texturas. El peor tirón del
+cuero es el primer cuadro, en el negro, y el de la última toma llega cuando la cámara ya está subiendo.
+
+**Flojo.** Sigue sin verse en un iPhone ni con una tarjeta de verdad, y nadie oyó nada. Cuando la madre apoya la mano en la puerta la tapa su propia manga: se ve el brazo, no la palma. La arcanista no tiene párpados que se muevan: a ella el final le cambia el cuerpo y no la cara. El pelo del niño en carne sigue siendo un casquete con mechones. Al caerse, el agua
+se va desde la cabeza, y por tres cuadros queda un cuerpo sin ella. `cine_farolera.c3d` pesa 1,4 MB, el más pesado de la película. Las películas grabadas son para revisar, no para mostrar.

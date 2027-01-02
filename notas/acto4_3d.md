@@ -133,7 +133,7 @@ Una tierra es nevada si su tema lleva `nieve` (`temas3d.ts`, `DeNieve`). Con eso
 | **alrededor del fuego** | `derrite()` | sola: piso mojado y el borde en aguanieve |
 | **el aliento** | `respira()` en `nieve3d.ts` | sola, y es un detalle de la historia: leer «El aliento» más arriba y no tocarlo |
 | **la aurora** | `luz.ts`, `Ambiente.aurora` | 0,5 a 0,7 de noche cerrada. Cortinas verdes con cola violeta que pasan por el piso y se ven en el hielo |
-| **la luz** | `luzNorte(A, hora)` en `a4_prueba.ts` | es el punto de partida: la nieve devuelve casi todo, así que el ojo se cierra y lo que dibuja es la sombra azul. `mia` (0,42) baja la luz que lleva uno |
+| **la luz** | `luzNorte(A, hora)` en `mapas/norte.ts` (con `CAPAS_NORTE`, las pinturas: lo que toda tierra nevada importa) | es el punto de partida: la nieve devuelve casi todo, así que el ojo se cierra y lo que dibuja es la sombra azul. `mia` (0,42) baja la luz que lleva uno |
 | **dar calor** | `calor3d.ts` | `M.calor.pon({ id, x, z, r, tarda, pieza: true, mientras, hecho })` o `p.mec('tibio', ...)` en el plano. Queda en la partida (`visto3d`, `tibio:<id>`) |
 
 **Pinturas nuevas** (`suelos_hrimgard.py`): nieve, nieve_sucia (por donde pasa la gente), pizarra, turba_helada, lajas_vel, hielo, roca_pizarra (el farallón, con repisas de nieve y colmillos de hielo), turba_muro, tablas_negras, hielo_cortado, piedra_seca y cuero_foca. Las que usa cada quien se dicen en `capas`.
@@ -150,3 +150,121 @@ Una tierra es nevada si su tema lleva `nieve` (`temas3d.ts`, `DeNieve`). Con eso
 1. **Motor, Fortín, Picos, los Socavones y la Veta**, y el berserker. Se publica.
 2. **Glaciar, Cripta, Grieta** y el druida (tres cuerpos). Se publica.
 3. **Cuevas, Trono, Hjaldur y la película.** Batería de los cuatro actos.
+
+## El Fortín (`a4_fortin`), en gris y cerrado (2 ene 2027)
+
+**La idea que se recuerda: el pueblo tiene dos calles.** Cada casa está metida en la cuesta y tiene dos puertas. La de abajo da a la calle de adelante: trabajo, gente, nieve pisada. La otra es una trampa en el borde de atrás del techo, sale una altura más arriba y mira a la montaña: ahí está el banco, el plato y la lámpara. Así que hay
+una calle para los que están y otra para los que faltan, las dos van del puerto a la puerta norte, y se tocan en los callejones. Nadie lo dice. Desde la calle de adelante se ven las lámparas por encima de los techos, y hay que buscar por dónde se sube.
+
+**La ficha.**
+- **Qué decide**: a quién le quita la espera. Los cuatro vecinos tienen en el banco la mitad de algo, y la otra mitad está en la montaña. Cuando la traes, la dejas en su banco o te callas.
+- **Qué le cuesta**: decirlo apaga una luz del pueblo para siempre. Callarse deja la luz, y cada vez que pasas te preguntan. Calentar un plato es quedarse quieto casi cinco segundos.
+- **Por qué volvería**: casi cada misión del acto cambia un banco (abajo, la tabla), los siete platos de la jarla dicen cuántos exploradores faltan por hallar, cada noche los pies descalzos terminan en otra puerta, y hay una décima lámpara.
+- **Las cinco ideas más obvias de un pueblo nevado, ninguna usada**: el medidor de frío con hogueras para no morirse, la taberna de hidromiel con cuernos y barco dragón, el palacio de cristal celeste, la gran hoguera en medio de la plaza con todos alrededor, y la aldea de Navidad (chimeneas, pinos, muñecos, niños que patinan). Los únicos muñecos
+  son diez, están escondidos y son otra cosa.
+
+**La gramática de un banco** (se aprende mirando, no sale en ningún texto):
+
+| lo que se ve | lo que quiere decir |
+|---|---|
+| banco barrido, plato que humea, lámpara | lo esperan |
+| banco barrido, plato helado | lo esperan por costumbre. Quedarse al lado lo calienta para siempre, y esa casa empieza a hablarte en presente del que falta |
+| plato boca abajo, lámpara apagada, banco adentro | ya saben (como a los muertos: boca abajo. En el camposanto cada piedra tiene su plato así, y es lo que enseña la palabra) |
+| banco volcado, palo partido, nieve encima | nadie lo espera |
+| alguien sentado, de espaldas, lámpara apagada | volvió |
+| un plato con una velita en la puerta de **abajo** | ese te lo pusieron a ti. Quedarse al lado cura, y la primera vez en cada casa de las cuatro dejan algo |
+
+El matrimonio que cura tripa la enseña peleando sin hablar: de noche él voltea el plato de la hija, antes de amanecer ella lo para y lo vuelve a servir.
+
+**La décima** (lo que Rick tiene que encontrar solo). Está en la punta del muelle, es lo primero que se ve al llegar, y mira al mar: es el único banco que mira para el otro lado, hacia donde llega uno. Su palo es corto porque la prende un niño. Las señas, de la más fácil a la más difícil: el marinero dice que ya estaba prendida cuando
+llegaron, si te paras ahí y después pasas por delante de los vecinos cada uno cambia de tema una vez, en la casa del aceite hay diez jarras y la última es chica y tiene una mano, el telar de Asa tiene diez tiras y una «amanece tejida», los pies descalzos salen siempre del muelle, y en el rincón del patio hay diez muñecos de nieve que miran a la
+montaña menos uno, que mira al mar y lleva un palo violeta (vestido: la punta del arma del héroe, y su color). El que ya sabe leer un banco (vio seis y alguno cambió, `entiende()`) se queda ahí seis segundos y **se apaga sola, como cuando alguien vuelve**. Se calla el viento, la mirada sube hasta la empalizada y ahí arriba, en un palo corto
+al lado de los nueve ganchos, queda prendida: ahora también sales a la montaña y te esperan. Antes de saber leer no pasa nada, a propósito.
+- Si al niño le diste el corazón (`m4_nino`, 0), ya no hay quien la prenda: queda apagada y el plato helado. Quedarte ahí **se la prende tú a él**, y en el banco queda la nieve con forma de niño.
+- Si la Marca se lo bebió (1), el plato está boca abajo, y es lo único del acto que no se calienta.
+- La mirada de la llegada baja de la empalizada al barco, y la de este final sube del muelle a la empalizada: es la misma, al revés. No cambiar una sin la otra.
+
+**Quién espera a quién, y qué lo cambia** (`fortin_puestos.ts`, `estados(d)`, solo cuenta: lo puede llamar cualquier tierra):
+
+| puesto | quién | a quién | cambia con |
+|---|---|---|---|
+| `gemela` | Halla, la que corta hielo | a su gemela. Se ve en cada bloque y no sabe a cuál | `trae(d, 'peine')`: medio peine de hueso, los dientes finos. Cuevas del Aliento |
+| `guante` | Una y Ketil, curan tripa | a la hija que bajó por hierro. «Yo le dije que fuera» | `trae(d, 'guante')`: de lana roja, el cordón cortado. Los Socavones |
+| `perro` | Orm | a la Vieja, la perra que guiaba. En el piso, con correa | `trae(d, 'perro')`: viva, helada al lado de un explorador. Los Picos. Entra contigo y se sienta sola |
+| `padre` | Kari, el que mira el camino | al papá, que salió a buscarlo a él | `trae(d, 'silbato')`: el grave. Es un escarchado que todavía lo busca. Picos o Glaciar, y que conteste de lejos las dos notas |
+| `familia` | Hakon, en su casa (cuatro platos) | a su mujer y los tres hijos | `m4s_abrazados` |
+| `sigrid` | Hakon, en la fragua | a su sobrina | `m4t_loba` (mientras va, la lámpara arde más) |
+| `siete` | Sigrun, un banco largo | a los siete exploradores | `m4_paso` deja de servirse. `encuentra(d, 1..7)` voltea un plato por cada uno hallado, y con los siete se guarda |
+| `eirik` | Vigdis | a Eirik | `m4_grieta`. Si ella se fue (`m4_sangre`), se hiela y arde a medias. Si se quedó, `m4_grieta` y `m4_rey` hechas, la vuelve a prender, para ti |
+| `ulfar` | nadie | a Ulfar | `m4s_desertor`: el banco derecho, y él sentado de espaldas |
+| `tuya` | el niño | | lo de arriba |
+
+Aparte (`resto(d)`): la silla tapada de Sigrun y el banco de piedra del primer rey (`m4_rey`), la tumba tibia junto al fuego, la piedra sobre las runas y el niño dormido encima (`m4t_runas`, 1). `cuenta(d)` da luces, vueltos y platos boca abajo, para la película del cierre y para **los Picos: desde la cumbre se tienen que ver tantas lámparas como dejaste**.
+
+**Quedarse, con el ratón.** El calor (`calor3d.ts`) no arrancaba si uno llegaba con un clic: el destino queda puesto al llegar y contaba como que seguía caminando. Arreglado para todas las tierras (2 ene).
+
+**Las horas.** Tarde azul 200 s, silencio 3, la hora del plato 27, noche con aurora 116. El aviso es que **el yunque de Hakon se calla**: se oye en todo el pueblo, y cuando para, cada uno deja lo suyo, entra por la puerta de abajo, sale por la de atrás, sirve y mira la montaña. La primera vez espera a que uno esté en el patio y la mirada
+camina por la calle de atrás: Vigdis, la jarla, Hakon, cada uno en su banco (con dar un paso vuelve). De noche cada uno mira una vez su lámpara, el niño baja a prender la suya (si uno está cerca de él no se mueve: espera a que mire para otro lado) y sus pisadas siguen hasta la puerta de alguien.
+
+**El verbo, por orden.** La puerta de abajo tarda en abrir, y el petirrojo está ahí al lado: esperando se aprende. Vuela al banco de Halla, que se ve por encima del techo. Ese plato es el segundo. La escalera helada del patio (ahorra 58 celdas) y un bloque con algo adentro, en la cantera, son del que ya entendió. Y la puerta norte no cede: el
+que no lo aprendió se queda parado delante, pensando, y se abre.
+
+| archivo | qué tiene |
+|---|---|
+| `mundo3d/fortin_forma.ts` | **todas** las medidas, en `a` y `b` como el Muelle: alturas (`Y`), `TIRAS`, `CASAS`, `PUESTOS`, `BULTOS`, por dónde sube cada uno (`SUBEN`), lo que se cierra (`CIERRAN`) |
+| `mundo3d/fortin_puestos.ts` | los estados, los textos, la gente, y lo que llaman las otras tierras: `trae`, `encuentra`, `cuenta`, `estados` |
+| `mundo3d/guion_fortin.ts` | las horas, la gente que va a servir, el petirrojo, las puertas, el calor, los pies descalzos, las tres miradas |
+| `mundo3d/fortin_gris.ts` | lo que se ve, en gris (ya con las pinturas del norte) |
+| `mapas/a4_fortin.ts` | el plano: lugares, cofres, huellas de antes, quién está. `mapas/norte.ts`: la luz y las pinturas, para todas |
+
+La partida solo gana `fortin3d` (opcional) y los `tibio:` de siempre en `visto3d`.
+
+**Probarlo.**
+```
+npx tsx juego/herramientas/acto3d/fortin_plano.mts /tmp/x.json && python3 juego/herramientas/acto3d/fortin_lamina.py /tmp/x.json /tmp/x.png      # un segundo: qué se pisa, distancias, qué cierra cada puerta, y el plano dibujado
+turno.sh sim node juego/herramientas/acto3d/fortin_bot.mjs <recorre|quedarse|estados|rito>
+URL=... turno.sh nav node juego/herramientas/acto3d/fortin_mira.cjs /tmp/x.png [pc|movil] 'patio;bancos;noche'      # nombre:a,b:noche:js
+URL=... turno.sh nav node juego/herramientas/acto3d/fortin_pagina.cjs /tmp/x [pc|movil]      # la página de verdad. SOLO=llegada|verbo|rito|final: entera pasa de cinco minutos
+```
+A mano, `__acto4` antes de abrir y `__ir('a4_fortin')`. `__fortin4.ya(a, b)`, `.fase('sirven')`, `.trae('peine')`, `.E()`. `__sinLlega4` sin la llegada, `__sinVistazos` sin la mirada.
+
+**Lo medido.** 10 254 celdas que se pisan. Del barco a la puerta norte, 294 por adelante y 287 por atrás. Los nueve puestos sin pararse, 77 s y 335 celdas. Con los 38 rincones, cofres y vecinos, casi 10 minutos corriendo (582 s). Nada queda a más de 21 celdas de algo que mirar, 7 de media. De 120 sitios al azar se vuelve siempre. El petirrojo
+tarda 4,8 s y la puerta abre a los 6. De 23 cosas que se pueden hacer (misiones, decisiones, hallazgos) 20 cambian algo a la vista, y los diez puestos cambian con alguna. Las tres que no: `m4_aliento`, `m4_barbaro` (cambia el yunque: tres golpes seguidos y una pausa, como una risa) y detener a Vigdis. Tres noches enteras: cada uno sirve el suyo y vuelve, nadie pisa donde no se pisa. El guion cuesta 0,01 ms por cuadro sin dibujar. En el banco, de 182 a 293 llamadas y de 230 a 476 mil triángulos (lo más caro, los corrales: ocho veces el cuerpo de Thor). En modo teléfono, de 154 a 235 llamadas y de 164 a 231 mil triángulos, menos que el Muelle. En la página de verdad, sin errores: la
+llegada, la puerta con el petirrojo y el primer plato caminando con el ratón, la hora del plato, la puerta norte, la salida (dice que el camino todavía no se abre) y el banco del muelle.
+
+### Lo que le toca a quien lo vista
+
+**La luz.** La hora azul es la base y la noche la trae el guion (`luz()`, entre `luzNorte` 0 y 2). Los bancos de la calle de atrás tienen que leerse de un vistazo: la lámpara es la única luz cálida de esa calle, la de adelante tiene el fuego de la sala, la fragua y la casa del aceite. La noche con las ocho lámparas contra la roca negra ya funciona en
+gris: no agregarle luces. El banco de la punta del muelle se ve antes que cualquier otra cosa al llegar, y así tiene que quedar. Al que se le apaga la lámpara, su pedazo de calle se queda oscuro de verdad.
+
+**Los materiales.** La casa es turba por capas con la nieve encima y tablas negras, y el techo sigue la cuesta (por detrás se camina hasta el borde). Abajo, hielo cortado: el muro lo hizo Halla, bloque por bloque, y adentro de alguno hay algo. La tripa de foca deja pasar la luz: el que está detrás se ve en sombra. Los platos, de barro rojo, son
+la única cosa pequeña que tiene que distinguirse boca arriba o boca abajo a distancia de juego (medio radio de celda, no achicarlos). Los bancos no juntan nieve mientras a alguien lo esperan: los barren. La montaña, pizarra con colmillos, y que no sea solo la pared de arriba: los muros que sostienen las alturas son de la misma piedra. El muro que
+da a la cámara, bajo (`bajito` en `suelo`): la primera versión tapaba el rincón de los muñecos.
+
+**Los cuerpos** (hoy, prestados):
+
+| quién | cuerpo de ahora | qué pide |
+|---|---|---|
+| `sigrun` | yusra | de pie al lado de su silla y nunca sentada. Servir: siete platos con el mismo cazo, uno por uno, sin mirar. Trenzas con plomos |
+| `vigdis` | lys | de rodillas con la oreja en las tablas (su sitio está gastado en el piso), y se para cuando los pasos se paran |
+| `hakon` | jorun | martillar con pausa. Dejar el martillo y mirar el camino, y después de saber, mirar el fuego. En su casa pone cuatro platos y se va sin mirar |
+| `nino_nieve` | al1_nino | descalzo, no hunde, no echa aliento. Prender una lámpara en puntas de pie. Sentarse con los pies colgando. Su variante de nieve, para después de `m4_nino` |
+| Halla | al1_lenador | una trenza sola con plomos (la gemela lleva la otra). Serrar el hielo, pararse y mirarse en el corte. Mover el torno de la puerta |
+| Una / Ketil | al2_aguadora / al1_sepulturero | raspar y salar la tripa. Él: voltear un plato. Ella: pararlo, soplarle la nieve y servir |
+| Orm | al2_mercader | contar correas: siete, y una más en la mano |
+| Asa | al2_tejedora | tejer diez tiras, y cerrar con un nudo la del que se cierra |
+| Kari | al1_miliciano | un muchacho. Silbar con dos dedos en el silbato, dos notas, y escuchar |
+| Ulfar | al2_dados_a | sentado de espaldas, con un vaso, y de noche las manos en la cara |
+| los perros | thor, siete copias | flacos, de trineo, cada uno distinto. **No ladran nunca**: se paran y te miran la boca. La Vieja, blanca del hocico |
+| marinero | al2_camellero | |
+| el héroe | | sentarse en un banco (lo pide también el Trono). Hoy se queda de pie al lado |
+
+**Los sonidos** (hoy, de los que había): el yunque que se oye lejos y su silencio, que es lo más importante del pueblo. Las dos notas del silbato de Kari, y las mismas, más graves, para el que contesta en los Picos. Los pasos de Eirik debajo de las tablas de Vigdis (van de un lado al otro, se paran justo abajo si uno se queda quieto encima, y dejan
+de oírse con `m4_grieta`: es la misma seña que sirve contra él en la Grieta). El plato de barro contra la madera, boca arriba y boca abajo, que se distingan con los ojos cerrados. Las campanillas del redil, el cascabel del trineo viejo, el hielo que aprieta el barco, la lámpara que se apaga.
+
+**No mover sin volver a correr los bots**: `TIRAS`, `CASAS`, `PUESTOS`, `SUBEN` y `CIERRAN`.
+
+**Ideas que quedan para vestirlo.** Detrás del camposanto, una pared de hielo pulido donde se lean al revés los nombres que las piedras no muestran de frente. En un bloque del patio de Halla, su cara cortada por la mitad. La tira del telar de la décima, del color del héroe.
+
+**Flojo, dicho.** Nadie lo jugó con las manos: los bots dicen que se puede, no que se entienda. El petirrojo mide casi el triple de lo que mide uno de verdad, para que se vea desde arriba, y aun así es chico. La explanada de arriba es la parte con menos adentro. Los cuatro hallazgos todavía no existen en ninguna tierra. El calor no cuesta casi nada en un
+pueblo (la vida vuelve sola). Los vecinos van derecho de un punto a otro: si se mueve un bulto, hay que mirar `SUBEN`. La boca a los Picos pide un arco del catálogo que no está horneado (`umbral_arco|nieve`, sale un aviso en la consola): hoy no se ve nada ahí, y le toca el suyo. Los textos nuevos (34 líneas de vecinos y 10 de lugares) esperan que Rick los lea, y no se le pueden mostrar sin contarle la ley.

@@ -5,7 +5,7 @@ import type { Juego, Monstruo } from './mundo';
 import { pasable } from '../mundo/zona';
 
 /** Lo que dura agacharse (s), a cuánto corre (celdas por segundo), lo más que puede durar (s), cuánto avanza sin nadie adelante y a cuánto queda del que embiste (celdas). */
-export const AGACHA = 0.12, CORRE = 9.4, TOPE = 1.0, AL_AIRE = 5, QUEDA = 0.8;
+export const AGACHA = 0.12, CORRE = 9.4, TOPE = 1.0, AL_AIRE = 5, QUEDA = 0.8; /** Hasta dónde llega corriendo detrás de alguien: lo mismo que antes de un salto (celdas). */ const LLEGA = 10 - QUEDA;
 export interface Embestida { que: 'corre' | 'toca' | 'frena'; /** cuánto lleva en eso (s) */ t: number; /** lo que avanzó y lo que le falta (celdas) */ s: number; falta: number; /** lo que patina al final */ patina: number; ux: number; uy: number; /** celdas por segundo: ahora, y lo más que va a correr */ v: number; tope: number; /** al empezar a frenar: cuánto faltaba y cuánto tarda */ f0: number; tf: number; obj: Monstruo | null; /** le entró a alguien */ con: boolean }
 interface Salto { x0: number; y0: number; x1: number; y1: number; t: number; T: number; em?: Embestida }
 const G = globalThis as any;
@@ -22,7 +22,7 @@ export function prepara(s: Salto, obj: Monstruo | null): void {
 export function corre(j: Juego, h: { x: number; y: number }, s: Salto, dt: number): { pega: boolean; fin: boolean } {
   const e = s.em!, o = e.obj; e.t += dt; let pega = false;
   // el que eligió camina: él va detrás, derecho, hasta tenerlo encima
-  if (o && !o.muerto && e.que === 'corre') { const dx = o.x - h.x, dy = o.y - h.y, d = Math.hypot(dx, dy), r = Math.max(0, d - QUEDA); if (d > 0.2 && e.s + r < 11.5) { const x = h.x + (dx / d) * r, y = h.y + (dy / d) * r; if (pasable(j.zona, x, y)) { s.x1 = x; s.y1 = y; } } }
+  if (o && !o.muerto && e.que === 'corre') { const dx = o.x - h.x, dy = o.y - h.y, d = Math.hypot(dx, dy), r = Math.max(0, Math.min(d - QUEDA, LLEGA - e.s)); if (d > 0.2) { const x = h.x + (dx / d) * r, y = h.y + (dy / d) * r; if (pasable(j.zona, x, y)) { s.x1 = x; s.y1 = y; } } }
   const mide = () => { const dx = s.x1 - h.x, dy = s.y1 - h.y; e.falta = Math.hypot(dx, dy); if (e.falta > 0.06 && e.que !== 'frena') { e.ux = dx / e.falta; e.uy = dy / e.falta; } }, anda = (d: number) => { d = Math.min(d, e.falta); if (d <= 0) return; h.x += e.ux * d; h.y += e.uy * d; e.s += d; e.falta -= d; }; mide();
   if (e.que === 'corre') {
     e.v = Math.min(e.tope, e.v + 150 * dt); const r = Math.max(0, e.falta - e.patina), d = Math.min(e.v * dt, (r * dt) / Math.max(dt, 0.08 - e.t + dt)); anda(Math.min(r, d)); if (e.falta - e.patina > 1e-3 || e.t < 0.07) return { pega, fin: false };

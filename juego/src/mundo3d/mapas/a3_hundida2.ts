@@ -1,5 +1,5 @@
 // El Palacio Ahogado: una boda que no termina. Lo que falta en el cuarto está en el reflejo, y está de verdad para el que no rompe el agua: esa es la ley, y de ahí salen las puertas, el puente, la copa, los invitados y ella (palacio_forma.ts, con todas las medidas).
-// Quién está abajo, en palacio_fiesta.ts; lo que pasa, en guion_palacio.ts y palacio_novia.ts; el reflejo, en espejismo3d.ts; lo que se ve en gris, en palacio_gris.ts; la ficha para quien lo vista, en notas/acto3_3d.md.
+// Quién está abajo, en palacio_fiesta.ts; lo que pasa, en guion_palacio.ts y palacio_novia.ts; el reflejo, en espejismo3d.ts; lo que se ve en gris, en palacio_gris.ts (vestido, palacio_obras.ts); la ficha para quien lo vista, en notas/acto3_3d.md.
 import type { DefZona } from '../../mundo/zona';
 import type { Tema3D } from '../temas3d';
 import { capasCon } from '../temas3d';

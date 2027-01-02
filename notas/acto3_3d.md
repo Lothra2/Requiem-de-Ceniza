@@ -841,7 +841,7 @@ reconoce a la primera (los cangrejos eran pardos y no se veían).
 **Flojo.** Nadie la vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie. Los de esa noche ya tienen cuerpo («Los de esa noche», abajo), menos la Novia. El que nada no tiene un movimiento suyo. Las garzas duermen y no se despiertan. En PC los lugares con más gente pasan del gasto del Bosque: si hace falta bajarlo, lo primero es
 quitarle la sombra a las vidas de las azoteas (`Obrador.cierra`). El medio de las azoteas grandes va casi vacío a propósito, porque ahí se pelea. Falta la prueba con alguien que no sepa nada: las cuatro tomas limpias son `limpia_1` a `limpia_4` en `/tmp/w/acto3d/hundida1b/`.
 
-## El Palacio Ahogado (`a3_hundida2`), en gris y cerrado (2 ene 2027)
+## El Palacio Ahogado (`a3_hundida2`), vestido y todavía cerrado (2 ene 2027)
 
 **La idea: una boda que no termina, y se juega entera con una ley: lo que falta en el cuarto está en el reflejo, y está de verdad para el que no rompe el agua.** En el piso hay un dedo de agua quieta. Arriba está todo roto. Abajo, la noche de la boda sigue, entera, con techo, con gente y con luz. Una pared lisa que en el agua tiene puerta se
 abre si uno se para donde estaría. Una mesa vacía tiene una copa. Un puente que se cayó aguanta al que lo camina. Correr y pegar rompe el agua, y mientras se calma (un segundo largo) no se ve nada. No se explica nunca en pantalla.
@@ -988,6 +988,60 @@ ancha es un disfraz; fina y vencida, una garza.
 
 **Flojo.** Nadie la vio en un iPhone ni con una tarjeta de verdad. En las Calles, hacia el segundo 32 de la noche, su camino pasa por encima de una canoa varada y la cola la cruza (es el plano, no ella). Sobre el agua alta la cola todavía se lee como algo apoyado arriba. De muy cerca las mechas sueltas son tubos de tres lados. Los sonidos son los que ya estaban. El brazo de ella en el hombro de aire se mueve poco en los 4 s del baile.
 La Novia no tiene charla escrita: el retrato se miró prestándole el nombre a Oyá (`DE=` en `caras.cjs`). Las láminas, en `/tmp/w/acto3d/novia/`.
+
+### Vestido (2 ene 2027)
+
+**La imagen que manda: la puerta está en el agua.** Arriba hay un palacio de jade y madera negra que pasó años abajo del río: raíces de manglar por encima de los muros, la guirnalda podrida todavía colgada, una raya de sal a la altura del pecho. En el piso, un dedo de agua negra, y adentro la noche de la boda: laca roja, oro, faroles de papel, la mesa servida. Son el mismo palacio,
+y se emparejan porque **el dibujo es uno solo**: la garza que abajo está entera y dorada, arriba conserva la cabeza y el pecho, que es hasta donde no llegó el agua. Cada cosa se talla una vez (`es: 'arriba' | 'abajo'`) con las medidas del gris, que no se movieron. `__palacioGris = true` antes de cargar deja el gris entero, con su agua y su gente prestada.
+
+| sala | lo que se recuerda |
+|---|---|
+| la Escalinata | la pared lisa entre dos columnas, y debajo, en el agua, la misma puerta abierta, con dos invitados en el umbral y el salón prendido atrás |
+| el Jardín | la glorieta con su techo y el puente rojo con faroles, que arriba son un aro de piedra y unos postes |
+| el Salón | la mesa de cuarenta puestos. Arriba están tiradas las sillas de quien abajo está sentado. Una sola sigue en su sitio |
+| la Cocina | los fogones prendidos contra el hollín, y los ganchos con su carga |
+| la Galería | once cabezas de piedra con los párpados cerrados. Abajo los tienen abiertos |
+| el Vestidor | el espejo de tres metros y los once peines en su tabla, de nácar y de oro. El sexto todavía tiene pelo |
+| los Cuartos del Rey | todo azul: la cama, los baúles vacíos y la ventana con luna, que arriba es un nicho ciego |
+| el Trono | el vestido sentado, y abajo, entre los dos sitiales, el ventanal con la noche |
+
+**El agua** (`espejismo_agua.ts`, se pide con `vestida: true` en `Espejismo`, para cualquier tierra). Cada pisada, cada gota del techo y cada pedazo de pared que cae hace su anillo (`esp.golpe(x, z, fuerza)`, diez a la vez). Rota, lo que mira para uno todavía trae un pedazo de la fiesta y lo demás es negro. Donde el reflejo es oscuro se adivina el piso. Trepa un pelo por los muros y lleva polvo encima. La luz de allá
+tiene halo en cada farol, brillo en el oro y papel que deja pasar la luz, y donde no hay techo, una noche que no anda con el piso y faroles que suben.
+
+**La luz que sube.** Cada farol de abajo se prende también arriba, dado vuelta por el agua (`luces`, en `palacio_obras.ts`): como viene de abajo del piso, al piso no le llega nada y a las caras y a las paredes sí. En los muros camina como el reflejo de una pileta. Cuando uno rompe el agua tiembla y se apaga, y vuelve de a poco (`PAL.uPal`).
+
+**Las puertas que ceden** (`TAPA`, en `palacio_glsl.ts`). La pared suda y el sudor dibuja el hueco. Al abrirse, el revoque se ablanda desde ese dibujo, se vuelve barro y cae en pedazos, cada uno con su anillo y su hora. Al pie de las que se pueden descubrir hay pétalos frescos flotando. En la puerta chica, no: el que se fue por ahí no dejó ninguno, y la garza sigue pintada encima.
+
+**La ola.** Antes de llegar, el agua tiembla y se encoge. En la punta trae encaje, el mismo de su vestido (`encaje_glsl.ts`). Y por donde pasa, **los de la fiesta están un momento arriba**, hechos de agua y con su llama, sentados en las sillas de verdad: es la única vez que se los ve sin mirar abajo.
+
+**La gente** (`palacio_gente.ts`). Los vecinos de las Calles con ropa de fiesta: `TRAJES` dice qué cuerpo, de qué colores se lo tiñe, qué se le quita y qué se le cose (abanico de plumas, manto, collar, flores, bandeja), y se arma al llegar, sin bajar nada nuevo. `POSE` son diecinueve cosas que hacer, calculadas: comer, brindar con nadie, dos que hablan bajo, el que se guarda comida y mira si lo vieron, la que
+no le quita los ojos a la puerta. Al que se queda quieto dejan de masticar y lo miran, de a uno. El rey es siempre el mismo cuerpo, con el único penacho grande. Cuando uno de ellos se levanta a pelear se le ve lo que es: un ahogado. A ella y a sus damas las hizo otro.
+
+**A qué suena** (`palacio_suena.ts`, `hornear/sonido/palacio3d.py`, banco `pa3`). Una canción de 32 segundos, lo que dura el baile, con su estribillo cada 16, que es cuando ella se olvida. Andando llega tapada, al romper el agua se corta de golpe y queda la gotera, quieto se destapa en un segundo y medio. En la sala de ella va con sus pasos.
+
+| archivo | qué tiene |
+|---|---|
+| `palacio_glsl.ts` | la pintura de los dos palacios: veinte clases de pieza (30 a 49). Le agrega lo suyo al programa de `materia.ts` sin tocarlo: si ese archivo cambia los dos renglones de los que se agarra, avisa en la consola |
+| `palacio_talla.ts` | el taller: muros enteros y rotos, portadas, columnas, faroles, plumas, guirnaldas, telas, raíces, muebles, comida, ídolos, sitiales |
+| `palacio_obras.ts` | las doce salas, las luces de los dos lados, las puertas que ceden. Un color o un dibujo de sala es `ESTILO` |
+| `palacio_gente.ts`, `palacio_suena.ts`, `espejismo_agua.ts` | la gente, el sonido, el agua y la luz de allá |
+
+**Probarlo.** Lo del gris, igual. Y `palacio_mira.cjs /tmp/x.png pc diez` saca las diez tomas limpias: una por sala con el agua quieta, y el mismo sitio antes y después de romperla (`GUARDA=1` las deja sueltas).
+
+**Lo que se aprendió.**
+- Un reflejo se entiende por lo que le falta arriba. La pared tapada tiene que tener la misma forma que la puerta de abajo: dos columnas y un dintel. Con la pared lisa sola se leía «una mancha de luz».
+- Una puerta necesita techito. Desde el agua se la mira desde abajo, y sin él terminaba en un hueco negro que se comía media puerta.
+- Lo que se ve por una puerta abierta no es luz: son columnas que se alejan, faroles y gente a contraluz. El rectángulo amarillo parecía una pantalla.
+- Un brillo fino sobre la piedra se lee como oro metido en las grietas. La luz que camina va ancha y blanda.
+- Lo rojo y lo dorado de abajo solo funcionan con lo de arriba apagado: cada vez que arriba hubo verde de más, el reflejo perdió.
+- El cielo del reflejo no puede andar con el piso. Si se corre lo mismo que las baldosas parece un tapiz; con un quinto, es hondo.
+
+**Lo medido** (2 ene, en la nube cargada). Teléfono, el mismo cuadro en el gris y vestido: la puerta 165 llamadas y 133, el Salón 119 y 100, el Jardín 166 y 141, el Trono 122 y 97, con 0,39 a 0,46 millones de triángulos. El reflejo pone de 10 a 31 de esas llamadas y de 37 a 86 mil triángulos. PC: de 236 a 348 llamadas y de 0,5 a 0,96 millones. `limites.cjs movil` dice que todo cabe: el programa que más
+pide sigue siendo el de siempre, con 16 texturas, y ninguno pasa de 8 varyings. En milisegundos de la tarjeta de mentira, con el reflejo y sin él: la puerta 364 y 298, el Salón 381 y 295, el Jardín 269 y 276, el Trono 326 y 319 (el gris, el mismo día: 260 y 236, 315 y 264, 269 y 293, 299 y 260). O sea, entre nada y un 29 % más por cuadro: la medida baila con la máquina, pero el agua nueva cuesta más que la del gris. Los sonidos pesan 460 KB y la música queda a -16 dB, con la costura en 0,0005.
+Los bots: el que recorre llega a los mismos sitios, abre las nueve puertas, toma la copa y no se traba. Quieto 168 s con una poción (174 a 176 en el gris), el que ya sabe 64 y 73 s. A las patadas, tres semillas: 433, 485 y 610 s con 9 a 11 pociones (de 547 a 692 en el gris, o sea un poco más corta. La lógica de la tierra no cambió, pero la pelea de ella la estaba tocando otro el mismo día).
+
+**Flojo.** Nadie lo vio en un iPhone ni con una tarjeta de verdad, y la música no la oyó nadie. Los sentados quedan medio tapados por su propia mesa: en esta cámara el reflejo de lo que está cerca del piso cae detrás del mantel. De los diez ídolos de abajo se ve un solo ojo, porque miran de costado, y es el precio de que miren la puerta. Los pedazos de revoque caen como losas chicas más que como barro. El que
+se levanta a pelear cambia de cuerpo de golpe (el agua está rota en ese momento y no se nota, pero es un cambio). La espuma de la ola no se miró de cerca en el teléfono. Las dos manos que llevan la bandeja no la tocan de verdad: está cosida al pecho. Y falta la prueba de fuego con alguien que no sepa nada: las diez tomas limpias están en `/tmp/w/miradas/h2/`.
 
 ## Los Escalones Hundidos (`a3_templo1`), en gris y cerrados (2 ene 2027)
 

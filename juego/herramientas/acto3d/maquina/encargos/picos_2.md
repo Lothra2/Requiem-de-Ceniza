@@ -1,0 +1,14 @@
+# Encargo: los Picos de Hrimgard, segunda mano
+
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md` y `ojos.md`; en `notas/plan_3d.md` «Qué es AAA para Rick»; en `notas/acto4_3d.md` «Los Picos» (lo de vestirlos, que está al final). Mira una vez estos seis recortes a tamaño real: `/tmp/w/acto3d/mio/mem/pz.png`, y `/tmp/w/miradas/pi1/6_cumbre.png`.
+
+La montaña está aprobada: el plano, las huellas, el sol rasante, los siete, la cumbre con su cielo. **No se mueve ni se agrega nada.** Quedan cinco cosas de acabado que se notan en el primer minuto. En orden:
+
+1. **La pizarra parece veta de madera** (en la cumbre, en el tobogán y al pie de las peñas): rayas largas, lisas, paralelas y de mucho contraste, violetas y cobre. La pizarra de verdad se parte en láminas **cortas**: cada hoja se quiebra a los pocos palmos, con el canto astillado, escalones, grietas que cruzan, polvo de piedra en las repisas y el mate de un pizarrón. Gris azulado en la sombra, gris tibio con cobre donde le da el sol, y el óxido en manchas chorreadas, no en bandas. El violeta casi desaparece. Ninguna raya sigue derecho más de una celda y media. Las peñas que hoy son haces de cristales azules tienen que leerse como roca partida: menos prismas iguales, más losas rotas de tamaños distintos, algunas caídas al pie.
+2. **Las sombras largas tienen dientes de sierra** (el escalón de las celdas de la roca que las tira). Con el sol a 17 grados una sombra es nítida al pie y cada vez más blanda cuanto más lejos cae: dale esa penumbra (barata: el ancho del filtro según la distancia al que la tira, o una máscara de sombra horneada y suavizada para esta tierra, que el sol no se mueve). Las huellas tienen que seguir leyéndose adentro.
+3. **Los hilos de viento parecen cometas de luz.** Es nieve suelta que se lleva el filo: un velo bajo y ancho, granoso, que sale de toda la cresta y no de un punto, se pega al suelo, serpentea y se deshace. Nunca más blanco que la nieve que tiene detrás.
+4. **Los arcos de quijada de ballena parecen plástico**: hueso viejo, amarillento, con poros, grietas a lo largo, la punta gastada, líquen, nieve arriba y de un lado, y las sogas mordidas por el hielo.
+5. El cofre, la barca volcada y los remos tienen rayas blancas de un punto en cada tabla que titilan al andar. Quien pule el Fortín (`fortin_2`) está arreglando eso mismo en sus maderas: mira qué dejó en `fortin_talla.ts` o donde diga en sus notas, y úsalo. El cofre es de todos (`cofres3d.ts`): si lo arregla él, no lo toques.
+
+**Cuentas**: no más de lo que pesa hoy en modo teléfono y 16 texturas por programa (estás en el tope justo: si sumas una, sale negro en el iPhone). `limites.cjs movil` con `ZONAS=a4_picos,a4_fortin` al cerrar.
+**Entregas**: las mismas ocho tomas desde los mismos sitios en `/tmp/w/miradas/pi2/` y los mismos seis recortes a tamaño real. Sigue cerrada. Puerto 5361.

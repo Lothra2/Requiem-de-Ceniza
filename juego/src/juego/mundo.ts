@@ -914,7 +914,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
     if (h.vida <= 0) { (h as any).matador = g.fuente && g.fuente.tipo === 'monstruo' ? (g.fuente as Monstruo).def.id : undefined; (h as any).matadorM = g.fuente ?? null; morirHeroe(j); }
   } else {
     const m = v as Monstruo;
-    const suyo3 = !!(globalThis as any).__templeSuena?.has(habEnCurso) && h.d.clase === 'templario' && g.fuente === h && !h.c.distancia;
+    const suyo3 = !!(globalThis as any).__templeSuena?.has(habEnCurso) && /^(templario|berserker)$/.test(h.d.clase) && g.fuente === h && !h.c.distancia;
     if (crit && !suyo3 && g.elem === 'fisico' && vocesNuevas()) sonar(j, 'golpe_critico', v.x, v.y, 0.75);
     if (total > 0 && m.vida > 0 && (crit || total > m.vidaMax * 0.06)) vozMonstruo(j, m, 'dolor', crit ? 1.2 : 1);
     if (suyo3) { /* lo suena su taller: el hierro, el hueso, la carne o la madera, y la nota de ese poder */ } else if (ticArea < 2) sonar(j, g.elem !== 'fisico' ? SONIDO_ELEM[g.elem] : m.def.id === 'aun_saar' && enBanco('golpe_marmol') ? 'golpe_marmol' : m.def.sonido === 'hueso' ? 'golpe_hueso' : m.def.sonido === 'metal' ? 'golpe_metal' : 'golpe_carne', v.x, v.y, g.parte !== undefined && g.parte < 2 ? 0.65 : 0.8, g.parte === undefined ? undefined : g.parte === 2 ? 0.82 : 1.12);
@@ -1472,7 +1472,7 @@ export function usarHabilidad(j: Juego, id: string, tx: number, ty: number, obj:
   // (las formas del druida suenan al cambiar, con los huesos y el aullido o el rugido: el rugido de jefe al empezar a lanzar se
   // pisaba con ellos)
   if ((globalThis as any).__cazaSuena && h.d.clase === 'cazadora' && h.c.distancia && (basico || hb.tipo === 'proyectil' || hb.id === 'lluvia_flechas')) return true; // (en 3D la cazadora tensa y suelta con su propio sonido: mundo3d/poderes_cazadora3d.ts)
-  if ((globalThis as any).__templeSuena?.has(id) && h.d.clase === 'templario' && !h.c.distancia) return true; // (en 3D su hierro silba cuando de verdad corta y suena según en qué pega: mundo3d/poderes_templario3d.ts)
+  if ((globalThis as any).__templeSuena?.has(id) && /^(templario|berserker)$/.test(h.d.clase) && !h.c.distancia) return true; // (en 3D su hierro silba cuando de verdad corta y suena según en qué pega: mundo3d/poderes_templario3d.ts)
   if ((globalThis as any).__lavitSuena && h.d.clase === 'alquimista') { (h as any).suenaAlSoltar = true; return true; } // (en 3D Lavit suena cuando suelta el frasco o la cuerda: mundo3d/poderes_alquimista3d.ts)
   if (!basico && hb.sonido && hb.anim === 'lanzar' && !(hb.id.startsWith('forma_') && !(globalThis as any).__sinFormas)) sonar(j, hb.sonido);
   else sonar(j, h.c.distancia && (basico || hb.tipo === 'proyectil') ? (h.c.tipoArma === 'ballesta' ? 'virote' : 'flecha') : tajoHeroe(h.c.tipoArma, h.c.dosManos)[0], undefined, undefined, 1, tajoHeroe(h.c.tipoArma, h.c.dosManos)[1]);
@@ -2511,7 +2511,7 @@ function actualizarHeroe(j: Juego, dt: number) {
       habEnCurso = hb.id; deDonde = [s.x0, s.y0];
       for (const e of enemigosDe(j, true)) if (dist(e.x, e.y, h.x, h.y) <= r + (hb.tipo === 'carga' ? 0.6 : 0) && alcanzaGolpe(j.zona, h.x, h.y, e.x, e.y, e.radio)) { const g = golpeArma(j, mult, hb.elem !== 'fisico' ? hb.elem : undefined, extra); if (hb.tipo === 'carga') g.empuje = 1; if (danar(j, e, g) > 0) ganarFuria(j, 4); }
       efecto(j, hb.tipo === 'salto' ? 'onda_aterrizaje' : 'polvo_carga', h.x, h.y, DIRS.indexOf(h.dir));
-      j.sacudida = 0.3; if (!((globalThis as any).__templeSuena?.has(habEnCurso) && h.d.clase === 'templario')) sonar(j, 'golpe_metal'); habEnCurso = null; deDonde = null;
+      j.sacudida = 0.3; if (!((globalThis as any).__templeSuena?.has(habEnCurso) && /^(templario|berserker)$/.test(h.d.clase))) sonar(j, 'golpe_metal'); habEnCurso = null; deDonde = null;
       if (em) { h.x = en[0]; h.y = en[1]; } else { h.salto = null; h.acc = 'quieto'; }
     }
     if (em?.fin && h.salto) { h.salto = null; h.acc = 'quieto'; }

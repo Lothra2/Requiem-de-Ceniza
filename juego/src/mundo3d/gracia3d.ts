@@ -12,7 +12,7 @@ import { DE } from './solidos';
 
 const G = globalThis as any, R = Math.random, ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mz = (a: number, b: number, k: number) => a + (b - a) * k;
 export class Gracia3D {
-  /** segundos de verdad desde el golpe (-1: nada) */ t = -1; /** cuánto está metida la cámara (0 a 1) */ k = 0; private fin = 0; private hold = 0; private ult = -99; private P = new T.Vector3(); private az = 0; private el = 30; private zoom = 1.6; private fov = 24; private cam = new T.PerspectiveCamera(); private Q = new T.Vector3(); private D = new T.Vector3(); /** cuántas van (las pruebas) */ n = 0; /** solo la cámara, sin frenar nada (un cofre noble que se abre) */ suave = false; private hx = 0; private hy = 0;
+  /** lo que le falta al mundo para soltarse: el hierro del berserker que entra hondo lo clava unas centésimas */ clavo = 0; /** segundos de verdad desde el golpe (-1: nada) */ t = -1; /** cuánto está metida la cámara (0 a 1) */ k = 0; private fin = 0; private hold = 0; private ult = -99; private P = new T.Vector3(); private az = 0; private el = 30; private zoom = 1.6; private fov = 24; private cam = new T.PerspectiveCamera(); private Q = new T.Vector3(); private D = new T.Vector3(); /** cuántas van (las pruebas) */ n = 0; /** solo la cámara, sin frenar nada (un cofre noble que se abre) */ suave = false; private hx = 0; private hy = 0;
   constructor(public M: Mundo3D) {}
   entra() { G.__gracia3 = (j: Juego, m: Monstruo, g?: Golpe) => { try { this.pide(j, m, g); } catch (e) { console.warn('gracia', e); this.t = -1; this.k = 0; } }; this.M.lente = (cx, cy, w, h) => this.lente(cx, cy, w, h); }
   private pide(j: Juego, m: Monstruo, g?: Golpe) {
@@ -38,7 +38,7 @@ export class Gracia3D {
   }
   /** Cuánto corre el mundo en este cuadro (`dt` es el de verdad): se clava, sale, se frena y vuelve. */
   ritmo(dt: number): number {
-    if (this.t < 0) return 1; this.t += dt; const t = this.t, H = this.hold; if (t >= this.fin) { this.t = -1; this.k = 0; this.suave = false; return 1; } if (this.suave) { this.k = ss(0, 0.6, t) * (1 - ss(H, this.fin, t)); return 1; } this.k = ss(0, 0.17, t) * (1 - ss(H, this.fin, t)); return t < 0.055 ? 0.04 : t < 0.2 ? 0.9 : t < H ? 0.27 : 0.27 + 0.73 * ss(H, this.fin - 0.05, t);
+    if (this.t < 0) { if (this.clavo > 0) { this.clavo -= dt; return 0.1; } return 1; } this.t += dt; const t = this.t, H = this.hold; if (t >= this.fin) { this.t = -1; this.k = 0; this.suave = false; return 1; } if (this.suave) { this.k = ss(0, 0.6, t) * (1 - ss(H, this.fin, t)); return 1; } this.k = ss(0, 0.17, t) * (1 - ss(H, this.fin, t)); return t < 0.055 ? 0.04 : t < 0.2 ? 0.9 : t < H ? 0.27 : 0.27 + 0.73 * ss(H, this.fin - 0.05, t);
   }
   /** La cámara de este cuadro, o nada si no hay golpe. `cx`, `cy`: el centro de la vista del juego. */
   private lente(cx: number, cy: number, w: number, h: number): T.PerspectiveCamera | null {

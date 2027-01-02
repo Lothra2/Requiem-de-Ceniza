@@ -4,7 +4,7 @@ import type { DefZona } from '../../mundo/zona';
 import type { Tema3D } from '../temas3d';
 import type { Vecino } from '../gente3d';
 import type { Caminata } from '../nieve3d';
-import { cel, celdas, ENTIERROS, filas, GUARDIA, H, MANADAS, pant, S2, SITIOS, suelo, W, type P2 as Q2 } from '../picos_forma';
+import { cel, celdas, ENTIERROS, filas, GUARDIA, H, hundePena, MANADAS, pant, S2, SITIOS, suelo, W, type P2 as Q2 } from '../picos_forma';
 import { anotaPicos } from '../guion_picos';
 import { CAPAS_NORTE, luzNorte } from './norte';
 import { BORDE, PISO, Plano, type P2 } from './plano';
@@ -17,7 +17,7 @@ const N = (es: string, en: string): [string, string] => [es, en];
 
 export function plano(def: DefZona, semilla: number): Plano {
   const p = new Plano(def, 'a4_picos', '', semilla, { W, H }), C = celdas(), c = (a: number, b: number): P2 => { const q = cel(a, b); return [Math.floor(q[0]), Math.floor(q[1])]; }, s = (k: string): P2 => c(...SITIOS[k]), hacia = (a: number, b: number): P2 => [(a + b) * S2, (b - a) * S2]; anotaPicos(); p.extra.parejo = 0.35; p.extra.fauna = undefined; p.extra.gris = true;
-  for (let o = 0; o < W * H; o++) { p.cel[o] = C.pisa[o] ? PISO : BORDE; p.mat[o] = C.mat[o]; } p.extra.altura = (x: number, y: number) => suelo(...pant(x + 0.5, y + 0.5)).h; for (const k in SITIOS) p.punto(k, ...s(k));
+  for (let o = 0; o < W * H; o++) { p.cel[o] = C.pisa[o] ? PISO : BORDE; p.mat[o] = C.mat[o]; } p.extra.altura = (x: number, y: number) => { const q = pant(x + 0.5, y + 0.5), s = suelo(...q); return s.pisa ? s.h : s.h - hundePena(...q); }; for (const k in SITIOS) p.punto(k, ...s(k));
   // ------------------------------------------------------------------ por dónde se llega y se sale
   p.salida('a4_fortin', 'sale', 'camino', [-1, -1], 9).salida('a4_glaciar', 'glaciar', 'camino', [1, 0.15], 8).salida('a4_minas1', 'minas', 'cueva', [1, 0.25], 7); p.entrada('centro', c(-1, 100)).entrada('portal', c(-3, 105)); p.viaje('viaje');
   // ------------------------------------------------------------------ los sitios, y una línea de lo que se ve

@@ -43,6 +43,8 @@ export function borde(a: number, b: number): { d: number; sube: boolean } {
   if (b > 97) p(mz(8 + n * 0.6, 27, ss(117, 97, b)) - Math.abs(a - 9 - Math.sin(b * 0.1) * 1.4), b < 132); if (b < -101) p(b + 101, false); return { d, sube };
 }
 const CABO: P3 = [41, -70, 30.4], PIE: P3 = [24, 98.6, 2.6];
+/** Cuánto baja el bulto del terreno debajo de una peña vestida: la punta la ponen sus láminas (picos_roca.ts), del mismo alto. No cambia nada de lo que se pisa. */
+export function hundePena(a: number, b: number): number { if ((globalThis as any).__picosGris) return 0; for (const [u, v, r, h] of PENAS) { const d = Math.hypot(a - u, (b - v) * 1.12) / (r * (1 + 0.13 * Math.sin(Math.atan2(b - v, a - u) * 3 + u))); if (d < 1) return h * 0.44 * Math.pow(1 - d, 0.42); } return 0; }
 /** El suelo de cada peldaño, sin peñas. */
 function llano(a: number, b: number): number {
   const o = 0.55 * onda(a * 0.6, b * 0.6), f1 = F1(a), f2 = F2(a); let bajo = 1.2 + (128 - b) * 0.046 + o + 0.0007 * (a - 6) ** 2; const medio = 15.6 + (f1 - b) * 0.05 + o + 3 * loma((a + 3) / 22, (b + 48) / 14), alto = 29.7 + (f2 - b) * 0.056 + o;

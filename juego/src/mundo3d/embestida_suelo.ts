@@ -3,6 +3,7 @@
 import { calidad } from './luz';
 import { METRO } from './medidas';
 import { DE } from './solidos';
+import { pisa } from './cota_suena';
 import { NUBE } from './volumen';
 import type { Actor } from './actores';
 import type { Juego, Monstruo } from '../juego/mundo';
@@ -16,8 +17,8 @@ type Taller = Omit<Temple, 'hiere' | 'empujados'> & Record<string, any>; const t
 /** De qué está hecho lo que salta: arena en las Dunas, nieve donde hay nieve, y si no, tierra. */
 const enArena = (t: Taller, x: number, z: number): boolean => !!(t.M as any).desierto?.enArena?.(x, z), deQue = (t: Taller, x: number, z: number): number => (enArena(t, x, z) ? DE.arena : (t.M as any).nieve ? DE.hielo : DE.tierra);
 /** Un pie que cae con todo: la tierra (o el agua) salta para atrás, queda la marca, y el polvo sale bajo. */
-export function pisa3d(_a: Actor, em: Embestida, x: number, z: number, izq: boolean, _j: Juego, ultima: boolean): void {
-  const t = taller(); if (!t) return; const w = t.agua(x, z), y = w ?? t.alt(x, z), f = ultima ? 1.35 : 1, { ux, uy: uz } = em, k = KM(), la = izq ? 1 : -1; /* (salta para afuera del pie que pisa) */ t.son('tp_paso', 'paso', x, z, 0.5 * f, rnd(0.9, 1.04)); if (w !== null) { t.P.salpica(x, w, z, 1.5 * f); return; }
+export function pisa3d(a: Actor, em: Embestida, x: number, z: number, izq: boolean, j: Juego, ultima: boolean): void {
+  const t = taller(); if (!t) return; const w = t.agua(x, z), y = w ?? t.alt(x, z), f = ultima ? 1.35 : 1, { ux, uy: uz } = em, k = KM(), la = izq ? 1 : -1; /* (salta para afuera del pie que pisa) */ if (G.__placasViejas) t.son('tp_paso', 'paso', x, z, 0.5 * f, rnd(0.9, 1.04)); else pisa(a, j, x, z, 1, 1.45 * f); /* (el mismo pie que al correr, con todo encima) */ if (w !== null) { t.P.salpica(x, w, z, 1.5 * f); return; }
   for (let i = 0; i < 2; i++) t.P.nubes.echa({ x: x - ux * rnd(0, 0.35), y: y + 0.12, z: z - uz * rnd(0, 0.35), r: rnd(0.24, 0.36) * f, dur: rnd(0.5, 0.8), cl: NUBE.polvo, k: 0.5, crece: 1.1, vx: -ux * rnd(0.8, 2.2) + uz * la * 0.9, vz: -uz * rnd(0.8, 2.2) - ux * la * 0.9, vy: 0.5 });
   t.P.sol.revienta(x, y + 0.05, z, Math.round(5 * k * f), deQue(t, x, z), 3.0 * f, 0.05, { dur: 3, vx: -ux * 2.6 + uz * la, vz: -uz * 2.6 - ux * la, alto: 0.1 }); if (!enArena(t, x, z)) t.graba('abolla', x, z, { r: 0.24, an: Math.atan2(uz, ux), dur: 9, f: 0.5, nace: 0.01 });
 }

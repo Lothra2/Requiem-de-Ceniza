@@ -326,7 +326,7 @@ piezas se lee sin suavizar. Lo nuevo sabe cuánto mide un punto (`finaV`: una ra
 - `k.fo` (lo prende `armaObras`) es lo que cambia para el Fortín solo en el obrero que comparten con los Picos: la piedra, la nieve, la soga, el manto y el carámbano.
 - El círculo de la tarjeta para clavar el dibujo no puede salir de `dFdx` tal cual: con el error de la división, las filas enteras saltan. Es un punto o medio, y nada más.
 
-**Medido.** Lo quieto pesa 270 mil triángulos en PC y 170 mil en el teléfono (antes 260 y 178). A la vista en modo teléfono, la peor es la sala con 282 mil (antes 288). 16 texturas en el programa que más lleva, y todo cabe (`limites.cjs movil`). Los bots, bien.
+**Medido.** Lo quieto pesa 270 mil triángulos en PC y 170 mil en el teléfono (antes 260 y 178). A la vista en modo teléfono, la peor es la sala con 282 mil (antes 288). 16 texturas en el programa que más lleva, y todo cabe (`limites.cjs movil`). Los bots, bien. Lo que sí cuesta más es pintar cada punto: en modo teléfono, en la tarjeta de mentira, entre un 12 y un 25 % más que antes según el sitio (`ms.cjs`, 230 contra 190 ms, con la máquina ocupada). Sigue por debajo del Camposanto.
 
 **Flojo, dicho.** No se vio en un iPhone ni en una tarjeta de verdad. Lo que todavía salta un poco es la trenza de los postes, el borde de los cueros y la soga de los palos (geometría fina, no dibujo). Los cofres quedaron barridos del todo, sin nada de nieve encima. En la sala, el cuerpo de la mesa y los tablones del fondo siguen con la pintura de antes.
 

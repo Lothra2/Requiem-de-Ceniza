@@ -42,6 +42,7 @@ import { soltarPoder } from '../render/peso_poder'; // (el respiro de cámara al
 // (reglas de Diablo 2, 29 nov 2026: inmunidades, maldiciones al héroe, aguante, cambio de arma, cadáver, una sola vida y el Ceniciento)
 import { asignarInmunidad, resMonstruo, inmuneGolpe, vigilarQuiebres } from './inmunes';
 import { componerSueno } from './sueno_coro';
+import { caeAlLado, conAire, daAire, masLejos, muyEncima, quedaAlSaltar } from './aire3d'; // (en 3D nadie queda parado adentro de otro: `__sinAire3d`)
 import * as emb3 from './embestida'; // (la embestida del templario en 3D corre de verdad: `__cargaVieja`)
 import { primeraPelea, primerRaro, apartarDeUmbral } from './primeros10';
 import { asignarMaldiciente, pasoMaldiciones } from './maldiciones';
@@ -1018,7 +1019,7 @@ function intentarManiobra(j: Juego, m: Monstruo, obj: Ent, dt: number): boolean 
   // los comunes no se pisan entre ellos: una maniobra nueva cada 1,4 s como mucho en toda la pelea
   if (!jefe && j.t - ((j as any).manT ?? -9) < 1.4) { o.manCd = 0.4 + R() * 0.4; return false; }
   const d = dist(m.x, m.y, obj.x, obj.y), ve = d < 2.5 || lineaLibre(j.zona, m.x, m.y, obj.x, obj.y);
-  const alc = m.radio + obj.radio + 0.75;
+  const alc = m.radio + obj.radio + 0.75 + masLejos();
   const sirve = (t: Maniobra['tipo']) => t === 'embestida' ? d > (jefe ? 1.4 : 3) && d < 8.5 && ve : t === 'pisoton' ? d < alc + 0.9 : t === 'salto' ? d > 2.2 && d < 7 && ve : t === 'golpazo' ? d <= alc + 0.2 : t === 'charcos' ? d < 9 && ve : d < (m.def.rango ?? 7) && d > 1.5 && ve;
   const ok = lista.filter(sirve); if (!ok.length) { o.manCd = 0.35; return false; }
   let tipo = elegir(ok); if (ok.length > 1 && tipo === o.manUlt) tipo = elegir(ok.filter((t) => t !== o.manUlt));
@@ -1392,7 +1393,7 @@ function golpeArma(j: Juego, mult: number, elemHab?: Elemento, extraHab?: [numbe
 /** Velocidad de ataque/lanzamiento: duración de la animación. */
 export const durAtaque = (h: Heroe) => clamp(0.62 / (1 + h.c.vel_ataque / 100), 0.25, 1);
 export const durLanzar = (h: Heroe) => clamp(0.6 / (1 + h.c.vel_lanzar / 100), 0.25, 1);
-const rangoMelee = (h: Heroe) => (h.c.tipoArma === 'lanza' || h.c.tipoArma === 'alabarda' || h.c.tipoArma === 'guadana' ? 2.0 : 1.4);
+const rangoMelee = (h: Heroe) => (h.c.tipoArma === 'lanza' || h.c.tipoArma === 'alabarda' || h.c.tipoArma === 'guadana' ? 2.0 : 1.4) + masLejos();
 export const esDistancia = (j: Juego, hb: Habilidad) => hb.tipo !== 'golpe' && hb.tipo !== 'salto' && hb.tipo !== 'carga' && hb.tipo !== 'torbellino' ? true : false;
 
 /** Intenta usar una habilidad hacia (tx,ty) / objetivo. Devuelve si empezó la acción. */
@@ -2036,7 +2037,7 @@ function resolverHabilidad0(j: Juego, parte?: number, cb?: { remate: boolean }) 
     case 'carga': case 'salto': {
       let x = obj && !obj.muerto ? obj.x : tx, y = obj && !obj.muerto ? obj.y : ty;
       const a = Math.atan2(y - h.y, x - h.x), em = emb3.esEmbestida(hb.id, h.d.clase); let dd = Math.min(hb.tipo === 'salto' ? 8 : 10, dist(x, y, h.x, h.y)); const solo = em && !(obj && !obj.muerto); if (solo) dd = emb3.alAire(j, h.x, h.y, a, dd);
-      x = h.x + Math.cos(a) * Math.max(0, dd - (obj && !solo ? 0.8 : 0)); y = h.y + Math.sin(a) * Math.max(0, dd - (obj && !solo ? 0.8 : 0));
+      const queda = !(obj && !solo) ? 0 : hb.tipo === 'salto' && conAire() ? quedaAlSaltar(h, obj) : 0.8; x = h.x + Math.cos(a) * Math.max(0, dd - queda); y = h.y + Math.sin(a) * Math.max(0, dd - queda); if (hb.tipo === 'salto' && conAire()) [x, y] = caeAlLado(j, h, x, y);
       if (!pasable(j.zona, x, y)) { const q = libreCerca(j.zona, x, y); x = q[0] + 0.5; y = q[1] + 0.5; }
       [x, y] = caidaSegura(j.zona, h.x, h.y, x, y);
       h.salto = { x0: h.x, y0: h.y, x1: x, y1: y, t: 0, T: hb.tipo === 'salto' ? 0.45 : 0.3, hab: hb };
@@ -2168,6 +2169,7 @@ export function actualizar(j: Juego, dt: number) {
   actualizarThor(j, dt);
   menteTurno(j, dt); // (mente3d.ts: por turnos)
   for (const m of j.monstruos) actualizarMonstruo(j, m, dt);
+  daAire(j, dt); // (en 3D el que quedó encima del héroe da un paso atrás: aire3d.ts)
   // (entrega 10, tercera vuelta) nadie queda pegado al muro: el que no avanza (quieto, esperando, pegando, empujado por otro o
   // por un golpe) no pasaba por `apartarDeMuros` y podía quedar a 0,1 de la roca (a1_mina1, a2_tumbas1)
   if (!(globalThis as any).__esquinaVieja) for (const m of j.monstruos) if (!m.muerto) apartarDeMuros(j.zona, m);
@@ -2802,7 +2804,7 @@ function pelear(j: Juego, m: Monstruo, obj: Ent, dt: number, lento: number) {
   const distancia = m.def.ia === 'distancia' || m.def.ia === 'mago' || m.def.ia === 'invocador' || jefeLejos;
   // (los de golpe en área llegan un poco más lejos, pero nunca más que el golpe del héroe (1,4 + radio del monstruo):
   // con 0,4 de más un ogro pegaba desde 2,39 y el héroe en modo agresivo, que alcanza 2,24, no le respondía nunca)
-  const alcance = m.radio + obj.radio + 0.75 + (m.def.area ? 0.2 : 0);
+  const alcance = m.radio + obj.radio + 0.75 + (m.def.area ? 0.2 : 0) + (obj === j.heroe ? masLejos() : 0);
   if (distancia && m.def.rango) {
     const ver = lineaLibre(j.zona, m.x, m.y, obj.x, obj.y);
     // (movimiento vivo: con el blanco encima se reacomoda a un sitio libre a tiro en vez de tirar a quemarropa o retroceder contra el muro)
@@ -2826,7 +2828,7 @@ function pelear(j: Juego, m: Monstruo, obj: Ent, dt: number, lento: number) {
   if (obj === j.heroe && !m.dueno && !enFrente(j, m, d)) { rondar(j, m, obj, d, dt, lento); return; }
   if (d <= alcance) {
     m.dir = dirDe(obj.x - m.x, obj.y - m.y);
-    if (m.cd <= 0) {
+    if (m.cd <= 0 && !(obj === j.heroe && muyEncima(j, m, d))) {
       // el turno: los comunes del corro no descargan todos a la vez. Entre el arranque de un golpe y el del siguiente pasa un
       // respiro (`ritmoFrente`), así los golpes llegan en fila y se pueden leer, esquivar o aguantar, aunque haya diez encima
       if (obj === j.heroe && !m.dueno && m.calidad < 1 && !m.def.jefe && m.def.ia !== 'jefe' && !(globalThis as any).__frenteViejo) {
@@ -2984,7 +2986,7 @@ function corroOcupado(j: Juego, m: Monstruo, obj: Ent) {
  * no hay otro cuerpo ni un hueco tomado. Solo dice hacia dónde rondar, no por dónde ir.
  */
 function huecoEnAro(j: Juego, m: Monstruo, obj: Ent): [number, number] | null {
-  const z = j.zona, r = m.radio + obj.radio + 0.55, am = Math.atan2(m.y - obj.y, m.x - obj.x), res = huecosDe(j, obj);
+  const z = j.zona, r = m.radio + obj.radio + 0.55 + (obj === j.heroe ? masLejos() : 0), am = Math.atan2(m.y - obj.y, m.x - obj.x), res = huecosDe(j, obj);
   let mejor: [number, number] | null = null, bd = 9;
   for (let k = 0; k < 24; k++) {
     const a = (k / 24) * Math.PI * 2, x = obj.x + Math.cos(a) * r, y = obj.y + Math.sin(a) * r;
@@ -3033,7 +3035,7 @@ export function rodeoCuerpos(j: Juego, m: Monstruo, obj: Ent, reservas = false, 
   // (entrega 9: la grilla pasa de 13 x 13 a 20 x 20 casillas: con 13 el hueco a 18 casillas de camino por detrás de un pilar quedaba
   //  afuera y el que lo tenía rondaba sin ir nunca; la paciencia acepta hasta 26 casillas, así que la grilla tiene que verlas)
   const anchoAro = !(window as any).__colaE8;
-  const z = j.zona, R0 = 0.5, N = anchoAro ? 41 : 27, ox = obj.x - (N - 1) * R0 / 2, oy = obj.y - (N - 1) * R0 / 2, r0 = m.radio + obj.radio + 0.35;
+  const z = j.zona, R0 = 0.5, N = anchoAro ? 41 : 27, ox = obj.x - (N - 1) * R0 / 2, oy = obj.y - (N - 1) * R0 / 2, r0 = m.radio + obj.radio + 0.35 + (obj === j.heroe ? masLejos() : 0);
   const otros: { x: number; y: number; radio: number }[] = j.monstruos.filter((o) => o !== m && !o.muerto && Math.abs(o.x - obj.x) < (anchoAro ? 11.5 : 8) && Math.abs(o.y - obj.y) < (anchoAro ? 11.5 : 8));
   // (entrega 7) los huecos que ya tomó otro que viene en camino cuentan como ocupados: así dos no se pelean el mismo
   if (reservas) for (const r of huecosDe(j, obj)) if (r.m !== m) otros.push({ x: r.x, y: r.y, radio: r.m.radio });
@@ -3081,7 +3083,7 @@ function avanzar(j: Juego, m: Monstruo, obj: Ent, dt: number, lento: number) {
   //  llegar nunca, el atascado de siempre de t1011)
   const dh = dist(m.x, m.y, obj.x, obj.y), qh = m as any;
   if ((window as any).__colaVieja) qh.corro = dh < 3; else if (dh < 3) qh.corro = true; else if (dh > 3.8) qh.corro = false;
-  const off = qh.corro ? 0.9 : 0;
+  const off = qh.corro ? 0.9 + (obj === j.heroe ? masLejos() : 0) : 0;
   let tx = obj.x + Math.cos(ang) * off, ty = obj.y + Math.sin(ang) * off;
   // (entrega 7: con el héroe pegado a un muro, el punto del corro podía caer dentro del muro o del otro lado: el camino de la
   //  grilla llevaba al cuerpo a rodear el muro hasta la cara de atrás, donde no se llega, y volvía; así iba y venía en
@@ -3107,7 +3109,7 @@ function avanzar(j: Juego, m: Monstruo, obj: Ent, dt: number, lento: number) {
     const dh2 = dist(m.x, m.y, obj.x, obj.y), libreDeFlags = !(window as any).__colaVieja && !(window as any).__sinRodeo && !(window as any).__atascoViejo;
     // (entrega 9: "ya llegó" es estar a tiro de golpe, radio + radio + 0,75 (0,72 con margen). Con 0,9 el que quedaba a 1,6 o 1,7 del
     //  héroe, detrás de los que pegan, se daba por llegado: caminaba en el sitio contra ellos sin pegar nunca y sin buscar hueco)
-    const llego = m.radio + obj.radio + ((window as any).__colaE8 ? 0.9 : 0.72);
+    const llego = m.radio + obj.radio + ((window as any).__colaE8 ? 0.9 : 0.72) + (obj === j.heroe ? masLejos() : 0);
     if (dh2 <= llego) { q.cola = 0; q.hueco = null; q.esperaH = false; q.tEspH = 0; q.rodeoC = null; q.rodeando = false; soltarHueco(m); } // (ya llegó: fuera de la cola)
     else if (libreDeFlags && (e7 ? (q.rodeando && dh2 < (q.porLejos ? 12 : 7)) || (qh.corro && dh2 < 3.8 && !(window as any).__colaE8) || ((q.trabado >= 2 || q.cola || (dh2 < ((window as any).__colaE7 ? 4.5 : 5.5) && cuerpoDelante(j, m, obj))) && dh2 < 5.5) : (q.trabado >= 2 || q.cola) && dh2 < 5.5)) {
       // (entrega 9: ya en el corro, a menos de 3,8, va siempre al hueco libre más cercano entre los cuerpos y no a su punto fijo del aro:

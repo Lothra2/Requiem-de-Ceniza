@@ -782,6 +782,25 @@ URL=... node juego/herramientas/acto3d/poder.cjs <salida.jpg> <habilidad> <segun
 
 **Ojo con los nombres**: un efecto nuevo de un héroe que no tenga su propio módulo llega a `leeEfectos` con el nombre que da `efectoDe`. Si el 3D lo busca por nombre, hay que probarlo en el banco, que es donde se carga la tabla de la Forja igual que en la página.
 
+## El aire de la pelea (3 de enero de 2027)
+Alguien que no sabe nada del juego miró doce cuadros y dijo que «los personajes se enciman y se vuelven una mancha». Medido con `sim.mjs AIRE=1`: en uno de cada cinco golpes el enemigo más cercano estaba a menos de un paso, y en el peor caso **adentro** del héroe, a 12 cm. La lógica separaba a los enemigos entre ellos y a nadie del héroe. En pixel no se notaba, porque cada uno es un recorte.
+
+Vive en `juego/aire3d.ts`, lo llama `mundo.ts` después del turno de todos, y solo corre en 3D. `__sinAire3d`, lo de antes.
+
+| regla | qué hace |
+|---|---|
+| un paso atrás | el que quedó encima del héroe se aparta caminando, con la cara hacia él, y el que está metido adentro se aparta antes de pegar. Al que le están pegando lo lleva el golpe |
+| el salto cae al lado | `quedaAlSaltar` y `caeAlLado`: nunca encima de alguien |
+| se abren | dos hombro con hombro: el que espera da un par de pasos alrededor del héroe, para el lado que se aleja |
+| **el puesto de la cámara** | nadie que esté esperando se queda entre el héroe y la cámara, que es lo que más lo tapaba. Se corre a un lado hasta dejarlo ver |
+| un cuarto de paso más | `masLejos`: en 3D el héroe y los enemigos pegan 0,27 celdas más lejos, por igual. Un cuerpo con su arma mide más que un recorte |
+
+Jefes, los que embisten, los helados, los aturdidos y los de otra pelea quedan afuera. Distancia media al pegar, de 1,50 a 1,78. Los golpes con alguien a menos de un paso, de 22 a 6 de cada cien. Las pociones quedan como estaban en las Dunas, el Páramo y la Selva con cuatro héroes y tres semillas. Para verlo: `pelea_foto.cjs <salida.png> <tierra> <heroe> 5` (en `maquina/`), con `BANDERAS=__sinAire3d` al lado.
+
+## La fuga que no era (3 de enero de 2027)
+Con `memoria.cjs` la página subía 45 MB por vuelta al cruzar tierras, parejo, también en la Selva. **No es del juego.** `fuga.cjs` le pide al navegador su propio desglose, y lo que crece es la partición de textos del navegador: `NetworkResourcesData`, la copia de todo lo que se baja que guarda mientras hay una herramienta mirando la red. Playwright la mira siempre. En un teléfono no hay nadie mirando.
+`memoria_sola.cjs` abre un navegador al que no se le pide nada más y da la cuenta de verdad: seis vueltas entre la Selva y el Muelle, 622, 640, 652, 656, 598 y 684 MB. Para saber si algo se queda de verdad en la página, medir con esa. `memoria.cjs` sigue sirviendo para lo que el juego y three tienen vivo.
+
 ## La memoria, al cruzar tierras (2 de enero)
 
 Cada tierra pesa entre 100 y 250 MB, y al salir se tiene que ir entera. En el acto 3 no se iba ninguna: al llegar al Templo había nueve vivas a la vez (932 MB solo de juego, y en la nube la página se caía después del Palacio). En un iPhone eso la cierra. Tres causas, y las tres se repiten solas si uno no las conoce:

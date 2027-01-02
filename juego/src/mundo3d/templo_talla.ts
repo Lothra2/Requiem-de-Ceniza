@@ -1,8 +1,9 @@
 // El taller del Templo de Yhuantl: con qué se tallan los Escalones y el Vientre. El motivo es uno solo, las MANOS: arriba son de piedra y cuentan con los dedos, más abajo son de raíz y se agarran para no dejar pasar, y en el fondo son de quien empuja desde adentro. Medidas en celdas (una persona mide 3,8).
 // Las pinturas son las de templo_glsl.ts. Dónde va cada cosa: escalones_obras.ts y vientre_obras.ts.
 import * as T from 'three';
-import { Cantero, cruz, nor, type V3 } from './moldes3d';
+import { Cantero, cruz, nor, type Marco, type V3 } from './moldes3d';
 import { calidad } from './luz';
+import { ARRIBA, DERECHA } from './medidas';
 import { ruido } from './terreno';
 import { BARRO_VIVO } from './barro_vivo_glsl';
 import { CORDON, CUERO, MURO, NACAR, PELDANO, RAIZ, TALLA, type MatT } from './templo_glsl';
@@ -127,8 +128,8 @@ export function baja(k: Cantera, u: number, al: number, sale: number, r: number,
 
 // ------------------------------------------------------------------ lo de una madre
 /** Una bolsa en la pared, con luz adentro y uno acurrucado. En el marco de la pared, en (u, y). */
-export function bolsa(k: Cantera, u: number, y: number, e: number, sem: number, luz: number, con = true) {
-  k.cl = CUERO; const nu = fi(16, 10), nv = fi(12, 8); k.red(nu, nv, (a, b) => { const f = (b - 0.5) * Math.PI * 0.98, t = (a - 0.5) * Math.PI * 0.98, X = Math.sin(t) * Math.cos(f), Y = Math.sin(f), Z = Math.cos(t) * Math.cos(f), ca = 1 + 0.06 * Math.sin(Y * 3 + sem) - 0.14 * Math.max(0, Y); return { p: [u + X * e * 0.92 * ca, y + Y * e * 1.12 - 0.1 * e * (1 - Y * Y), -0.28 + Z * e * 0.82], c: [128, 128, 128], m: [120, con ? 10 : 0, (sem * 10) % 250, luz * 255], uv: [X * 1.02, Y * 0.5 + 0.5], ao: 0.6 + 0.4 * Z }; }, { som: 2 });
+export function bolsa(k: Cantera, u: number, y: number, e: number, sem: number, luz: number, con = true, F: Marco | null = null) { /* (el de adentro se dibuja como se ve desde donde mira uno, no pegado a la cáscara) */ const pr = (q: T.Vector3): V3 => (F ? [q.x * F.t[0] + q.z * F.t[2], q.y, q.x * F.n[0] + q.z * F.n[2]] : [1, 0, 0]), D = pr(DERECHA), A = F ? pr(ARRIBA) : ([0, 1, 0] as V3), l = Math.hypot(D[2], A[2]) || 1, sx = F ? (0.2 * D[2]) / l : 0, sy = F ? (0.2 * A[2]) / l : 0;
+  k.cl = CUERO; const nu = fi(16, 10), nv = fi(12, 8); k.red(nu, nv, (a, b) => { const f = (b - 0.5) * Math.PI * 0.98, t = (a - 0.5) * Math.PI * 0.98, X = Math.sin(t) * Math.cos(f), Y = Math.sin(f), Z = Math.cos(t) * Math.cos(f), ca = 1 + 0.06 * Math.sin(Y * 3 + sem) - 0.14 * Math.max(0, Y); return { p: [u + X * e * 0.92 * ca, y + Y * e * 1.12 - 0.1 * e * (1 - Y * Y), -0.28 + Z * e * 0.82], c: [128, 128, 128], m: [120, con ? 10 : 0, (sem * 10) % 250, luz * 255], uv: [(X * D[0] + Z * D[2] - sx) * 1.02, (X * A[0] + Y * A[1] + Z * A[2] - sy) * 0.5 + 0.5], ao: 0.6 + 0.4 * Z }; }, { som: 2 });
   for (let i = 0; i < (calidad.movil ? 5 : 8); i++) { const a = (i / 8) * TAU + sem, c = Math.cos(a), s = Math.sin(a), g = h2(i, sem); k.cano([[u + c * e * 2.1, y + s * e * 2.1, -0.3], [u + c * e * 1.35, y + s * e * 1.5, 0.12], [u + Math.cos(a + 0.5) * e * 0.98, y + Math.sin(a + 0.5) * e * 1.14, 0.16 * e], [u + Math.cos(a + 1.1 + g * 0.5) * e * 0.9, y + Math.sin(a + 1.1 + g * 0.5) * e * 1.02, 0.2 * e]], [0.2 * e, 0.17 * e, 0.11 * e, 0.03 * e], { n: 6, seg: 3, m: [60, 0, 0, 0], c: [112, 104, 84] }); }
 }
 /** La cuna: un nido de raíz y barro con su manta, hundido en el piso. rx por rz, girada `g`. */

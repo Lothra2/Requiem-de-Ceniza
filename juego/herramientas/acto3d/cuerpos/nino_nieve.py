@@ -1,27 +1,44 @@
-"""El niño de la nieve (2 ene 2027), del Fortín de Vel. Siete años, descalzo, con la camisa del verano en que se quedó. La piel apenas azul, el pelo blanco y la escarcha que no se le derrite. No respira: a todos los demás se les ve el aliento y a él no, y nadie
-lo dice. No se asusta. Si lo miran, mira para otro lado. Prende una lámpara en puntas de pie, y se sienta a esperar con los pies colgando.
-Después de que le dan el corazón queda la nieve con su forma, en el mismo sitio: `nieve_nino.py`.
+"""El niño de la nieve (2 ene 2027), del Fortín de Vel. Siete años. La ropa era del hermano y le queda grande: la camisa de lana gruesa azul gris, abotonada hasta el cuello con botones de hueso (falta uno), los puños doblados dos veces, un remiendo en el hombro, y
+el pantalón remendado hasta la canilla. Descalzo, nada más. La piel apenas azul, el pelo blanco y la escarcha que no se le derrite. No respira: a todos los demás se les ve el aliento y a él no, y nadie lo dice. No se asusta. Si lo miran, mira para otro lado.
+Prende una lámpara en puntas de pie, y se sienta a esperar con los pies colgando. Después de que le dan el corazón queda la nieve con su forma, en el mismo sitio: `nieve_nino.py`.
 
     $PY nino_nieve.py armar | clips | tira   (ver gente.py y norte.py)"""
 from norte import *
-PIEL = c3(.590, .650, .760); LINO_V = (c3(.835, .755, .600), c3(.960, .900, .770), c3(.500, .430, .335)); HIELO = c3(.700, .840, .960); NIEVE_ = (c3(.760, .815, .890), c3(.930, .955, .985), c3(.470, .545, .680))
-def persona(id_='nino_nieve'): return G.Persona(id_, alto=1.17, kc=1.50, km=1.24, hombros=.94, semilla=74, baja=.006, largos={'thigh_l': .95, 'thigh_r': .95, 'calf_l': .94, 'calf_r': .94}, postura=dict(spine_01=(-1, 0, 0), spine_02=(2, 0, 0), spine_03=(3, 0, 0), neck_01=(6, 0, 0), Head=(-9, 0, 4)), brazos=dict(l=((.24, -.97, .03), (.12, -.98, .15), (.04, -.99, .12), (-.20, .16, .96)), r=((-.24, -.97, .03), (-.12, -.98, .15), (-.04, -.99, .12), (.20, .16, .96))), pies=dict(l=(.052, .018, 5), r=(-.056, -.014, -8)))
-def talle(c, g=1.0): R.talle(c, [('pelvis', .90, .000, .146, 1.20), ('spine_01', 1.050, .012, .138, 1.18), ('spine_02', 1.20, .006, .138, 1.22), ('spine_03', 1.345, -.004, .140, 1.36), ('spine_03', 1.440, -.030, .112, 1.54)], gordo=g); R.hombros(c, .060 * g)
+PIEL = c3(.590, .650, .760); HIELO = c3(.700, .840, .960); PANA = (c3(.265, .262, .242), c3(.405, .402, .372), c3(.108, .106, .100))
+def persona(id_='nino_nieve'): return G.Persona(id_, alto=1.17, kc=1.68, km=1.24, hombros=.82, semilla=74, baja=.006, largos={'thigh_l': .95, 'thigh_r': .95, 'calf_l': .94, 'calf_r': .94}, postura=dict(spine_01=(-1, 0, 0), spine_02=(2, 0, 0), spine_03=(3, 0, 0), neck_01=(6, 0, 0), Head=(-9, 0, 4)), brazos=dict(l=((.30, -.95, .03), (.14, -.98, .15), (.04, -.99, .12), (-.20, .16, .96)), r=((-.30, -.95, .03), (-.14, -.98, .15), (-.04, -.99, .12), (.20, .16, .96))), pies=dict(l=(.052, .018, 5), r=(-.056, -.014, -8)))
+def talle(c, g=1.0): R.talle(c, [('pelvis', .90, .000, .146, 1.20), ('spine_01', 1.050, .012, .138, 1.18), ('spine_02', 1.20, .006, .138, 1.22), ('spine_03', 1.345, -.004, .134, 1.30), ('spine_03', 1.440, -.030, .106, 1.46)], gordo=g); R.hombros(c, .054 * g, x=.128)
 def azul(K, V, N, *_): l = K @ n3(.30, .55, .15); n = rn(V, 42, 7411, 2); H = mez(mez(c3(.250, .300, .430), c3(.560, .625, .735), sm(.10, .50, l)), c3(.800, .860, .945), sm(.48, .90, l)); return mez(H, c3(.520, .545, .720), .30 * sm(.1, .6, n))
 def cristal(r): V = np.array([(r, 0, 0), (0, 0, r), (-r, 0, 0), (0, 0, -r), (0, r * 1.9, 0), (0, -r * 1.2, 0)], float); return V, np.array([(0, 4, 1), (1, 4, 2), (2, 4, 3), (3, 4, 0), (1, 5, 0), (2, 5, 1), (3, 5, 2), (0, 5, 3)], np.int32)
+def saco(c):
+    """La camisa del hermano: derecha, ancha, los hombros caídos, las mangas que le sobran y los puños doblados."""
+    e, m = c.e, c.m; R.talle(c, [('pelvis', .815, .006, .186, 1.14), ('pelvis', .95, .006, .182, 1.14), ('spine_01', 1.050, .010, .176, 1.15), ('spine_02', 1.20, .006, .168, 1.18), ('spine_03', 1.345, -.004, .158, 1.26), ('spine_03', 1.440, -.030, .120, 1.46)], k=.055); R.hombros(c, .070, x=.136)
+    for s in (1, -1):
+        R.manga(c, s, (.076, .067, .060, .058), .70, 0, boca=False); c.cap(m('lowerarm', (0, .66, 0), s), m('lowerarm', (0, .93, 0), s), .0640 * e, .0620 * e, k=.004, tag=1); [c.tubo([m('lowerarm', (math.cos(t) * r, y, math.sin(t) * r), s) for t in np.linspace(0, 2 * math.pi, 15)], .0080 * e, k=.004, tag=1) for y, r in ((.665, .0625), (.930, .0600))]; c.cap(m('lowerarm', (0, .84, 0), s), m('lowerarm', (0, 1.14, 0), s), .046 * e, .054 * e, k=.003, op=QUITA, tag=4)
+    for r, y, g in ((.088, 1.486, .0185), (.080, 1.518, .0165)): c.tubo([c.w('spine_03', (math.sin(a) * r, y - .026 * math.cos(a), -.022 + math.cos(a) * r * .98)) for a in np.linspace(0, 2 * math.pi, 21)], g * e, k=.007, tag=3)
+    c.cap(c.w('pelvis', (0, .70, .004)), c.w('pelvis', (0, .875, .004)), .186 * e, .166 * e, k=.004, op=QUITA, tag=4, chata=(c.giro_w('pelvis') @ n3(0, 0, 1), 1.14))
+def pantalon(c):
+    e, m = c.e, c.m
+    for s in (1, -1): R.calza(c, s, 1.10, hasta=.60, ancho=1.26); c.cap(m('calf', (0, .30, 0), s), m('calf', (0, .600, 0), s), .0720 * e, .0760 * e, k=.02, tag=8); c.tubo([m('calf', (math.cos(a) * .0735, .594, math.sin(a) * .0735), s) for a in np.linspace(0, 2 * math.pi, 15)], .0100 * e, k=.005, tag=3); c.cap(m('calf', (0, .44, 0), s), m('calf', (0, .82, 0), s), .056 * e, .068 * e, k=.004, op=QUITA, tag=4)
+    c.huevo(c.w('pelvis', (0, .930, -.010)), n3(.150, .105, .116) * e, c.giro_w('pelvis'), k=.06, tag=8)
 def armar():
     p = persona(); p.cuelgan = {}; p.aprieta = True; e = p.e; q_ = CAB.nino_nieve(p); hh = q_['h']; mm = lambda *v: hh(n3(*v) / 1000)
-    for l in 'lr': mano(p, l, meta=420, gordo=.94, seca=.05, manga=lambda V, l=l: p.a_lo_largo(V, f'upperarm_{l}', f'lowerarm_{l}') - .55, brazo=lambda c, s: (brazo_desnudo(p, .90)(c, s), c.cap(c.m('upperarm', (0, .3, 0), s), c.m('upperarm', (0, 1, 0), s), .040 * e, .036 * e, k=.02)), tono=PIEL, ceniza=0, fina=1.7, pinta=azul)
-    c = p.masa(); descalzo(p, PIEL, c, gc=.84, g=1.10, frio_=azul, meta=620, muslo=.50)
-    # ---- la camisa de verano: mangas cortas, las florcitas del ruedo, un botón que falta
-    V0, W0, ct, cb, t = vestir(p, talle, LINO_V, manga=(.062, .066, .068, .068), hasta=.02, vuelta=.0, cuello=(.084, .0085), ruedo=.385, vuelo=.026, frunces=5, hondo_=.011, liso=.3, meta=(620, 460), n=5, nudos=(.05, .52, .97), r_alto=.0, rompe=(.07, .014), nombre=('camisa', 'faldon'), ceniza=0, sucio=LINO_V[1], arruga=.0058, M_=(.90, 0, .30, 0), pinta=lambda K, V, N, tg, n1, cv: np.where(((np.abs(V[:, 0]) < .0055) & (N[:, 2] > .2) & (V[:, 1] > p.w('spine_03', (0, 1.30, 0))[1]))[:, None], LINO_V[2], K)); greca(p, 'flores', t, .016, .040, LINO_V[1], AZUL_N[1] * [1.0, 1.05, 1.1], 'copo', paso=.064, filos=(), dado=3, liviana=.6)
-    # ---- la escarcha: en las puntas del pelo, en los hombros, en los empeines. No se derrite
-    O = []; rg = np.random.default_rng(3); cu0 = np.array([mm(x, y, z) for x, y, z in ((48, 88, 34), (-30, 112, 40), (10, 126, 6), (-58, 84, -6), (62, 66, -34), (-20, 118, -44), (34, 108, -62), (-64, 40, -52), (70, 24, -14), (-8, 96, 74), (26, 90, 72))]); oj = p.masa(); talle(oj, 1.0); R.hombros(oj, .066); co = campo_de(oj); cu1 = pega(np.array([p.w('spine_03', (x, 1.50, z)) for x, z in ((.13, -.03), (.16, -.06), (-.12, -.01), (-.155, -.05), (.10, .02), (-.09, -.07))]), co, .004, 20)
+    for l in 'lr': mano(p, l, meta=270, gordo=.94, seca=.05, manga=-.050, tono=PIEL, ceniza=0, fina=1.7, pinta=azul)
+    c = p.masa(); descalzo(p, PIEL, c, gc=.84, g=1.10, frio_=azul, meta=520, hasta=.42)
+    # ---- la camisa de lana gruesa, hasta medio muslo: el cuello cerrado, la tapeta, los botones de hueso, los puños doblados, el remiendo del hombro
+    y0 = p.w('pelvis', (0, .822, 0))[1]; mu = lambda V: np.max([p.a_lo_largo(V, f'lowerarm_{l}', f'hand_{l}') * ((V[:, 0] > 0) == (l == 'l')) for l in 'lr'], 0)
+    def tejida(K, V, N, tg, n1, cv): K = np.where((((tg == 1) & (mu(V) > .655)) | (tg == 3))[:, None], mez(K, AZUL_G[1] * 1.06, .55), K); K = mez(K, AZUL_G[2], .55 * sm(.040, .026, V[:, 1] - y0) * (tg == 0) * sm(.018, .030, V[:, 1] - y0)); return mez(K, CRUDO[0], .18 * sm(.1, .7, n1) * (N[:, 1] > .2))
+    V0, W0, cs = p.prenda('camisa', saco, AZUL_G, 30, h=.0046, pliega=lambda c: R.tramos_manga(c, .078, .0085, .036) + [(p.w('pelvis', (0, .84, 0)), p.w('spine_03', (0, 1.33, 0)), .19, .0080, .046, .9)], meta=1020, pesos='mangas', pinta=tejida, corta=lambda V, tg: np.where((tg == 1) | p.es_manga(V, tg), .02, V[:, 1] - y0), ceniza=0, M=MLA, piso=.40, fina=1.3); ca = campo_de(cs); cose = R.cose_de(p, V0, W0); d = p.masa(); saco(d); z_ = next(m for m in p.L if m.nombre == 'camisa'); pieza = (z_.V, z_.N, z_.T)
+    parche_en(p, 'tapeta', pieza, cose, p.w('spine_02', (0, 1.17, .30)), .036, .350, 0, (AZUL_G[1] * .96, AZUL_G[1] * 1.14), alza=.0032, meta=46, cosido=False); parche_en(p, 'hombro', pieza, cose, p.w('spine_03', (.118, 1.430, .060)), .078, .074, 14, MUSGO, hilo=CRUDO[1], dado=3); parche_en(p, 'codo', pieza, cose, p.c.m('lowerarm', (-.02, .02, -.08), -1), .070, .080, -8, MORA, hilo=CRUDO[1], dado=5); parche_en(p, 'bolsillo', pieza, cose, p.w('spine_01', (-.085, 1.020, .25)), .066, .062, 4, (AZUL_G[0] * .92, AZUL_G[1] * .94), hilo=AZUL_G[2], dado=7)
+    R.tachas(p, 'botones', ca, [('spine_03', .001, 1.432, .30), ('spine_03', -.001, 1.345, .30), ('spine_02', .001, 1.255, .30), ('spine_01', .0, 1.065, .30), ('pelvis', .001, .965, .30)], V0, W0, r=.0098, alto=.0045, col=HUESO[1], M=(.40, 0, .15, .02), lados=7, off=.0052)
+    # ---- el pantalón, remendado en las dos rodillas
+    Vp, Wp, cp = p.prenda('pantalon', pantalon, PANA, 60, h=.0050, pliega=lambda c: R.tramos_calza(c, .0070), meta=460, pesos=R.PIERNAS, ceniza=0, M=MLA, piso=.38); z_ = next(m for m in p.L if m.nombre == 'pantalon'); pieza = (z_.V, z_.N, z_.T); cp_ = R.cose_de(p, Vp, Wp); parche_en(p, 'rodilla_l', pieza, cp_, p.c.m('calf', (0, .03, .12), 1), .072, .084, 9, LIQUEN_O, hilo=CRUDO[1], dado=11); parche_en(p, 'rodilla_r', pieza, cp_, p.c.m('calf', (0, .10, .12), -1), .078, .070, -12, AZUL_N, hilo=CRUDO[1], dado=13)
+    # ---- la escarcha: en las puntas del pelo y en los hombros. No se derrite
+    rg = np.random.default_rng(3); cu0 = np.array([mm(x, y, z) for x, y, z in ((48, 92, 34), (-30, 116, 40), (10, 130, 6), (-60, 86, -6), (64, 68, -34), (-20, 122, -44), (34, 112, -62), (-66, 42, -52), (72, 26, -14), (26, 94, 72))]); cu1 = pega(np.array([p.w('spine_03', (x, 1.50, z)) for x, z in ((.13, -.03), (.16, -.06), (-.12, -.01), (-.155, -.05), (-.09, -.07))]), ca, .002, 20)
     for Pc, h in ((cu0, 'Head'), (cu1, 'spine_03')):
         L_ = []
-        for q in Pc: v, t_ = cristal(.0062 * rg.uniform(.7, 1.35)); L_.append((v @ f.rot((1, 0, 0), rg.uniform(-.7, .7)).T @ f.rot((0, 0, 1), rg.uniform(-.7, .7)).T + q, t_, mez(HIELO, c3(.97, .99, 1.0), np.float64(rg.random())), (.10, 0, .5, .10), 20))
+        for q in Pc: v, t_ = cristal((.0058 if h == 'Head' else .0038) * rg.uniform(.7, 1.3)); L_.append((v @ f.rot((1, 0, 0), rg.uniform(-.7, .7)).T @ f.rot((0, 0, 1), rg.uniform(-.7, .7)).T + q, t_, mez(HIELO, c3(.97, .99, 1.0), np.float64(rg.random())), (.10, 0, .5, .10), 20))
         p.suma(f'escarcha_{h}', L_, h, parte=1 if h == 'Head' else 0, piso=.9, liviana=.5)
-    p.esconde(('pies',), 'faldon', margen=.07); return p, None
+    p.esconde(('pies',), 'pantalon', margen=.05); p.esconde(('pantalon',), 'camisa', margen=.06); return p, None
 # ---------------------------------------------------------------- los movimientos
 def clips(p, solo=None):
     e = p.e; cu_ = CU(p, caps=[('pelvis', 'spine_01', .15 * e), ('spine_02', 'spine_03', .15 * e), ('thigh_l', 'calf_l', .08 * e), ('thigh_r', 'calf_r', .08 * e)]); mm = M.mueve_mano
@@ -53,5 +70,5 @@ def clips(p, solo=None):
         O.append(m.listo('sentado', cuelga=cu_))
     return O
 FICHA = ficha2('El niño de la nieve. No respira (`aire` en cero) y no se asusta. `prender`, en puntas de pie: la mano llega a 1,06 m de alto, a 0,26 delante. `sentado`, en un asiento de 0,505 m con los pies colgando. Sin vaho: eso lo hace el motor (gestos3d.ts). Cuando ya no está, `nieve_nino`.', 1.20, .35, 'sentado', 'los pies colgando', espera=(7, 13), mira=(.30, .46), mas=dict(prender=dict(clip='prender', mezcla=.4)))
-FICHA['esquiva'] = True                                                                                 # lo miran y mira para otro lado (actores.ts)
+FICHA['punto'] = True; FICHA['esquiva'] = True                                                                                 # lo miran y mira para otro lado (actores.ts)
 if __name__ == '__main__': G.taller(armar, clips, FICHA)

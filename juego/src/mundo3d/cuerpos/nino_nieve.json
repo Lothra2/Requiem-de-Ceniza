@@ -64,62 +64,7 @@
    "natural": 1.97
   }
  ],
+ "punto": true,
  "esquiva": true,
- "cadenas": [
-  {
-   "huesos": [
-    "tela_faldon_a_1",
-    "tela_faldon_a_2"
-   ],
-   "rigidez": 60,
-   "peso": 1.0,
-   "viento": 0.2,
-   "freno": 0.5,
-   "fija": true
-  },
-  {
-   "huesos": [
-    "tela_faldon_b_1",
-    "tela_faldon_b_2"
-   ],
-   "rigidez": 60,
-   "peso": 1.0,
-   "viento": 0.2,
-   "freno": 0.5,
-   "fija": true
-  },
-  {
-   "huesos": [
-    "tela_faldon_c_1",
-    "tela_faldon_c_2"
-   ],
-   "rigidez": 60,
-   "peso": 1.0,
-   "viento": 0.2,
-   "freno": 0.5,
-   "fija": true
-  },
-  {
-   "huesos": [
-    "tela_faldon_d_1",
-    "tela_faldon_d_2"
-   ],
-   "rigidez": 60,
-   "peso": 1.0,
-   "viento": 0.2,
-   "freno": 0.5,
-   "fija": true
-  },
-  {
-   "huesos": [
-    "tela_faldon_e_1",
-    "tela_faldon_e_2"
-   ],
-   "rigidez": 60,
-   "peso": 1.0,
-   "viento": 0.2,
-   "freno": 0.5,
-   "fija": true
-  }
- ]
+ "cadenas": []
 }

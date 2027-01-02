@@ -4,6 +4,7 @@ import * as T from 'three';
 import { CRECE_FM, CRECE_VD, CRECE_VM, abreCopas } from './crece_glsl';
 import { ARMA_FD, ARMA_FM, ARMA_VD, ARMA_VM } from './armas3d_glsl';
 import { PELO_FD, PELO_FM, PELO_MOJA, PELO_VD, PELO_VM, uFuria } from './pelaje_glsl';
+import { PUNTO_FD, PUNTO_FM, PUNTO_VD, PUNTO_VM } from './punto_glsl';
 import { CAZA_FD, CAZA_VD, CAZA_VM, HERIDA_FM, PLUMA_FM } from './caza_glsl';
 import { SEDA_FM } from './seda_glsl';
 import { FANGO_FM } from './fango_glsl'; import { BARRO_VIVO_FD, BARRO_VIVO_FM, barroV } from './barro_vivo_glsl';
@@ -79,7 +80,7 @@ out vec3 vRe, vRn; /* el lugar y la normal de cada punto en su reposo: la trama 
 #endif
 ${RUIDO_GLSL}
 ${VIENTO_GLSL}
-${RECUERDO_VD}${CRECE_VD}${ARMA_VD}${PELO_VD}${CAZA_VD}#ifdef SOMBRA
+${RECUERDO_VD}${CRECE_VD}${ARMA_VD}${PELO_VD}${PUNTO_VD}${CAZA_VD}#ifdef SOMBRA
 out float vLejos;
 #endif
 void main() {
@@ -94,7 +95,7 @@ void main() {
   vUv = uv;
 #endif
   bool fuera = false;
-${PELO_VM}${CAZA_VM}#ifdef COPIAS
+${PELO_VM}${PUNTO_VM}${CAZA_VM}#ifdef COPIAS
   { float c = cos(copia.w), e = sin(copia.w); p.xz += copia2.zw * p.y; p = vec3(p.x * c + p.z * e, p.y, p.z * c - p.x * e) * copia2.x + copia.xyz; n = vec3(n.x * c + n.z * e, n.y, n.z * c - n.x * e); }
 #endif
 #ifdef PARTES
@@ -159,7 +160,7 @@ vec4 sarga(vec2 p) {
 #endif
 layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;
 ${RUIDO_GLSL}${MOJA_GLSL}
-${ARMA_FD}${PELO_FD}${CAZA_FD}${COTA_FD}${RECUERDO_FD}${BARRO_VIVO_FD}${NEVADA_FD}void main() {
+${ARMA_FD}${PELO_FD}${PUNTO_FD}${CAZA_FD}${COTA_FD}${RECUERDO_FD}${BARRO_VIVO_FD}${NEVADA_FD}void main() {
   vec4 c = vC, m = vM; vec3 n = normalize(vN); float ao = c.a;
 #ifdef PARTES
   m.w *= mix(1., uPrende, vPrende); c.rgb = mix(c.rgb, uPrendeC.rgb, vPrende * uPrendeC.a);
@@ -194,7 +195,7 @@ ${SEDA_FM}${FANGO_FM}${BARRO_VIVO_FM}${RECUERDO_FM}  float mece = 0.;
       vec3 wx = dFdx(vW), wy = dFdy(vW), r1 = cross(wy, n), r2 = cross(n, wx); float de = dot(wx, r1); n = normalize(abs(de) * n - sign(de) * (dot(g, rx) * r1 + dot(g, ry) * r2) * .21 * te * (length(wx) + length(wy)) / max(length(rx) + length(ry), 1e-6) * .5); /* (el relieve, del lado del mundo) */
       c.rgb *= 1. + te * ((h - .52) * .36 + tono * .24); ao *= 1. - .22 * te * (1. - h); } }
 #endif
-${COTA_FM}#ifdef ROPA
+${COTA_FM}${PUNTO_FM}#ifdef ROPA
   if (vZona > 0 && vZona < 32) { vec4 q = uTela[vZona]; if (q.a > 0.) { float mx = max(c.r, max(c.g, c.b)), sa = (mx - min(c.r, min(c.g, c.b))) / max(mx, .02); vec3 t = c.rgb * q.rgb * 2.; t = mix(t, vec3(dot(t, vec3(.3, .59, .11))), .12 * smoothstep(.62, .85, dot(c.rgb, vec3(.333)))); c.rgb = mix(c.rgb, t, q.a * (1. - smoothstep(.34, .60, sa))); } } /* (lo pintado en gris toma el color de la prenda; el barro, la sangre y el cuero que vienen con color se quedan como están) */
 #endif
 #ifdef CUERPO
@@ -222,10 +223,10 @@ ${PELO_MOJA}  g0 = vec4(c.rgb, m.x); g1 = vec4(n * .5 + .5, ao); float tipo = uT
 /** La sombra: solo la distancia. */
 const FRAG_SOMBRA = /* glsl */ `precision highp float; out vec4 o; void main() { o = vec4(1.); }`;
 
-export interface OpMateria { /** pelo corto peinado, o 3: el largo, por mechones (pelaje_glsl.ts) */ pelaje?: boolean | 3; /** las plumas del halcón y la marca de presa (caza_glsl.ts) */ plumaje?: boolean; herida?: boolean; uv?: boolean; color?: boolean; pieza?: boolean; /** un molde repetido muchas veces */ copias?: boolean; /** árboles que crecen (crece_glsl.ts): su viento, sus hojas y la copa que se abre */ crece?: boolean; piel?: boolean; partes?: boolean; cuerpo?: boolean; /** lleva ropa que se cambia y se tiñe (los héroes) */ ropa?: boolean; /** es un arma puesta (armas3d.ts) */ arma?: boolean; tipo?: number; dos?: boolean; uniforms?: Record<string, { value: any }> }
+export interface OpMateria { /** la lana con su punto (punto_glsl.ts) */ punto?: boolean; /** pelo corto peinado, o 3: el largo, por mechones (pelaje_glsl.ts) */ pelaje?: boolean | 3; /** las plumas del halcón y la marca de presa (caza_glsl.ts) */ plumaje?: boolean; herida?: boolean; uv?: boolean; color?: boolean; pieza?: boolean; /** un molde repetido muchas veces */ copias?: boolean; /** árboles que crecen (crece_glsl.ts): su viento, sus hojas y la copa que se abre */ crece?: boolean; piel?: boolean; partes?: boolean; cuerpo?: boolean; /** lleva ropa que se cambia y se tiñe (los héroes) */ ropa?: boolean; /** es un arma puesta (armas3d.ts) */ arma?: boolean; tipo?: number; dos?: boolean; uniforms?: Record<string, { value: any }> }
 /** El material de las láminas y su gemelo para las sombras (comparten los datos propios). */
 export function materia(o: OpMateria): { m: T.RawShaderMaterial; s: T.RawShaderMaterial } {
-  const defs: Record<string, any> = {}; if (clima.nieva) defs.NIEVA = 1; if (o.uv) defs.CON_UV = 1; if (o.color !== false) defs.CON_COLOR = 1; if (o.pieza) defs.PIEZA = 1; if (o.copias) defs.COPIAS = 1; if (o.crece) { defs.CRECE = 1; defs.PISAN = (globalThis as any).__m3dMovil ?? (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 5 : 12; } if (o.piel) defs.PIEL = 1; if (o.partes) defs.PARTES = 1; if (o.cuerpo) defs.CUERPO = 1; if (o.arma) defs.ARMA = 1; if (o.pelaje) defs.PELAJE = o.pelaje === 3 ? 3 : (globalThis as any).__pelajeLiso ? 1 : 2; /* (`__pelajeLiso`: de lejos, un color parejo) */ if (o.plumaje) defs.PLUMAJE = 1; if (o.herida) defs.HERIDA = 1; if (o.ropa) { defs.ROPA = 1; if (!(globalThis as any).__telaVieja) defs.TELA_CERCA = 1; if (!(globalThis as any).__tramaVieja) defs.TRAMA = 1; if (defs.TRAMA && !(globalThis as any).__cotaVieja) defs.COTA = 1; }
+  const defs: Record<string, any> = {}; if (clima.nieva) defs.NIEVA = 1; if (o.uv) defs.CON_UV = 1; if (o.color !== false) defs.CON_COLOR = 1; if (o.pieza) defs.PIEZA = 1; if (o.copias) defs.COPIAS = 1; if (o.crece) { defs.CRECE = 1; defs.PISAN = (globalThis as any).__m3dMovil ?? (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 5 : 12; } if (o.piel) defs.PIEL = 1; if (o.partes) defs.PARTES = 1; if (o.cuerpo) defs.CUERPO = 1; if (o.arma) defs.ARMA = 1; if (o.pelaje) defs.PELAJE = o.pelaje === 3 ? 3 : (globalThis as any).__pelajeLiso ? 1 : 2; /* (`__pelajeLiso`: de lejos, un color parejo) */ if (o.plumaje) defs.PLUMAJE = 1; if (o.punto && !(globalThis as any).__sinPunto) defs.PUNTO = 1; if (o.herida) defs.HERIDA = 1; if (o.ropa) { defs.ROPA = 1; if (!(globalThis as any).__telaVieja) defs.TELA_CERCA = 1; if (!(globalThis as any).__tramaVieja) defs.TRAMA = 1; if (defs.TRAMA && !(globalThis as any).__cotaVieja) defs.COTA = 1; }
   const u: Record<string, { value: any }> = { ...comunes, uMojado: mojado, uTipo: { value: o.tipo ?? TIPO.pieza }, ...(o.pieza ? { uObjetos: { value: null } } : {}), ...(o.crece ? abreCopas : {}), ...(o.partes ? { uGrupos: { value: 0xffffffff }, uGrupos2: { value: 0xffffffff }, uCortes: { value: 0 }, uPrendeC: { value: new T.Vector4(1, 1, 1, 0) }, uPrende: { value: 1 } } : {}), ...(o.cuerpo ? { uBano: { value: new T.Vector4(0, 0, 0, 0) }, uMojaY: { value: new T.Vector2(-99, 0) }, uEstados: { value: new T.Vector4(0, 0, 0, 0) }, uDeshace: { value: 0 }, uQuemaC: { value: new T.Vector3(1, 0.36, 0.08) }, uEspectro: { value: 0 }, ...(clima.nieva ? { uNevado: { value: 0 } } : {}), uTinte: { value: new T.Vector3(1, 1, 1) } } : {}), ...(o.piel ? { bindMatrix: { value: new T.Matrix4() }, bindMatrixInverse: { value: new T.Matrix4() }, boneTexture: { value: null } } : {}), ...(o.pelaje ? { uCrin: { value: 0 }, uFuria } : {}), ...(o.ropa ? { uTrama: { value: new T.Vector2(0.0046, 1) } } : {}), ...(o.uniforms ?? {}) };
   const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT, fragmentShader: FRAG, defines: o.crece ? { ...defs, ABRE: 1 } : defs, uniforms: u, side: o.dos ? T.DoubleSide : T.FrontSide });
   const s = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VERT.replace('out vec3 vN, vW; out vec4 vC, vM;', 'vec3 vN, vW; vec4 vC, vM;').replace('in vec2 uv; out vec2 vUv;', 'in vec2 uv; vec2 vUv;').replace('flat out vec4 vObj; flat out float vClase; out float vNegro;', 'vec4 vObj; float vClase, vNegro;').replace('flat out float vParte, vPrende;', 'float vParte, vPrende;').replace('flat out int vZona;', 'int vZona;'), fragmentShader: FRAG_SOMBRA, defines: { ...defs, TELA_CERCA: false, TRAMA: false, COTA: false, PELAJE: false, PLUMAJE: false, HERIDA: false }, uniforms: u, side: T.DoubleSide, colorWrite: false });

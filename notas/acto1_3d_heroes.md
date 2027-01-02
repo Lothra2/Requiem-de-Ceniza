@@ -867,7 +867,7 @@ Y a él nunca lo tapan: donde está él, las estrellas, las columnas y la égida
 **Lo flojo**: nadie los vio moverse en un iPhone ni con una tarjeta de verdad, y nadie oyó los sonidos. En el pasto alto las marcas del piso se ven poco (la hierba se muere alrededor, pero tapa): los quemados y los surcos se leen en piedra, tierra y arena. Al que no quedó aturdido la lógica lo puede mover mientras su cuerpo está en el aire, así que al pararse se corre hasta una celda. Los gestos del templario son los de antes: esto es lo que sale de ellos.
 
 ## El berserker (2 ene 2027): el cuerpo, el traje y el hacha
-El sexto. Detrás de `window.__berserker3d = true`, **antes** de que cargue la página (la leen `heroes3d.ts`, `fichas.ts` y `mapas/fogata.ts` al abrir). Sin ella el juego no se entera. La primera parte fue el cuerpo, el traje, `quieto`, `caminar` y `correr`. La segunda, todos los demás movimientos (ver «Todos los movimientos del berserker», abajo): ninguno es prestado.
+El sexto. Desde su estreno está por omisión y `window.__sinBerserker3d`, **antes** de que cargue la página, lo quita (la leen `heroes3d.ts`, `fichas.ts`, `poderes_clase.ts`, `elige3d.ts` y `mapas/fogata.ts` al abrir). La primera parte fue el cuerpo, el traje, `quieto`, `caminar` y `correr`. La segunda, todos los demás movimientos (ver «Todos los movimientos del berserker», abajo): ninguno es prestado.
 
 | Archivo | Qué tiene |
 |---|---|
@@ -968,7 +968,7 @@ Las esperas: la mella del filo (`quieto_2`), la trenza con la anilla (`_3`), res
 
 **Con números**: el pie apoyado en guardia, en los ocho rumbos, 0,006 celdas por segundo de media y 0,02 lo peor. Los pies de todos los golpes y poderes juntos resbalan 73 cm en el taller. El filo va por delante: de 1 a 4 grados de media en los de la cadena y los poderes que cortan. Los que quedan flojos son los cortos: `rapido_1` 5 de media y 11 lo peor, `rapido_2` 18 y 28. Contra las cápsulas del cuerpo el hacha pasa por afuera en la cadena y en casi todos los poderes. Donde se mete: un cuadro de `ejecucion` (9 cm de mango en la panza), `rapido_2` (3 en la cadera) y el mango contra muslos y canillas al sentarse y al pararse (`morir_1`, `levantarse`, `elegido`, hasta 8). En el juego, con los huesos: el pie clavado del remolino se corre 0,21 celdas por segundo de media (el cuerpo va a 4,5) y el de la carga 0,11 (va a 9,4), con algún cuadro suelto de 5,3 y 2,5 cuando la pierna no llega. 150 acciones al azar en modo teléfono, sin un error ni un hueso loco.
 **Banderas**: `__trompo3d`, `__cargaVieja`, y las del templario que valen para él (`__cadenaVieja`, `__sinLado`, `__sinGuardia`).
-**Mirarlo**: `RAIZ3D=<carpeta> arma.mjs clips sal.png ... berserker atacar_1@golpe@35@18` sin navegador, y `caza_filma.cjs` con `"heroe": "berserker"` y `"antes": "window.__berserker3d = true;"` en el juego.
+**Mirarlo**: `RAIZ3D=<carpeta> arma.mjs clips sal.png ... berserker atacar_1@golpe@35@18` sin navegador, y `caza_filma.cjs` con `"heroe": "berserker"` en el juego.
 
 **Lo flojo**: la lógica le da unas cuatro décimas antes de soltar la voz, así que lo que hace antes (los golpes en el pecho, descolgar el cuerno) pasa apurado. Las puntas de las botas siguen blancas quieto en la nieve: no se tocaron. El pedazo se hunde en el piso al cerrar la vuelta. El remolino cortado por un golpe o una caminata salta a lo que siga en una décima. Nadie lo oyó, ni lo vio en un iPhone ni con una tarjeta de verdad.
 
@@ -982,19 +982,56 @@ Le quedan las 38 prendas. `ROPA=todas python heroe_berserker.py armar clips escr
 - **El paño rojo tiene el suyo** (`vela`, `tela_vela_*`, en `heroe_berserker_traje.py`): una tira cosida al cinto con una cadena en cada canto, y las tiras de lana de atrás van con ella. Colgado de la falda lo estiraban los dos muslos a la vez y se inflaba como un globo. Ahora se dobla sobre el muslo que sube y cae.
 - **La corona** se la encajó de un manotazo: hasta la frente, torcida.
 - **Con un arma de una mano** la izquierda descansa en el cinto con los dedos cerrados (`izqSuelta`, `izqCierra`) y al correr bracea (`braceo`, en `armas3d.ts`: las dos sirven para cualquier fila de `EMPUNAN`).
-- **En la fogata** (`SEIS` en `mapas/fogata.ts`) está sentado a metro y medio del fuego y asa una pierna en la punta de su hacha. Rick se sienta a su lado, mirando la carne, y Thor se echa a los pies de los dos. Su luz no le cae de arriba como a los demás: sale de la brasa, baja y adelante, y está siempre. La arcanista y la cazadora ceden hacia su orilla con sus velas y su rama. Sin `__berserker3d`, los cinco de siempre, cada cosa en su sitio.
+- **En la fogata** (`SEIS` en `mapas/fogata.ts`) está sentado a metro y medio del fuego y asa una pierna en la punta de su hacha. Rick se sienta a su lado, mirando la carne, y Thor se echa a los pies de los dos. Su luz no le cae de arriba como a los demás: sale de la brasa, baja y adelante, y está siempre. La arcanista y la cazadora ceden hacia su orilla con sus velas y su rama. Con `__sinBerserker3d`, los cinco de siempre, cada cosa en su sitio.
 
 **Las trampas que costaron**: (1) la manga de cota se medía contra el brazo y el tronco juntos, y en un hombro tan ancho el arranque se abría por detrás y salía por la capa como dos pedazos de chapa. Con `que='b'` y empezando ya en el brazo, no. (2) Un hueso nuevo en el medio corre a los demás: después de agregar un molde hay que rehacer los clips (`clips escribe`), no solo `escribe`. (3) Lo que atraviesa la capa no se ve en el promedio. `mezclas_ropa.py hoyos` cuenta lo que asoma con capa a los cuatro lados y dice en qué lugar del cuerpo.
 
 **El archivo corto** (`cuerpos/c3d_corto.py`, sirve para todos): cada cuadro guardaba el giro de todos los huesos, también los que no se mueven en todo el clip (los resortes, casi todos los dedos), y cada punto llevaba una cuarta medida vacía. Ahora lo quieto va una vez (`mv`, `fijo`) y el punto trae tres (`n`). De 7.038 a 6.262 KB sin cambiar un número. Lo abre `cuerpo.ts` al cargar, y las herramientas de Python pasan por `c3d_corto.lee`.
 
 **Con números**: 14 mezclas al azar en sus 53 movimientos, desde los cuatro costados, atraviesa el 1,00 % de la silueta (quieto 0,90, andando 0,87, corriendo 0,83, los tres hachazos 0,92, 1,01 y 1,03. Los peores, sentado o en el piso: `fogata` 1,69, `elegido` 1,65, `levantarse` 1,61 y `morir_1` 1,55). Cerca de un tercio es la panza que se apoya en el canto del cinto, que es lo que tiene que hacer. La peor mezcla es tabardo sobre placas con hombreras (1,94). Jugando lleva de 20.100 a 23.400 triángulos según lo que se ponga (21.300 con lo suyo), 5.200 a 6.600 el liviano. 94 huesos: quince más que antes, nueve de la capa y seis del paño rojo.
-**Mirarlo**: `HEROE=berserker python mezclas_ropa.py ...` (ya sabe lo suyo: la piel, la barba y el cuerno van por encima), `HEROE=berserker BANDERAS=__berserker3d node ropero.cjs ropero|mezclas|cerca ...` y `armas.cjs pc berserker` (hacha de mano, maza rara, gran hacha legendaria y martillo).
+**Mirarlo**: `HEROE=berserker python mezclas_ropa.py ...` (ya sabe lo suyo: la piel, la barba y el cuerno van por encima), `HEROE=berserker node ropero.cjs ropero|mezclas|cerca ...` y `armas.cjs pc berserker` (hacha de mano, maza rara, gran hacha legendaria y martillo).
 
 **Lo flojo de su ropero**: la falda de las prendas (el faldón, la túnica, el tabardo) sigue el molde de siempre, así que con la rodilla muy arriba todavía abulta un poco, como en los otros cinco: el que se dobla de verdad es el paño rojo. Sentado, al levantarse y al caer la ropa se mete en las piernas más que de pie. Por detrás la piel tapa la espalda: de atrás, una coraza y un jubón se distinguen por el faldón, las piernas y el casco. Las púas de las hombreras salen a través de la piel (se dejó a propósito, pero es lo que es). El cuerno debajo de una capa le hace un bulto y en algunos golpes se le ve la punta. El braceo con un arma de una mano es una cuenta y no un movimiento hecho. En la fogata, sin partida guardada, lleva su hacha y no la que le va a tocar. Con seis, en el iPad cada uno sale un poco más chico. La marca de los nudos encendidos y los poderes no se miraron con cada prenda. Nadie lo vio en un iPhone ni con una tarjeta de verdad.
 
+### El estreno del berserker (2 ene 2027)
+Se elige junto al fuego y se juegan los tres actos con él: son seis. `window.__sinBerserker3d` (antes de cargar) lo quita: quedan los otros cinco con cada cosa en su sitio de antes, y una partida suya se guarda tal cual, la pantalla lo dice y ofrece a los demás.
+
+| Archivo | Qué tiene |
+|---|---|
+| `mapas/fogata.ts` (`SEIS`), `elige3d.ts` | Su sitio (ver «Su ropero») y su frase. Con seis la vista se corre la mitad hacia quien se mira: al mirar al templario, la arcanista se salía por la izquierda |
+| `hab_dibujos.ts`, `barco` | El dibujo de sus habilidades: **el último barco** (abajo). `__barcoViejo`, la tracería |
+| `hab_plano.ts` | En PC cada nombre va debajo de su rama, mirando dónde quedó su cima: en el barco la furia, que es la primera, va en el medio |
+| `previa_hab.mjs` | El tallado de cualquier clase en cuatro segundos, sin navegador ni turno: el cincel de verdad con una luz rasante. `SIN=1` el dibujo solo. Dice los dos sellos más juntos (44 o más en el teléfono). Así se dibujó el barco: diez vueltas en lo que tarda una lámina |
+| `marca_donde.ts` | Dónde le late la Marca a cada uno (`MARCA`) y lo alto que es su cabeza (`PELO`), para los finales de los tres actos. Antes el del acto 1 usaba el mismo sitio para todos y en los de pecho ancho quedaba debajo de la ropa |
+| `demo.ts` | Su partida nueva |
+| `iconos/golpe_berserker.webp` | El botón del golpe mientras llega la foto de lo que lleva: la gran hacha con que empieza, que es su misma foto de la bolsa |
+
+**El último barco.** Salió con siete y llegó uno. Está visto de costado, como los tallan en las piedras de su tierra (las de Gotland: el casco curvo, la vela cuadrada, el agua en volutas). El brasero del medio es la brasa de donde sale todo. La furia sube por el palo, que está hecho carbón hasta la mitad y con las rajas todavía prendidas. Los gritos van por la borda hasta la boca abierta de la proa. La sangre, hacia la popa, que se enrosca. La vela tiene siete paños y un tajo cosido con seis puntadas. Siete bocas de remo: seis con la pala recogida contra las tablas y una con el remo en el agua.
+- **Lo que costó.** El medio de cada rama es una pieza (el palo, el cuello, la cola) y los sellos van a los dos lados: así se ve el barco y no una fila de botones. Un agua hecha con la misma voluta repetida parece un sello de goma: cada ola va puesta a mano, con su tamaño, unas enteras, otras que no llegaron a romper y otras rotas en gotas, y el casco se pierde debajo de la línea. En el teléfono el sello mide la mitad de la cabeza: el de la boca va medio paso hacia la garganta, para que los dientes se vean siempre.
+
+- **Su partida nueva**: nivel 30, su gran hacha (`base`), 70 a la fuerza, 45 a la vida, 15 a la destreza y 20 a la energía (el balance, en `nivel3d.ts` y `sim.mjs`). En el teléfono, los tres botones son **el salto, el bramido y el remolino**, con el tajo salvaje en el de poder: les cae encima, les brama y abre el hacha girando en lo que quedó junto. Se midió con 14 grupos del Páramo, 14 de las Dunas y 14 de la Selva, doce segundos cada uno:
+
+| los tres botones | Páramo: caen · quedan a mano para el remolino | Dunas |
+|---|---|---|
+| salto, **bramido**, remolino | 4,6 · 2,6 | 3,4 · 2,3 |
+| salto, rugido, remolino | 3,1 · 1,3 | 1,8 · 1,2 |
+| salto, alarido, remolino | 4,6 · 2,2 (se queda sin maná) | 2,7 · 2,0 |
+| salto, bramido, barrido | 3,6 · 2,5 | 2,0 · 2,0 |
+
+  Con el rugido en el medio salen corriendo y el remolino gira solo. Con el bramido se quedan donde están y pegan flojo. En la Selva los grupos son flojos para él y da lo mismo.
+- **Las películas con él** (los finales de los tres actos, la llegada al Páramo y la llegada en barco, cuadro por cuadro): el hacha, la piel de lobo y la barba no atraviesan nada, la Marca le arde debajo de la barba y las puntas del casco entran enteras.
+- **Los bots** pelean como él: `bot.cjs`, `abadesa_bot.cjs`, `khamer_bot.cjs` y, sin navegador, `pelea_cinco.mjs`.
+- **Un fallo de las Dunas que encontró él** (le pasaba a cualquiera): cuando una duna se muda y le queda encima al que juega, lo corre hasta la arena libre más cercana, pero no lo soltaba. Si mientras tanto había saltado para otro lado lo traía de vuelta arrastrado, y a 30 cuadros por segundo quedaba corriendo en el lugar. Él, que vive saltando, se trababa diez veces en tres minutos. Ahora apenas pisa arena libre se lo suelta (`guion_dunas.ts`, `__dunaTira` lo de antes).
+- **Las figuras del Nido** lo copian a él también. Tiene la cabeza hundida en la piel de los hombros, y con la medida de todos la figura parecía decapitada: la suya va más arriba y más grande (`CABEZON`, `nido_figura.ts`).
+- **Probado en la página armada** (`estreno.cjs` con `HEROE=berserker`): elegirlo con toques de verdad en modo teléfono y iPad y con clics en PC, la llegada, seguir, sin él (quedan cinco, lo dice y su partida sigue igual), una partida vieja de nivel 14, subir de nivel, los paneles, la caída y el que lo mató que se acuerda de su cara, y solo suena su voz. Doscientos pasos al azar en modo teléfono, entre el Muelle, la Selva, el Manglar y las Inundadas, sin un error. La tarjeta de un iPhone: las 33 tierras de los tres actos y los menús con él, lo que más 16 texturas (`limites.cjs`, once tandas de tres).
+- **Jugando solo, en el navegador** (sin una muerte y sin trabarse): el Páramo (98 bajas en 201 s, 2 pociones), las Dunas (34 en 101 s, 1), la Cripta (45 en 208 s, 19: ahí le llegan muchos juntos), la Selva de punta a punta (31 sitios en 373 s), Khamer-Ul dos de dos (76 s, 1 poción) y la Abadesa dos de dos (131 s, 7,5 pociones). Contra la Abadesa importa gritar: sin cantar, sin el cuerno y sin endurecer la piel gasta 14,5 y se muere una vez. La Madre Ciénaga, sin navegador, 44 s. Son de antes de los últimos retoques de su medida.
+- **La memoria** en modo teléfono, junto todo: 1.006 MB en el Páramo (995 con el templario) y 1.032 en la Cripta (1.041).
+- **Sin internet**: suma 10,5 MB: el cuerpo 6,4, sus gritos 1,1, los golpes 0,7, la sangre 0,5, los seis que reman 0,2, el código 0,2 y su voz 1,3. La bajada entera son 323,7 MB en 2.101 archivos. Bajada de punta a punta en modo teléfono y abierta con el servidor apagado, eligiéndolo a él: nada se pidió que no estuviera.
+
+**Lo flojo**: nadie lo vio en un iPhone ni con una tarjeta de verdad, y nadie oyó nada. En la Cripta el bot toma cuatro veces las pociones del templario. Con una gran hacha de fuego, las llamas le tapan el hierro de noche (es así con cualquier arma de fuego), y al correr, que la lleva contra el pecho, le quedan delante de la barriga. En el teléfono, el nicho del arma del inventario queda detrás de él, como a los otros. Con nada en la mano, ese nicho dibuja una espada y no un hacha. El tallado del barco tarda unos segundos en salir en PC la primera vez, como los demás: mientras tanto se ven los sellos sobre la piedra lisa. Su seguidilla de tres botones se midió con cuentas, no con dedos.
+
 ## Los poderes del berserker (2 ene 2027): la furia
-El hachazo de siempre, los ocho de la furia y sus dos pasivas, detrás de `window.__berserker3d` (con `window.__berserkerPoderesViejos`, también antes de cargar, vuelven los comunes). El daño, los tiempos y a quién le toca son de `mundo.ts`.
+El hachazo de siempre, los ocho de la furia y sus dos pasivas (con `window.__berserkerPoderesViejos`, también antes de cargar, vuelven los comunes). El daño, los tiempos y a quién le toca son de `mundo.ts`.
 
 | Archivo | Qué tiene |
 |---|---|
@@ -1052,7 +1089,7 @@ Crecen con `crece(hab)`, de 0 a 1 entre el nivel 1 y el 20 (`window.__osoNivel` 
 **Lo flojo**: nadie los vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie. Ningún enemigo lleva un escudo aparte, así que no se parte ninguno: el hierro salta en esquirlas. La ejecución tiene tres décimas antes de pegar (es de la lógica): el silencio es corto. En la arena a pleno sol el arco se nota menos que en la lluvia o en la nieve. El hielo no se había probado: se vio el mismo día, con los gritos (`a4_prueba`, `HX=30.5 HY=68.5`). La raja del segundo de la cadena no se notaba (ahora es la mitad más larga), y la ira del jarl y desatar levantaban una nube blanca: en el hielo lo que salta son astillas y el polvo tapa la mitad.
 
 ### Los gritos (2 ene 2027), la segunda rama
-Los ocho de la voz y sus dos pasivas, detrás de la misma `window.__berserker3d`. El daño, los tiempos y a quién le toca siguen siendo de `mundo.ts`.
+Los ocho de la voz y sus dos pasivas. El daño, los tiempos y a quién le toca siguen siendo de `mundo.ts`.
 
 | Archivo | Qué tiene |
 |---|---|

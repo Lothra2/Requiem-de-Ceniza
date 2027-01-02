@@ -1170,9 +1170,9 @@ URL=... node juego/herramientas/acto3d/madre_filma.cjs /tmp/x.mp4             # 
 | | la pelea | pierde en la pelea | pociones |
 |---|---|---|---|
 | no mató a nadie | 71 a 77 s | 2,5 a 3 vidas (antes 1,4 a 1,7) | 4 a 5 (antes 2) |
-| mató a doce | 83 a 88 s | 3,3 a 4,5 vidas | 5 a 7 |
+| mató a doce | 83 a 88 s | 3,3 a 4,8 vidas | 5 a 8 |
 
-Lo que subió es la nana, que ahora muerde al que no camina en contra. `__nanaLejos` la deja como estaba. Ninguno de sus programas suma láminas (contadas con `LIMITES=1` en `madre_mira.cjs`, en modo teléfono): ella pide una, la de sus huesos, con siete atributos, su charco y lo suelto ninguna, y las piezas siguen en cuatro.
+Lo que subió es la nana, que ahora muerde. Ninguno de sus programas suma láminas (contadas con `LIMITES=1` en `madre_mira.cjs`, en modo teléfono): ella pide una, la de sus huesos, con siete atributos, su charco y lo suelto ninguna, y las piezas siguen en cuatro.
 
 **Lo que se aprendió.**
 - **La cara manda en todos los niveles.** La pintada para gente de lejos, con los ojos más grandes y oscuros, a 50 puntos de alto es una calavera: en el teléfono lleva la misma cara de cerca con menos puntos.

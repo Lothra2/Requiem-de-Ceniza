@@ -32,6 +32,8 @@ const PAL: Record<Tipo, Pal> = {
 const fino = () => !calidad.movil, mzz = (a: number, b: number, k: number) => a + (b - a) * k;
 /** Las tablas van a lo largo (la pintura trae la veta parada): se le da vuelta a lo que `f` dibuje. */
 function larga(c: Cantero, f: () => void) { const u = c.m.uv, i0 = u.length; f(); for (let i = i0; i < u.length; i += 2) { const q = u[i]; u[i] = u[i + 1]; u[i + 1] = q; } }
+/** En la nieve, los filos matados de cada tabla miran un poco para arriba y se pintaban de blanco: una raya de un punto por tabla, que titilaba al andar. Con esta marca (nada que se vea: un pelo de brillo) la nieve se junta solo en lo que mira para arriba de verdad (nieve_glsl.ts). */
+function sinRayas<M extends { mt: number[] }>(m: M): M { for (let i = 3; i < m.mt.length; i += 4) m.mt[i] ||= 1; return m; }
 function tabla(c: Cantero, p: Pal, k = 1) { const d = (c.R() - 0.5) * 2 * p.veta, f = k * (0.86 + c.R() * 0.28); c.usa(CL.tablas, [p.tabla[0] + d, p.tabla[1] + d * 0.7, p.tabla[2] + d * 0.45].map((q) => Math.max(4, Math.min(250, q * f))) as V3); c.asp = p.asp; c.metal = 0; }
 /** Hierro forjado: el martillo lo dejó disparejo, y alguna pieza tiene su óxido (el oro solo su pátina). */
 function hierro(c: Cantero, p: Pal, k = 1) { const f = k * (0.88 + c.R() * 0.24), ox = p.hierro[0] < 200 && c.R() < 0.3 ? 1 : 0; c.usa(0, (ox ? [1.05, 0.84, 0.7] : [1, 1, 1]).map((q, i) => Math.min(250, p.hierro[i] * f * q)) as V3); /* (pasado de 255 da la vuelta: el oro salía verde) */ c.asp = p.asph; c.metal = p.met; }
@@ -57,7 +59,7 @@ function cuerpo(t: Tipo, W: number, D: number, H: number, sem: number) {
   if (t === 'madera') { hierro(c, p, 0.9); c.caja(-0.13, H - 0.32, z, 0.13, H - 0.06, z + 0.04, { b: 0.014 }); c.usa(0, [10, 8, 7]); c.metal = 0; c.caja(-0.022, H - 0.25, z + 0.03, 0.022, H - 0.15, z + 0.045, { b: 0.004 }); }
   if (t === 'noble') { hierro(c, p, 1.08); c.torno(0, 0, 0, [[0.0005, 0]], 3); c.caja(-0.17, H - 0.42, z, 0.17, H - 0.06, z + 0.05, { b: 0.03 }); c.usa(0, [14, 8, 6]); c.metal = 0; c.bola([0, H - 0.21, z + 0.05], [0.036, 0.036, 0.012], 6); c.caja(-0.018, H - 0.33, z + 0.04, 0.018, H - 0.21, z + 0.058, { b: 0.004 }); }
   if (t === 'maldito') { c.calavera([0, H - 0.5, z + 0.06], 0.42, 0); }
-  return c.m;
+  return sinRayas(c.m);
 }
 /** La tapa, con el cero en la bisagra (arriba y atrás): z va de 0 al frente. Se ve por fuera y por dentro. */
 function tapa(t: Tipo, W: number, D: number, sem: number) {
@@ -74,7 +76,7 @@ function tapa(t: Tipo, W: number, D: number, sem: number) {
   if (t === 'noble') { hierro(c, p, 1.1); c.torno(0, A + 0.03, D2 / 2, [[0.2, 0], [0.18, 0.05], [0.11, 0.09]], fino() ? 10 : 7); c.usa(0, [190, 14, 22]); c.asp = 28; c.metal = 0; c.pasa = 120; c.brilla = 26; c.bola([0, A + 0.13, D2 / 2], [0.1, 0.075, 0.1], 7); c.pasa = 0; c.brilla = 0; }
   if (t === 'noble' || t === 'maldito') { const [y0, z0] = P(n - 2, 0.012), [y1, z1] = P(n - 1, 0.012); for (const u of [-0.47, 0.47]) { const K: V3[] = [], S = fino() ? 12 : 8; for (let i = 0; i <= S; i++) { const w = (i / S) * Math.PI * 2, v = 0.5 + Math.sin(w) * 0.3; K.push([u * x + Math.cos(w) * x * 0.3, mzz(y0, y1, v), mzz(z0, z1, v)]); } hierro(c, p, 1.08); c.tubo(K, 0.016, 4); } }
   if (t === 'maldito') { hierro(c, p, 0.9); for (const u of [-0.6, -0.2, 0.2, 0.6]) c.torno(u * x, A + 0.02, D2 / 2, [[0.06, 0], [0.045, 0.1], [0.0005, 0.26]], 5); }
-  return c.m;
+  return sinRayas(c.m);
 }
 /** El candado del herrado: suelto, para que salte. */
 function candado() { const c = new Cantero(77), p = PAL.hierro; hierro(c, p, 1.2); c.caja(-0.11, -0.13, -0.045, 0.11, 0.07, 0.045, { b: 0.02, ab: true }); c.usa(0, [10, 9, 8]); c.metal = 0; c.caja(-0.018, -0.07, 0.04, 0.018, 0.01, 0.052, { b: 0.004 }); hierro(c, p, 1.05); const L: V3[] = []; for (let i = 0; i <= 6; i++) { const a = (i / 6) * Math.PI; L.push([Math.cos(a) * 0.065, 0.05 + Math.sin(a) * 0.1, 0]); } c.tubo(L, 0.02, 5); return c.m; }

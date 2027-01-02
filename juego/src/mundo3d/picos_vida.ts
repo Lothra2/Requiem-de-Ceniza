@@ -1,4 +1,4 @@
-// Lo que se mueve en los Picos sin que nadie lo toque: la nieve que el viento se lleva de los filos en hilos largos, dos cuervos que saben dónde están los que faltan, el vapor del oso y la sombra de una nube que cruza la montaña entera. Nada de esto cambia la lógica.
+// Lo que se mueve en los Picos sin que nadie lo toque: la nieve que el viento se lleva de los filos (picos_viento.ts; los hilos de acá abajo son los de la primera mano, con `__picosPi1`), dos cuervos que saben dónde están los que faltan, el vapor del oso y la sombra de una nube que cruza la montaña entera. Nada de esto cambia la lógica.
 // `__sinHilosP`, `__sinCuervosP`, `__sinNubeP`. La nube vive en luz.ts (`uNubeS`) y se suelta al salir.
 import * as T from 'three';
 import type { Juego } from '../juego/mundo';
@@ -11,6 +11,7 @@ import { calidad } from './luz';
 import { comunes, TIPO } from './materia';
 import { POLEA } from './picos_cosas';
 import { cel, CORNISA, CUMBRE, F1, F2, lim, mz, pant, PENAS, SITIOS, ss, suelo, TIRAS, VIGIA } from './picos_forma';
+import { Velos } from './picos_viento';
 import { NUBE } from './volumen';
 
 const G = globalThis as any, R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), S2 = Math.SQRT1_2;
@@ -57,16 +58,16 @@ class Dos {
   tira() { this.fuera = true; const P = pintor().lanzan; for (const q of this.L) { const i = P.indexOf(q.L); if (i >= 0) P.splice(i, 1); q.c.o.removeFromParent(); q.c.tira(); } this.L = []; }
 }
 // ------------------------------------------------------------------ todo junto
-export interface Vida { paso(dt: number, j: Juego, e: { mira: number; hallados: number[]; fuerza: number; duerme: boolean }): void; tira(): void; nubeYa(): void; readonly hilos: T.Mesh | undefined }
+export interface Vida { paso(dt: number, j: Juego, e: { mira: number; hallados: number[]; fuerza: number; duerme: boolean }): void; tira(): void; nubeYa(): void; readonly hilos: T.Object3D | undefined }
 export function vidaPicos(g: Guion3D): Vida {
-  const M = g.M as any, H = G.__sinHilosP ? null : new Hilos(), C = G.__sinCuervosP ? null : new Dos(g);  const nu = () => (pintor() as any).u.uNubeS?.value as T.Vector4 | undefined; let tN = rnd(16, 30), pN = -1, tO = 1, cx = 0, cz = 0; const r = comunes.uRumbo.value as T.Vector2, LARGO = 250, VEL = 9.5;
+  const M = g.M as any, H = G.__sinHilosP || !G.__picosPi1 ? null : new Hilos(), Ve = G.__sinHilosP || G.__picosPi1 ? null : new Velos(M), C = G.__sinCuervosP ? null : new Dos(g);  const nu = () => (pintor() as any).u.uNubeS?.value as T.Vector4 | undefined; let tN = rnd(16, 30), pN = -1, tO = 1, cx = 0, cz = 0; const r = comunes.uRumbo.value as T.Vector2, LARGO = 250, VEL = 9.5;
   return {
-    get hilos() { return H?.malla; }, nubeYa() { tN = 0; },
+    get hilos() { return H?.malla ?? Ve?.malla; }, nubeYa() { tN = 0; },
     paso(dt, j, e) {
-      const h = j.heroe, lejos = e.mira >= 0; H?.paso(dt, h.x, h.y, e.fuerza, lejos); C?.paso(dt, j, [1, 2, 3, 4, 5, 6, 7].filter((n) => !e.hallados.includes(n)), lejos);
+      const h = j.heroe, lejos = e.mira >= 0; H?.paso(dt, h.x, h.y, e.fuerza, lejos); Ve?.paso(e.fuerza); C?.paso(dt, j, [1, 2, 3, 4, 5, 6, 7].filter((n) => !e.hallados.includes(n)), lejos);
       /* la nube: cruza la montaña de punta a punta, a favor del viento, y por un rato el sol se va y todo queda azul. Arriba no: ahí el cielo está abierto */ const v = nu(); if (v && !G.__sinNubeP) { if (pN < 0) { tN -= dt; if (tN <= 0 && !lejos) { pN = 0; const de = rnd(-16, 16); cx = h.x - r.x * LARGO * 0.5 - r.y * de; cz = h.y - r.y * LARGO * 0.5 + r.x * de; } } else { pN += (dt * VEL) / LARGO; if (pN >= 1) { pN = -1; tN = rnd(44, 80); } } v.set(cx + r.x * LARGO * Math.max(0, pN), cz + r.y * LARGO * Math.max(0, pN), 1 / 34, pN < 0 || lejos ? 0 : 0.88 * ss(0, 0.08, pN) * (1 - ss(0.92, 1, pN))); }
       /* el oso respira */ if (e.duerme && (tO -= dt) <= 0) { tO = 3.5; const [a, b] = SITIOS.oso, [x, z] = cel(a, b); if (Math.hypot(x - h.x, z - h.y) < 24) for (let i = 0; i < 3; i++) M.poder?.nubes.echa({ x: x - 1.5 - i * 0.1, y: M.altura(x, z) + 0.6, z: z + 1.5 + i * 0.1, r: 0.16 + i * 0.07, dur: 1.9, cl: NUBE.vapor, k: 0.55, crece: 2, vx: -S2 * 0.3, vy: 0.3, vz: S2 * 0.5 }); }
     },
-    tira() { H?.tira(); C?.tira(); nu()?.set(0, 0, 0, 0); },
+    tira() { H?.tira(); Ve?.tira(); C?.tira(); nu()?.set(0, 0, 0, 0); },
   };
 }

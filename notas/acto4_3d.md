@@ -680,3 +680,62 @@ sin errores: la puerta, la escena entera con la vista abierta, salir a los Picos
 
 **Flojo, dicho.** Nadie lo jugó con las manos: los bots dicen que se puede, no que se entienda. Las señas de Sigrid se leen de cerca, y de lejos la tercera (se queda atrás) es la que más se nota. La canaleta dice con letras a qué piso apunta, además de con un dibujo: hay que ver si sobra. El que mata a los cinco bandidos en su propio piso nunca llega a saber del agua. El que va por las tablas llega a la Veta sin pasar por el último plato, y se pierde la vuelta de la tierra. El que llega por los Picos sin la misión de Hakon no ve a Sigrid, así que
 la lumbre está sola. Los textos nuevos esperan que Rick los lea, y no se le pueden mostrar sin contarle la ley.
+
+## Se abre Hrimgard (2 ene 2027)
+
+El Fortín y los Picos se juegan de punta a punta con los seis héroes. Hasta que se abran llevan `gris`: se prueban con `__norte4`, y `/tmp/w/acto3d/norte_abre/abre.patch` es lo único que falta. `__sinActo4` quita el acto entero (el que iba por él abre en Yhuantl con todo lo suyo, y si cae despierta ahí) y `__acto4` sigue abriendo las tierras que todavía llevan `gris`.
+
+**Las dos bocas cerradas** (`bocas_picos.ts`, lo que se ve, y `muestra.ts`, lo que se dice). Ninguna es un muro de mentira: cada una se cierra por algo que pasa en la montaña, se mira, contesta y se abre sola el día que exista su mapa (`abierta`), sin tocar nada.
+- **El Paso del Glaciar** está tapiado de nieve dura en el arco, con tres huecos por los que sopla y canta. Si uno se queda al lado se abre un palmo y el viento lo cierra otra vez. Si lo toca, está dura como piedra. Después de la decisión de la sangre tibia cambia.
+- **Las Minas** tienen la losa de los gigantes abajo, con la soga que no cede y la piedra de la polea colgada arriba. Alguien cava del otro lado y para cuando uno se acerca. Con el calor sube un palmo y cae. Con el mapa puesto sale levantada, con la piedra de la polea abajo.
+- La primera vez que uno se queda parado delante, la vista sube y la muestra entera (`levanta`): de cerca quedaba cortada por arriba y no se entendía qué era. El que anda no la ve. Ojo con `vistazo` en lo alto: la cámara ya cuenta lo que subió el héroe, y sin restarlo se va al cielo (igual que en el Muelle).
+- El letrero de la salida y el mapa dicen el nombre y nada más («Bajar a» prometía un paso que no hay: `__aun3d`, en `escena.ts` y `juego_ui.ts`).
+- La primera vez el héroe dice por qué, y una sola vez en la partida sale el cierre de siempre (`CIERRE`). Queda en `bocas3d`, el mismo campo de Yhuantl. Viajar, el pergamino, caer o una misión no llevan nunca al juego de pixel.
+- El rastreador manda primero a la boca y, cuando ya se la vio, dice por qué no se pasa.
+
+**Las misiones con el paso cerrado** (`norte_hoy.ts`, `espera` en `historia.ts`, `__sinHoy4` lo apaga). «El viento que canta» pide ir hasta el glaciar, y eso es lo que se puede: verlo. Al volver, Sigrun contesta por el paso («Tapiado») y pide «La sangre tibia», que hoy se cumple entera en los Picos, con sus dos salidas. El día que el Glaciar exista el orden vuelve solo, porque «en espera» se calcula y no se guarda. Lo demás se acepta y lleva a la boca que toca.
+
+**La gente** (`norte_gente.ts`, `__sinHablarVecinos`). Los ocho que solo soltaban su frase ahora se tocan, se habla con ellos de cerca y cada uno tiene su «Cuéntame». Ulfar contesta sin darse vuelta. Es un campo nuevo del vecino (`charla`), así que los de los otros pueblos siguen como estaban. Hakon y Vigdis tienen su mostrador: su gancho con cuatro clavos y su estante (`trasHakon`, `trasVigdis` en `trato_panos.ts`).
+
+**Por dónde se sube** (`fortin_camino.ts`, `__sinCandiles`). En las primeras pruebas nadie encontraba la cuesta: del portón se veía el callejón de enfrente, que termina en pared. Ahora hay trece candiles de hielo a la altura de la rodilla desde el portón hasta la sala, las huellas de muchos pies van todas para ese lado y el callejón está a oscuras con la nieve sin pisar. Halla lo dice al abrir la puerta y el rastreador también.
+
+**Lo que tapaba la llegada** (en todos los actos). «Guarda una copia en tus archivos» salía encima del barco. Ahora espera a que se cierre el baúl por primera vez o a que se salga a la portada (`copiaTrasBaul` en `resguardo.ts`), nunca durante una llegada ni una película.
+
+**La sangre del arma viva en la nieve** era papel picado. Ahora una de cada tres gotas marca, en un hilo oscuro detrás del que camina, hundida (`__goteaViejo`).
+
+**Dureza de los Picos** (`nivel3d.ts`, con `sim.mjs` y `picos_bot.mjs`). Pociones cada 100 bajas y muertes en 6 a 8 corridas de 4 minutos:
+
+| | Selva | Picos antes | Picos ahora |
+|---|---|---|---|
+| arcanista | 4,8 | 1,1 | 3,9 sin muertes |
+| Rick el monje | 3,8 | 2,4 | 4,6 sin muertes |
+| Lavit | 11,3 | 13,3 y una muerte | 8,6 sin muertes |
+| cazadora | 9,0 | 3,4 | 5,6 y una muerte en ocho |
+| templario | 2,3 | 1,2 | 4,2 sin muertes |
+| berserker | 2,6 | 1,0 | 4,5 sin muertes |
+
+Cruzando la montaña entera sin mirar el piso (`picos_bot nomira larga`, tres veces cada uno) no muere ninguno.
+
+**Sin internet.** Todo lo del acto 4 suma unos 22 MB a la bajada (13,1 de cuerpos, 6,8 de suelos, 1,8 de sonidos y la carta del acto 5). `compartido.mjs` toma ahora las cartas `a1` a `a5`.
+
+**Probado en la página armada, con toques y clics de verdad** (`hrimgard.cjs pc|movil`, cada caso por separado con `CASOS=`).
+- En modo teléfono, el berserker entero: cae la Madre, su película, Oyá y el barco, los trece de cerca, las dos tiendas y el baúl, el plato y el banco, los Picos a pie, la cumbre, las dos bocas, la sangre tibia con sus dos salidas, el pergamino, la muerte, cuatro viajes imposibles, guardar y abrir, la partida que ya tenía el acto 3 cerrado (el barco la lleva sola), la que nunca pasó del 1 (no se entera), `__sinActo4` y cien pasos al azar. En PC, lo mismo repartido entre los otros cinco. Ningún error de la página.
+- La hora del plato (`CASOS=sirven`): los seis salen y cada uno sirve el suyo, y mientras tanto se les puede hablar. Hablarle a alguien que está al lado de un banco no lo sienta a uno.
+- El que no lee nada y solo va hacia la luz que ve llega a la puerta de la sala en 24 segundos con el pulgar en la palanca y en 19 con clics, sin entrar nunca al callejón.
+- `limites.cjs movil`, las dos tierras con los seis: todo cabe en un iPhone (16 texturas por programa, justo el tope).
+- `vivos.cjs`: siempre una sola tierra viva. `memoria.cjs movil`, tres vueltas: lo del juego y las texturas no crecen de la segunda a la tercera, y lo que pide la página entera sube unos 45 MB por vuelta, también en la Selva.
+- `tapados.cjs`: 6 celdas de 28.272 en los Picos y 2 de 10.037 en el Fortín quedan tapadas sin que se abra nada.
+
+**Flojo, dicho.** Nadie lo jugó con las manos ni lo oyó. Falta verlo en un iPhone y en un PC con tarjeta. La cazadora es la que más sufre en los Picos. Las misiones que no son la sangre tibia se aceptan y esperan, así que lo que hay para hacer hoy es una misión entera, la montaña y el pueblo. Con `__acto4` las Minas ya tienen mapa y su losa sale levantada: para ver la cerrada, `__bocasCerradas`.
+
+**Si cambian los cuerpos de Una, Ketil u Orm**, lo que hay que volver a mirar:
+- **De cerca** (`charla_gente.ts`): lo alto de su cara (`largo`, el mismo número del taller, que acomoda la cámara de la charla), cuánto abren la boca (`boca`) y el ritmo con que hablan (`ritmo`). `hrimgard.cjs` con `CASOS=gente` les habla a los trece y deja la foto de cada uno (`FOTOS=1`).
+- **Lo que tocan con las manos** (`fortin_oficios.ts`, y `OFICIO` en `fortin_forma.ts`): está dicho en metros desde sus pies. Una y Ketil se pasan la tripa, el uno sin el otro no se mueve. Los de Orm, en `fortin_esperan.ts`.
+- **Los sonidos de cada gesto** (`gestos_fortin.ts`) van por el nombre del clip (`una raspa_1`, `orm pasa_1`): si cambia el nombre, se callan sin avisar.
+- **Lo que dicen** (`norte_gente.ts`): habla de lo que llevan y de lo que hacen (la tripa, la sal, los arneses y las mantas).
+- **El tope del teléfono**: los programas de estas dos tierras ya usan 16 texturas de 16. Una textura más en un cuerpo lo deja negro solo en el iPhone: `limites.cjs movil` con `ZONAS=a4_fortin,a4_picos`.
+- **Sin internet** no hay que tocar nada: los cuerpos entran solos en `lista.json` al armar. `compartido.mjs` solo se corre si alguno empieza a usar algo del juego de pixel (una voz, un ícono, un sonido).
+- **Si se corren de lugar**: los candiles de `fortin_camino.ts` pasan a los dos lados de ellos (16 y 25 a la derecha), y `hrimgard.cjs` con `CASOS=luces` dice si el que va hacia la luz termina hablándole a alguien sin querer.
+- La tienda es solo de Hakon y de Vigdis (`trato_gente.ts`, `trato_panos.ts`, `trato.cjs`).
+
+**Los textos nuevos esperan que Rick los lea**: los saludos y los «Cuéntame» de los ocho, lo que dicen Hakon, Vigdis, Sigrun, el niño y Oyá (`norte_gente.ts`, `norte_hoy.ts`, `trato_gente.ts`) y las frases de las bocas (`muestra.ts`, `bocas_picos.ts`).

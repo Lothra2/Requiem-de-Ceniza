@@ -31,7 +31,9 @@ void llamaDe(inout vec4 c, inout vec4 m, inout float ao) { float t = floor(uT * 
   float lame = rn(vec2(u.x * 2.1 + fa, u.y * 2.4 - t * 2.9)) * .55 + rn(vec2(u.x * 5.1 + fa, u.y * 4.4 - t * 5.3)) * .45, mez = (rn(vec2(u.y * 2.6 + fa, t * 2.4)) - .5) * .9 * u.y, an = 1. - abs(u.x + mez) * (1. + .55 * u.y), len = .34 + .72 * rn(vec2(u.x * 3.1 + fa * 2., t * 2.7)) * (1. - .45 * abs(u.x));
   float cal = (an * 1.05 - u.y / len * .82 + (lame - .5) * 1.35 * (.25 + u.y * 1.1) + .1 - .22 * abs(u.x)) * smoothstep(1., .8, abs(vLp.x)) * smoothstep(-.02, .06, vLp.y); cal = clamp(cal * 1.1, 0., 1.); if (cal < .16) discard; float q = floor(cal * 6.5) / 6.;
   vec3 k = q < .2 ? vec3(.3, .026, .006) : q < .36 ? vec3(.82, .1, .01) : q < .52 ? vec3(1.5, .33, .03) : q < .7 ? vec3(2.05, .74, .09) : q < .9 ? vec3(2.4, 1.25, .26) : vec3(2.7, 1.95, .75); if (uViva.x > 4.5) k = q < .2 ? vec3(.50, .13, 1.05) : q < .36 ? vec3(.17, .035, .42) : q < .52 ? vec3(.045, .010, .12) : vec3(.006, .002, .012);
-  float M = max(k.r, max(k.g, k.b)); c = vec4(pow(k / M, vec3(1. / 2.2)), 1.); ao = 1.; m = vec4(1., 0., 0., clamp(M * (uViva.x > 4.5 ? .13 : .26), 0., 1.)); }
+  float M = max(k.r, max(k.g, k.b)); c = vec4(pow(k / M, vec3(1. / 2.2)), 1.); ao = 1.; m = vec4(1., 0., 0., clamp(M * (uViva.x > 4.5 ? .13 : .26), 0., 1.));
+  /* la de sombra es oscura de verdad: con el color subido a tope, los cirios del panel la alumbraban entera y era un triángulo rosado y liso. Así el corazón se ve negro y solo arde la orilla (__llamaRosada, lo de antes) */
+  ${(globalThis as any).__llamaRosada ? '' : 'if (uViva.x > 4.5) { k.r *= .68; c.rgb = pow(min(k, 1.), vec3(1. / 2.2)); m.w = .13; }'} }
 void deArma(inout vec4 c, inout vec4 m, inout vec3 n, inout float ao) {
   if (vMk > 10.5) { llamaDe(c, m, ao); return; }
   int k = int(vMk + .5); vec3 V = normalize(vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])), p = vLp + uViva.w * 3.1; float px = length(fwidth(vLp)), fino = 1. - smoothstep(.006, .022, px), noche = 1. - .42 * uVivaD.x, bo = 1. - abs(dot(n, V)); vec3 fN = vec3(0.);

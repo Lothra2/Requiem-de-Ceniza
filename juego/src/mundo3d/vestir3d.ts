@@ -9,7 +9,7 @@ const MAS: Record<string, { entrada: string; piezas: [string, string, number, nu
 };
 const hecha = new WeakSet<Zona>();
 export function vestir3d(z: Zona): void {
-  const M = MAS[z.id]; if (!M || hecha.has(z) || (globalThis as any).__sinVestir3d) return; hecha.add(z); const p = z.entradas[M.entrada]; if (!p) return;
+  const M = z.id === 'a1_paramo' && !(globalThis as any).__campoViejo ? null : MAS[z.id]; /* (la llegada del Páramo ya está compuesta, guion_campo.ts) */ if (!M || hecha.has(z) || (globalThis as any).__sinVestir3d) return; hecha.add(z); const p = z.entradas[M.entrada]; if (!p) return;
   for (const [id, v, dx, dy, bloquea] of M.piezas) {
     const cx = Math.floor(p[0]) + dx, cy = Math.floor(p[1]) + dy; if (z.bloq[cy * z.W + cx]) continue; let paso = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (!z.bloq[(cy + b) * z.W + cx + a]) paso++;
     if (paso < 6) continue; for (let i = z.objetos.length - 1; i >= 0; i--) { const o = z.objetos[i]; if (!o.bloquea && !o.tag && o.hw * o.hh <= 4 && Math.abs(o.cx - cx) <= 1 && Math.abs(o.cy - cy) <= 1) z.objetos.splice(i, 1); } // (lo suelto que quedaba debajo se va)

@@ -1,5 +1,6 @@
 // Las peleas de un mapa dibujado, puestas a mano (plano.ts dice quiénes y dónde): cada grupo sabe por dónde se llega, los de cuerpo a cuerpo dan la cara y los de tiro van atrás, y los que acechan salen del techo, de la
 // tierra, de su tumba o del agua cuando pasas. juego/mundo.ts las toma en lugar de sortearlas (`poblar`).
+import { reparteSiluetas } from './siluetas3d';
 import type { Monstruo } from '../../juego/mundo';
 import type { DatosHeroe } from '../../juego/heroe';
 import type { Zona } from '../../mundo/zona';
@@ -52,6 +53,7 @@ export function cuerposDe(z: Zona, p: Pelea, camp: number, nivel: number, dif: n
     puestos.push(q); m.x = m.ox = q[0] + 0.5; m.y = m.oy = q[1] + 0.5; m.camp = camp; const o = m as any; if (p.surge) { m.estado = 'surgir'; o.surgeDe = p.surge; o.surgeVista = p.espera ? 0 : p.vista ?? 7; } else if (p.espera) { m.estado = 'surgir'; o.surgeDe = 'nada'; o.surgeVista = 0; } if (p.espera) o.espera3d = p.espera;
   });
   if (p.ronda?.length) { const o0 = [L.reduce((s, m) => s + m.x, 0) / L.length, L.reduce((s, m) => s + m.y, 0) / L.length], rd: Patrulla = { pts: [[p.cx + 0.5, p.cy + 0.5], ...p.ronda.map((q) => [q[0] + 0.5, q[1] + 0.5] as [number, number])], i: 1, va: 1, lleg: new Set(), desde: 0, sale: 0, n: L.length }; for (const m of L) { (m as any).ronda = rd; (m as any).rondaOff = [Math.max(-2, Math.min(2, m.x - o0[0])), Math.max(-2, Math.min(2, m.y - o0[1]))]; } const luz = L.find((m) => m.calidad === 0 && lleva(m, 'antorcha')); if (luz) (luz as any).qh = haceDe('vela', luz.x, luz.y, luz, { prox: 9, antorcha: true }); } else if (!p.surge && !p.espera) quehacer(z, L, p); if ((p.hace || p.ronda) && !p.surge && !p.espera) for (const m of L) if (m.estado === 'surgir') m.estado = 'dormido'; // (el zombi nace enterrado: el que está en lo suyo se tiene que ver)
+  reparteSiluetas(L, f, (x, y) => pasable(z, x, y), camp, p.forma === 'puntos'); // (los escarchados: tres siluetas, ninguna en fila y el que gatea atrás)
   return L;
 }
 G.__puebla3d = (z: Zona, d: DatosHeroe, K: Caja): Monstruo[] => { quienPisa(d.clase);

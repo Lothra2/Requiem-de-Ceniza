@@ -1,0 +1,29 @@
+{
+ "id": "oso",
+ "talla": 1.0,
+ "alto": 1.1,
+ "peso": 6.0,
+ "cortes": false,
+ "pelaje": true,
+ "nota": "El oso dormido de los Picos. No es un enemigo y no se para nunca. `dormir` (bucle), `avisa` (1,15 s: la oreja, el ojo, la cabeza, la mano arriba), `manotazo` (golpe en 0,17) y `vuelve` (2,4 s). Quien quiera que pegue le da `avisa` entero antes.",
+ "variantes": [
+  {
+   "n": "unico",
+   "grupos": [],
+   "peso": 1
+  }
+ ],
+ "cadenas": [],
+ "luces": [],
+ "acciones": {
+  "quieto": {
+   "clip": "dormir",
+   "mezcla": 0.4
+  },
+  "dormir": {
+   "clip": "dormir",
+   "mezcla": 0.4
+  }
+ },
+ "marchas": []
+}

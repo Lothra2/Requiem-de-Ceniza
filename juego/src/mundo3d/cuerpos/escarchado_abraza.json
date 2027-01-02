@@ -1,0 +1,119 @@
+{
+ "id": "escarchado_abraza",
+ "talla": 1.0,
+ "alto": 1.62,
+ "peso": 1.0,
+ "nota": "La que abraza. Cuando abre los brazos (atacar_1) se le ve en el pecho el lugar donde no cayó escarcha. No respira nunca. Muere con `morir_1` entero: se le cae la costra (huesos costra_...) y se sienta. Ahí se queda.",
+ "cortes": false,
+ "punto": true,
+ "variantes": [
+  {
+   "n": "a",
+   "grupos": [],
+   "peso": 3
+  },
+  {
+   "n": "b",
+   "grupos": [],
+   "peso": 2,
+   "tono": [
+    0.9,
+    1.0,
+    1.1
+   ],
+   "talla": 0.97
+  },
+  {
+   "n": "c",
+   "grupos": [],
+   "peso": 2,
+   "tono": [
+    1.1,
+    0.98,
+    0.9
+   ],
+   "talla": 1.03
+  },
+  {
+   "n": "manda",
+   "grupos": [
+    3
+   ],
+   "peso": 0,
+   "talla": 1.05
+  }
+ ],
+ "luces": {},
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     6,
+     15
+    ]
+   }
+  ],
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.08
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.08,
+    "prob": 3
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.08,
+    "prob": 2
+   }
+  ],
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.04
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.04
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.15
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.06
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.775,
+   "natural": 2.11,
+   "hasta": 3.1
+  },
+  {
+   "clip": "correr",
+   "zancada": 2.263,
+   "natural": 4.04,
+   "desde": 3.1
+  }
+ ],
+ "mezclaMarchas": 0.18,
+ "cadenas": []
+}

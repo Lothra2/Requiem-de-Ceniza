@@ -1,0 +1,130 @@
+{
+ "id": "vieja",
+ "talla": 1.1,
+ "alto": 0.93,
+ "peso": 0.7,
+ "cortes": false,
+ "pelaje": true,
+ "nota": "La Vieja, la perra que guiaba el trineo: blanca del hocico, flaca, un ojo nublado, el arnés puesto y la tira cortada. No ladra nunca: `mira` es cuando se para y te mira la boca, `senala` cuando hay alguien abajo.",
+ "variantes": [
+  {
+   "n": "unica",
+   "grupos": [],
+   "peso": 1
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": ["cuelga_oreja_l_1", "cuelga_oreja_l_2"],
+   "rigidez": 420,
+   "peso": 0.5,
+   "viento": 0.2,
+   "freno": 0.5,
+   "punta": [0.0082, 0.0492, 0.0023]
+  },
+  {
+   "huesos": ["cuelga_oreja_r_1", "cuelga_oreja_r_2"],
+   "rigidez": 420,
+   "peso": 0.5,
+   "viento": 0.2,
+   "freno": 0.5,
+   "punta": [-0.0082, 0.0492, 0.0023]
+  },
+  {
+   "huesos": ["cola_1", "cola_2", "cola_3", "cola_4", "cola_5"],
+   "rigidez": 260,
+   "peso": 0.4,
+   "viento": 0.08,
+   "freno": 0.5
+  },
+  {
+   "huesos": ["cuelga_tira_1", "cuelga_tira_2"],
+   "rigidez": 10,
+   "peso": 0.7,
+   "viento": 0.7,
+   "freno": 0.35,
+   "punta": [0.008, -0.13, -0.02]
+  }
+ ],
+ "luces": [],
+ "mira": {
+  "huesos": {
+   "cuello_1": 0.22,
+   "cuello_2": 0.3,
+   "cabeza": 0.48
+  },
+  "giroMax": 70,
+  "alzaMax": 30
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.25
+  },
+  "espera": [
+   {
+    "clip": "sacudirse",
+    "mezcla": 0.2,
+    "cada": [16, 40]
+   },
+   {
+    "clip": "mira",
+    "mezcla": 0.3,
+    "cada": [9, 20]
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.12
+  },
+  "sentarse": {
+   "clip": "sentarse",
+   "mezcla": 0.2
+  },
+  "sentado": {
+   "clip": "sentado",
+   "mezcla": 0.2
+  },
+  "echarse": {
+   "clip": "echarse",
+   "mezcla": 0.2
+  },
+  "echado": {
+   "clip": "echado",
+   "mezcla": 0.25
+  },
+  "levantarse": {
+   "clip": "levantarse",
+   "mezcla": 0.15
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.84,
+   "natural": 1.92,
+   "hasta": 2.9
+  },
+  {
+   "clip": "correr",
+   "zancada": 2.672,
+   "natural": 4.58,
+   "desde": 2.9,
+   "hasta": 6.2,
+   "nota": "trote"
+  },
+  {
+   "clip": "galopar",
+   "zancada": 4.38,
+   "natural": 8.09,
+   "desde": 6.2
+  },
+  {
+   "clip": "olfatear",
+   "zancada": 1.402,
+   "natural": 1.1,
+   "suelta": true
+  }
+ ],
+ "mezclaMarchas": 0.16
+}

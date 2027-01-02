@@ -1,0 +1,281 @@
+{
+ "id": "bandido_nieve",
+ "talla": 1.0,
+ "alto": 1.72,
+ "peso": 1.0,
+ "cortes": false,
+ "punto": true,
+ "nota": "El bandido de la nieve. Grupo 1, la vela (capa y capucha); 2 y 3, la cara envuelta (la 3, con antiparras de hueso); 5, el abrigo de otro, del que manda (`manda`, peso 0: el campeón). Respira: también echado (`dormir`).",
+ "muertes": [
+  "morir_1",
+  "morir_2"
+ ],
+ "variantes": [
+  {
+   "n": "vela",
+   "grupos": [
+    1,
+    2
+   ],
+   "peso": 3
+  },
+  {
+   "n": "antiparras",
+   "grupos": [
+    1,
+    3
+   ],
+   "peso": 3,
+   "talla": 1.03
+  },
+  {
+   "n": "flaco",
+   "grupos": [
+    1,
+    2
+   ],
+   "peso": 2,
+   "talla": 0.96,
+   "tono": [
+    0.94,
+    0.97,
+    1.06
+   ]
+  },
+  {
+   "n": "manda",
+   "grupos": [
+    3,
+    5
+   ],
+   "peso": 0,
+   "talla": 0.97
+  }
+ ],
+ "luces": {},
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     6,
+     15
+    ]
+   }
+  ],
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.08
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.07,
+    "prob": 3
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.07,
+    "prob": 2
+   }
+  ],
+  "dormir": {
+   "clip": "dormir",
+   "mezcla": 0.5
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.15
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.06
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.06
+   }
+  ],
+  "charlar": {
+   "clip": "charlar",
+   "mezcla": 0.35
+  },
+  "cuclillas": {
+   "clip": "cuclillas",
+   "mezcla": 0.4
+  }
+ },
+ "mezclaMarchas": 0.16,
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.295,
+   "natural": 2.49,
+   "hasta": 4.0
+  },
+  {
+   "clip": "correr",
+   "zancada": 3.42,
+   "natural": 5.9,
+   "desde": 4.0
+  },
+  {
+   "clip": "rodear_l",
+   "suelta": true,
+   "zancada": 1.567,
+   "natural": 1.74,
+   "lado": 1
+  },
+  {
+   "clip": "rodear_r",
+   "suelta": true,
+   "zancada": 1.567,
+   "natural": 1.74,
+   "lado": -1
+  },
+  {
+   "clip": "retroceder",
+   "suelta": true,
+   "zancada": 1.483,
+   "natural": 1.77
+  },
+  {
+   "clip": "huir",
+   "suelta": true,
+   "zancada": 3.53,
+   "natural": 6.79
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_vela_a_1",
+    "tela_vela_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_vela_b_1",
+    "tela_vela_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_vela_c_1",
+    "tela_vela_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_vela_d_1",
+    "tela_vela_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_a_1",
+    "tela_faldon_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_b_1",
+    "tela_faldon_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_c_1",
+    "tela_faldon_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_d_1",
+    "tela_faldon_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_e_1",
+    "tela_faldon_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_f_1",
+    "tela_faldon_f_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

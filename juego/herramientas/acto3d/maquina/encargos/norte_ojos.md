@@ -9,6 +9,8 @@ Mira `/tmp/w/miradas/ciega7/08.png`, `09.png`, `10.png`, `11.png` y `12.png` has
 4. **Los Picos** (`10.png`, el mejor del lote: 8,5 y 8,5, cuídalo): «las rocas de los bordes son láminas grises con textura de foto estirada, más de 3D viejo que de pixel; las huellas son óvalos idénticos, como puntadas de costura; el grupo está apretado y no se separa quién es quién; las dos figuras del piso son la misma copiada».
 5. **El muelle de noche** (`12.png`): «el personaje es chico y oscuro y se pierde contra la madera, sobre todo la encapuchada. La nieve del borde está quemada en blanco y se roba la vista. Las montañas de atrás son un recorte de picos repetidos».
 
+6. **La mirada desde la cumbre** (`/tmp/w/miradas/na1/6_cumbre.png`, la vi yo): las huellas de lejos son rayitas negras iguales, un mapa dibujado con aguja. Es el premio del acto: que parezca un campo de nieve de verdad visto desde lo alto, con las huellas como sombras azules y finas que se pierden a tramos, unas hondas y otras casi borradas por el viento, y el sol rasante que las enciende de un lado. Se tienen que seguir leyendo: quién fue a dónde.
+
 **La meta**: las caras a 8 las cuatro, Una y Ketil a 8 y 7,5, el pueblo y el muelle a 8,5. Nada de lo que ya es bueno empeora: cada cosa antes y después, al lado, al tamaño del juego y de cerca.
 **No se toca**: los sitios (`OFICIO`, `PUESTOS`, `SUBEN`, `CASAS`), los gestos aprobados, las huellas que cuentan algo.
 **Se entrega** con commit de cada punto, cinco cuadros nuevos de lo mismo en `/tmp/w/miradas/no1/` para otra persona que no sepa nada, `limites.cjs movil` con las dos tierras, `vivos.cjs`, tipos y círculos, y las notas al día. Láminas en `/tmp/w/acto3d/norte_ojos/`. Puerto 5382.

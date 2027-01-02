@@ -23,6 +23,7 @@ import { HalconVivo } from './halcon_vivo';
 import { Hojas } from './hojas3d';
 import { Bandada } from './bandada3d';
 import { Ciervo } from './ciervo3d';
+import { CiervoMonte, ciervoDeMonte } from './ciervo_monte3d';
 import BANCO from './caza_c_banco.json';
 
 const G = globalThis as any, R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), TAU = Math.PI * 2, KM = () => (calidad.movil ? 0.5 : calidad.tope ? 1.5 : 1), lim = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), suave = (a: number, b: number, x: number) => { const t = lim((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -44,9 +45,9 @@ interface Gota { x: number; y: number; z: number; vy: number; t: number; cae: bo
 interface Brote { i: number; o: T.Vector3; q: T.Quaternion; e: number; t0: number; cae: number; sem: number; fuera: boolean }
 
 export class Cetrera {
-  hal: HalconVivo | null = null; hojas = new Hojas(); ban: Bandada; cie: Ciervo; t = 0; j!: Juego; heridas = new Map<Monstruo, Herida>(); gotas: Gota[] = []; brotes: Brote[] = []; cuenta: Record<string, number> = {}; /** el latido de la Cacería, 0 a 1 */ late = 0;
+  hal: HalconVivo | null = null; hojas = new Hojas(); ban: Bandada; cie: Ciervo | CiervoMonte; t = 0; j!: Juego; heridas = new Map<Monstruo, Herida>(); gotas: Gota[] = []; brotes: Brote[] = []; cuenta: Record<string, number> = {}; /** el latido de la Cacería, 0 a 1 */ late = 0;
   private md: Modelo | null = null; private pidio = false; private acc = ''; private tAnt = 99; private hizo = false; private nAnt = ''; private cAnt = 0; private ritmo = 0; private presa: { x: number; z: number; r: number; t: number; x0: number; z0: number; d: number } | null = null; private cazaT = -1; private mando = false; private savia = 0; private surcos: { a: V3; b: V3; t: number; g: number }[] = []; private vistos = new WeakSet<object>(); private amague = { t: 9, x: 0, z: 0, l: 1 }; private ojoT = 0; private hilo = 0; private tocado: Cuerpo | null = null; private mio: ((L: Float32Array) => void) | null = null; private ya = false; private listo = false; private tibio = 0;
-  constructor(public a: Arco) { this.ban = new Bandada(a, this); this.cie = new Ciervo(a, this); G.__cazaC = this; }
+  constructor(public a: Arco) { this.ban = new Bandada(a, this); this.cie = ciervoDeMonte() ? new CiervoMonte(a, this) : new Ciervo(a, this); G.__cazaC = this; }
   get P() { return this.a.P; } get M() { return this.a.P.M; } alt(x: number, z: number) { return this.M.altura(x, z); }
   son(id: string, x: number, z: number, vol: number, tono = 1, en = 0) { this.a.F.son(id, '', x, z, vol, tono * rnd(0.97, 1.04), en); } cae1(k: string) { this.cuenta[k] = (this.cuenta[k] ?? 0) + 1; }
   sabe(id: string) { const H = this.j.heroe; return nivelHab(H.d, id, H.c) > 0; }

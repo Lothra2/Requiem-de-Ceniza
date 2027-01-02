@@ -3,7 +3,7 @@
  "talla": 1.0,
  "alto": 2.3,
  "peso": 1.6,
- "nota": "1,72 m a la cruz, las astas a 3,2 m. El grupo 1 es la piel y no se dibuja: `ciervo3d.ts` pone ahí las hojas. Lo lleva ese archivo, no el actor de siempre.",
+ "nota": "1,72 m a la cruz, las astas a 3,2 m. El grupo 2 es el de ahora: las raíces, las costillas, la cara y las astas. El 0, lo de antes. El 1 es la piel y no se dibuja: `ciervo3d.ts` pone ahí las hojas. Lo lleva ese archivo, no el actor de siempre.",
  "cortes": false,
  "variantes": [
   {
@@ -52,6 +52,11 @@
    "clip": "amenaza",
    "mezcla": 0.1,
    "nota": "baja las astas y escarba"
+  },
+  "pisa": {
+   "clip": "pisa",
+   "mezcla": 0.1,
+   "nota": "levanta la mano, la clava en la tierra en `pisa` y baja las astas"
   },
   "embiste": {
    "clip": "embiste",

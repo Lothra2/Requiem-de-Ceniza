@@ -34,11 +34,11 @@ def _tp(m, v, d=3):
 def empuja(m, lugar, u, hacia, codo, w=1.0):
     """La zurda no agarra: el puño cerrado aprieta contra el palo, por detrás de hacia donde va."""
     X = u_(hacia - u * (hacia * u).sum(-1, keepdims=True)); y = np.cross(u, X); m.mano('l', lugar - X * .112 - y * .095, codo, w); m.orienta('hand_l', qnor(cu.qdem(np.stack([X, y, u], -1))), w); m.dedos('l', 1)
-def hacha(m, B, u, f, r=None, l=None, wr=1.0, wl=1.0, rc=(-.2, .2, 1), lc=(.3, .2, 1), codo_r=(-.9, -.5, -.3), codo_l=(.9, -.5, -.2)):
-    """El hacha con su punta de abajo en `B`, el palo hacia `u` y el filo hacia `f`. `r`: a qué alto del palo va la derecha; `l`: dónde empuja el puño de la izquierda (o None); `rc`: hacia dónde los nudillos; `lc`: hacia dónde empuja; `wr`, `wl`: cuánto la tiene cada una. Todo fijo o por claves."""
+def hacha(m, B, u, f, r=None, l=None, wr=1.0, wl=1.0, rc=(-.2, .2, 1), lc=(.3, .2, 1), codo_r=(-.9, -.5, -.3), codo_l=(.9, -.5, -.2), lp=1):
+    """El hacha con su punta de abajo en `B`, el palo hacia `u` y el filo hacia `f`. `r`: a qué alto del palo va la derecha; `l`: a qué alto la izquierda (o None), cerrada como siempre, con el palo adentro del puño; `rc`, `lc`: hacia dónde los nudillos; `lp`: el pulgar de la izquierda para arriba del palo (1) o para abajo (-1); `wr`, `wl`: cuánto la tiene cada una. Todo fijo o por claves."""
     B, u, f = _tp(m, B), u_(_tp(m, u)), _tp(m, f); m.pon('hacha', B, en_palo(u, f)); m.palo = (B, u, f)
     if r is not None: w = _tp(m, wr, 1); m.empuna('r', B + u * _tp(m, r, 1)[:, None], u, _tp(m, rc), _tp(m, codo_r), w); m.dedos('r', np.where(w > .5, 1.0, .25) if np.min(w) < 1 else 1)
-    if l is not None: empuja(m, B + u * _tp(m, l, 1)[:, None], u, _tp(m, lc), _tp(m, codo_l), _tp(m, wl, 1))
+    if l is not None: w = _tp(m, wl, 1); m.empuna('l', B + u * _tp(m, l, 1)[:, None], u * lp, _tp(m, lc), _tp(m, codo_l), w); m.dedos('l', 1)
 def cara(m, pena=.6, parp=.16, boca=0.0, mira=(0.0, 0.0), ceno=0.0):
     """La cara: `pena`, las puntas de adentro de las cejas para arriba; `parp`, cuánto le pesan los párpados (1 cerrados); `boca`, cuánto abre; `mira`, los ojos (a su izquierda, para arriba), en grados. Todo puede ser por cuadro."""
     for l, s in (('l', 1), ('r', -1)): m.tuerce(f'ceja_{l}', Z_, -s * (17 * np.asarray(pena) - 12 * np.asarray(ceno))); m.tuerce(f'parpado_{l}', X_, 37 * np.clip(parp, 0, 1)); m.tuerce(f'ojo_{l}', Y_, mira[0]); m.tuerce(f'ojo_{l}', X_, -np.asarray(mira[1]))
@@ -82,7 +82,7 @@ BRAZO_L = (.395, .828, TZ + .120); EN_BRAZO_L = ((-.20, .16, .965), (-.30, .93, 
 def sentado_(m, cabeza=(-6, -16, -9), lugar=(0, ASIENTO + .115, TZ), puno=True, parp=.72):
     cara(m, .55, parp, 0, (0, -14)); m.dobla(1, x=-2, z=-2); m.cabeza(*cabeza); posa(m, [(0, lugar)], [(0, (0, -3, 0))], dict(l=[(0, .165, TZ + .405, 12)], r=[(0, -.210, TZ + .640, -20, 0, (-.2, .9, 1))]), piso=False)
     if puno: mano_en(m, 'l', [(0, 'm', BRAZO_L, *EN_BRAZO_L, 1)])
-RECOSTADA = ((-.620, 0, TZ + .560), (.13, 1, -.27), (-.85, 0, .55))                                      # el hacha, apoyada en el brazo del trono
+RECOSTADA = ((-.512, 0, TZ + .352), (.045, 1, -.035), (-.85, 0, .55)); AGARRA = .880                                      # el hacha, parada contra el pomo del brazo del trono, y él agarrado de ella
 def clips(p, solo=None):
     O = []; quiero = lambda n: solo is None or n in solo
     def hecho(n, T, fps, bucle, f_):
@@ -90,8 +90,8 @@ def clips(p, solo=None):
         m = Acto(p, T, fps, bucle); ev = f_(m) or {}; m.puestos = True; z = ev.pop('zancada', None); pi = ev.pop('pistas', None); k = m.listo(n, **ev.pop('ev', ev)); k.update({'zancada': z} if z else {}); k.update({'pistas': {**(k.get('pistas') or {}), **pi}} if pi else {}); O.append(k)
     # ---- las tres de la lámina
     def pose_pie(m): espera(m, gi=6, al=12, pena=.8, ojos=(0, -8)); posa(m, [(0, PIE)], [(0, (6, 2, -2))], quietos(m), piso=False); puno_en(m, (0, VIENTRE)); baston(m)
-    def pose_sienta(m): sentado_(m, (-4, -6, -3)); mano_en(m, 'r', [(0, 'm', BRAZO_R, *EN_BRAZO_R, .1)]); hacha(m, *RECOSTADA)
-    def pose_alza(m): cara(m, 1.0, .05, .35, (0, -14)); m.dobla(1, x=-13, y=-8); m.cabeza(4, -6, 4); posa(m, [(0, (.0, .945, .0))], [(0, (-10, -4, 0))], dict(l=[(0, .190, .250, 14)], r=[(0, -.180, -.170, -34)]), piso=False); hacha(m, (.250, 1.600, .330), (-.36, .74, -.57), (-.1, .60, .80), r=.66, l=.10, rc=(-.2, .7, .7), lc=(.0, .6, .8), codo_r=(-1, .2, .2), codo_l=(1, -.1, .3))
+    def pose_sienta(m): sentado_(m, (-4, -6, -3)); hacha(m, *RECOSTADA, r=AGARRA, rc=(.25, .1, 1))
+    def pose_alza(m): cara(m, 1.0, .05, .35, (0, -14)); m.dobla(1, x=-13, y=-8); m.cabeza(4, -6, 4); posa(m, [(0, (.0, .945, .0))], [(0, (-10, -4, 0))], dict(l=[(0, .190, .250, 14)], r=[(0, -.180, -.170, -34)]), piso=False); hacha(m, (.250, 1.600, .330), (-.36, .74, -.57), (-.1, .60, .80), r=.66, l=.10, rc=(-.2, .7, .7), lc=(-.74, .15, .65), codo_r=(-1, .2, .2), codo_l=(1, -.1, .3))
     for n, f_ in (('pose_pie', pose_pie), ('pose_sienta', pose_sienta), ('pose_alza', pose_alza)): solo and n in solo and hecho(n, .1, 10, False, f_)
     # ---- esperar. No respira: el que dejó de respirar y siguió hablando es él
     def quieto(m):
@@ -105,14 +105,14 @@ def clips(p, solo=None):
     hecho('alerta', 1.8, 14, False, alerta)
     # ---- el trono. Una gota que le cae cada tanto de la punta de la barba, y nada más
     def sentado(m):
-        sentado_(m, parp=.78); mano_en(m, 'r', [(0, 'm', BRAZO_R, *EN_BRAZO_R, .1)]); hacha(m, *RECOSTADA); T_, Q_ = m.mundo(); i = m.e.i['gota']; pa = Q_[0, m.e.p[i]]; y = T_[0, i][1]; g = 3.9; cae_ = np.where(m.t < 5.2, .016 * sm(2.0, 5.2, m.t), .016 + .5 * g * np.maximum(0, m.t - 5.2) ** 2); cae_ = np.where(cae_ > y - .005, 0, cae_); open(f'{C.TMP}/gota.txt', 'w').write(f'{T_[0, i][0]:.4f} {T_[0, i][2] - TZ:.4f}'); return dict(pistas={'gota': qrot(np.broadcast_to(qinv(pa), (m.n, 4)), np.stack([0 * cae_, -cae_, 0 * cae_], 1))}, ev=dict(gota=5.2 + math.sqrt(max(.01, 2 * (y - .02) / g))))
+        sentado_(m, parp=.78); hacha(m, *RECOSTADA, r=AGARRA, rc=(.25, .1, 1)); T_, Q_ = m.mundo(); i = m.e.i['gota']; pa = Q_[0, m.e.p[i]]; y = T_[0, i][1]; g = 3.9; cae_ = np.where(m.t < 5.2, .016 * sm(2.0, 5.2, m.t), .016 + .5 * g * np.maximum(0, m.t - 5.2) ** 2); cae_ = np.where(cae_ > y - .005, 0, cae_); open(f'{C.TMP}/gota.txt', 'w').write(f'{T_[0, i][0]:.4f} {T_[0, i][2] - TZ:.4f}'); return dict(pistas={'gota': qrot(np.broadcast_to(qinv(pa), (m.n, 4)), np.stack([0 * cae_, -cae_, 0 * cae_], 1))}, ev=dict(gota=5.2 + math.sqrt(max(.01, 2 * (y - .02) / g))))
     hecho('sentado', 8.0, 12, True, sentado)
     def levantarse(m):
         t = m.t; D = m.D; cara(m, pista(t, (0, .55), (.9, .7), (2.4, .2), (2.7, 1.0), (D, .8)), np.clip(pista(t, (0, .78), (.35, .78), (.75, .10), (2.2, .25), (2.45, .8), (2.8, .1), (D, .16)), 0, 1), pista(t, (0, 0), (2.2, .05), (2.5, 1.0), (3.1, .5), (4.2, .1), (D, .05)), (0, pista(t, (0, -14), (.9, -2), (D, -6))))
         fz = onda(t, (1.1, 0), (1.5, 1), (1.72, 1), (1.85, 0), (2.1, .2), (2.42, 1.3), (2.6, .2), (3.0, .8), (3.9, .4), (4.5, 0)); m.dobla(1, x=pista(t, (0, -2), (1.0, -2), (1.55, 9), (1.80, -3, 'g'), (2.25, 2), (2.60, 24, 'g'), (3.4, 24), (4.3, 12), (D, 7)), z=-2.3); tiembla(m, 1.5 * fz); m.cabeza(pista(t, (0, -6), (.9, 2), (D, 4)), pista(t, (0, -16), (.35, -16), (1.0, 6), (1.75, 14), (2.6, 4, 'g'), (3.4, 10), (D, 12)), pista(t, (0, -9), (1.0, 0), (D, 3))); S0 = (0, ASIENTO + .115, TZ)
         posa(m, [(0, S0), (1.05, S0), (1.55, (0, ASIENTO + .128, TZ + .035)), (1.80, (0, ASIENTO + .112, TZ - .002), 'g'), (2.25, (0, ASIENTO + .115, TZ + .005)), (2.62, (0, ASIENTO + .180, TZ + .130), 'g'), (3.35, (.01, .800, TZ + .270)), (4.2, (.03, .935, -.060)), (D, PIE)], [(0, (0, -3, 0)), (1.05, (0, -3, 0)), (1.55, (0, 6, 0)), (1.80, (0, -4, 0), 'g'), (2.25, (0, 2, 0)), (2.62, (0, 17, 0), 'g'), (3.35, (2, 20, -3)), (4.2, (5, 7, -3)), (D, (6, 2, -2))], dict(l=[(0, .165, TZ + .405, 12), (D, .165, TZ + .405, 12)], r=[(0, -.210, TZ + .640, -20, 0, (-.2, .9, 1)), (3.30, -.210, TZ + .640, -20, 0, (-.2, .6, 1)), (3.55, 'w', (-.205, .190, .205), (-24, -6, 0), (-.25, .3, 1)), (3.85, -.190, .130, -30, 0, (-.25, 0, 1), 'g'), (D, *DER)]), piso=False)
-        mano_en(m, 'l', [(0, 'm', BRAZO_L, *EN_BRAZO_L, 1), (2.9, 'm', BRAZO_L, *EN_BRAZO_L, 1), (4.3, 'c', VIENTRE, *DENTRO, CODO_L, 1), (D, 'c', VIENTRE, *DENTRO, CODO_L, 1)]); mano_en(m, 'r', [(0, 'm', BRAZO_R, *EN_BRAZO_R, .1), (.9, 'm', BRAZO_R, *EN_BRAZO_R, .1), (1.3, 'm', (-.50, .93, TZ + .40), (-.2, .1, .97), (.3, .9, 0), (-.9, -.4, -.3), .2), (D, 'm', (-.50, .95, TZ + .42), (-.2, .1, .97), (.3, .9, 0), (-.9, -.4, -.3), .2)])
-        hacha(m, [(0, RECOSTADA[0]), (1.35, RECOSTADA[0]), (2.0, (-.560, 0, .250)), (D, PALO0[0])], [(0, RECOSTADA[1]), (1.35, RECOSTADA[1]), (2.0, (.04, 1, -.10)), (3.4, (.03, 1, -.06)), (D, PALO0[1])], [(0, RECOSTADA[2]), (D, PALO0[2])], r=[(0, .93), (2.2, .93), (3.6, 1.06), (D, PALO0[3])], wr=[(0, 0), (1.15, 0), (1.45, 1), (D, 1)], rc=(.25, .1, 1)); return dict(cruje=1.35, arranca=2.50, piso=3.42, planta=3.85)
+        mano_en(m, 'l', [(0, 'm', BRAZO_L, *EN_BRAZO_L, 1), (2.9, 'm', BRAZO_L, *EN_BRAZO_L, 1), (4.3, 'c', VIENTRE, *DENTRO, CODO_L, 1), (D, 'c', VIENTRE, *DENTRO, CODO_L, 1)])
+        hacha(m, [(0, RECOSTADA[0]), (1.35, RECOSTADA[0]), (1.72, (-.545, .085, .070)), (2.05, (-.560, 0, .250), 'g'), (D, PALO0[0])], [(0, RECOSTADA[1]), (1.35, RECOSTADA[1]), (2.0, (.04, 1, -.10)), (3.4, (.03, 1, -.06)), (D, PALO0[1])], [(0, RECOSTADA[2]), (D, PALO0[2])], r=[(0, AGARRA), (1.35, AGARRA), (2.2, .93), (3.6, 1.06), (D, PALO0[3])], rc=(.25, .1, 1)); return dict(cruje=1.35, arranca=2.50, piso=3.42, planta=3.85)
     hecho('levantarse', 5.2, 16, False, levantarse)
     def caminar(m): cara(m, .7, .18, .05, (0, -8)); r_ = anda(m); puno_en(m, (0, VIENTRE), (m.D * .55, tuple(np.add(VIENTRE, (0, -.014, .006)))), (m.D, VIENTRE)); return r_
     hecho('caminar', 2.25, 20, True, caminar)

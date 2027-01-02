@@ -10,7 +10,7 @@ def arma(gota=None):
     p = persona(); p.L = []; p.id = 'trono_hjaldur'; A = ASIENTO; en = lambda z0: (lambda x, y, z: n3(x, y, z - HI.ZT + z0)); ru, k = (.0045, 15, 3), .012
     c = p.masa(); w = en(AT); HI.trenza3(c, w, HI.POSTE, 0, A + .070, fa=.3); HI.trenza3(c, w, -HI.POSTE, 0, A + .165, fa=.9); HI.corta_en(c, w, HI.POSTE, A + .070, (.35, 1, .45)); HI.corta_en(c, w, -HI.POSTE, A + .165, (-.5, 1, .25))          # los dos pedazos, quebrados
     for s in (1, -1):
-        v = en(.275); HI.trenza3(c, v, s * .405, 0, BRAZO - .055, r=.029, fa=s); c.huevo((s * .405, BRAZO - .006, .292), (.054, .050, .062), k=.02); c.huevo((s * .405, BRAZO - .002, .340), (.032, .030, .030), k=.02)       # el pomo de adelante, redondo de tanta mano
+        v = en(.275); HI.trenza3(c, v, s * .405, 0, BRAZO - .055, r=.029, fa=s); c.huevo((s * .405, BRAZO - .030, .292), (.050, .042, .060), k=.02); c.huevo((s * .405, BRAZO - .034, .342), (.030, .028, .028), k=.02)       # el pomo de adelante, redondo de tanta mano
         c.caja((s * .405, BRAZO - .030, .015), (.046, .026, .290), r=.018, k=.01, ru=ru); c.caja((s * .405, .345, .010), (.017, .300, .255), r=.006, ru=ru); [c.tubo([(s * .424, .13, z0), (s * .428, .36, z0 + .035 * s_), (s * .424, .62, z0)], .011, k=.008) for z0, s_ in ((-.13, 1), (-.13, -1), (.10, 1), (.10, -1))]      # los costados, con su trenza
         c.cap((s * .405, .085, .275), (s * .405, .085, AT), .034, .034, k=k, ru=ru)
     c.cap((-.405, A - .050, .262), (.405, A - .050, .262), .042, .042, k=k, ru=ru); c.cap((-.405, .085, .268), (.405, .085, .268), .030, .030, k=k, ru=ru); c.cap((-.30, A - .05, AT), (.30, A - .05, AT), .036, .036, k=k, ru=ru); c.caja((0, .26, .262), (.385, .165, .012), r=.005, ru=ru)

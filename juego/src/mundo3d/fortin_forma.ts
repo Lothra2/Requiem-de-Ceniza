@@ -64,9 +64,9 @@ export const REDIL = { a: 43.6, b: -14.6, r: 4.6, boca: 2.6 };
 export const PIEDRA_REY = { a: -38.6, b: -43.4 };
 /** Los costados, del lado de la cámara: roca baja, que no tape a nadie de los de arriba. */ const bajito = (b: number, mas: number) => mz(7.5, 4.6, ss(31, 52, b)) + mas;
 /** Donde se junta el agua que baja y se hiela: [a, b, medio largo, medio ancho]. Solo cambia la pintura del piso. */
-const HELADAS: R4[] = [[-35, -36.6, 7.4, 1.5], [18.4, -31.8, 4.4, 2.1]], helada = (a: number, b: number, o: number) => HELADAS.some(([x, y, r, s]) => Math.hypot((a - x) / r, (b - y) / s) < 1 + o * 0.2);
+export const HELADAS: R4[] = [[-35, -36.6, 7.4, 1.5], [18.4, -31.8, 4.4, 2.1]], helada = (a: number, b: number, o: number) => HELADAS.some(([x, y, r, s]) => Math.hypot((a - x) / r, (b - y) / s) < 1 + o * 0.2);
 /** Qué hay en (a, b): su altura, si se camina y con qué se pinta. Sin las casas ni los bultos (`pisa` los descuenta). */
-export function suelo(a: number, b: number): { h: number; pisa: boolean; m: number } {
+function sueloLlano(a: number, b: number): { h: number; pisa: boolean; m: number } {
   for (const q of TIRAS) if (!q.tabla) { const h = enTira(q, a, b); if (h !== null) return { h, pisa: true, m: q.m }; } for (const c of CASAS) if (adentro(c, a, b)) return { h: c.y, pisa: true, m: c.id === 'sala' ? M.salon : M.turba }; for (const c of CASAS) if (alFondo(c, a, b)) return { h: c.y, pisa: false, m: c.id === 'sala' ? M.salon : M.turba };
   const o = onda(a, b);
   if (b < -47.6 + o * 0.3) { const f = -47.6 - b; return { h: Y.alto + 1.4 + f * 1.55 + grano(a * 0.4, b * 0.4) * Math.min(2.6, f * 0.3) + Math.max(0, Math.abs(a) - 20) * 0.1, pisa: false, m: M.pizarra }; } // la montaña
@@ -153,3 +153,6 @@ export const PATIO = { viaje: [-6.4, 21.4] as P2, baul: [6.6, 14.8] as P2, centr
 export const SUBEN: Record<string, { baja: P2[]; trampa: P2 | null }> = { sigrun: { baja: [[-1.4, 5.8], [-2, 1]], trampa: [-7.8, -4.2] }, vigdis: { baja: [[-27, 9.8]], trampa: [-23.6, -4] }, hakon: { baja: [[31.4, 4.6], [31.6, 0]], trampa: [31, -4] }, halla: { baja: PRESTADOS4 ? [[-18.4, 45.5], [-29, 45.3], [-30, 44.7]] : [[-12.6, 44.95], [-18.4, 45.1], [-29, 45.3], [-30, 44.7]], trampa: [-26.2, 34.9] }, una: { baja: PRESTADOS4 ? [[10.2, 45.7], [8.6, 44.8]] : [[19.4, 46.3], [10.2, 45.9], [8.6, 44.8]], trampa: [12, 34.9] }, ketil: { baja: PRESTADOS4 ? [[19, 45.7], [8.8, 45.5], [8.6, 44.8]] : [[21.4, 46.2], [8.8, 45.7], [8.6, 44.8]], trampa: [12, 34.9] }, orm: { baja: [[61.7, 13.6], [60.2, 10], [59.6, 6.2]], trampa: [56.8, -4] }, kari: { baja: [[21, -38.2]], trampa: null } };
 /** Las casas que tienen plato para el que trae noticias: dónde te lo ponen (en la puerta de abajo). */
 export const MESAS: Record<string, P2> = { gemela: [-27.4, 45.2], guante: [11.6, 45.2], perro: [57, 7.2], familia: [44.6, 10.4], sigrid: [31, 10.2], siete: [-13.4, 11.2], eirik: [-24, 10.6], padre: [22.6, -38.6], ulfar: [44, -27] };
+/** Hasta dónde se mete la nieve en el hielo del puerto. La orilla derecha, pintada en celdas que van en rombo, salía en picos parejos: de noche eran montañas. Ahora va y viene, y nunca sube por la cuesta. Solo cambia la pintura. */
+const ORILLA4 = (a: number) => 66 + 1.5 * Math.sin(a * 0.42 + 1) + 1.1 * Math.sin(a * 1.07) + 0.5 * Math.sin(a * 2.3 + 2);
+export function suelo(a: number, b: number): { h: number; pisa: boolean; m: number } { const s = sueloLlano(a, b); return s.m === M.hielo && s.h < 0.6 && b > 60 && b < ORILLA4(a) && !(globalThis as any).__bordesSierra ? { ...s, m: M.nieve } : s; }

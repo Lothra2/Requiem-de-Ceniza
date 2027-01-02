@@ -25,7 +25,7 @@ float raja(vec2 p, float e) { float v = rl(p) * .74 + rl(p * 2.7 + 5.) * .26, g 
 export const NIEVE_PESO = /* glsl */ `
 #ifdef NIEVA
   ${MUERDE}
-  float nvD; { float e0 = texture(uEstado, (vW.xz + uMapa.zw) * uMapa.xy).x, ru = rn(vec2(q) * .11) * .6 + rn(vec2(q) * .34) * .4; nvD = smoothstep(.05, .6, e0 + (ru - .5) * .36 * step(.012, e0)); nvD = max(nvD, smoothstep(.74, .56, N.y + (ru - .5) * .22)); int nb = int(uNieve.x + .5); float ha = 0.; for (int i = 0; i < 8; i++) if (((nb >> i) & 1) == 1) { ha += w[i]; w[i] *= 1. - nvD; } w[int(uNieveB.x + .5)] += nvD * ha; }
+  float nvD; { float e0 = texture(uEstado, (vW.xz + uMapa.zw) * uMapa.xy).x, ru = rn(vec2(q) * .11) * .6 + rn(vec2(q) * .34) * .4; nvD = smoothstep(.05, .6, e0 + (ru - .5) * .36 * step(.012, e0)); nvD = max(nvD, smoothstep(.74, .56, N.y + (ru - .5) * .22) * (uPizarra.x > 1.5 ? smoothstep(2.0, 3.3, vW.y) : 1.)); /* (en la orilla del puerto la cuesta se pelaba triángulo por triángulo: picos parejos, que de noche eran montañas) */ int nb = int(uNieve.x + .5); float ha = 0.; for (int i = 0; i < 8; i++) if (((nb >> i) & 1) == 1) { ha += w[i]; w[i] *= 1. - nvD; } w[int(uNieveB.x + .5)] += nvD * ha; }
 #endif
 `;
 

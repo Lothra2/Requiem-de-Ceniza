@@ -64,8 +64,8 @@
  "marchas": [
   {
    "clip": "caminar",
-   "zancada": 2.506,
-   "natural": 2.46
+   "zancada": 2.389,
+   "natural": 2.34
   }
  ],
  "punto": true,

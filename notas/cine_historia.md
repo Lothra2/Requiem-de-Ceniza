@@ -585,3 +585,63 @@ tomas del motor que funcionan.
   `__introSinLaminas`), capturas en `/tmp/requiem-pruebas/intro_laminas/flujo/<vista>`. Las láminas por toma con
   `LAMINA=1 SOLO=lamina_1,... t1401_intro.cjs` (en `/tmp/requiem-pruebas/intro2/lam_<vista>`, copias en
   `/tmp/requiem-pruebas/intro_laminas/lamina_<vista>.png`).
+
+## El cierre del acto 3 en 3D (2 ene 2027)
+
+**La idea, en una frase: les devuelven una sola mañana, y nadie la usa para nada grande.** El tambor que sonó todo el acto se calla a mitad del toque (largo, corto, largo, y el corto no llega), y recién ahí se nota que sonaba. El río se va de la ciudad, los de esa noche tienen un minuto de día, y cada uno
+hace una cosa chica: una apaga el farol que prendía, otra cierra la puerta que la tuvo afuera, el que no soltaba los palos los deja sobre el cuero, el carcelero y el preso guardan un banco entre los dos. Pasa una sábana por delante y ya no están. Los vivos llegan un minuto tarde, cae algo blanco, y el que lo escribe todo no sabe qué
+palabra poner. Lo que suena lejos ya no es el tambor. Dos frases habladas en toda la película («Gracias. Van tres.» y «¿Y esto cómo se llama?»), y esperan que Rick las lea. Las seis líneas de `PELICULA[3]` siguen en el Libro: no se contradicen.
+
+**Cambia según lo que uno hizo, y no lo dice** (`loQueHizo`, cierre_acto3.ts, solo lee la partida). Al que nadie le quitó lo suyo lo encuentra el sol todavía de agua, en lo mismo de todas las noches, y lo seca.
+
+| lo que hizo | si sí | si no |
+|---|---|---|
+| la tranca, la viga, el tambor, la llave (`hundida3d.hecho`) | cada uno hace su cosa, con la ciudad pintada alrededor | la madre con la frente en la puerta (queda la mano mojada), la farolera que no llega a la mecha, los palos que caen solos, el guardia de rodillas al lado de la llave, que ahora se ve |
+| los seis | la fila entera mira para el río desde la azotea | los que falten no están |
+| le preguntó a Nahue (`palacio3d.fin`) | el río se va porque ella se lo lleva puesto, sin darse vuelta | se va solo |
+| los nombres del barro (`visto3d`) | una luz en el agua por cada nombre, y la nieve apaga dos | el agua sin nada |
+| la campana de Ixel (`misiones.m3_ixel`) | cuelga en la barca, y zumba sola con cada paso | no está |
+| los hijos del Vientre (`vientre3d.paridos`) | están detrás de él, levantan la cabeza cuando el golpe no vuelve, y al final ponen las manos para agarrar la nieve | no hay nadie |
+
+| toma | segundos | dónde |
+|---|---|---|
+| `ultimo`, el héroe de frente y ella caída detrás | 8,2 | el Vientre |
+| `cuero`, el Gran Tambor de la Selva sin nadie que le pegue, tres segundos de nada, y un pájaro | 9,6 | un pedazo de selva aparte |
+| `seco`, la cola de encaje calzada abajo y la ciudad que se pinta | 8,8 | las Calles |
+| `farol`, `puerta`, `palos`, `banco` | 3,9 · 4,3 · 4,1 · 4,5 | donde vive cada uno |
+| `nadie`, la sábana, y Vesperio, que estaba | 7,6 | la azotea de la esquina |
+| `rio`, Oyá, Ixel y la hija de alguien | 12,6 | el pie de la calzada |
+| la última (`Marca3`), el copo que se apaga en el pecho, el aliento, otra vez eso, y la cámara que sube | 6 + 3,5 | el Vientre |
+
+| archivo | qué tiene |
+|---|---|
+| `mundo3d/cierre_acto3.ts` | las tomas, lo que cambia, el paso del cierre, `repasaCierre` (desde el Libro, sin el Vientre) |
+| `mundo3d/cine_alba.ts` | la tierra (`a3_alba`): las Calles de verdad (`vistela`) con el sol de la mañana y la nube (`Hora`), y lo tallado para la película (`Cosas`) |
+| `mundo3d/cine_gente3.ts` | `Figura` (uno de esa noche mandado por la toma) y cada cosa chica, escrita como los gestos de `noche_gestos.ts` |
+| `mundo3d/foco3d.ts` | **el desenfoque, para cualquier toma**: `enfoca().pon(pintor, camara, celdas, cuanto)`. Dos láminas, lo nítido no se toca |
+| `hornear/sonido/peli3.py`, `acto1/sonido/pe.bin` | los 23 sonidos (banco `pe3`). `SAL=<carpeta>` los deja en wav |
+
+**Cómo entra.** `cierres3d.ts` ya la sabe (acto 3): al morir la Madre la pide main.ts igual que las otras dos, no hay que enganchar nada más. A mano, `__cierre3.corre('todo' | 'nada')` la corre donde uno esté en el Vientre, sin pelea. Desde el Libro, «Cierre del acto 3» la vuelve a pasar filmada en el mundo. `__sinCierre3`
+vuelve a la de antes, `__sinFoco3` le saca el desenfoque.
+
+**Probarla.**
+```
+HIZO=todo|nada|puerta,campana node juego/herramientas/acto3d/cierre3.cjs /tmp/x.jpg '{"w":450,"h":253,"cols":2,"tomas":[{"i":"rio","ts":[5,9.9]},{"i":"marca","ts":[3]}]}'   # láminas, con turno.sh nav. QS=movil=1, QUIEN=templario. "video": "x.mp4" la graba cuadro a cuadro
+SOLO=corre,salta,repasa node juego/herramientas/acto3d/cierre3_pagina.cjs /tmp/carpeta [pc|movil|parado]      # la página de verdad: entera, saltándola, y desde el Libro, con los tirones contados
+```
+
+**Lo que se aprendió.**
+- **El silencio se escribe antes.** El toque se corta a la mitad (falta el corto): el oído lo espera, y por eso se nota. Medido en la mezcla, el golpe se apaga a los 4,8 s y hasta los 7,1 no hay nada (-100 dB), ni una cama ni una gota. Hay que callar también el ambiente de la tierra donde uno está: `entorno(j, dt, 0)` en cada cuadro.
+- **Irse no lleva efecto.** Se probó pensarlo con luz y con agua: con la sábana que tapa el cuadro entero alcanza, y da más impresión. El único que queda es el que nadie había visto.
+- **La misma toma dos veces, con la gente y sin ella**, cuenta más que una toma nueva. La versión del que no hizo nada no es una película más corta: es la misma, y se nota lo que falta.
+- **Lo que mira para el río mira para uno.** La ciudad solo tiene las caras que ve el juego (sur y este): la cámara siempre mira para el norte o el oeste, y la gente, que mira para el agua, queda de frente.
+- Una toma de cerca con sol rasante necesita que el sol venga un poco de donde está la cámara (`rumbo` 158 a 172): con el del amanecer de verdad las caras y las paredes quedan en sombra. Cada toma tiene su hora, y no se nota.
+- Un copo o una chispa pegada al lente es un cuadrado: se sortean a más de cinco celdas. Y el aliento en la boca de una nena de lejos es un barbijo: va corrido para un costado y casi nada.
+- El primer cuadro de cada toma se pinta en negro mientras se arma la tierra (`calienta`): así la tarjeta arma sus programas ahí y no en un corte.
+- Un cuerpo de la gente se agarra con `Figura` y `Rig` aunque no sea de esa noche (la nena es `al2_nina`, los hijos `hombre_cienaga`, que no tiene dedos: `noche_rig.ts` ya lo aguanta).
+
+**Lo medido.** 63,6 s las nueve tomas y 9,5 la última, que ya vuelve al juego: 73 en total. La tierra se arma en 3,2 a 5,1 s en la nube cargada (lo que dura el negro, con los aros del tambor encima). Los sonidos pesan 877 KB. En modo teléfono, por toma: las de cerca piden de 185 a 211 llamadas y de 353 a 363
+mil triángulos (lo que pide la ciudad jugando), el banco 288 y 525, y las abiertas de 340 a 390 y de 730 a 810 (la de la mañana lleva después menos gente y sin su sombra). Ningún programa pasa de 9 texturas ni de 16 varyings y ninguno falla al enlazar (`{"mide": 1}` en `cierre3.cjs`, `QS=movil=1`). `circulos.py`, 0.
+
+**Flojo.** Los tirones no se pudieron medir de verdad: la nube pinta sin tarjeta y va a un cuadro por segundo, así que falta verla en un iPhone y en un PC. Nadie oyó los sonidos, solo se midieron. La cara de la farolera es la de siempre, hecha para verse de lejos, y es la más floja de las de cerca. El cuero sigue con la pintura de
+revoque de la Selva, que tira a musgo. El hocico del perro y la cabeza del niño quedan fuera de foco delante de la puerta. La primera y la última toma dependen de cómo termine vestido el Vientre (`ubica` corre al héroe para el sur del chorro). El que ya vio la ciudad de noche la reconoce, pero nadie que no sepa nada la miró todavía.

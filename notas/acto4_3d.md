@@ -152,7 +152,7 @@ Una tierra es nevada si su tema lleva `nieve` (`temas3d.ts`, `DeNieve`). Con eso
 2. **Glaciar, Cripta, Grieta** y el druida (tres cuerpos). Se publica.
 3. **Cuevas, Trono, Hjaldur y la película.** Batería de los cuatro actos.
 
-## El Fortín (`a4_fortin`), en gris y cerrado (2 ene 2027)
+## El Fortín (`a4_fortin`), vestido y cerrado (2 ene 2027)
 
 **La idea que se recuerda: el pueblo tiene dos calles.** Cada casa está metida en la cuesta y tiene dos puertas. La de abajo da a la calle de adelante: trabajo, gente, nieve pisada. La otra es una trampa en el borde de atrás del techo, sale una altura más arriba y mira a la montaña: ahí está el banco, el plato y la lámpara. Así que hay
 una calle para los que están y otra para los que faltan, las dos van del puerto a la puerta norte, y se tocan en los callejones. Nadie lo dice. Desde la calle de adelante se ven las lámparas por encima de los techos, y hay que buscar por dónde se sube.
@@ -215,7 +215,8 @@ que no lo aprendió se queda parado delante, pensando, y se abre.
 | `mundo3d/fortin_forma.ts` | **todas** las medidas, en `a` y `b` como el Muelle: alturas (`Y`), `TIRAS`, `CASAS`, `PUESTOS`, `BULTOS`, por dónde sube cada uno (`SUBEN`), lo que se cierra (`CIERRAN`) |
 | `mundo3d/fortin_puestos.ts` | los estados, los textos, la gente, y lo que llaman las otras tierras: `trae`, `encuentra`, `cuenta`, `estados` |
 | `mundo3d/guion_fortin.ts` | las horas, la gente que va a servir, el petirrojo, las puertas, el calor, los pies descalzos, las tres miradas |
-| `mundo3d/fortin_gris.ts` | lo que se ve, en gris (ya con las pinturas del norte) |
+| `mundo3d/fortin_obras.ts` y los que trae | lo que se ve, vestido: abajo, «Cómo quedó vestido» |
+| `mundo3d/fortin_gris.ts` | lo mismo en gris, detrás de `__fortinGris` (antes de cargar) |
 | `mapas/a4_fortin.ts` | el plano: lugares, cofres, huellas de antes, quién está. `mapas/norte.ts`: la luz y las pinturas, para todas |
 
 La partida solo gana `fortin3d` (opcional) y los `tibio:` de siempre en `visto3d`.
@@ -233,14 +234,64 @@ A mano, `__acto4` antes de abrir y `__ir('a4_fortin')`. `__fortin4.ya(a, b)`, `.
 tarda 4,8 s y la puerta abre a los 6. De 23 cosas que se pueden hacer (misiones, decisiones, hallazgos) 20 cambian algo a la vista, y los diez puestos cambian con alguna. Las tres que no: `m4_aliento`, `m4_barbaro` (cambia el yunque: tres golpes seguidos y una pausa, como una risa) y detener a Vigdis. Tres noches enteras: cada uno sirve el suyo y vuelve, nadie pisa donde no se pisa. El guion cuesta 0,01 ms por cuadro sin dibujar. En el banco, de 182 a 293 llamadas y de 230 a 476 mil triángulos (lo más caro, los corrales: ocho veces el cuerpo de Thor). En modo teléfono, de 154 a 235 llamadas y de 164 a 231 mil triángulos, menos que el Muelle. En la página de verdad, sin errores: la
 llegada, la puerta con el petirrojo y el primer plato caminando con el ratón, la hora del plato, la puerta norte, la salida (dice que el camino todavía no se abre) y el banco del muelle.
 
-### Lo que le toca a quien lo vista
+### Cómo quedó vestido (2 ene 2027)
 
-**La luz.** La hora azul es la base y la noche la trae el guion (`luz()`, entre `luzNorte` 0 y 2). Los bancos de la calle de atrás tienen que leerse de un vistazo: la lámpara es la única luz cálida de esa calle, la de adelante tiene el fuego de la sala, la fragua y la casa del aceite. La noche con las ocho lámparas contra la roca negra ya funciona en
-gris: no agregarle luces. El banco de la punta del muelle se ve antes que cualquier otra cosa al llegar, y así tiene que quedar. Al que se le apaga la lámpara, su pedazo de calle se queda oscuro de verdad.
+**Las cinco manos.** La gente de Hrimgard hace todo con lo mismo: el tepe cortado en sesgo y puesto en dos rumbos, la tabla alquitranada, la soga con su piedra, el hielo aserrado y **la trenza de tres con un plomo en la punta**. La trenza es su signo: está tallada en los postes de la sala y de la puerta norte, cuelga cortada de las lápidas, y
+cerrada en un aro corona las dos puertas y el sitio de la silla. Quien haga otra tierra del norte, que la use. **El único rojo que no es sangre es el pecho del petirrojo**: ninguna lana, ningún escudo, ninguna correa es roja (`LANA`). La excepción es el guante, que era de ella.
 
-**Los materiales.** La casa es turba por capas con la nieve encima y tablas negras, y el techo sigue la cuesta (por detrás se camina hasta el borde). Abajo, hielo cortado: el muro lo hizo Halla, bloque por bloque, y adentro de alguno hay algo. La tripa de foca deja pasar la luz: el que está detrás se ve en sombra. Los platos, de barro rojo, son
-la única cosa pequeña que tiene que distinguirse boca arriba o boca abajo a distancia de juego (medio radio de celda, no achicarlos). Los bancos no juntan nieve mientras a alguien lo esperan: los barren. La montaña, pizarra con colmillos, y que no sea solo la pared de arriba: los muros que sostienen las alturas son de la misma piedra. El muro que
-da a la cámara, bajo (`bajito` en `suelo`): la primera versión tapaba el rincón de los muñecos.
+**De quién es cada casa, sin leerlo**
+
+| casa | lo que se ve |
+|---|---|
+| Halla | la ventana es un vidrio de hielo con luz atrás. Dos sierras y dos tenazas: unas usadas, las otras con escarcha. En la pila que tiene al lado, un bloque aserrado justo por el medio de una cara |
+| la sellada | tepes en la puerta, una tabla atravesada, el plato boca abajo en el umbral y los carámbanos más largos del pueblo, que nadie rompe |
+| el depósito | la puerta doble con su tranca, el pescado en la vara, la red y los remos |
+| Una y Ketil | la ventana de tripa, un cuero estirado en su bastidor, las vejigas infladas y el barril de sal. Afuera, las vueltas de tripa, los cueros con sus aletas y una camisa |
+| el aceite | la grasa colgada, los cazos, la olla y la repisa de las diez jarras (a la altura de los ojos: abajo las tapaba el dintel) |
+| Kari | el fuego apagado, la cama grande hecha y la chica deshecha, un silbato a medio tallar. En la pared tiznada, la forma limpia de unas raquetas grandes. Las chicas siguen colgadas |
+| huéspedes | lo que dejaron los que vinieron de lejos: un sombrero de palma con nieve, una manta rayada, un capote claro, las botas a la puerta |
+| Asa | las madejas que se helaron tiesas, sopladas para un lado, con su gota en la punta. Adentro el telar, las tinas y los ovillos |
+| Vigdis | las noches contadas a cuchillo en la tabla, el capote de él cepillado y sus botas al derecho. En la entrada, dos rodillas, dos manos y una oreja gastadas en las tablas |
+| la fragua | los martillos por tamaño, y abajo, a la altura de una niña, un delantal, un martillo y un banquito. Están limpios |
+| Hakon | ventanas cerradas, una herradura de otra medida por cada hijo, las rayas de cuánto crecían y el trineo chico que nadie movió |
+| Orm | siete arneses y un clavo solo con su collar, la puerta rasguñada, los huesos |
+| la sala | los siete escudos (cada uno hecho por su dueño: uno es la puerta de su casa), la mesa con siete puestos, siete cueros hundidos alrededor del fuego, los siete plomos del dintel, y la silla debajo de una manta amarrada |
+
+**Los platos** se leen de lejos: servido es ámbar con el borde claro y humea, helado lleva encima una joroba blanca (`helados`, una pieza aparte), boca abajo es una cúpula de barro con su anillo y una cruz de cal. Cada banco es de quien lo hizo, y cada palo lleva colgado algo de ese alguien, que se repite en su gancho de la empalizada.
+
+**Lo de arriba**, que era lo que tenía menos adentro:
+- **La pared de los nombres**, contra la peña del camposanto (`nombres` en `fortin_alto.ts`): el hielo está pulido y hace de espejo, así que se ven las nucas de las piedras con su nombre al revés. Uno es EIRIK: el pueblo ya lo enterró y nadie se lo dijo a Vigdis. La última es nueva y está lisa.
+- **El trineo que iba a salir a buscarlos**: siete mantas enrolladas, la pala, el farol sin prender, las correas tendidas para el norte. Nunca salió.
+- **Las varas de la ventisca**: cada una lleva un nudo más que la de antes, del patio a la puerta norte (seis). De noche y sin ver, con la mano se sabe cuánto falta. **En los Picos siguen: siete, ocho, nueve.** Sirve en el Glaciar, cuando el temporal no deja ver.
+- **Las rayas de trineo** que bajan de la ladera y terminan en el banco de los cuatro platos: tres anchos. Nadie las pisa.
+- El cortaviento de costillas de ballena, el redil con sus doce campanillas, y **el arco de la subida**: las dos quijadas de la ballena más grande, con una tira y un plomo por cada uno que pasó.
+
+**En el muro de hielo** (`EN_EL_MURO` en `fortin_puerto.ts` dice qué hay y dónde): peces, una bota, una trenza con su plomo, una mano, un barquito, y en la fila de abajo, a la izquierda de la puerta, alguien hondo que mira. En la puerta hay un redondel frotado: se ve que adentro hay fuego.
+
+| archivo | qué tiene |
+|---|---|
+| `fortin_obras.ts` | `armaObras`, que entrega lo mismo que el gris: lo quieto se junta todo y va por trozos del mapa, lo que cambia va suelto. Los bancos, los platos, los bultos y las lámparas |
+| `fortin_casas.ts` | el casco (techo, costados, frente) y lo de cada dueño, en `FRENTE` y `ADENTRO` |
+| `fortin_sala.ts`, `fortin_puerto.ts`, `fortin_alto.ts` | la sala y la fragua / el muro, el barco, el muelle, la cantera y los muros de piedra / todo lo de arriba |
+| `fortin_talla.ts` | `Obrero`: con qué se hace cada cosa (`tepes`, `tablazon`, `seca`, `cuerda`, `trenza`, `aro`, `plomo`, `bloque`, `lomo`, `manto`, `cornisa`, `junta`, `hielos`, `flecos`). Sirve para todo el norte |
+| `fortin_hielo_glsl.ts` | el hielo de las piezas que se ve por dentro. `fortin_luz.ts`, la luna corrida |
+
+**Tres mañas que sirven para el resto del acto**
+- **La nieve la decide la normal.** El programa posa nieve según la inclinación y la rompe con su grano. En `lona` y en `tablaDe`, `ne` (0 a 1) inclina la normal a propósito: el borde entre lo pelado y lo blanco sale mordido y no recortado. Así están los techos, el muelle y las bardas. Lo que no junta nieve va `seco`.
+- **Algo adentro del hielo.** `k.vidrio(pulido)` hace una cara de hielo vivo (clase 5 con `metal` y `pasa` llenos), y `k.adentro` y `k.raya` pintan encima una figura que el hielo tapa a medias. La cámara siempre mira igual: no hace falta que lo hondo sea hondo. Lo mismo con los pozos de la cantera: la pared del pozo es un paño parado del alto justo.
+- **Solo el frente y lo de arriba.** La cámara no ve los costados de nada que esté derecho: no se hacen, dejan su sombra con `sombraDe`. Y lo que cuelga adentro de una casa abierta se tiene que ver por encima o por debajo del dintel (tapa de 78 a 95 puntos para arriba del frente).
+
+**La luz** (`fortin_luz.ts`): la luna entra de la izquierda y un poco de adelante. Venía de costado y por detrás, y todos los frentes salían negros. Luces nuevas: cuatro ventanas, chicas, y dos resplandores en la grada de la sala que tiñen la nieve del patio. Todas en la calle de adelante. En la de atrás, ninguna. El fuego de la sala tira la sombra de los
+postes (en PC). Las casas donde vive alguien echan humo.
+
+**Medido.** Todo lo quieto pesa 260 mil triángulos en PC y 178 mil en el teléfono (`node juego/herramientas/acto3d/fortin_cuenta.mjs movil 20` dice cuánto pesa cada cosa, en un segundo y sin navegador). A la vista, en el banco: en PC de 170 a 309 llamadas y de 250 a 491 mil, y en modo teléfono de 132 a 217 llamadas y de 180 a 288 mil
+(el tope es 330 y lo más caro es la sala). 16 texturas en el programa que más lleva (`limites.cjs movil` con `ZONAS=a4_fortin`: todo cabe). Al salir queda viva una sola tierra (`vivos.cjs`). Los cuatro bots, bien, con lo nuevo que no se atraviesa (las tinas, el barril de sal, las varas, las costillas y los pies del arco, al final de
+`BULTOS`). En la página de verdad, la llegada, la puerta con el petirrojo y el primer plato, sin errores.
+
+**Flojo del vestido, dicho.** Nadie de afuera lo miró todavía, y en un teléfono de verdad tampoco. Los vecinos siguen con cuerpos prestados y ropa de otros pueblos: es lo que más desentona. Las pilas de hielo pegadas al muro casi no se ven desde la calle (las tapa el muro), por eso la cara está en la otra. El humo de las casas se
+nota poco. Los escudos no cambian cuando se halla a uno de los siete: lo natural sería darlos vuelta contra la pared, como a los muertos. Desde la mitad de arriba de la explanada hasta la empalizada sigue habiendo más nieve que cosas, a propósito: es el sitio del frío.
+
+### Lo que falta
 
 **Los cuerpos** (hoy, prestados):
 
@@ -265,10 +316,8 @@ de oírse con `m4_grieta`: es la misma seña que sirve contra él en la Grieta).
 
 **No mover sin volver a correr los bots**: `TIRAS`, `CASAS`, `PUESTOS`, `SUBEN` y `CIERRAN`.
 
-**Ideas que quedan para vestirlo.** Detrás del camposanto, una pared de hielo pulido donde se lean al revés los nombres que las piedras no muestran de frente. En un bloque del patio de Halla, su cara cortada por la mitad. La tira del telar de la décima, del color del héroe.
-
-**Flojo, dicho.** Nadie lo jugó con las manos: los bots dicen que se puede, no que se entienda. El petirrojo mide casi el triple de lo que mide uno de verdad, para que se vea desde arriba, y aun así es chico. La explanada de arriba es la parte con menos adentro. Los cuatro hallazgos todavía no existen en ninguna tierra. El calor no cuesta casi nada en un
-pueblo (la vida vuelve sola). Los vecinos van derecho de un punto a otro: si se mueve un bulto, hay que mirar `SUBEN`. La boca a los Picos pide un arco del catálogo que no está horneado (`umbral_arco|nieve`, sale un aviso en la consola): hoy no se ve nada ahí, y le toca el suyo. Los textos nuevos (34 líneas de vecinos y 10 de lugares) esperan que Rick los lea, y no se le pueden mostrar sin contarle la ley.
+**Flojo, dicho.** Nadie lo jugó con las manos: los bots dicen que se puede, no que se entienda. El petirrojo mide casi el triple de lo que mide uno de verdad, para que se vea desde arriba, y aun así es chico. Los cuatro hallazgos todavía no existen en ninguna tierra. El calor no cuesta casi nada en un
+pueblo (la vida vuelve sola). Los vecinos van derecho de un punto a otro: si se mueve un bulto, hay que mirar `SUBEN`. La boca a los Picos sigue pidiendo el arco del catálogo, que no está horneado (`umbral_arco|nieve`, un aviso en la consola que no hace nada): el que se ve es el propio. Los textos nuevos (34 líneas de vecinos y 10 de lugares) esperan que Rick los lea, y no se le pueden mostrar sin contarle la ley.
 
 ## Los Picos (`a4_picos`), en gris y cerrados (2 ene 2027)
 

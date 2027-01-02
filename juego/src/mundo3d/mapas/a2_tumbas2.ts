@@ -11,7 +11,7 @@ export const TEMA: Tema3D = {
   pisos: [[[0, 1], [2, 0.22, 1]], [[1, 1], [2, 0.2, 1]], [[2, 1], [0, 0.3, 1]], [[3, 1], [0, 0.3, 1]], [[4, 1], [0, 0.3, 1]], [[5, 1], [2, 0.14, 1]]],
   sube: 8, hondo: 9, deshace: 0.35, charcos: 0, libro: 'tumbas2', mojado: 0.14,
   muro: { alto: 10.5, cada: 7, paños: ['ciego', 'nicho', 'ciego'], remate: 'noche', capa: 11, labrado: 12, fondo: 13, tinte: [112, 112, 118], zocalo: 0.9, pretil: 0.7, teas: 0 },
-  amb: (A) => { adentroDe(A, { obra: true, luna: 0.12, c: [0.8, 0.66, 1], cielo: 0.4, niebla: 0.014, nc: [0.04, 0.03, 0.05] }); },
+  amb: (A) => { adentroDe(A, { obra: true, roca: 1.6, luna: 0.12, c: [0.8, 0.66, 1], cielo: 0.4, niebla: 0.014, nc: [0.04, 0.03, 0.05] }); },
 };
 
 /** La arena del rey: el centro exacto (en medio de su celda) y las ocho columnas, por rumbo (90 es la puerta, al sur), con su alto. */

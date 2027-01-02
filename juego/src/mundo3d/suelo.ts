@@ -13,6 +13,11 @@ import type { TerrenoPlano } from './terreno_plano';
 const VERT = /* glsl */ `
 precision highp float; precision highp int; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; in vec3 position; in vec3 normal; in vec4 pesos, pesos2, extra; out vec3 vW, vN; out vec4 vA, vB, vE;
 void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normal; vA = pesos; vB = pesos2; vE = extra; gl_Position = projectionMatrix * viewMatrix * w; }`;
+/** La arena suelta (capa 0) y la pisada (capa 1) del desierto. La pintura trae sus ondas dibujadas siempre en el mismo rumbo de la pantalla y del mismo tamaño: de lejos era papel arrugado. Acá las ondas van cruzadas al viento, suben mansas y caen cortas como la duna, hay paños lisos entre paño y paño, y la cara de derrumbe no las lleva. Es cuenta pura, sin textura nueva. `__arenaPapel` la de antes. */
+const ARENA_GLSL = (globalThis as any).__arenaPapel ? '' : /* glsl */ `    if (c <= 1) { float ma = rn(vW.xz * .041 + 7.) * .6 + rn(vW.xz * .13 + 3.) * .4, ca = dot(N.xz, uRumbo), x = al * 1.45 + rn(vec2(al * .16, tv * .3)) * 4.6 + rn(vec2(al * .7, tv * 1.1) + 3.) * .8, f = fract(x), su = f < .68 ? f / .68 : (1. - f) / .32, am = smoothstep(.33, .6, ma) * (1. - smoothstep(.03, .2, ca)) * (c == 0 ? 1. : .3), gr = h12(vec2(q)) - .5;
+      vec3 ar = vec3(.735, .563, .345) * (.93 + .13 * ma + gr * .045); ar *= 1. - am * .1 * (1. - su); ar = mix(ar, ar * vec3(.9, .84, .78), smoothstep(.02, .3, ca)); ar = mix(ar, ar * vec3(1.05, 1.06, 1.1), smoothstep(-.02, -.22, ca) * .7); vec3 nt = n;
+      n = normalize(N - vec3(uRumbo.x, 0., uRumbo.y) * (f < .68 ? .13 : -.3) * am); n = normalize(mix(n, nt, c == 0 ? .14 : .4)); col = c == 0 ? mix(ar, col, .2) : mix(ar * .9, col, .5); ao = mix(ao, 1., c == 0 ? .75 : .35); }
+`;
 const FRAG = /* glsl */ `
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; in vec3 vW, vN; in vec4 vA, vB, vE; uniform sampler2DArray uSC, uSN; uniform sampler2D uEstado, uHuella; uniform vec4 uMapa, uArena; uniform vec2 uRumbo; uniform float uT, uMojado;
 layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;
@@ -27,7 +32,7 @@ void main() {
   float tipo = ${TIPO.suelo}., metal = 0., brilla = 0., pasa = c == 0 ? .25 : 0.;
   /* la arena: lo que corre a ras del suelo con el viento, el grano que destella y las huellas que el viento borra */
   if (uArena.x > .5 && ((int(uArena.x + .5) >> c) & 1) == 1) { float al = dot(vW.xz, uRumbo), tv = dot(vW.xz, vec2(-uRumbo.y, uRumbo.x));
-    if (uArena.w > .5) { vec2 hu = vW.xz / 64.; float e = 1. / 900., h0 = textureLod(uHuella, hu, 0.).r, hx = textureLod(uHuella, hu + vec2(e, 0.), 0.).r - textureLod(uHuella, hu - vec2(e, 0.), 0.).r, hz = textureLod(uHuella, hu + vec2(0., e), 0.).r - textureLod(uHuella, hu - vec2(0., e), 0.).r; n = normalize(n - vec3(hx, 0., hz) * 1.15); float ho = clamp(-h0, 0., 1.); ao *= 1. - ho * .55; col *= 1. - ho * .3; }
+${ARENA_GLSL}    if (uArena.w > .5) { vec2 hu = vW.xz / 64.; float e = 1. / 900., h0 = textureLod(uHuella, hu, 0.).r, hx = textureLod(uHuella, hu + vec2(e, 0.), 0.).r - textureLod(uHuella, hu - vec2(e, 0.), 0.).r, hz = textureLod(uHuella, hu + vec2(0., e), 0.).r - textureLod(uHuella, hu - vec2(0., e), 0.).r; n = normalize(n - vec3(hx, 0., hz) * 1.15); float ho = clamp(-h0, 0., 1.); ao *= 1. - ho * .55; col *= 1. - ho * .3; }
     float ra = smoothstep(.4, .78, rn(vec2(al * .05 - uT * .55, tv * .07 + uT * .03))), hi = rn(vec2(al * .34 - uT * 3.6, tv * 2.1)) * .6 + rn(vec2(al * .8 - uT * 6.4, tv * 5.2 + 5.)) * .4, co = smoothstep(.5, .86, hi) * (.25 + .75 * ra) * uArena.y * smoothstep(.5, .95, N.y); col = mix(col, vec3(.93, .78, .56), clamp(co * .42, 0., .6)); n = normalize(mix(n, N, clamp(co, 0., .7)));
     float gl = h12(vec2(q)); brilla += step(.9972, gl) * pow(max(0., sin(uT * (1.2 + fract(gl * 971.) * 2.2) + gl * 9771.)), 20.) * uArena.z; }
   /* lo que le pasó al mundo: x quemado, y escarcha, z sangre, w brasa viva */

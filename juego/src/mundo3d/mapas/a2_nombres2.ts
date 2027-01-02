@@ -11,7 +11,7 @@ export const TEMA: Tema3D = {
   forma: 'obra', capas: capasCon({ 0: 'losa_pozo', 1: 'basalto', 2: 'grava_seca', 3: 'losa_sahrim', 4: 'lapis', 5: 'arena', 9: 'arenisca', 10: 'tablas', 11: 'basalto', 12: 'piedra', 13: 'relieve', 14: 'nombres' }),
   pisos: [[[0, 1], [1, 0.4, 1]], [[1, 1], [0, 0.3, 1]], [[2, 1], [0, 0.4, 1]], [[3, 1], [0, 0.3, 1]], [[4, 1], [0, 0.3, 1]]], sube: 7, hondo: 9, deshace: 0.5, charcos: 0, libro: 'nombres2', mojado: 0.3,
   muro: { alto: 7.2, cada: 5, paños: ['pn_borra', 'pn_borra', 'pn_borra', 'pn_borra', 'pn_liso'], remate: 'noche', capa: 11, labrado: 12, fondo: 11, tinte: [120, 124, 138], zocalo: 0.7, pretil: 0.5 },
-  amb: (A) => { adentroDe(A, { obra: true, luna: 0.02, c: [0.5, 0.7, 1], cielo: 0.24, niebla: 0.02, nc: [0.006, 0.009, 0.016], exp: 1.45 }); A.cielo.setRGB(0.022, 0.034, 0.062); A.suelo.setRGB(0.012, 0.014, 0.022); A.relleno.setRGB(0.02, 0.028, 0.05); A.espejo = 0.04; A.vin = 0.62; },
+  amb: (A) => { adentroDe(A, { obra: true, roca: 2.4, luna: 0.02, c: [0.5, 0.7, 1], cielo: 0.24, niebla: 0.02, nc: [0.006, 0.009, 0.016], exp: 1.45 }); A.cielo.setRGB(0.022, 0.034, 0.062); A.suelo.setRGB(0.012, 0.014, 0.022); A.relleno.setRGB(0.02, 0.028, 0.05); A.espejo = 0.04; A.vin = 0.62; },
 };
 const N = (es: string, en: string): [string, string] => [es, en];
 

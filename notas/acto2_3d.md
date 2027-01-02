@@ -129,3 +129,16 @@ veces lo mismo). Dice por tierra y héroe: bajas por minuto, segundos por grupo,
 `CLASE='monje:...'` para probar números sin tocar el código. No ve los guiones (la Reina con su caparazón, el gusano que se esconde): esos se miden con la prueba de cada uno.
 
 **Jugarlo**: `misiones2.cjs pc|movil` (las diez misiones con clics de verdad, `SOLO=`, `HEROE=`), `viaje2.cjs` (del Refugio al Oasis, ida y vuelta, y recargar), `escolta2.cjs` (la escolta de Yusra con el reloj en la mano), `acto2_directo.cjs` (el botón «Acto II» de la pantalla de elegir).
+
+## La paridad del acto 2, lo del motor (2 de enero)
+
+Lo que vio quien no sabía nada está en `paridad_ojos.md` («Acto 2»): adentro pasa (la lámpara del astrónomo, «para la tienda»), el desierto abierto se quedó en 4 y 5 («arena repetida como papel arrugado»). Lo que se arregló una vez para todas:
+
+| qué | dónde | para volver |
+|---|---|---|
+| **La arena es arena**: las ondas van cruzadas al viento (suben mansas y caen cortas, como la duna), hay paños lisos entre paño y paño, la cara de derrumbe no las lleva y se ve en sombra. La pintura de antes traía las suyas siempre en el mismo rumbo de la pantalla. Es cuenta pura, sin textura nueva | `suelo.ts` (`ARENA_GLSL`, capas 0 y 1 de las tierras con `arena`) | `__arenaPapel` |
+| Alrededor de las tumbas se ve la piedra maciza, y debajo de las lámparas el piso ya no se va a blanco | `temas3d.ts` (`adentro`: `roca`), `mapas/a2_*.ts` (`topeFuego`) | `__nadaNegra`, `__velasQuemadas` |
+| Cada enemigo de un grupo se para con aire, para que se le vea la silueta (todas las tierras) | `mapas/poblar3d.ts` (`aire`) | `__apretados` |
+| El polvo son hilachas y no bolitas | `volumen.ts` (clase 5) | |
+
+**Falta componer** (de las tierras, no del motor): las Dunas y el Oasis muerto (a dónde ir, una cosa grande por pantalla), la esfinge y la estatua tumbada de las Ruinas, que parecen de barro, el enjambre de los Escarabajos, que son canicas regadas, y los Nombres Borrados, donde no se distingue pared de piso.

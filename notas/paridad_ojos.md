@@ -94,3 +94,22 @@ Alguien que juega mucho y no sabe nada de esto mira cinco lugares de cada tierra
 - El Ruedo: los aparatos sueltos como en un catálogo, sin rastros de uso, y el público de esqueletos en lo oscuro del borde. El pozo: no se lee la hondura ni de qué es. El muro con letras, una pancarta que no se lee. El campo de huesos, una textura sin montones. Cráneos en los muros como luces de Navidad.
 
 **Cuatro piezas rehechas a mano valen más que cien adornos**: la calavera, la mesa del comedor, la lápida de Vesperio y el pozo.
+
+## Acto 2 (2 de enero de 2027, 7:00, con lo del motor ya puesto)
+
+Catorce tomas, alguien que no sabe nada. **Ganas: 7** («las tumbas y el pueblo tienen ideas e identidad que no he visto en otros, pero el desierto abierto parece de un juego más barato»).
+
+| tierra | nota | lo mejor | lo que la abarata |
+|---|---|---|---|
+| El Oasis (`a2_oasis`) | 7 y **8** | el pueblo con vida, el agua y los toldos | el reloj blanco parece recortado de otra imagen. Las manchas marrones y los palitos negros se repiten igual en todas las fachadas |
+| Las Tumbas (`a2_tumbas1`) | **8** y 7 | la lámpara del astrónomo («para la tienda») y la morgue | el brillo blanco bajo las lámparas quema el piso, los azules terminan en borde dentado, las camillas son copias en fila |
+| Las Tumbas hondas (`a2_tumbas2`) | **8** | sombras de cine | héroe y enemigos, una sola mancha verdosa. Los escombros rosados parecen carne |
+| Las Ruinas (`a2_ruinas`) | 6 y 5 | la fogata | la esfinge lisa como de barro, la estatua tumbada que no se entiende, cajas perfectas con la misma grieta |
+| Los Nombres Borrados (`a2_nombres1`, `a2_nombres2`) | 6 y 6 | «idea brutal, original» | la sala es un rombo cortado sobre negro puro, como maqueta. El agua casi no se lee. Letras unas encima de otras: no se distingue piso, pared ni héroe |
+| El Templo del Sol (`a2_sol`) | 6 | | el rayo blanco borra al héroe y a los de al lado. Muros de bloque grande, muy simples |
+| Las Dunas (`a2_dunas`) | 4 y 5 | | «arena repetida como papel arrugado, casi vacía». El hoyo no se lee hondo. Las costillas son tubos de plástico |
+| Los Escarabajos (`a2_escarabajos`) | 5 | | las bolitas verdes son canicas regadas, sin forma de enjambre |
+| El Oasis muerto (`a2_oasis_muerto`) | 4 | | nubes de polvo de motas redondas iguales. La criatura dorada parece una corona rota y tapa al héroe |
+
+**Lo que se repite**: los enemigos amontonados en racimos que no se cuentan (en parte es de la prueba). La arena, una sola textura de ondas sin dunas ni relieve. Piezas lisas tipo plástico al lado de otras muy detalladas. Luces que queman a blanco. Interiores que terminan en negro seco.
+**A dónde ir** no se entiende en las Dunas, el Oasis muerto, las Ruinas, los Escarabajos, los Nombres ni el Sol. **El verde de los muertos funciona muy bien.**

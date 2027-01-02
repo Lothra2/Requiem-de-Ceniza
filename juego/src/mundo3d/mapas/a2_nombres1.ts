@@ -13,7 +13,7 @@ export const TEMA: Tema3D = {
   pisos: [[[0, 1], [2, 0.34, 1]], [[5, 1], [2, 0.4, 1]], [[2, 1], [0, 0.3, 1]], [[3, 1], [0, 0.3, 1]], [[4, 1], [0, 0.3, 1]], /* lo que estuvo debajo del agua */ [[6, 1], [0, 0.42, 1]]], sube: 8, hondo: 12, deshace: 0.5, charcos: 0, libro: 'nombres1', mojado: 0.12,
   muro: { alto: 7.6, cada: 6, paños: ['pn_lista', 'pn_nicho', 'pn_manos', 'pn_lista'], remate: 'noche', capa: 11, labrado: 12, fondo: 13, tinte: [150, 142, 132], zocalo: 0.8, pretil: 0.55, teas: 17 },
   amb: (A) => {
-    adentroDe(A, { luna: 1, c: [1, 1, 1], cielo: 0.5, niebla: 0.011, nc: [0.02, 0.028, 0.046], exp: 1.5 });
+    adentroDe(A, { roca: 1.5, luna: 1, c: [1, 1, 1], cielo: 0.5, niebla: 0.011, nc: [0.02, 0.028, 0.046], exp: 1.5 });
     // el sol entra por la boca, de la derecha y de frente: raspa la pared del fondo y saca los nombres. La tapa que lo corta en tajos solo la ve él (guion_nombres.ts)
     A.lunaD.set(SOL[0], SOL[1], SOL[2]).normalize(); A.lunaC.setRGB(4.1, 2.75, 1.5); A.cielo.setRGB(0.105, 0.15, 0.27); A.suelo.setRGB(0.06, 0.06, 0.085); A.relleno.setRGB(0.1, 0.13, 0.22); A.niebla.alto = 60; A.niebla.luna = 0.1; A.niebla.ruido = 0.5; A.espejo = 0.09; A.bajo.set(-9, -15, 0); A.vin = 0.5;
   },

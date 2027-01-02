@@ -12,6 +12,7 @@ const CUATRO = !(globalThis as any).__sinCazadora3d; if (CUATRO) { SITIOS.arcani
 // (el mismo día, más tarde: son cinco. El templario vela sus armas a la derecha de Lavit, un paso más atrás que los otros: es el que cierra la ronda, y detrás de él, hacia lo oscuro, las espadas de los hermanos que enterró. Para que respiren, la arcanista
 // y Lavit ceden un poco, la mesa se arrima a él y el carromato se va. `__sinTemplario3d` los cuatro de antes, cada cosa en su sitio)
 const CINCO = CUATRO && !(globalThis as any).__sinTemplario3d; if (!(globalThis as any).__sinTemplario3d) { SITIOS.templario = { f: 1.5, d: 8.15, mira: 34 }; if (CUATRO) { SITIOS.arcanista.d = -6.45; SITIOS.cazadora.d = -3.1; SITIOS.alquimista = { f: 0.6, d: 4.9, mira: 29 }; } }
+if ((globalThis as any).__berserker3d) SITIOS.berserker = { f: 1.9, d: -9.7, mira: -40 }; // (el sexto, mientras se termina)
 /** Las espadas de su orden: dónde está cada una. */ const HERMANOS: [number, number][] = [[1.6, 10.3], [2.9, 12.1], [4.2, 13.9], [5.6, 15.7]];
 /**
  * Un alto del páramo, afuera de todo: lo que quedó de una capilla de camino a la izquierda, el carromato a la derecha y, en medio, la loma que cae y deja ver a Santa Oria ardiendo del otro lado del valle. El fuego va en el

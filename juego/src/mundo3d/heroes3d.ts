@@ -9,6 +9,8 @@ export const HEROES3D: Heroe3D[] = [
   ...(!(globalThis as any).__sinCazadora3d ? [{ clase: 'cazadora', nombre: 'Cazadora', talla: 1.08, elige: ['La cazadora', 'The huntress'], luz: [9.0, 6.9, 4.7] } as Heroe3D] : []),
   /* (1 ene 2027: el quinto. `window.__sinTemplario3d` antes de que cargue la página lo quita, igual que a ella) */
   ...(!(globalThis as any).__sinTemplario3d ? [{ clase: 'templario', nombre: 'Templario', talla: 1.09, elige: ['El templario', 'The templar'], luz: [7.6, 6.0, 4.2] } as Heroe3D] : []),
+  /* (2 ene 2027: el sexto, mientras se termina: `window.__berserker3d = true` antes de que cargue la página) */
+  ...((globalThis as any).__berserker3d ? [{ clase: 'berserker', nombre: 'Berserker', talla: 1.09, elige: ['El berserker', 'The berserker'], luz: [7.2, 5.7, 4.3] } as Heroe3D] : []),
 ];
 const DE = new Map(HEROES3D.map((h) => [h.clase, h]));
 export const heroe3d = (d: Pick<DatosHeroe, 'clase'> | string): Heroe3D => DE.get(typeof d === 'string' ? d : d.clase) ?? HEROES3D[0];

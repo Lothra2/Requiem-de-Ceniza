@@ -1,0 +1,251 @@
+{
+ "id": "berserker",
+ "nota": "El berserker. Lo escriben herramientas/acto3d/cuerpos/heroe_berserker.py y heroe_berserker_clips.py: no tocar a mano.",
+ "heroe": true,
+ "talla": 1.0,
+ "alto": 1.95,
+ "cortes": false,
+ "ropa": {
+  "grupos": [
+   "pelo",
+   "pelo_bajo",
+   "propio_torso",
+   "piel_torso",
+   "propio_piernas",
+   "propio_manos",
+   "piel_manos",
+   "propio_pies",
+   "propio_cinto",
+   "arma"
+  ]
+ },
+ "poderes": {},
+ "acciones": {
+  "espera": []
+ },
+ "luces": {},
+ "hacha": {
+  "hueso": "arma",
+  "mano": "hand_r",
+  "pomo": -0.215,
+  "hierro": 0.775,
+  "filo": [
+   0.455,
+   0.9
+  ],
+  "sale": 0.238
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 6.241,
+   "natural": 2.5
+  },
+  {
+   "clip": "correr",
+   "zancada": 3.127,
+   "natural": 4.47
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_panza_1"
+   ],
+   "rigidez": 520,
+   "peso": 0.25,
+   "viento": 0.0,
+   "freno": 0.3
+  },
+  {
+   "huesos": [
+    "cuelga_huesos_1"
+   ],
+   "rigidez": 210,
+   "peso": 1.6,
+   "viento": 0.06,
+   "freno": 0.3
+  },
+  {
+   "huesos": [
+    "cuelga_cuchillo_1"
+   ],
+   "rigidez": 340,
+   "peso": 1.0,
+   "viento": 0.02,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "cuelga_cuerno_1"
+   ],
+   "rigidez": 230,
+   "peso": 2.0,
+   "viento": 0.03,
+   "freno": 0.34
+  },
+  {
+   "huesos": [
+    "cuelga_barba_1",
+    "cuelga_barba_2",
+    "cuelga_barba_3"
+   ],
+   "rigidez": 150,
+   "peso": 2.2,
+   "viento": 0.1,
+   "freno": 0.34
+  },
+  {
+   "huesos": [
+    "pelo_trenza_l_1",
+    "pelo_trenza_l_2"
+   ],
+   "rigidez": 190,
+   "peso": 1.5,
+   "viento": 0.12,
+   "freno": 0.32
+  },
+  {
+   "huesos": [
+    "pelo_trenza_r_1",
+    "pelo_trenza_r_2"
+   ],
+   "rigidez": 190,
+   "peso": 1.5,
+   "viento": 0.12,
+   "freno": 0.32
+  },
+  {
+   "huesos": [
+    "tela_falda_a_1",
+    "tela_falda_a_2",
+    "tela_falda_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_b_1",
+    "tela_falda_b_2",
+    "tela_falda_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_c_1",
+    "tela_falda_c_2",
+    "tela_falda_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_d_1",
+    "tela_falda_d_2",
+    "tela_falda_d_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_e_1",
+    "tela_falda_e_2",
+    "tela_falda_e_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_f_1",
+    "tela_falda_f_2",
+    "tela_falda_f_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_g_1",
+    "tela_falda_g_2",
+    "tela_falda_g_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_h_1",
+    "tela_falda_h_2",
+    "tela_falda_h_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_a_1",
+    "tela_capa_a_2",
+    "tela_capa_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_b_1",
+    "tela_capa_b_2",
+    "tela_capa_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_c_1",
+    "tela_capa_c_2",
+    "tela_capa_c_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

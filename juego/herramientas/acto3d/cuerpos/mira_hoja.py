@@ -4,7 +4,8 @@ Nació con el templario (1 ene 2027): a la cazadora hubo que hacerla dos veces p
 la altura de los pies y cuántos puntos mide un metro (sale de medir hasta los ojos). Los colores son los del taller, no los del juego: acá se mira la forma."""
 import sys, os, math, importlib, numpy as np
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path.dirname(AQUI)]
-HOJAS = dict(templario=dict(modulo='heroe_templario', hoja='templario_hoja.jpg', ancho=2576, cortes=((95, 905), (1045, 1560), (1700, 2390)), ejes=(504, 1262, 2040), y=(35, 1390), pies=1345, metro=689, rumbos=(0, -90, 180), grupos=(0, 1, 3, 4, 16, 19, 25, 28, 44, 45)))
+HOJAS = dict(templario=dict(modulo='heroe_templario', hoja='templario_hoja.jpg', ancho=2576, cortes=((95, 905), (1045, 1560), (1700, 2390)), ejes=(504, 1262, 2040), y=(35, 1390), pies=1345, metro=689, rumbos=(0, -90, 180), grupos=(0, 1, 3, 4, 16, 19, 25, 28, 44, 45)),
+             berserker=dict(modulo='heroe_berserker', hoja='berserker_hoja.jpg', ancho=2576, cortes=((30, 930), (1040, 1600), (1680, 2420)), ejes=(553, 1262, 2045), y=(30, 1400), pies=1372, metro=689, rumbos=(0, -90, 180), grupos=(0, 1, 3, 4, 16, 19, 25, 28, 44)))
 def junta(L, nivel, grupos):
     """Las piezas de un nivel (0 jugar, 1 liviano, 2 de cerca) en una sola malla."""
     V, N, T, K, M, o = [], [], [], [], [], 0

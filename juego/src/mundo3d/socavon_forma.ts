@@ -47,9 +47,10 @@ export const TRAZOS: Trazo[] = [
 ];
 
 // ------------------------------------------------------------------ lo que cuelga, sube o se inclina
-export type IdPlato = 'A' | 'B' | 'U' | 'F' | 'P' | 'Q' | 'puente' | 'cuchara' | 'silla';
-/** El piso del oeste (A) y el del este (B), de la misma soga. El último (U). El farol que sube (F). El hierro (P) y ella (Q). El puente de la grieta, la cuchara y el plato donde siempre había uno sentado. */
-export const PLATOS: Record<IdPlato, R4> = { A: [68, 68, 93, 91], B: [97, 68, 122, 91], U: [152, 139, 162, 149], F: [144, 49, 152, 57], P: [34, 97, 40, 103], Q: [44, 97, 50, 103], puente: [57, 24, 67, 30], cuchara: [92, 28, 108, 32], silla: [43, 38, 49, 44] };
+export type IdPlato = 'A' | 'B' | 'U' | 'F' | 'P' | 'Q' | 'puente' | 'cuchara' | 'silla' | 'andamio';
+/** El piso del oeste (A) y el del este (B), de la misma soga. El último (U). El farol que sube (F). El hierro (P) y ella (Q). El puente de la grieta, la cuchara, el plato donde siempre había uno sentado, y la tabla colgada de los tres ballesteros (una sola soga, y el nudo abajo). */
+export const PLATOS: Record<IdPlato, R4> = { A: [68, 68, 93, 91], B: [97, 68, 122, 91], U: [152, 139, 162, 149], F: [144, 49, 152, 57], P: [34, 97, 40, 103], Q: [44, 97, 50, 103], puente: [57, 24, 67, 30], cuchara: [92, 28, 108, 32], silla: [43, 38, 49, 44], andamio: [60, 98, 67, 103] };
+/** A qué altura cuelga la tabla de los ballesteros. */ export const ANDAMIO = -4;
 /** La lengua de tablas que va clavada al piso del oeste: a la misma altura, llega al otro. */ export const LENGUA: R4 = [93, 74, 97, 85];
 /** Por dónde se entra a cada uno: la tira del borde, a qué altura atraca, y hacia dónde queda lo firme. */
 export interface Muelle { id: string; de: IdPlato; r: R4; h: number; d: P2 }
@@ -70,7 +71,7 @@ export const PESA: Record<string, [vivo: number, muerto: number]> = { bandido: [
 
 // ------------------------------------------------------------------ los sitios
 export const SITIOS: Record<string, P2> = {
-  sale: [7, 27], balde: [30.5, 16.5], gota: [30.5, 16.5], puerta: [35, 27.5], nicho: [45, 12.5], puesto: [46, 41], nudo: [39.5, 34.5], gancho: [70, 32.5], grieta: [54, 27], mesa: [80, 30], pan: [75, 16], tazon: [87, 15], taza: [72, 43], chico: [88.5, 46.5], muelleA: [78, 60], cuchara: [89, 30], cucharaE: [111, 30],
+  sale: [7, 27], balde: [30.5, 16.5], gota: [30.5, 16.5], puerta: [35, 27.5], nicho: [45, 12.5], puesto: [46, 41], nudo: [39.5, 34.5], gancho: [70, 32.5], soga: [59.5, 112.5], andamio: [63.5, 100.5], grieta: [54, 27], mesa: [80, 30], pan: [75, 16], tazon: [87, 15], taza: [72, 43], chico: [88.5, 46.5], muelleA: [78, 60], cuchara: [89, 30], cucharaE: [111, 30],
   banco: [130, 28], viruta: [121, 18], torno: [146, 15], muelleB: [112, 60], farolA: [148, 46], farolB: [148, 60.5], agua: [13, 80], canal: [25, 78], asiento: [39, 72], cuentas: [31, 67.6], pozo: [42, 94], terraza: [58, 80], tablas1: [40.5, 42], tablas2: [12, 91],
   pesas: [158, 70], chica: [171, 67], ella: [47, 100], hielo: [47, 107.5], cama: [31, 131], almohada: [22, 125.5], sigrid: [64, 117], muelleBO: [78, 100], guante: [51, 159], lobos: [95, 149], camas: [93, 145], oscuro: [27, 147], balcon: [95.5, 109.5], cava: [140, 118], mano: [166, 110.5], capataz: [157, 126], ultimo: [157, 136], U: [157, 144], hoyo: [157, 154], baja: [144, 160], veta: [150, 160], muelleBE: [112, 100], tablas3: [140, 82], tablas4: [181.5, 78],
 };
@@ -90,9 +91,11 @@ export const BULTOS: Bulto[] = [
   { que: 'almohada', r: [19, 123, 27, 130], h: 1.6, pasa: true }, { que: 'lumbre', r: [65, 114, 67, 116], h: 0.5 }, { que: 'mena', r: [122, 112, 130, 118], h: 3.2 }, { que: 'mena', r: [152, 107, 161, 112], h: 3.6 }, { que: 'pico', r: [134, 124, 148, 126], h: 1.8 },
 ];
 
-export interface Socavon { /** 0 roca, 1 piso, 3 vacío */ cel: Uint8Array; alto: Float32Array; mat: Uint8Array; que: Uint8Array; /** qué plato va en cada celda (1 a 9, en el orden de PLATOS; 10 la lengua) */ plato: Uint8Array; /** el pie de lo que es demasiado alto para subirlo: no se pisa */ pie: number[] }
+/** Lo que es más alto que uno y lo taparía: los bultos grandes, la pared de las cuentas, la de la mano, la cabecera de la cama y las costillas del guante. `y`: dónde nace. */
+export const ALTOS: { r: R4; y: number; h: number }[] = [...BULTOS.filter((b) => b.h > 2.5).map((b) => ({ r: b.r, h: b.h, y: b.r[1] < 50 ? AL : b.r[1] < 90 ? ME : BA })), { r: [24.4, 65.4, 38.2, 66.6], y: ME, h: 7.4 }, { r: [160, 105.8, 172, 107], y: BA, h: 8 }, { r: [17, 121, 18.2, 142], y: BA, h: 7 }, { r: [41.6, 154.4, 60.6, 164], y: -3.6, h: 1.9 }];
+export interface Socavon { /** 0 roca, 1 piso, 3 vacío */ cel: Uint8Array; alto: Float32Array; mat: Uint8Array; que: Uint8Array; /** qué plato va en cada celda (desde 1, en el orden de PLATOS; LEN la lengua) */ plato: Uint8Array; /** el pie de lo que es demasiado alto para subirlo: no se pisa */ pie: number[] }
 const h2 = (x: number, y: number) => { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }, ru = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return mz(mz(h2(i, j), h2(i + 1, j), u), mz(h2(i, j + 1), h2(i + 1, j + 1), u), v); };
-export const ORDEN = Object.keys(PLATOS) as IdPlato[];
+export const ORDEN = Object.keys(PLATOS) as IdPlato[], /** la marca de la lengua en `plato` */ LEN = 20;
 /** La forma entera. Es siempre la misma: un mapa que se aprende no puede cambiar de forma. */
 export function socavon(): Socavon {
   const N = W * H, cel = new Uint8Array(N), alto = new Float32Array(N), mat = new Uint8Array(N), que = new Uint8Array(N), plato = new Uint8Array(N); let k = 0;
@@ -102,7 +105,7 @@ export function socavon(): Socavon {
     else if ('o' in t) { const [cx, cy, rx, ry, h] = t.o; for (let y = Math.max(1, Math.floor(cy - ry - 2)); y <= Math.min(H - 2, cy + ry + 2); y++) for (let x = Math.max(1, Math.floor(cx - rx - 2)); x <= Math.min(W - 2, cx + rx + 2); x++) { const d = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry); if (d + (muerde(x, y) * 1.1) / Math.min(rx, ry) <= 1) pinta(x, y, h, t.q, t.m ?? PIZ); } }
     else { const L = t.v; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { let me = 1e9, h = 0; for (let i = 0; i + 1 < L.length; i++) { const [ax, ay, ah] = L[i], [bx, by, bh] = L[i + 1], l2 = (bx - ax) ** 2 + (by - ay) ** 2, u = lim(0, 1, ((x + 0.5 - ax) * (bx - ax) + (y + 0.5 - ay) * (by - ay)) / l2), d = Math.hypot(x + 0.5 - ax - (bx - ax) * u, y + 0.5 - ay - (by - ay) * u); if (d < me) { me = d; h = mz(ah, bh, u); } } const o = y * W + x; if (me <= t.an / 2 + (t.q === Z.oscuro ? muerde(x, y) * 0.7 : 0) && !(cel[o] === 1 && Math.abs(alto[o] - h) < 0.35)) pinta(x, y, h, t.q, t.m ?? PIZ); } } }
   // lo que cuelga va siempre sobre el vacío (menos el plato donde se sentaban, que está en el piso)
-  ORDEN.forEach((id, i) => { const r = PLATOS[id]; for (let y = r[1]; y < r[3]; y++) for (let x = r[0]; x < r[2]; x++) { const o = y * W + x; plato[o] = i + 1; if (id !== 'silla') { cel[o] = 3; que[o] = 0; } } }); for (let y = LENGUA[1]; y < LENGUA[3]; y++) for (let x = LENGUA[0]; x < LENGUA[2]; x++) { plato[y * W + x] = 10; cel[y * W + x] = 3; }
+  ORDEN.forEach((id, i) => { const r = PLATOS[id]; for (let y = r[1]; y < r[3]; y++) for (let x = r[0]; x < r[2]; x++) { const o = y * W + x; plato[o] = i + 1; if (id !== 'silla') { cel[o] = 3; que[o] = 0; } } }); for (let y = LENGUA[1]; y < LENGUA[3]; y++) for (let x = LENGUA[0]; x < LENGUA[2]; x++) { plato[y * W + x] = LEN; cel[y * W + x] = 3; }
   // el pie de un tajo: la celda de abajo pegada a otra que también se pisa y está más de un escalón arriba
   const pie: number[] = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const o = y * W + x; if (cel[o] !== 1) continue; for (const e of [1, -1, W, -W, W + 1, W - 1, 1 - W, -W - 1]) if (cel[o + e] === 1 && alto[o + e] - alto[o] > ESCALON) { pie.push(o); break; } }
   return { cel, alto, mat, que, plato, pie };

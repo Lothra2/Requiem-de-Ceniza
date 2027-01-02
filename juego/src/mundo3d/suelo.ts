@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { clima, comunes, mojado, MOJA_GLSL, RUIDO_GLSL, TIPO } from './materia';
 import { NIEVE_FD, NIEVE_PESO, NIEVE_SANGRE, NIEVE_SUELO } from './nieve_glsl';
+import { SANGRE_PISO, SANGRE_PISO_FD, SANGRE_VIEJA } from './sangre_glsl';
 import { OLA_SUELO, RECUERDO_SUELO } from './recuerdo_glsl';
 import { trozosDe, cintaRio, MARGEN, R2, type Terreno } from './terreno';
 import { lamina } from './piezas';
@@ -23,7 +24,7 @@ const ARENA_GLSL = (globalThis as any).__arenaPapel ? '' : /* glsl */ `    if (c
 const NEGRO = !!(globalThis as any).__quemadoNegro, QUEMADO_LISO = NEGRO ? '.35' : '.16', QUEMADO_GLSL = NEGRO ? /* glsl */ `vec3 ceniza = mix(vec3(.05, .045, .043), vec3(.2, .19, .185), pow(rn(vec2(q) * vec2(.33, .5)), 3.) * .8 + A.a * .12); col = mix(col, ceniza, quema * (c > 3 ? .72 : .94));`
   : /* glsl */ `if (enArena) { col = mix(col, mix(col * vec3(.50, .40, .34), vec3(.115, .095, .085), smoothstep(.55, .85, rn(vec2(q) * .07 + 3.)) * .6), quema); float vi = step(.986, h12(vec2(q) + 7.)) * quema; col = mix(col, vec3(.42, .46, .36), vi * .7); asp = mix(asp, .12, vi); } else { float gq = pow(rn(vec2(q) * vec2(.33, .5)), 3.), ce = clamp(smoothstep(.44, .78, rn(vec2(q) * .055 + 11.)) * (.5 + .5 * gq) * (1.2 - A.a) + gq * .45, 0., .85); vec3 carb = mix(col * vec3(.42, .385, .37) + vec3(.032, .028, .027), vec3(.30, .285, .27), ce * .8); carb *= 1. - .45 * smoothstep(.04, .0, abs(rn(vec2(q) * .085 + 5.) - .5)); col = mix(col, mix(col * vec3(.66, .47, .33), carb, smoothstep(.3, .9, quema)), smoothstep(0., .3, quema) * (c > 3 ? .86 : 1.)); }`;
 const FRAG = /* glsl */ `
-precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; in vec3 vW, vN; in vec4 vA, vB, vE; uniform sampler2DArray uSC, uSN; uniform sampler2D uEstado, uHuella; uniform vec4 uMapa, uArena; uniform vec2 uRumbo; uniform float uT, uMojado;
+precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; in vec3 vW, vN; in vec4 vA, vB, vE; uniform sampler2DArray uSC, uSN; uniform sampler2D uEstado, uHuella; ${SANGRE_PISO_FD}uniform vec4 uMapa, uArena; uniform vec2 uRumbo; uniform float uT, uMojado;
 layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;
 ${RUIDO_GLSL}${MOJA_GLSL}${NIEVE_FD}
 #ifdef VENTANA
@@ -63,7 +64,7 @@ ${NEGRO ? '' : '  bool enArena = uArena.x > .5 && ((int(uArena.x + .5) >> c) & 1
 #endif
   vec3 am = mojaDe(vW); if (am.x > 0.) { /* lo que el agua deja al bajar queda en lo hondo del barro; al subir, los hilos llegan primero por ahí */ float so = vW.y - uAguaN.x; nivel = so < 0. ? -1. : max(nivel, am.x * max(.16 + .3 * smoothstep(.04, .9, uAguaN.y - vW.y), uAguaN.w * .78 * smoothstep(.5, .05, so))) * (uRayas.w > 0. ? .62 : 1.); col *= 1. - .34 * am.x; if (uRayas.w > 0.) asp *= 1. - .5 * am.x; } nivel -= reM.x * 1.3; float agua = step(A.a, nivel) * step(.3, N.y), orilla = smoothstep(nivel + .28, nivel, A.a) * step(.05, vE.x);
   col *= 1. - .38 * orilla; asp = mix(asp, asp * .5, orilla * .8);
-${NIEVE_SANGRE}  if (E.z > .02) { float s = smoothstep(.5 - E.z * .5, .62 - E.z * .5, bn * .7 + (1. - A.a) * .4); float be = float(uArena.x > .5 && ((int(uArena.x + .5) >> c) & 1) == 1); col = mix(col, mix(vec3(.105, .007, .008), vec3(.315, .070, .050), be) * (.6 + A.a * .9), s * mix(.92, .86, be)); asp = mix(asp, mix(.2, .82, be), s); } /* (la arena se la bebe: queda parda y mate. Con el color de la tierra mojada era una mancha negra) */
+${SANGRE_VIEJA ? `${NIEVE_SANGRE}  if (E.z > .02) { float s = smoothstep(.5 - E.z * .5, .62 - E.z * .5, bn * .7 + (1. - A.a) * .4); float be = float(uArena.x > .5 && ((int(uArena.x + .5) >> c) & 1) == 1); col = mix(col, mix(vec3(.105, .007, .008), vec3(.315, .070, .050), be) * (.6 + A.a * .9), s * mix(.92, .86, be)); asp = mix(asp, mix(.2, .82, be), s); } ` : SANGRE_PISO}/* (la arena se la bebe: queda parda y mate. Con el color de la tierra mojada era una mancha negra) */
   float hielo = smoothstep(.25, .6, E.y + (bn - .5) * .3 * step(.02, E.y));
   if (agua > .5) { tipo = ${TIPO.agua}.; float hondo = clamp((nivel - A.a) * 3., 0., 1.); col = mix(col * .6, uRayas.w > 0. ? vec3(.07, .15, .125) : vec3(.028, .032, .03), hondo * .85); if (E.z > .1) col = mix(col, vec3(.16, .01, .01), E.z * .7); n = vec3(0., 1., 0.); asp = mix(.34, .06, smoothstep(.0, .42, hondo)); /* (la orilla es un dedo de agua sobre el barro: ahí se ve el fondo, y recién adentro hace espejo) */ ao = 1.; metal = hielo; pasa = 0.; if (hielo > 0.) { float gr = smoothstep(.06, .0, abs(rn(vec2(q) * .13) - .5)) * .5 + smoothstep(.05, .0, abs(rn(vec2(q) * .31 + 9.) - .5)) * .3; col = mix(col, vec3(.17, .29, .37) + gr * .34, hielo * .85); } }
   else { float L = uMojado; col *= 1. - .3 * L * asp; asp = mix(asp, asp * .55 + .14, L * (.4 + .6 * step(A.a, .5))); if (hielo > 0.) { float f = hielo * smoothstep(-.1, .75, n.y + (A.a - .5) * .9); col = mix(col, vec3(.26, .35, .42) * (.55 + A.a * .7), f * .86); asp = mix(asp, .34, f); } }

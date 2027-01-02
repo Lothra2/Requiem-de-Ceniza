@@ -1,4 +1,5 @@
 // La hierba del páramo: miles de matas de verdad (hoja por hoja, a un punto de grueso) que se doblan con la ráfaga, se apartan de quien pasa, arden y quedan en ceniza, y se ponen tiesas con la escarcha.
+import { SANGRE_PASTO_FD, SANGRE_PASTO_FM, SANGRE_PASTO_VD, SANGRE_PASTO_VM } from './sangre_glsl';
 import * as T from 'three';
 import type { Zona } from '../mundo/zona';
 import { comunes, mojado, RUIDO_GLSL, VIENTO_GLSL, TIPO } from './materia';
@@ -23,7 +24,7 @@ function moldes(): G3[] {
 const NEGRO = !!(globalThis as any).__quemadoNegro;
 const VERT = /* glsl */ `
 precision highp float; precision highp int; precision highp sampler2D; uniform mat4 viewMatrix, projectionMatrix; uniform float uT, uRuido; uniform sampler2D uEstado; uniform vec4 uMapa, uPisa[12], uOjo;
-in vec3 position; in vec4 d; in vec4 sitio; /* x, y, z, talla */ in vec4 cual; /* giro, tinte, fase, suelo húmedo */ out vec3 vN, vW; flat out vec4 vQ; out vec2 vD; flat out vec3 vE; out float vOla;
+in vec3 position; in vec4 d; in vec4 sitio; /* x, y, z, talla */ in vec4 cual; /* giro, tinte, fase, suelo húmedo */ out vec3 vN, vW; flat out vec4 vQ; out vec2 vD; flat out vec3 vE; out float vOla; ${SANGRE_PASTO_VD}
 ${RUIDO_GLSL}
 ${VIENTO_GLSL}
 void main() {
@@ -33,15 +34,15 @@ void main() {
   for (int i = 0; i < 12; i++) { vec4 q = uPisa[i]; vec2 a = sitio.xz - q.xz; float r = length(a), m = max(0., 1. - r / max(q.w, .01)); if (m > 0. && abs(q.y - sitio.y) < 3.) { em += a / max(r, .05) * m * m * 1.5 * p.y * d.z; w.y -= m * m * p.y * .55; } }
   em += sd * san * p.y * k * 1.1; w.y -= san * p.y * .46 * d.z;
   float l = length(em), L = max(p.y, .001); if (l > L * .95) em *= L * .95 / l; w.xz += em; w.y -= dot(em, em) / L * .42;
-  vec2 lado = normalize(vec2(-s, c) + .001); float la = uRuido > .5 ? .9 : .42; vN = normalize(vec3(em.x * .8 + lado.x * (d.w - .5) * la, .95, em.y * .8 + lado.y * (d.w - .5) * la)); vOla = smoothstep(.12, 1.05, length(v)) * d.z; vW = w; vQ = cual; vD = d.xy; vE = vec3(quema, hielo, E.w); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
+  vec2 lado = normalize(vec2(-s, c) + .001); float la = uRuido > .5 ? .9 : .42; vN = normalize(vec3(em.x * .8 + lado.x * (d.w - .5) * la, .95, em.y * .8 + lado.y * (d.w - .5) * la)); vOla = smoothstep(.12, 1.05, length(v)) * d.z; vW = w; vQ = cual; vD = d.xy; vE = vec3(quema, hielo, E.w); ${SANGRE_PASTO_VM}gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
 const FRAG = /* glsl */ `
-precision highp float; precision highp int; in vec3 vN, vW; flat in vec4 vQ; in vec2 vD; flat in vec3 vE; in float vOla; uniform float uMojado, uT, uRuido; layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;
+precision highp float; precision highp int; in vec3 vN, vW; flat in vec4 vQ; in vec2 vD; flat in vec3 vE; in float vOla; ${SANGRE_PASTO_FD}uniform float uMojado, uT, uRuido; layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;
 vec3 r3(vec3 a, vec3 b, vec3 c, float t) { return t < .5 ? mix(a, b, t * 2.) : mix(b, c, t * 2. - 1.); }
 void main() {
   float t = vD.x; int cl = int(vD.y + .5); vec3 seco = r3(vec3(.115, .105, .065), vec3(.27, .245, .145), vec3(.43, .385, .245), t), verde = r3(vec3(.07, .09, .06), vec3(.175, .215, .135), vec3(.31, .35, .23), t); if (uRuido < .5) { /* (del pie a la punta cambia la mitad que antes: con todo el contraste cada hoja era un punto claro al lado de uno negro y el ojo no tenia donde descansar) */ seco = r3(vec3(.165, .15, .094), vec3(.262, .237, .142), vec3(.355, .316, .2), t); verde = r3(vec3(.1, .125, .083), vec3(.17, .208, .13), vec3(.25, .288, .186), t); } vec3 c = mix(seco, verde, vQ.y);
   if (cl == 1) c = mix(vec3(.27, .22, .13), vec3(.5, .42, .28), t); else if (cl == 2) c = mix(vec3(.17, .115, .15), vec3(.35, .25, .315), t); else if (cl == 3) c = mix(vec3(.13, .085, .05), vec3(.28, .18, .1), t); else if (cl == 4) c = mix(vec3(.06, .07, .045), vec3(.17, .2, .12), t); else if (cl == 5) c = mix(vec3(.13, .08, .05), vec3(.31, .19, .11), t * .8 + vQ.y * .25);
   /* (de mata a mata casi no cambia el color: lo que se ve son los campos, y la racha que los peina. Con cada mata de su color era ruido de pantalla) */ c *= uRuido > .5 ? .9 + vQ.z * .2 : (.95 + vQ.z * .07) * (.86 + .34 * vOla); float br = 0.; ${NEGRO ? 'c = mix(c, vec3(.045, .04, .038), vE.x * .92);' : 'c = mix(c * mix(vec3(1.), vec3(.66, .45, .3), min(1., vE.x * 2.2)), mix(vec3(.085, .068, .058), vec3(.36, .33, .3), smoothstep(.3, 1., t) * (.3 + .7 * fract(vQ.z * 5.3))), smoothstep(.4, .9, vE.x));'} if (vE.z > .05) { float b = vE.z * smoothstep(.1, .9, t + fract(vQ.z * 7.) * .4); c = mix(c, vec3(1., .32, .06), b); br = b * .9; } c = mix(c, vec3(.36, .47, .55) * (.45 + t * .75), vE.y * .8);
-  float ao = uRuido > .5 ? .42 + .58 * smoothstep(0., .55, t) : .6 + .4 * smoothstep(0., .6, t); g0 = vec4(c * (1. - .14 * uMojado), mix(.85, .72, uMojado * t)); g1 = vec4(normalize(vN) * .5 + .5, ao); g2 = vec4(0., .55 * (1. - vE.x), br, ${TIPO.hierba}. / 255.); }`;
+${SANGRE_PASTO_FM}  float ao = uRuido > .5 ? .42 + .58 * smoothstep(0., .55, t) : .6 + .4 * smoothstep(0., .6, t); g0 = vec4(c * (1. - .14 * uMojado), mix(.85, .72, uMojado * t)${SANGRE_PASTO_FM ? ' * (1. - .74 * mojS)' : ''}); g1 = vec4(normalize(vN) * .5 + .5, ao); g2 = vec4(0., .55 * (1. - vE.x)${SANGRE_PASTO_FM ? ' * (1. - .8 * mojS)' : ''}, br, ${TIPO.hierba}. / 255.); }`;
 const BAJO: [RegExp, number][] = [[/^(par_cadaver|sed_cuerpo_seco)$/, 2.1], [/^cofre_/, 1.7], [/^(par_restos_batalla|sed_brasa|par_rescoldos|campo_fogata_restos)$/, 1.6], [/^(par_huesos|campo_craneo_animal|cem2?_velas|cem2_velas_tumba|cem_pila_huesos|com_barril_explosivo|com_urna)$/, 1.2], [/^(cri_sangre_seca|gore_charco)$/, 1.3], [/^tie_estatua$/, 1.9], [/^(cem2_obelisco_velado|par_cabezas_picas|hor_cabezas_picas)$/, 1.1]];
 export interface Hierba { grupo: T.Group; mallas: T.Mesh[]; n: number; tris: number; suelta(): void }
 /** Siembra por trozos según lo que cabe en cada punto del terreno. `densidad` 1 es la del PC. */

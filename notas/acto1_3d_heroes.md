@@ -875,11 +875,11 @@ El sexto. Detrás de `window.__berserker3d = true`, **antes** de que cargue la p
 | `cuerpos/heroe_berserker_piel.py` | Todo lo que es pelo: `mechones`, `peina`, `pelusa` (los tres niveles), `borde` (un ribete de piel por una línea) y la piel de lobo |
 | `cuerpos/heroe_berserker_traje.py` | El casco, el peto con sus cordones, las correas y los colmillos, la falda de tiras, el cinto y lo que cuelga, los brazos, los nudos, las muñequeras, las botas y el hacha |
 | `cuerpos/heroe_berserker_clips.py` | `Oso` (lo que sabe hacer con el hacha), estar, andar y correr, y los prestados |
-| `mundo3d/pelaje_glsl.ts` (`PELAJE == 3`) | El pelo largo hebra por hebra, y de cerca el cuero cuarteado y los poros de la piel. Solo lo lleva él |
-| `berserker.cjs` | `cuerpo`, `cara`, `seis`, `rumbos`, `manos`, `parado`, `huesos`, `limites`, y `claridad`, `pies` y `junto` de `cazadora.cjs` con él |
+| `mundo3d/pelaje_glsl.ts` (`PELAJE == 3`) | El pelo largo hebra por hebra, y de cerca el cuero cuarteado, la lana y los poros de la piel. Solo lo lleva él |
+| `berserker.cjs` | `cuerpo`, `cara`, `seis`, `rumbos`, `manos`, `parado`, `hierve`, `huesos`, `limites`, y `claridad`, `pies` y `junto` de `cazadora.cjs` con él. Varias separadas por comas salen de una sola página: con la máquina cargada, abrirla es lo que más tarda |
 
 **Quién es y por qué lleva lo que lleva.** Salió del norte con siete barcos y llegó uno. No está enojado: está de luto. El traje es el de su hoja. Lo que se le sumó cuenta eso mismo:
-- **Los nudos azules de los brazos son cabos de barco tejidos** (uno pasa por arriba y el otro por abajo, de verdad). En el brazo derecho la trenza da toda la vuelta. En el izquierdo le falta cerrar: es la suya. En el hombro, la proa enroscada.
+- **Los nudos azules de los brazos son cabos de barco tejidos** (uno pasa por arriba y el otro por abajo, de verdad). En el brazo derecho la trenza da toda la vuelta. En el izquierdo le falta cerrar: es la suya. En el hombro, la proa enroscada. Encima, las cicatrices: un tajo largo, los dientes de algo que no lo soltaba y las quemaduras de soga.
 - **Tres dedos de ceniza en la frente**, del lado de adentro del casco. Se ven solo cuando se lo quita.
 - **El cuerno de su clan**, colgado del cinto atrás a su izquierda (`cuelga_cuerno`): es lo que sopla cuando grita. Los gritos tienen de dónde salir.
 - El paño rojo de adelante fue una vela. Las anillas de plomo de las trenzas, una por cada hijo.
@@ -887,10 +887,18 @@ El sexto. Detrás de `window.__berserker3d = true`, **antes** de que cargue la p
 **El pelo no es una masa pintada.** Son mechones: hojas de dos o tres tramos que nacen oscuras y terminan claras, regadas con distancia pareja (`siembra`) y **peinadas sobre lo que tienen debajo** (`peina`: cada una sigue la superficie paso a paso. Derechas, en lo hundido se metían adentro y quedaban calvas). Jugando son pocas y anchas, de cerca muchas y finas. La tarjeta las parte en hebras:
 - Cada punto lleva a qué lado de su mechón está (`mat.y`, hasta 0,20), a qué altura (`mat.w`, hasta 0,05) y el número de su mechón (la zona, 32 a 190). La parte 12 (`PELO`) es la marca. Con eso cada hebra termina donde quiere y no se ve que es una hoja. Sin texturas. Lo que no cabe en un punto del dibujo se apaga.
 - **Sirve para cualquier cuerpo**: `pelusa` o `borde` en el taller y `pelaje: 3` en `cuerpo.ts`. Donde no está el programa (la losa del inventario) el mechón se ve entero.
-- Lo mojado y la nieve le caen como a todos: los mechones de arriba miran para arriba y la agarran (`uNevado`).
+- Lo mojado le cae como a todos. La nieve no: la de siempre mira si el punto da para arriba, y una hebra nunca da. Acá se junta en la punta de los mechones de los hombros y el lomo, y si se queda quieto, en la barba.
 - Lo que salió mal antes de salir bien: con la punta muy clara y la raíz negra son plumas, anchos son hojas de laurel, parados son púas. Lo que los volvió pelo fue: angostos, acostados, encimados, y el claro solo en el último tercio.
 
-**Cuánto pesa**: con lo suyo puesto, 20.100 triángulos el de jugar, 5.500 el liviano y 47.100 el de cerca (dos mil por encima del contrato: es la piel). 77 huesos. 3,3 MB con sus dieciséis movimientos.
+**Cuánto pesa**: con lo suyo puesto, 20.200 triángulos el de jugar, 5.500 el liviano y 47.200 el de cerca (dos mil por encima del contrato: es la piel). 77 huesos. 3,3 MB con sus dieciséis movimientos.
+
+**De cerca, lo que no es pelo también tiene materia** (el mismo programa, sin texturas): el cuero se cuartea y se pela, la lana se ve hilada y sucia a lo largo, la piel tiene poros. Cada cosa se reconoce por su `mat` y se apaga sola cuando no cabe.
+
+**La claridad**, medida con `berserker.cjs claridad` contra la arcanista: en el Páramo de noche 97,4 contra 87,5 (1,11), en la nieve 59,4 contra 50,6 (1,17) y en las Dunas 93,1 contra 92,9 (1,00). Lo sacan del fondo la piel y los brazos: el cuero y la lana son medios a propósito. En la nieve se recorta por lo oscuro de la falda y las botas.
+
+**Lo medido jugando**: el pie que pisa se corre 0,04 celdas por segundo al andar (va a 3,7) y 0,14 al correr (va a 5,9). Dos minutos de andar, correr, girar y pegar al azar: cero errores, cero huesos locos, y la barba se aparta a lo sumo 55 grados de la vertical (quieta está a 28: le cae hacia adelante). El pelo no hierve: de un cuadro al otro el dibujo cambia 1,7 parado y 10,3 andando (la cazadora 2,1 y 10,7, la arcanista 2,9 y 8,7).
+
+**Lo flojo** (dicho por quien lo hizo): el hacha pega con golpes prestados. De cerca, a un metro, en el hombro todavía se adivina que un mechón es una hoja. El paño rojo se infla un poco cuando la rodilla lo empuja. Parado en la nevada la nieve se le junta entera en la punta de las botas y parecen zapatos blancos (es la regla de todos los cuerpos). Nadie lo vio en un iPhone ni con tarjeta.
 
 ### Lo que tiene que saber quien haga los movimientos
 - **Huesos suyos**: `arma` (en `hand_r`, el origen en el medio del puño, Y hacia el hierro, Z hacia el filo), `quijada`, `parpado`, `ojo_l`, `ojo_r`, `cuelga_barba_1..3` (de la quijada: la barba va con la boca), `pelo_trenza_l_1..2` y `_r_`, `cuelga_panza_1` (en `spine_01`: la panza, la hebilla y las correas bajan un tiempo después que él), `cuelga_huesos_1`, `cuelga_cuchillo_1`, `cuelga_cuerno_1`, la falda (`tela_falda_a..h`) y la piel (`tela_capa_a..c`). Todos los `cuelga_` y `pelo_` son resortes: se mueven solos en el juego, no hay que animarlos. Quedan tres huesos libres.

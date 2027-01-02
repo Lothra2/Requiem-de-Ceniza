@@ -32,10 +32,16 @@ export const PELO_FM = /* glsl */ `#if defined PELAJE && PELAJE == 3
     if (me > .01) { float h1 = rn3(vec3(u * 6.5 + se, v * .8, se * .37)) - .5, h2 = ce > .01 ? rn3(vec3(u * 24. + se * 1.7, v * 1.3 + se, 3.5)) - .5 : 0., h = h1 * .9 * me + h2 * .85 * ce, an = abs(u - .5) * 2.;
       vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float q = dot(dx, r1); n = normalize(abs(q) * n - sign(q) * (dFdx(h) * r1 + dFdy(h) * r2) * .009);
       if (an > 1.03 - .34 * v * v + h * (.25 + .7 * v) || v > .80 + .62 * h1 + .46 * h2 * ce) discard; /* (cada hebra termina donde quiere: la hoja se deshilacha y no se ve que es una hoja) */
-      c.rgb *= clamp(1. + h * .95, .58, 1.5); m.x = clamp(m.x - h * .2, .35, .95); } }
-  else if (px < .0052) { /* de cerca, lo demás: el cuero se cuartea y se pela, la piel tiene poros y marcas. Sale del reposo de cada punto, así que va pegado, y se apaga solo */
-    float cu = (1. - smoothstep(.02, .06, m.y)) * (1. - smoothstep(.040, .052, m.z)) * smoothstep(.45, .5, m.x), pi = (1. - smoothstep(.02, .06, m.y)) * smoothstep(.17, .20, m.z) * (1. - smoothstep(.25, .28, m.z)), a = 1. - smoothstep(.0008, .0024, px), b = 1. - smoothstep(.0022, .0052, px);
-    if (cu + pi > .01) { float g1 = rn3(vRp * 150.), g2 = a > .01 ? rn3(vRp * 420. + 3.) : .5, g3 = rn3(vRp * 46. + 9.), gr = smoothstep(.10, .0, abs(g1 - .5)) * smoothstep(.40, .62, g3), h = cu * (-gr * .9 * b + (g2 - .5) * .7 * a + (g3 - .5) * .5 * b) + pi * ((g2 - .5) * .55 * a - smoothstep(.07, .0, abs(g1 - .5)) * .22 * b);
+      c.rgb *= clamp(1. + h * .95, .58, 1.5); m.x = clamp(m.x - h * .2, .35, .95); }
+#if defined NIEVA && defined CUERPO
+    if (uNevado > .004) { /* la nieve se junta en la punta de los mechones de arriba (los hombros, el lomo), no en la piel: la de siempre mira si el punto da para arriba, y una hebra nunca da */ float ru = rn3(vW * vec3(6., 4., 6.)) * .6 + rn3(vW * vec3(17., 11., 17.) + 5.) * .4, ca = smoothstep(1.10 - uNevado * .95, 1.34 - uNevado * .95, n.y * .92 + v * .44 + (ru - .5) * .74); c.rgb = mix(c.rgb, vec3(.78, .83, .89) * (.90 + .18 * ru), ca * .82); m.x = mix(m.x, .88, ca); }
+#endif
+  }
+  else if (px < .0125) { /* de cerca, lo demás: la lana se ve hilada y sucia a lo largo, el cuero se cuartea y se pela, la piel tiene poros y marcas. Sale del reposo de cada punto, así que va pegado, y se apaga solo */
+    float la = smoothstep(.84, .90, m.x) * (1. - smoothstep(.02, .06, m.y)) * smoothstep(.045, .060, m.z) * (1. - smoothstep(.100, .125, m.z)) * (1. - smoothstep(.0062, .0125, px)); if (la > .01) { float l1 = rn3(vRp * vec3(64., 5., 64.)), l2 = rn3(vRp * vec3(25., 3.2, 25.) + 7.); c.rgb *= 1. + la * ((l1 - .5) * .62 + (l2 - .5) * .46); }
+    float cu = (1. - smoothstep(.02, .06, m.y)) * (1. - smoothstep(.040, .052, m.z)) * smoothstep(.45, .5, m.x), me = 1. - smoothstep(.0055, .0110, px), pi = (1. - smoothstep(.02, .06, m.y)) * smoothstep(.17, .20, m.z) * (1. - smoothstep(.25, .28, m.z)), a = 1. - smoothstep(.0008, .0024, px), b = 1. - smoothstep(.0022, .0052, px);
+    if (cu * me > .01) { float q1 = rn3(vRp * vec3(19., 13., 19.) + 2.), q2 = rn3(vRp * 46. + 9.); c.rgb *= 1. + cu * me * ((q1 - .5) * .46 + (q2 - .5) * .30); }
+    if (cu + pi > .01 && px < .0052) { float g1 = rn3(vRp * 150.), g2 = a > .01 ? rn3(vRp * 420. + 3.) : .5, g3 = rn3(vRp * 46. + 9.), gr = smoothstep(.10, .0, abs(g1 - .5)) * smoothstep(.40, .62, g3), h = cu * (-gr * .9 * b + (g2 - .5) * .7 * a + (g3 - .5) * .5 * b) + pi * ((g2 - .5) * .55 * a - smoothstep(.07, .0, abs(g1 - .5)) * .22 * b);
       c.rgb *= 1. + cu * (-.34 * gr * b + (g3 - .5) * .42 * b + (g2 - .5) * .28 * a) + pi * ((g3 - .5) * .14 * b + (g2 - .5) * .16 * a); c.rgb = mix(c.rgb, c.rgb * vec3(1.06, .88, .84), pi * smoothstep(.50, .75, g3) * .5 * b); m.x = clamp(m.x + cu * (gr * .2 * b - smoothstep(.55, .8, g3) * .14 * b), .2, .95);
       vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float q = dot(dx, r1); n = normalize(abs(q) * n - sign(q) * (dFdx(h) * r1 + dFdy(h) * r2) * .0035); } } }
 #elif defined PELAJE

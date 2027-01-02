@@ -1,0 +1,21 @@
+{
+ "id": "trono_hjaldur",
+ "talla": 1.0,
+ "alto": 2.0,
+ "peso": 9.0,
+ "nota": "El trono de Hjaldur, vacío (hjaldur_trono.py). Va quieto, con la materia de hjaldur_glsl.ts.",
+ "cortes": false,
+ "variantes": [
+  {
+   "n": "solo",
+   "grupos": [],
+   "peso": 1,
+   "talla": 1.0,
+   "unica": true
+  }
+ ],
+ "luces": {},
+ "acciones": {},
+ "marchas": [],
+ "cadenas": []
+}

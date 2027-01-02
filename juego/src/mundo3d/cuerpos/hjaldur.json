@@ -216,22 +216,22 @@
  "cadenas": [
   {
    "huesos": [
-    "pelo_l_1",
-    "pelo_l_2",
-    "pelo_l_3"
+    "guedeja_l_1",
+    "guedeja_l_2",
+    "guedeja_l_3"
    ],
-   "rigidez": 26,
+   "rigidez": 6,
    "peso": 1.5,
    "viento": 0.03,
    "freno": 0.6
   },
   {
    "huesos": [
-    "pelo_r_1",
-    "pelo_r_2",
-    "pelo_r_3"
+    "guedeja_r_1",
+    "guedeja_r_2",
+    "guedeja_r_3"
    ],
-   "rigidez": 26,
+   "rigidez": 6,
    "peso": 1.5,
    "viento": 0.03,
    "freno": 0.6

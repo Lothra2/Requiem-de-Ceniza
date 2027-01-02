@@ -119,7 +119,7 @@ in vec4 trozo; uniform vec3 uCae; /* el medio de su pedazo, y cuándo cae */
 const cambios: [string, string][] = [
   /* (el trozo de pared que cede: se le redondea el borde, como barro) */ ["float lo = smoothstep(.55, .04, y - rn(vec2(s * 1.1, 4.)) * .4);", `
 #ifdef TROZO
-      if (vTz.w > 0.) { float r = length(vTz.xyz) * 2.1 + (rn(vec2(s, y) * 4.1 + 3.) - .5) * .75; if (r > mix(2.1, .98, smoothstep(.0, .30, vTz.w))) discard; a = mix(vec3(.105, .110, .082), vec3(.290, .285, .220), rn(vec2(s * 2.3, y * .7)) * .65 + come * .35); m.x = .14; h = rn(vec2(s * 1.9, y * .8)) * 1.2; re = 1.; }
+      if (vTz.w > 0.) { float r = length(vTz.xyz) * 2.1 + (rn(vec2(s, y) * 4.1 + 3.) - .5) * .62; if (r > mix(2.1, .84, smoothstep(.0, .26, vTz.w))) discard; a = mix(vec3(.085, .092, .068), vec3(.215, .215, .162), rn(vec2(s * 2.1, y * 1.8)) * .65 + come * .35); m.x = .12; h = rn(vec2(s * 1.7, y * 1.5)) * .8 - r * 1.1; re = 1.; }
 #endif
       float lo = smoothstep(.55, .04, y - rn(vec2(s * 1.1, 4.)) * .4);`],
   /* (la broma de los muros: en racimos, y apagada) */ ["co = step(.70 + .44 * abs(ba - .30) / .55, hz * (.62 + .6 * rn(vec2(s * .45, 11.)))) * smoothstep(.38, .28, r) * hu * (1. - mo * .6); a = mix(a, mix(mix(vec3(.58, .57, .52), vec3(.34, .54, .52), fract(hz * 31.)), vec3(.26, .26, .24), smoothstep(.06, .33, r)), co);", "co = step(.80 + .5 * abs(ba - .30) / .55, hz * (.50 + .8 * smoothstep(.40, .72, rn(vec2(s * .55, y * .7 + 11.))))) * smoothstep(.40, .24, r) * hu * (1. - mo * .6); a = mix(a, mix(mix(vec3(.35, .36, .32), vec3(.20, .33, .31), fract(hz * 31.)), vec3(.13, .15, .13), smoothstep(.04, .33, r)), co);"],
@@ -142,7 +142,7 @@ const cambios: [string, string][] = [
 ];
 const VM2 = /* glsl */ `#ifdef TROZO
   vTz = vec4(0.);
-  if (uCae.x > -.6) { /* se hincha, se estira y se escurre: barro, no losas */ float h = fract(trozo.w * 7.31), k = uCae.x - trozo.w * .55, fl = smoothstep(-.55, .05, k), t = max(0., k); vec3 C = trozo.xyz, q = w.xyz - C; vTz = vec4(q, t); float lar = smoothstep(0., .5, t); q.y *= 1. + 1.7 * lar; vec3 co = q - uSale * dot(q, uSale); co.y = 0.; q -= co * .40 * lar; w.xyz = C + q; w.y -= .16 * fl * (1. - .5 * h) + 7.5 * t * t * (.6 + .5 * h); w.xyz += uSale * (fl * .14 * (.3 + .7 * h) + .30 * lar * h); float pi = .04 + .14 * h; if (w.y < pi) { float hu = pi - w.y; w.y = pi * (1. - smoothstep(.15, 1., t)) - .02; w.xyz += uSale * min(hu * .34, 1.1) * (.4 + .6 * h); } if (k > 1.25) fuera = true; }
+  if (uCae.x > -.6) { /* se hincha, se estira y se escurre: barro, no losas */ float h = fract(trozo.w * 7.31), k = uCae.x - trozo.w * .55, fl = smoothstep(-.55, .05, k), t = max(0., k); vec3 C = trozo.xyz, q = w.xyz - C; vTz = vec4(q, t); float lar = smoothstep(0., .5, t); q.y *= 1. + 1.05 * lar; vec3 co = q - uSale * dot(q, uSale); co.y = 0.; q -= co * .22 * lar; w.xyz = C + q; w.y -= .16 * fl * (1. - .5 * h) + 7.5 * t * t * (.6 + .5 * h); w.xyz += uSale * (fl * .14 * (.3 + .7 * h) + .30 * lar * h); float pi = .04 + .14 * h; if (w.y < pi) { float hu = pi - w.y; w.y = pi * (1. - smoothstep(.15, 1., t)) - .02; w.xyz += uSale * min(hu * .34, 1.1) * (.4 + .6 * h); } if (k > 1.25) fuera = true; }
 #endif
 `;
 

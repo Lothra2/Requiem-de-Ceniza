@@ -40,5 +40,10 @@ export function heroeActo3(clase = 'arcanista'): DatosHeroe {
   for (const id of [...(ROPA[d.clase] ?? ROPA.monje), 'yelmo_ahogada', 'mascara_funeraria', 'guanteletes_ahogada', 'botas_ahogada', 'cinturon_malla']) try { const o = crearObjeto(ni, 'raro', (b) => b.id === id); if (o.base !== id) continue; o.identificado = true; if (!o.stats.some((q) => q[0] === 'reduc_req')) o.stats.push(['reduc_req', 90] as any); meterEnBolsa(d, o); } catch { /* sin esa base */ }
   return d;
 }
+/** El de la altura del acto 4 (nivel 48): lo mismo que el del 3, con lo que se consigue en Yhuantl. */
+export function heroeActo4(clase = 'arcanista'): DatosHeroe {
+  const d = heroeActo3(clase), q = d as any, ni = 48; d.id = 'acto4-' + d.clase + '-' + Date.now().toString(36); d.nivel = ni; d.acto = 4; d.zona = 'a4_fortin'; d.oro = 20000; d.actosHechos = [1, 2, 3]; for (const m of MISIONES) if (m.acto === 3) (d.misiones as any)[m.id] = 3; d.viajes = [...d.viajes, 'a3_selva', 'a3_pantano', 'a3_hundida1', 'a3_templo1', 'a4_fortin'];
+  q.fue += d.clase === 'templario' ? 8 : 2; q.des += d.clase === 'cazadora' || d.clase === 'monje' ? 8 : 2; q.vit += 12; q.ene += d.clase === 'arcanista' ? 8 : 2; d.puntosHab = 8; const S = SALIDA[d.clase] ?? SALIDA.arcanista, de = (b: any) => b.arma === S.arma && b.nivel >= 36; { const o = crearUnico(ni, true, de) ?? crearUnico(ni, false, de); if (o) { o.identificado = true; d.equipo.arma = o; } } return d;
+}
 /** Los caminos al Refugio están cerrados y sin la curandera no hay quien venda llaves: una sola vez se le dan seis, para los cofres que las piden. */
 export function conLlaves(d: DatosHeroe) { const q = d as any; if (!q.viste3d) { q.viste3d = 1; if (d.clase === 'arcanista') q.traje3d ??= 'mio'; } /* (la arcanista de antes de los trajes sigue como estaba: con la percha del inventario se ve lo que lleva) */ if (q.llaves3d) return; q.llaves3d = 1; meterEnBolsa(d, crearLlave(6)); }

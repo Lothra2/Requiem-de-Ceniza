@@ -2,11 +2,12 @@
 import { ACTO3D } from '../prueba';
 import type { DatosHeroe } from '../juego/heroe';
 import { PLANOS3 } from './mapas/lista3';
+import { PLANOS4 } from './mapas/lista4';
 
 /** Las tierras que ya se pueden pisar (las que están jugadas de punta a punta). `__todas3d` las abre todas. */
 export const ABIERTAS = new Set(['a1_refugio', 'a1_paramo', 'a1_guarida1', 'a1_guarida', 'a1_pastor', 'a1_bosque', 'a1_mina1', 'a1_mina2', 'a1_cementerio', 'a1_cripta', 'a1_abadia1', 'a1_abadia2', 'a1_cata1', 'a1_pozo',
   'a2_oasis', 'a2_dunas', 'a2_escarabajos', 'a2_oasis_muerto', 'a2_nombres1', 'a2_nombres2', 'a2_ruinas', 'a2_sol', 'a2_tumbas1', 'a2_tumbas2']); // (28 dic 2026: el acto 1 entero, y el 2)
-const G = globalThis as any, abierta = (id: string) => ABIERTAS.has(id) || !!G.__todas3d || !!PLANOS3[id]; // (las del acto 3, las que ya tienen mapa: mapas/acto3.ts)
+const G = globalThis as any, abierta = (id: string) => ABIERTAS.has(id) || !!G.__todas3d || !!PLANOS3[id] || !!PLANOS4[id]; // (las del acto 3, las que ya tienen mapa: mapas/acto3.ts)
 /** ¿Ese camino lleva a una tierra que todavía no está en 3D? */
 export const caminoCerrado = (_de: string, a: string) => ACTO3D && !abierta(a);
 export const AVISO: [string, string] = ['Ese camino todavía se está levantando. Pronto.', 'That road is still being raised. Soon.'];

@@ -775,3 +775,19 @@ URL=... node juego/herramientas/acto3d/poder.cjs <salida.jpg> <habilidad> <segun
 | El ciervo de la cazadora parece un arbusto y el tifón del monje, medias lunas | | encargo `raros_1` | |
 
 **Ojo con los nombres**: un efecto nuevo de un héroe que no tenga su propio módulo llega a `leeEfectos` con el nombre que da `efectoDe`. Si el 3D lo busca por nombre, hay que probarlo en el banco, que es donde se carga la tabla de la Forja igual que en la página.
+
+## La memoria, al cruzar tierras (2 de enero)
+
+Cada tierra pesa entre 100 y 250 MB, y al salir se tiene que ir entera. En el acto 3 no se iba ninguna: al llegar al Templo había nueve vivas a la vez (932 MB solo de juego, y en la nube la página se caía después del Palacio). En un iPhone eso la cierra. Tres causas, y las tres se repiten solas si uno no las conoce:
+- **Un gancho de prueba en `window`** (`__selva3 = { obra, M, ... }`) abraza el mundo entero. El gancho de una tierra se llama `__algo<número de su acto>` y se suelta solo al final de `tira()` (`sinGanchos`, en `escena3d.ts`). Lo que no termine en número va a la lista `DE_LA_TIERRA`.
+- **Lo que un guion guarda fuera de sus funciones** (`let S`, `let LU`...). Se vacía en el `tira()` que mete en `M.extra`. Ojo: una función vacía escrita ahí adentro (`X.pregunta = () => 0`) abraza lo mismo que la que reemplaza. Tiene que ser una del archivo (`SECO`, en `manglar_letras.ts`).
+- **Soltar un gancho antes de que su dueño se despida.** El que pregunta «¿el gancho es mío?» ya no lo encuentra y deja el otro puesto. Por eso van al final.
+
+Y cuando la tarjeta se reinicia (el teléfono vuelve de otra aplicación), lo suelto de la tierra vieja se va **antes** de armar la nueva: es de módulo, hay uno solo, y después le apagaba la luz, las escalas y las tablas a la recién hecha.
+
+```
+turno.sh nav node juego/herramientas/acto3d/vivos.cjs a3_selva,a3_pantano,a1_refugio      # qué tierras siguen vivas: tiene que quedar una. FOTO=<x.heapsnapshot> guarda la memoria
+python retiene.py x.heapsnapshot Mundo3D a1_refugio                                       # por dónde sigue viva cada una, variable por variable
+turno.sh nav node juego/herramientas/acto3d/memoria.cjs movil [tierras]                   # cuánto pesa cada una, dos vueltas: la segunda no puede pesar más
+ZONA=a3_inundadas BANDERAS=__acto3 node juego/herramientas/acto3d/pierde.cjs pc           # la tarjeta que se reinicia en esa tierra
+```

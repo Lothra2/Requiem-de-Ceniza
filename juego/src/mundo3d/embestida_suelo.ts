@@ -13,11 +13,13 @@ import type { V3 } from './poderes_alquimista3d_b';
 
 const G = globalThis as any, R = Math.random, rnd = (a: number, b: number) => a + R() * (b - a), lim = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x), KM = () => (calidad.movil ? 0.6 : 1), CHISPA: V3 = [6, 3.8, 1.6], HIERRO: V3 = [7.5, 7.2, 6.6];
 type Taller = Omit<Temple, 'hiere' | 'empujados'> & Record<string, any>; const taller = () => G.__temple as Taller | undefined;
+/** De qué está hecho lo que salta: arena en las Dunas, nieve donde hay nieve, y si no, tierra. */
+const enArena = (t: Taller, x: number, z: number): boolean => !!(t.M as any).desierto?.enArena?.(x, z), deQue = (t: Taller, x: number, z: number): number => (enArena(t, x, z) ? DE.arena : (t.M as any).nieve ? DE.hielo : DE.tierra);
 /** Un pie que cae con todo: la tierra (o el agua) salta para atrás, queda la marca, y el polvo sale bajo. */
 export function pisa3d(_a: Actor, em: Embestida, x: number, z: number, izq: boolean, _j: Juego, ultima: boolean): void {
   const t = taller(); if (!t) return; const w = t.agua(x, z), y = w ?? t.alt(x, z), f = ultima ? 1.35 : 1, { ux, uy: uz } = em, k = KM(), la = izq ? 1 : -1; /* (salta para afuera del pie que pisa) */ t.son('tp_paso', 'paso', x, z, 0.5 * f, rnd(0.9, 1.04)); if (w !== null) { t.P.salpica(x, w, z, 1.5 * f); return; }
   for (let i = 0; i < 2; i++) t.P.nubes.echa({ x: x - ux * rnd(0, 0.35), y: y + 0.12, z: z - uz * rnd(0, 0.35), r: rnd(0.24, 0.36) * f, dur: rnd(0.5, 0.8), cl: NUBE.polvo, k: 0.5, crece: 1.1, vx: -ux * rnd(0.8, 2.2) + uz * la * 0.9, vz: -uz * rnd(0.8, 2.2) - ux * la * 0.9, vy: 0.5 });
-  t.P.sol.revienta(x, y + 0.05, z, Math.round(5 * k * f), DE.tierra, 3.0 * f, 0.055, { dur: 3, vx: -ux * 2.6 + uz * la, vz: -uz * 2.6 - ux * la, alto: 0.1 }); t.graba('abolla', x, z, { r: 0.26, an: Math.atan2(uz, ux), dur: 11, f: 0.75, nace: 0.01 });
+  t.P.sol.revienta(x, y + 0.05, z, Math.round(5 * k * f), deQue(t, x, z), 3.0 * f, 0.05, { dur: 3, vx: -ux * 2.6 + uz * la, vz: -uz * 2.6 - ux * la, alto: 0.1 }); if (!enArena(t, x, z)) t.graba('abolla', x, z, { r: 0.24, an: Math.atan2(uz, ux), dur: 9, f: 0.5, nace: 0.01 });
 }
 /** Mientras corre: lo chico que atraviesa se rompe, y a los flacos que tiene a los lados los corre el viento de su paso. */
 export function pasa3d(a: Actor, em: Embestida, fx: Record<string, any>, j: Juego): void {
@@ -33,9 +35,9 @@ export function impacto3d(a: Actor, em: Embestida, fx: Record<string, any>, j: J
 /** Mientras patina: el pie de adelante abre un surco y la tierra se le junta adelante. */
 export function surco3d(a: Actor, em: Embestida, fx: Record<string, any>, x: number, z: number, j: Juego): void {
   const t = taller(); if (!t) return; const { ux, uy: uz } = em; if (t.agua(x, z) !== null) { if (!fx.moja || j.t - fx.moja > 0.07) { fx.moja = j.t; t.P.salpica(x, t.agua(x, z)!, z, 0.9); } return; }
-  if (!fx.surco) { fx.x0 = x; fx.z0 = z; fx.sp = 0; fx.surco = [t.graba('corte', x, z, { r: 0.1, an: Math.atan2(uz, ux), dur: 14, e: 0.13, f: 1, nace: 0.005, hondo: 1.1 }), t.graba('mancha', x, z, { r: 0.1, an: Math.atan2(uz, ux), dur: 10, f: 0.5, nace: 0.005 })]; }
-  const l = Math.hypot(x - fx.x0, z - fx.z0), [s, m] = fx.surco; if (s) { s.x = (x + fx.x0) / 2; s.z = (z + fx.z0) / 2; s.sx = l / 2 + 0.16; } if (m) { m.x = (x + fx.x0) / 2; m.z = (z + fx.z0) / 2; m.sx = 0.26; m.sy = l / 2 + 0.2; }
-  while (fx.sp < l) { fx.sp += 0.13; const y = t.alt(x, z), v = 1 + em.v * 0.35; for (const la of [-1, 1]) t.P.sol.revienta(x + ux * 0.12, y + 0.04, z + uz * 0.12, R() < 0.8 * KM() ? 1 : 0, DE.tierra, 1.5, 0.06, { dur: 4, vx: ux * v + uz * la * 1.5, vz: uz * v - ux * la * 1.5, alto: 0.05 }); if (R() < 0.6) t.P.nubes.echa({ x, y: y + 0.1, z, r: rnd(0.16, 0.26), dur: rnd(0.45, 0.7), cl: NUBE.polvo, k: 0.42, crece: 1, vx: ux * v * 0.5 + rnd(-0.5, 0.5), vz: uz * v * 0.5 + rnd(-0.5, 0.5), vy: 0.3 }); }
+  const arena = enArena(t, x, z); if (!fx.surco) { fx.x0 = x; fx.z0 = z; fx.sp = 0; fx.surco = [arena ? null : t.graba('corte', x, z, { r: 0.1, an: Math.atan2(uz, ux), dur: 12, e: 0.10, f: 0.45, nace: 0.005, hondo: 0.9 })]; }
+  const l = Math.hypot(x - fx.x0, z - fx.z0), s = fx.surco[0]; if (s) { s.x = (x + fx.x0) / 2; s.z = (z + fx.z0) / 2; s.sx = l / 2 + 0.16; }
+  while (fx.sp < l) { fx.sp += 0.13; if (arena) (t.M as any).desierto.marca(x, z, Math.atan2(ux, uz), 0.17, 0.26, 0.9, 2); const y = t.alt(x, z), v = 1 + em.v * 0.35; for (const la of [-1, 1]) t.P.sol.revienta(x + ux * 0.12, y + 0.04, z + uz * 0.12, R() < 0.8 * KM() ? 1 : 0, deQue(t, x, z), 1.5, 0.055, { dur: 4, vx: ux * v + uz * la * 1.5, vz: uz * v - ux * la * 1.5, alto: 0.05 }); if (R() < 0.6) t.P.nubes.echa({ x, y: y + 0.1, z, r: rnd(0.16, 0.26), dur: rnd(0.45, 0.7), cl: NUBE.polvo, k: 0.42, crece: 1, vx: ux * v * 0.5 + rnd(-0.5, 0.5), vz: uz * v * 0.5 + rnd(-0.5, 0.5), vy: 0.3 }); }
 }
 // ---------------------------------------------------------------- el que recibe
 interface Vuela { m: Monstruo; t: number; dur: number; alto: number; cayo: boolean }

@@ -39,7 +39,7 @@ function curva(q: number, j: 1 | 2 | 3, d: number): number { let i = 0; while (i
 /** Lo que corre (celdas) entre que un pie cae y que queda debajo de él, y de ahí a que lo levanta; a los lados, cuánto se abren. */ const ANTES = 0.40, DESPUES = 0.46, ANCHO = 0.215, LARGA = 1.72;
 /** Los movimientos nuevos entran en su cuerpo apenas aparece, y lo que le quedó mirando de una embestida se suelta cuando hace otra cosa. */
 const YA = new WeakSet<Modelo>();
-export function alDia(a: Actor): void { const md = a.c.md; if (!YA.has(md)) { YA.add(md); mete(md, (n) => /^carga/.test(n) && !G.__cargaVieja); } const e = a.e as any; if (e.mira3 && e.acc !== 'quieto' && !e.salto) { e.mira3 = false; e.apunta = undefined; } }
+export function alDia(a: Actor): void { const md = a.c.md; if (!YA.has(md)) { YA.add(md); mete(md, (n) => !(/^carga/.test(n) ? G.__cargaVieja : G.__carreraVieja)); } const e = a.e as any; if (e.mira3 && e.acc !== 'quieto' && !e.salto) { e.mira3 = false; e.apunta = undefined; } }
 
 /** Arma las piernas encima del cuerpo que haya en `C.A`, con cada bola donde dice su pie. `we`: -1 mientras corre; al frenar, de 0 a 1, cuánto va de donde cayó (`quedo`) a como patina en su propio movimiento. */
 function piernas(a: Actor, C: Cuerpo0, P: [Pie, Pie], we: number, quedo: [number, number][]): void {

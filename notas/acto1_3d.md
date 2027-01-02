@@ -791,3 +791,14 @@ python retiene.py x.heapsnapshot Mundo3D a1_refugio                             
 turno.sh nav node juego/herramientas/acto3d/memoria.cjs movil [tierras]                   # cuánto pesa cada una, dos vueltas: la segunda no puede pesar más
 ZONA=a3_inundadas BANDERAS=__acto3 node juego/herramientas/acto3d/pierde.cjs pc           # la tarjeta que se reinicia en esa tierra
 ```
+
+## El Páramo y el Camposanto, compuestos (2 de enero de 2027)
+Los dos exteriores que alguien de afuera puso en 6 y 5 se volvieron a dibujar con las mismas entradas, misiones, jefes y cantidad de enemigos (251 y 183). `__campoViejo`, antes de cargar, trae los de antes (`mapas/paramo_viejo.ts` y `camposanto_viejo.ts`).
+- **Con qué se compone a cielo abierto** (`mapas/campo.ts`, sirve para cualquier tierra): `new Caminos(p)`; `traza(puntos, { an, hondo, rueda, empiedra, si })` hunde el camino, le pone huellas, charcos y restos de empedrado; `claro(x, y, r, k)` calma el pasto alrededor de
+  algo que hay que mirar; `orilla(...)` da los sitios de un muro o de una cerca que lo acompaña; `prados`, `aguas` y `cavas` suman juncos, agua y zanjas; `arboledas(...)` pone el monte en manchas sin tapar nada; y `cierra()` al final. El terreno lee `extra.cava` y `extra.pasto`
+  (`terreno_plano.ts`). Lo que se talla y lo lejano se anota en `extra.campo` y lo arma `guion_campo.ts` (`tallas`, `luces`, `lejos`, `valles`). Las piezas, en `campo_obras.ts`.
+- **Lo que se ve lejos** (`lejos`): una pieza chica parada en la niebla del valle que sigue a la vista un 30 %, así parece lejana. Para abrir el valle, `extra.sube` en negativo de ese lado. `valles` dice dónde se aclara la niebla.
+- **La ley del Páramo**: en siete casas hay un puesto servido de más (`mec('puesto')`). Se cuentan solos al mirarlos, y cada uno prende un brazo del candelabro de la Mesa (`octavo`). Comer cura del todo y deja sin nada al octavo. Los que comieron cuelgan en la llegada.
+- **La ley del Camposanto**: las cuerdas de los enterrados corren por estacas hasta el mausoleo, donde alguien se sentaba a oírlas. Con viento suenan todas y no quiere decir nada. En calma suena una: a los tirones, cada vez con menos fuerza, el que se arrepintió; tres veces parejo
+  y con paciencia, el que quiere que vayas (`modo` en `campanilla`). La puerta del mausoleo se abre un poco más con cada una que se atiende.
+- **Para mirarlo**: `lugares.cjs <carpeta> a1_paramo 5` (los cinco que toma son los que se cruzan jugando).

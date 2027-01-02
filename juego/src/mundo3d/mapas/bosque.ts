@@ -16,7 +16,7 @@ function tiende(p: Plano, L: P2[], op: { tope?: 'ini' | 'fin' | 'los dos'; falta
 /** Hacia dónde echa el brazo un árbol: a la derecha de la pantalla, por el eje x, hacia la cámara, por el eje y, a la izquierda, o para atrás por x. */
 const DER = 0, POR_X = -Math.PI / 4, ACA = -Math.PI / 2, POR_Y = (-3 * Math.PI) / 4, IZQ = Math.PI, POR_MENOS_X = (3 * Math.PI) / 4;
 /** Un árbol puesto a mano. `cuelga`: qué lleva en cada uno de sus tres puntos, de adentro hacia afuera ('cuerpo', 'soga', 'cortada', nada, o el grupo que se descuelga de ahí). */
-function arbol(p: Plano, que: ArbolP['que'], x: number, y: number, op: Partial<ArbolP> = {}) { const g = que === 'horca' ? 2 : que === 'raigon' ? 3 : 1; p.pon('m3_tapa', que, [x, y], { h: [g, g], bloquea: true }); obra(p).arboles.push({ que, x, y, ...op }); }
+function arbol(p: Plano, que: ArbolP['que'], x: number, y: number, op: Partial<ArbolP> = {}) { { const n = p.en.n, d = n && (x - n[0] + y - n[1]) / 2; if (n && que !== 'horca' && que !== 'raigon' && !op.cuelga && !(globalThis as any).__campoViejo && d > 0.4 && d < 11 && Math.abs(x - n[0] - y + n[1]) / 2 < 3.4) return; } /* (en El Sendero que no Sale no va ninguno delante de uno: el tronco se deshacía en un cuadrado de puntos al lado del perro) */ const g = que === 'horca' ? 2 : que === 'raigon' ? 3 : 1; p.pon('m3_tapa', que, [x, y], { h: [g, g], bloquea: true }); obra(p).arboles.push({ que, x, y, ...op }); }
 /** Una horca viva: el árbol y su brazo por encima del camino. */
 const horca = (p: Plano, x: number, y: number, giro: number, cuelga: string[], talla = 1) => arbol(p, 'horca', x, y, { giro, cuelga, talla });
 /** Cintas atadas de punta a punta, en celdas y con su alto. */

@@ -21,6 +21,7 @@ const lin = (c: number[]) => c.map((v) => Math.pow(v / 255, 2.2)) as [number, nu
 // ------------------------------------------------------------------ la herida
 const CAB = /* glsl */ `precision highp float; precision highp int; precision highp sampler2D;`;
 const V_HERIDA = /* glsl */ `${CAB} uniform mat4 modelMatrix, viewMatrix, projectionMatrix; in vec3 position; out vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position.x / ${PPC.toFixed(4)}, -position.y / ${PUNTOS_ALTO.toFixed(4)}, 0., 1.); }`;
+/** La boca de antes, blanca y plana. */ const EST = !!(globalThis as any).__portalEstampa;
 const F_HERIDA = /* glsl */ `${CAB} in vec2 vP; uniform float uT, uAbre, uVida, uForma, uHay; uniform vec2 uPar, uCorr; uniform vec3 uC; uniform sampler2D uVistas; uniform vec3 uTile; layout(location = 0) out vec4 o;
 ${RUIDO_GLSL}
 const float B4[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
@@ -36,9 +37,9 @@ void main() {
     /* adentro: la otra tierra en dos hondos, corrida por donde camina el héroe y por la onda que entra desde el borde */
     float d = -sd, on = sin(d * .42 - t * 4.2) * max(0., 1.9 - d * .07), n2 = nf(vec2(x * 1.2 + 200., y + t1)), q = max(.12, 1. - d / 13.); vec2 dz = vec2((n2 - .5) * 5. * q + on, (n1 - .5) * 5. * q); float bo = max(0., 1. - d / 9.), ve = max(0., ng(vec2(x * 1.9 + 90. - t1, y * .8 + t1 * 2.6)) - .82) * 1.9 * uVida; vec3 c = uC * .05;
     if (uHay > .5) { vec2 w = vec2(x + 44., y + 120.) + dz; vec2 f = clamp(floor(w + uPar), vec2(0.), vec2(87., 127.)), g = clamp(floor(w + uPar * .36), vec2(0.), vec2(87., 127.)); vec4 F = texelFetch(uVistas, ivec2(uTile.xz + f), 0); c = aLin(F.a < .5 ? texelFetch(uVistas, ivec2(uTile.xy + g), 0).rgb : F.rgb) * (1.25 + .6 * uVida); c = mix(c, c * uC * 1.6 + uC * .02, .16); }
-    float e = clamp(bo * bo * bo * .95 + ve, 0., .94); c = mix(c, uC * (.7 + bo * 1.3), e) + bo * bo * bo * uC * .7; o = vec4(c, 1.); return;
+    ${EST ? 'float e = clamp(bo * bo * bo * .95 + ve, 0., .94); c = mix(c, uC * (.7 + bo * 1.3), e) + bo * bo * bo * uC * .7;' : 'float ho = smoothstep(1., 15., d), bm = max(0., 1. - d / 5.), e = clamp(bm * bm * .6 + ve * .7, 0., .9); c *= mix(.16, .92, ho) * (1. - .45 * smoothstep(-40., -112., y)); c = mix(c, uC * (.5 + bm * .8), e) + uC * .05 * (1. - ho);'} o = vec4(c, 1.); return;
   }
-  if (sd < 1.3) { float w = 1. - abs(sd) / 1.5; o = vec4(mix(uC * 1.9, vec3(1.9, 1.8, 1.65), .12 + .5 * w * w) * (.7 + .4 * uVida), 1.); return; }
+  if (sd < 1.3) { float w = 1. - abs(sd) / 1.5; o = vec4(${EST ? 'mix(uC * 1.9, vec3(1.9, 1.8, 1.65), .12 + .5 * w * w)' : 'mix(uC * 1.35, vec3(1.5, 1.42, 1.3), .03 + .26 * w * w)'} * (.7 + .4 * uVida), 1.); return; }
   /* afuera: las lenguas del borde, que lamen hacia arriba en cinco colores */
   float ff = nf(vec2(x * 1.25 + 256. + (n1 - .5) * 9., y * .85 + t2)) * 1.42 - sd / (6.5 + 6.5 * uVida) - .34 + (y < -60. ? .1 : 0.); if (ff <= 0.) discard; float q = floor(ff * 9. + tr * .7); if (q < 1. && tr > .55) discard;
   vec3 c = q < 1. ? uC * uC * .3 : q < 2. ? uC * mix(uC, vec3(1.), .4) * .75 : q < 3. ? uC * 1.15 : q < 4. ? uC * 1.7 : mix(uC * 1.9, vec3(1.8), .4); o = vec4(c, 1.);
@@ -85,7 +86,7 @@ export class Portales3D {
   entra(p: Pintor) { p.humo.add(this.humo); for (const q of this.L) for (const s of q.sueltas) p.lanzan.push({ o: s.m, m: this.M.pz.m, s: this.M.pz.s, gs: s.m.geometry.userData.sombra, lejos: true }); if (this.vid) p.lanzan.push(this.vid.L); }
   private saca(p: Portal) { for (const o of p.o) { this.humo.remove(o); (o as any).geometry !== RIZO && (o as any).geometry.dispose(); (o as any).material.dispose(); } }
   private vista(p: Portal) { if (!VIS || p.u.uHay.value) return; const i = VIS.z[p.destino] ?? VIS.z[p.destino.split('~')[0]]; if (i === undefined) { p.u.uHay.value = 0; return; } p.u.uVistas.value = VIS.t; const y = Math.floor(i / VIS.c) * 128; p.u.uTile.value.set((i % VIS.c) * 88, y, y + VIS.f * 128); p.u.uHay.value = 1; }
-  luces(L: Luz[]) { for (const p of [...this.L, ...(this.heroe ? [this.heroe] : [])]) { const d = Math.hypot(p.x - this.hx, p.z - this.hz); if (d > 26 || p.casa) continue; const k = (0.55 + 0.75 * p.cerca) * p.abre * (0.92 + 0.08 * Math.sin(this.t * 6.3 + p.x)), q = p.obj ? 0.45 : 1; L.push({ x: p.x + (p.obj ? 0.5 : 0.95), y: p.y + (p.obj ? 1.4 : 2.5), z: p.z + (p.obj ? 0.5 : 0.95), r: p.obj ? 7 : 11, c: [p.c[0] * 2.7 * k * q + 0.08, p.c[1] * 2.7 * k * q + 0.08, p.c[2] * 2.7 * k * q + 0.08], sombra: p.obj ? 0 : 4.6 - d * 0.08, baile: 0.5, id: 700 + Math.round(p.x) }); } }
+  luces(L: Luz[]) { for (const p of [...this.L, ...(this.heroe ? [this.heroe] : [])]) { const d = Math.hypot(p.x - this.hx, p.z - this.hz); if (d > 26 || p.casa) continue; const k = (0.55 + 0.75 * p.cerca) * p.abre * (0.92 + 0.08 * Math.sin(this.t * 6.3 + p.x)), q = p.obj ? 0.45 : 1; const F = EST || p.obj ? 2.7 : 6.4; if (!EST && !p.obj) L.push({ x: p.x + 2.5, y: p.y + 1.1, z: p.z + 2.5, r: 8.5, c: [p.c[0] * 3.4 * k, p.c[1] * 3.4 * k, p.c[2] * 3.4 * k], baile: 0.6, id: 760 + Math.round(p.x) }); /* (la luz de la otra tierra se derrama por el piso) */ L.push({ x: p.x + (p.obj ? 0.5 : 0.95), y: p.y + (p.obj ? 1.4 : EST ? 2.5 : 1.9), z: p.z + (p.obj ? 0.5 : 0.95), r: p.obj ? 7 : EST ? 11 : 15, c: [p.c[0] * F * k * q + 0.08, p.c[1] * F * k * q + 0.08, p.c[2] * F * k * q + 0.08], sombra: p.obj ? 0 : 4.6 - d * 0.08, baile: 0.5, id: 700 + Math.round(p.x) }); } }
   private hx = 0; private hz = 0; private t = 0;
   paso(dt: number, j: Juego, M: Mundo3D) {
     const H = j.heroe; this.hx = H.x; this.hz = H.y; this.t = comunes.uT.value;

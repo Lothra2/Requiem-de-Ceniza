@@ -20,7 +20,7 @@ Alguien que juega mucho y no sabe nada de esto mira cinco lugares de cada tierra
 | El Convento (`a1_abadia2`) | 6,5 | 7 | la sombra de la tracería en la sala redonda. La celda del copista |
 | Las Catacumbas (`a1_cata1`) | 7 | 8 | el verdugo bajo el rayo de luz. Las columnas de cráneos |
 
-**La segunda mirada (2 de enero, 5:00, otra persona, con lo del motor puesto a medias)**: las Horcas 6, el Molino 5,5, los Ojos 4, el Camposanto 5 y 6 (la fosa), la calavera de las Catacumbas **8**, la Mina honda 5,5, la Guarida 4, el Convento 7 y su mesa **8**, la Cripta 7. Ganas: 6,5, «y por los interiores, 8». Dijo por qué afuera no llega: los objetos repartidos parejo sin un sitio a dónde mirar, el pasto con ruido de borde a borde, la luz azul del héroe que lava el piso mientras las velas no alumbran, y los contornos que hacen ver a los cuerpos pegados encima. Lo de la luz, el pasto, los contornos, las velas y el molino quedó arreglado después de esa mirada («La paridad, lo del motor» en `acto1_3d.md`). **Falta componer**: `encargos/exteriores_acto1.md` (el Páramo y el Camposanto) y `encargos/cuevas_acto1.md` (el Pastor, las Madrigueras y la Guarida).
+**La segunda mirada (2 de enero, 5:00, otra persona, con lo del motor puesto a medias)**: las Horcas 6, el Molino 5,5, los Ojos 4, el Camposanto 5 y 6 (la fosa), la calavera de las Catacumbas **8**, la Mina honda 5,5, la Guarida 4, el Convento 7 y su mesa **8**, la Cripta 7. Ganas: 6,5, «y por los interiores, 8». Dijo por qué afuera no llega: los objetos repartidos parejo sin un sitio a dónde mirar, el pasto con ruido de borde a borde, la luz azul del héroe que lava el piso mientras las velas no alumbran, y los contornos que hacen ver a los cuerpos pegados encima. Lo de la luz, el pasto, los contornos, las velas y el molino quedó arreglado después de esa mirada («La paridad, lo del motor» en `acto1_3d.md`). El Páramo y el Camposanto **están compuestos** desde el 2 de enero a la mañana (abajo, «Compuestos»; falta que los vuelva a mirar alguien de afuera). Falta `encargos/cuevas_acto1.md` (el Pastor, las Madrigueras y la Guarida).
 
 **Lo del motor, que se arregla una vez y sube todas (1 y 2, y las que vengan)**
 - **El negro.** Lo dijeron los tres, y es lo que más abarata: salas recortadas a tijera sobre la nada. Bajo tierra, lo que no se pisa es roca: tiene que verse apenas, y un abismo muestra algo abajo.
@@ -52,6 +52,21 @@ Alguien que juega mucho y no sabe nada de esto mira cinco lugares de cada tierra
 - El enemigo blanco de El Costado: «una bola de pedazos blancos quemados de luz». Es lo más importante de la pantalla y es lo que peor se lee.
 - Las lápidas: tres o cuatro modelos repetidos veinte veces, todas derechas, a la misma distancia. Ni una partida, ni un montón de tierra hundido, ni un mausoleo.
 - El borde del mapa, cortado a tijera contra lo negro. Muro y piso con la misma piedra: no se sabe qué es pared. Los angelitos parecen juguetes, demasiado claros. Los esqueletos, trofeos de oro. El pasto a lamparones. Los bloques de la iglesia, enormes y limpios.
+
+**Compuestos el 2 de enero (`__campoViejo`, antes de cargar, los de antes)**
+
+| lo que dijeron | qué se hizo |
+|---|---|
+| «Todo repartido parejo, no hay a dónde mirar» | Cada sitio tiene una sola cosa grande, lo que la apoya y el piso en calma (`claro`). Se fue casi todo lo suelto, el monte quedó en manchas (`arboledas`) y las luces solo donde hay algo que ver |
+| «El camino empieza y termina de golpe» | El camino se hunde, guarda las huellas de las ruedas, junta agua adentro y lo acompañan muros bajos y cercas (`Caminos`, `mapas/campo.ts`) |
+| «Los ahorcados, el mismo muñeco» y las horcas sueltas | El árbol de la llegada con sus tres contra el valle claro, y en el cruce una sola horca de tres palos, con su farol en el medio y un lazo vacío |
+| «Los bordes cortados a tijera» | El valle con niebla se ve y se aclara donde importa, y abajo hay algo: la abadía ardiendo, y desde el Camposanto el molino del que uno viene |
+| «Las charcas son vidrio sobre el pasto» | Juncos y barro en la orilla, y en los Ojos la soga del que bajó, tirante, con sus botas juntas y su farol |
+| «Ni un mausoleo», lápidas en fila y a la misma distancia | El mausoleo en el medio de todo, con la puerta entornada, y las calles torcidas que salen de él con las tumbas mirando al camino |
+| «Muro y piso con la misma piedra» | La avenida es de tierra hundida con las lajas que le quedan. La piedra quedó para lo que se levanta |
+| El enemigo blanco de El Costado y los esqueletos de oro | La gárgola es de piedra oscura y mojada, el hueso es gris. Los ángeles, más bajos de luz |
+| El portal, una estampita | Adentro se ve hondo y oscuro hacia el marco, el filo ya no es blanco y la luz de la otra tierra se derrama por el piso (`__portalEstampa`). Vale para todos los portales |
+| La carbonera, media esfera lisa | Tepes encimados, troncos que la atajan y rajas por donde se ve que arde |
 
 **La cueva del Pastor**
 - «No hay cueva»: las paredes son una textura casi negra sin volumen, y media pantalla es negro puro. No se ven salientes, desnivel ni a dónde ir.

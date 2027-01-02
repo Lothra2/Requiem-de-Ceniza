@@ -199,11 +199,12 @@ export const foco = { x: 0, y: 0, k: 0, /** la cámara de la pelea ya puede ir e
 export const camCine = { on: false, x: 0, y: 0, alt: 0, fx: 0.5, fy: 0.5 }; (window as any).__camCine = camCine; // (el gancho lo usa hornear/vistas_zona.cjs)
 const camS = { x: 0, y: 0, mx: 0, my: 0 }; let camZona = '';
 /** (acto 1 en 3D, mundo3d/escena3d.ts) el relieve: cuánto sube el piso en cada punto y dónde cae un clic sobre la tierra. Vacío en las zonas de siempre. */
-export const relieve3d: { alto: ((x: number, y: number) => number) | null; pisar: ((x: number, y: number) => [number, number]) | null } = { alto: null, pisar: null };
+export const relieve3d: { alto: ((x: number, y: number) => number) | null; pisar: ((x: number, y: number) => [number, number]) | null; lente?: ((sx: number, sy: number) => [number, number] | null) | null } = { alto: null, pisar: null };
 export const aPant = (x: number, y: number): [number, number] => [(x - y) * 16 - cam.x + MW / 2, (x + y) * 8 - (relieve3d.alto ? relieve3d.alto(x, y) * PUNTOS_ALTO : 0) - cam.y + (MH - ALTO_HUD / ZM) / 2];
 /** Lo mismo en puntos del HUD (fuera del pase del mundo, que va acercado). */
 export const aPantUI = (x: number, y: number): [number, number] => { const [a, b] = aPant(x, y); return [a * ZM, b * ZM]; };
 export const aMundo = (sx: number, sy: number): [number, number] => {
+  { const q = relieve3d.lente?.(sx, sy); if (q) return q; } // (3D: con la cámara arrimada un toque cae donde se ve, gracia3d.ts)
   const X = sx - MW / 2 + cam.x, Y = sy - (MH - ALTO_HUD / ZM) / 2 + cam.y;
   const x = (Y / 8 + X / 16) / 2, y = (Y / 8 - X / 16) / 2; return relieve3d.pisar ? relieve3d.pisar(x, y) : [x, y];
 };
@@ -544,7 +545,7 @@ function dibujarMundo0(j: Juego, dt: number, tiempo: number) {
   { const w = window as any; if (w.__camFija) { if (!w.__camFijaXY) w.__camFijaXY = [cam.x, cam.y]; cam.x = w.__camFijaXY[0]; cam.y = w.__camFijaXY[1]; } else if (w.__camFijaXY) w.__camFijaXY = null; }
   for (const q of [(globalThis as any).__inv3d, (globalThis as any).__hab3d, (globalThis as any).__per3d, (globalThis as any).__trato3d]) if (q) { if (q.tapa()) { picksAnt = picks; picks = []; return; } cam.x += q.corre(); } // (el inventario en 3D: en el teléfono tapa el mundo y no se dibuja; en PC la cámara se corre para que el héroe quede en lo que se ve)
   (globalThis as any).__charla3d?.camara(cam, MW, MH); // (al hablar, los dos quedan arriba de la losa: mundo3d/charla3d.ts)
-  { const M = mundo3dDe(z); if (M) { mundoEn3D(M, j, dt, tiempo); return; } if (relieve3d.alto) relieve3d.alto = relieve3d.pisar = null; } // (acto 1 en 3D)
+  { const M = mundo3dDe(z); if (M) { mundoEn3D(M, j, dt, tiempo); return; } if (relieve3d.alto) relieve3d.alto = relieve3d.pisar = relieve3d.lente = null; } // (acto 1 en 3D)
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   picksAnt = picks; picks = []; vivasMonstruo = 0; finasMonstruo = 0;
   prepararFuegos(j, dt, aPant, W, H); zonaPolvo = j.zona; fijarJuegoFx(j); moverLlamas(dt); moverCoronas(dt); moverAire(dt); moverChoques(dt); moverRestos(dt); moverCintas(dt); moverImpactos(dt); moverReventones(dt); moverHielo(dt); moverNuevos(j, dt); seguirSuelo(j, dt); seguirPoderes(j); seguirPresencias(j); seguirCuerpoBuff(j); dtCuadro = dt; heroeDibujo = j.heroe; medirNecesidad(j); claridadPfx(j.zona.oscuridad);
@@ -1218,7 +1219,7 @@ function dibujarMundo0(j: Juego, dt: number, tiempo: number) {
 /** (acto 1 en 3D) El mundo lo pinta three.js (mundo3d/escena3d.ts); acá se le pone encima lo de siempre: lo que se puede tocar, el botín, las barras, los números, las frases y los letreros. */
 let altoCam3d = 0, zona3dAnt = '';
 function mundoEn3D(M: Mundo3D, j: Juego, dt: number, tiempo: number) {
-  const z = j.zona, h = j.heroe; relieve3d.alto = M.altura; relieve3d.pisar = M.pisar; { const a = M.altura(h.x, h.y) * PUNTOS_ALTO; if (zona3dAnt !== z.id + z.semilla || Math.abs(a - altoCam3d) > 160) { altoCam3d = a; zona3dAnt = z.id + z.semilla; } altoCam3d += (a - altoCam3d) * Math.min(1, dt * 5); } cam.y -= altoCam3d + 14;
+  const z = j.zona, h = j.heroe; relieve3d.alto = M.altura; relieve3d.pisar = M.pisar; relieve3d.lente = M.gracia ? (sx, sy) => M.gracia!.pisoEn(sx, sy, MW, MH) : null; { const a = M.altura(h.x, h.y) * PUNTOS_ALTO; if (zona3dAnt !== z.id + z.semilla || Math.abs(a - altoCam3d) > 160) { altoCam3d = a; zona3dAnt = z.id + z.semilla; } altoCam3d += (a - altoCam3d) * Math.min(1, dt * 5); } cam.y -= altoCam3d + 14;
   picksAnt = picks; picks = []; const f = M.dibuja(j, dt, cam.x, cam.y + ALTO_HUD / ZM / 2, MW, MH, false, (globalThis as any).__ojo3d?.(MW, MH) ?? null); /* (`__ojo3d`: una mirada con otra cámara en medio del juego: escalones_obras.ts) */ ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalCompositeOperation = 'copy'; ctx.drawImage(f.img, MW / 2 - f.w / 2 - f.rx, MH / 2 - f.h / 2 - f.ry, f.w, f.h); ctx.restore();
   { const rv = 38, btx = Math.floor(h.x / 5), bty = Math.floor(h.y / 5), A = Math.ceil(W / 2 / 80) + 1, B = Math.ceil(H / 2 / 40) + 1; for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { const X = btx + dx, Y = bty + dy; if (X >= 0 && Y >= 0 && X < z.tw && Y < z.th && dx * dx + dy * dy <= rv) z.explorado[Y * z.tw + X] = 1; } for (let u = -A; u <= A; u++) for (let v = -B; v <= B; v++) { if ((u + v) & 1) continue; const X = btx + (u + v) / 2, Y = bty + (v - u) / 2; if (X >= 0 && Y >= 0 && X < z.tw && Y < z.th) z.explorado[Y * z.tw + X] = 1; } }
   // lo que se toca

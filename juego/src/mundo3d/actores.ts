@@ -18,7 +18,7 @@ import { empuna, type Receta } from './armas3d';
 import { caida, despierta } from './despierta3d'; import { enGuardia, frenteDeGuardia, ojoDeGuardia } from './guardia3d';
 import { desliza, cadenaDe, placas, prendeAura, sesga } from './templario3d';
 import { osoAnda, para } from './berserker3d';
-import { corrido } from './berserker_mango';
+import { corrido } from './berserker_mango'; import { frenteDeSilla, seSienta } from './sentarse3d';
 import { airea } from './voz_aire';
 
 const modelos = new Map<string, { m: Modelo | null; p: Promise<Modelo | null> }>();
@@ -96,7 +96,7 @@ export class Actor {
       if (qh && qh.q !== 'vela' && qh.q !== 'duerme' && qh.q !== 'quieto' && Math.hypot(qh.fx - e.x, qh.fy - e.y) > 0.15) g = Math.atan2(qh.fx - e.x, qh.fy - e.y); else if (cad) g = Math.atan2(cad.x - e.x, cad.y - e.y); else if (ag && ag.m === e && !ag.fin) g = Math.atan2(j.heroe.x - e.x, j.heroe.y - e.y);
       else if (!ata && anda) { g = Math.atan2(dx, dz); if (ob && !this.esHeroe && !m.dueno && m.estado === 'perseguir' && dO < 6.5 && q.fm?.huida?.fase !== 'corre') { const a = Math.atan2(ob.x - e.x, ob.y - e.y), f = vuelta(g - a); this.lado += (f - this.lado) * Math.min(1, dt * 9); if (Math.abs(this.lado) > 0.75) { if (this.bestia) this.acecha = true; else { this.deLado = this.lado; const at = Math.abs(this.lado) > 2.35; g = at || this.c.md.clips.has('rodear_l') ? a : a + this.lado * 0.55; } } } else this.lado = 0; }
       else if (ob && !this.esHeroe && (ata || dO < 9) && m.estado === 'perseguir') g = Math.atan2(ob.x - e.x, ob.y - e.y); else if (q.apunta) g = Math.atan2(q.apunta[0] - e.x, q.apunta[1] - e.y); else g = Math.atan2(D[0], D[1]);
-      if (q.surgiendo > 0 && q.nace3d && this.c.md.clips.has(q.nace3d)) g = this.giro; if (e.tipo === 'npc' && q.g3) g = this.hincado ? this.giro : q.g3.giro; if (this.esHeroe) g = frenteDeGuardia(this, j, dt, dx, dz, t) ?? g;
+      if (q.surgiendo > 0 && q.nace3d && this.c.md.clips.has(q.nace3d)) g = this.giro; if (e.tipo === 'npc' && q.g3) g = this.hincado ? this.giro : q.g3.giro; if (this.esHeroe) g = frenteDeGuardia(this, j, dt, dx, dz, t) ?? g; if (this.esHeroe) g = frenteDeSilla(this, dt) ?? g; /* (el que se sienta: sentarse3d.ts) */
       const f = vuelta(g - this.giro - this.giroQ), k = (this.esHeroe ? 15 : 8.5) / Math.max(0.8, this.pesado), gm = this.giraMax * dt, gir = gm ? Math.max(-gm, Math.min(gm, f * (1 - Math.exp(-k * dt)))) : f * (1 - Math.exp(-k * dt)); if (this.pasoGiro) { this.giroQ += gir; const g1 = this.pasoGiro; if (Math.abs(this.giroQ) >= g1 || (Math.abs(f) < g1 * 0.6 && Math.abs(this.giroQ) > 0.02)) { this.giro = vuelta(this.giro + this.giroQ); this.giroQ = 0; } } else this.giro = vuelta(this.giro + gir); const vg = dt > 0 ? gir / dt : 0; this.vGira = vg; c.ladeo += (Math.max(-0.16, Math.min(0.16, -vg * 0.012 * Math.min(1, this.v / 3))) - c.ladeo) * Math.min(1, dt * 7); c.inclina += (Math.max(-0.05, Math.min(0.13, this.v * 0.014 - 0.01)) * (this.esHeroe ? 0.8 : 0.6) - c.inclina) * Math.min(1, dt * 5);
       this.anima(dt, d, sale, t, j);
     }
@@ -174,6 +174,7 @@ export class Actor {
     if (this.id === 'templario' && this.esHeroe) { alDia(this, j); const sa = (e as any).salto; if (sa ? embiste(this, sa, dt, j, sale) : agacha(this, dt)) { this.andaba = ''; this.gesto = ''; this.quietoT = 0; return; } if (this.cola === 'embestida' && e.acc === 'quieto') this.cola = termina(this); } // (la embestida, pie por pie: embestida3d.ts)
     if (this.id === 'berserker' && this.esHeroe && osoAnda(this, dt, j, sale)) { this.andaba = ''; this.gesto = ''; this.quietoT = 0; return; } // (el remolino y la carga, pie por pie: berserker3d.ts)
     if (this.id === 'templario' && this.esHeroe && prendeAura(this)) { this.momentos(sale); this.andaba = ''; this.gesto = ''; this.quietoT = 0; return; } // (el gesto de prender un aura: templario3d.ts)
+    if (this.esHeroe && seSienta(this, dt, j, sale)) { this.andaba = ''; this.gesto = ''; this.quietoT = 0; this.nacio = true; return; } // (en un banco o en un trono: sentarse3d.ts)
     if (this.esHeroe && (despierta(this, dt) || enGuardia(this, j, dt, sale))) return; // (con uno que ya lo vio cerca: guardia3d.ts)
     if (e.acc === 'caminar' || e.acc === ('correr' as any)) {
       this.gesto = ''; const huye = ((e as any).fm?.huida?.fase === 'corre' || huyeMente(e)) && md.clips.has('huir'), de = this.deLado, atras = Math.abs(de) > 2.35;

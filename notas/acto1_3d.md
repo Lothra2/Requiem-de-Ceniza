@@ -199,6 +199,12 @@ Rick: «arregla de una el oro, su animación, cofres y su sonido» y «cofres AA
 - **Los cofres** (`cofres3d.ts`, `__cofresViejos`): cuerpo y tapa por separado (`Movil`), con veta a lo largo, hierro con óxido, sogas torcidas o filigrana de oro. Cuatro: madera, herrado (el candado salta), noble y maldito, y el baúl
   del pueblo, que se abre con su panel. Se quedan con la pieza de siempre: la esconden y escuchan `pz.pon(n, 3, v)`, así los mecanismos que esconden un cofre siguen igual. `TAPA` son los tiempos y tienen que ser los del sonido. Rayos de
   luz en la boca, y con el noble y el maldito, sin enemigos cerca, la cámara se arrima (`gracia.mira`, `__sinArrimo`). Ojo: los tintes de los moldes no pueden pasar de 255 (dan la vuelta).
+- **El color del cofre depende de la tierra** (2 ene 2027, `__cofresSinNieve` lo apaga). La clase 0 de un molde es un punto de la lámina de piezas de pixel, y del acto 3 en adelante no hay piezas: ese punto es
+  pardo oscuro, así que el hierro, el oro y la laca salían color barro (el cofre noble era una caja negra). `deLaTierra` los pasa a la 9, que es su color tal cual. En el norte, además, la clase 4 son las tablas
+  quemadas: pasa a la 8 donde está la parda (el Fortín) y se aclara (`ACLARA`), porque con tanta nieve el ojo se cierra. **Todo molde compartido que se use del acto 3 en adelante tiene esta misma trampa.**
+- **En la nieve lleva la suya**: un gorro en el lomo de la tapa que se resbala por detrás al abrirlo y revienta contra el piso, y lo arrimado al pie. Se talla (`gorro`, `arrimada`, `nevazon`) y la tarjeta no le
+  pone más (marca de brillo en 2, `nieve_glsl.ts`), que es lo que lo llenaba de puntitos blancos. Y la rendija de la bisagra lleva una tira que solo hace sombra: por ahí se escapaba una raya de luz de un punto.
+  Láminas: `cofres_mira.cjs <salida.png> <zona> [cuántos]`.
 - **El sonido**: `python3 juego/hornear/sonido/oro3d.py` (20 s, grabaciones CC0 de `/tmp/cc0`) escribe `acto1/sonido/oro.bin` y `mundo3d/oro_banco.json`. Entra al banco con `sumaGrupo`.
 - Prueba: `oro.cjs movil|pc`.
 

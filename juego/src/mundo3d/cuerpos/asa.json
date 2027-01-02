@@ -3,7 +3,7 @@
  "talla": 1.0,
  "alto": 1.66,
  "peso": 0.8,
- "nota": "Asa, la que teje. Teje de pie detrás de una tira angosta que cuelga de un telar parado: la tira le queda 0,41 m delante y 0,19 a su derecha, tejida de arriba hasta 1,215 m. `tejer` (13,2 s): el ovillo cruza, tres golpes de peine para arriba, vuelve, tres más, cuenta los hilos con la cara pegada y se echa para atrás a mirarla. `cerrar` (8,6 s): el nudo, el tirón, corta el hilo con los dientes y le pasa la palma. Grupo 1, el peine y el ovillo.",
+ "nota": "Asa, la que teje. Teje de pie detrás de una tira angosta que cuelga de un telar parado: la tira le queda 0,41 m delante y 0,26 a su derecha, tejida de arriba hasta 1,215 m. `tejer` (13,2 s): el ovillo cruza, tres golpes de peine para arriba, vuelve, tres más, cuenta los hilos con la cara pegada y se echa para atrás a mirarla. `cerrar` (8,6 s): el nudo, el tirón, corta el hilo con los dientes y le pasa la palma. Grupo 1, el peine y el ovillo.",
  "mira": {
   "huesos": {
    "neck_01": 0.34,

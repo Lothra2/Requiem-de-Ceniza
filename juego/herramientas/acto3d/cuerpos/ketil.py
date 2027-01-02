@@ -4,7 +4,7 @@ Cuelga las vueltas de tripa. Estira la mano para el lado de ella sin mirar, y la
 
     $PY ketil.py armar | clips | tira   (ver gente.py, norte.py y norte_oficios.py)"""
 from norte_oficios import *
-PIEL = c3(.610, .440, .360); CRUDA = (c3(.475, .430, .355), c3(.640, .595, .510), c3(.215, .186, .146)); NEGRA_O = c3(.232, .204, .172)
+PIEL = c3(.610, .440, .360); CRUDA = (c3(.525, .492, .408), c3(.690, .655, .570), c3(.215, .190, .150)); NEGRA_O = c3(.122, .104, .089)
 def persona(): return G.Persona('ketil', alto=1.98, kc=1.10, km=1.29, hombros=.84, semilla=83, postura=dict(spine_01=(4, 2, 0), spine_02=(11, 4, 0), spine_03=(17, 5, 0), neck_01=(12, 4, 0), Head=(-28, 3, 0), clavicle_l=(0, -11, -6), clavicle_r=(0, 11, 6)), brazos=dict(l=((.24, -.95, .16), (.12, -.95, .26), (.02, -.98, .20), (-.20, .16, .96)), r=((-.24, -.95, .16), (-.12, -.95, .26), (-.02, -.98, .20), (.20, .16, .96))), pies=dict(l=(.104, .046, 20), r=(-.100, -.040, -24)))
 def talle(c, g=1.0): R.talle(c, [('pelvis', .90, -.002, .130, 1.22), ('spine_01', 1.050, .010, .116, 1.18), ('spine_02', 1.20, -.002, .122, 1.26), ('spine_03', 1.335, -.024, .130, 1.48), ('spine_03', 1.440, -.056, .112, 1.64)], gordo=g); R.hombros(c, .052 * g, x=.128); c.huevo(c.w('spine_03', (0, 1.375, -.100)), n3(.118, .100, .050) * c.e * g, c.giro_w('spine_03'), k=.06)
 def p_tronco(p, g): c = p.masa(); talle(c, g); return c
@@ -15,11 +15,11 @@ def armar():
     # ---- el abrigo de lana cruda, sucia, abierto adelante con sus palitos de hueso, y la guarda de ella en el ruedo y en el pecho
     xc = p.J('spine_02')[0]; ys = lambda y: p.w('spine_03', (0, y, 0))[1]
     def ovejas(K, V, mg):
-        """La lana de dos ovejas, una blanca y una negra, en franjas de arriba abajo: de noche, a la luz de un fuego, un abrigo liso de lana cruda se lee como un hombre sin camisa."""
-        an = np.arctan2(V[:, 0] - xc, V[:, 2] - p.w('spine_02', (0, 1.2, -.01))[2]) * 2.6
+        """La lana de dos ovejas, una blanca y una negra, en franjas de arriba abajo: de noche, a la luz de un fuego, un abrigo liso de lana cruda se lee como un hombre sin camisa. Cinco y anchas: con ocho, a la distancia del juego se promediaban en un pardo del mismo tono que la mano. Y la oveja negra, negra: parda, al fuego se vuelve cuero. Lo tibio lo pone la blanca."""
+        an = np.arctan2(V[:, 0] - xc, V[:, 2] - p.w('spine_02', (0, 1.2, -.01))[2]) * 2.5
         for l in 'lr':
             A, B, H_ = p.J(f'upperarm_{l}'), p.J(f'lowerarm_{l}'), p.J(f'hand_{l}'); ta, tb = np.clip(p.a_lo_largo(V, f'upperarm_{l}', f'lowerarm_{l}'), 0, 1), np.clip(p.a_lo_largo(V, f'lowerarm_{l}', f'hand_{l}'), 0, 1); q = np.where((ta < 1)[:, None], A + (B - A) * ta[:, None], B + (H_ - B) * tb[:, None]); ex = u_(H_ - A); e1 = u_(np.cross(ex, n3(0, 0, 1))); e2 = np.cross(ex, e1); d_ = V - q; an = np.where(mg & ((V[:, 0] > xc) == (l == 'l')), np.arctan2(d_ @ e1, d_ @ e2) * 1.0, an)
-        return mez(K, NEGRA_O * (1 + .22 * rn(V, 40, 8331, 2))[:, None], .90 * sm(-.10, .10, np.sin(an * 3.0 + .6)))
+        return mez(K, NEGRA_O * (1 + .22 * rn(V, 40, 8331, 2))[:, None], .96 * sm(-.07, .07, np.sin(an * 2.0 + .6)))
     def cierre_(K, V, N, tg, n1, cv): K = ovejas(K, V, (tg == 1) | p.es_manga(V, tg)); return mez(K, CRUDA[2] * .7, .85 * sm(.0075, .003, np.abs(V[:, 0] - xc + .012 * np.sin(V[:, 1] * 9))) * (N[:, 2] > .2) * (V[:, 1] < ys(1.45)))
     V0, W0, ct, cb, t = vestir(p, talle, CRUDA, manga=(.0535, .0480, .0445, .0490), hasta=.74, vuelta=.0135, cuello=None, ruedo=.560, vuelo=.070, frunces=6, hondo_=.014, liso=.45, meta=(700, 470), n=6, nudos=(.045, .50, .97), r_alto=.05, rompe=(.10, .010), nombre=('sayo', 'faldon'), ceniza=0, sucio=NIEVE_C * .7, arruga=.0074, y1=1.035, pinta=cierre_, pinta_f=lambda K, t: mez(mez(K, NEGRA_O * (1 + .22 * rn(t.V, 40, 8332, 2))[:, None], .90 * sm(-.10, .10, np.sin(2 * math.pi * t.u * 8 + .6))), CRUDA[2] * .7, .85 * sm(.0085, .004, np.minimum(t.u, 1 - t.u) * t.s.max())), extra=lambda c: [c.tubo([c.w('spine_03', (math.sin(a) * r, y - .030 * math.cos(a), -.030 + math.cos(a) * r * .98)) for a in np.linspace(0, 2 * math.pi, 19)], g * p.e, k=.010) for y, r, g in ((1.482, .080, .0175), (1.512, .075, .0165))])
     greca(p, 'guarda', t, .030, .094, CRUDO[1], MAR[0], 'rombo', paso=.116, dado=4, liviana=.5); greca(p, 'otra_lana', t, .026, .102, LOBO[1], BREZO[2], 'rombo', paso=.088, u0=.045, u1=.200, alza=.0085, dado=9, liviana=.6); [costura_tela(p, f'hilo_{k}', t, [(u_0, h) for h in np.linspace(.020, .130, 7)], LOBO[0], .022, .0052, .011) for k, u_0 in enumerate((.045, .200))]

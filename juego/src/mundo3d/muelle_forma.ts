@@ -86,7 +86,8 @@ export function altoEn(x: number, z: number, y: number): number { const [a, b] =
 
 // ------------------------------------------------------------------ los bultos: lo que está puesto y no se atraviesa [a, b, medio ancho, medio largo]
 export const TAMBOR = { a: 0, b: 0, r: 2.7 }, MASTIL: P2 = [-64.5, 4], CASA_TLALLI = { a: 17, b: -23, an: 8, l: 5 }, CASA_IXEL = { a: CEIBA.a + 6.6, b: CEIBA.b + 6.4, an: 5, l: 3.6 }, FRAGUA = { a: 24.5, b: -10.2, an: 5.4, l: 2.4 };
-export const BULTOS: [number, number, number, number][] = [
+/** El banco de dos que salió en la red, puesto donde da el fuego de la olla (sentarse3d.ts). Mira a la izquierda. */ export const BANCO_OLLA = { a: 16.25, b: 22.1, an: 2.6 };
+export const BULTOS: [number, number, number, number][] = [[BANCO_OLLA.a, BANCO_OLLA.b, 0.5, 1.3],
   [MASTIL[0], MASTIL[1], 0.8, 0.8], [CASA_TLALLI.a, CASA_TLALLI.b, CASA_TLALLI.an / 2, CASA_TLALLI.l / 2], [CASA_IXEL.a, CASA_IXEL.b, CASA_IXEL.an / 2, CASA_IXEL.l / 2], [FRAGUA.a, FRAGUA.b, FRAGUA.an / 2, FRAGUA.l / 2], [27.6, -5, 1, 0.8],
   [-13.6, 19.4, 4, 2.2], [7.5, 20, 3.6, 2.2], /* las casas de la orilla baja, sobre el agua: no tapan el camino */ [-13.2, -1.9, 1.6, 0.9], [-39.4, 0.4, 1.6, 0.9], [-47.6, 1.9, 1.8, 0.9], /* los puestos, contra la baranda de arriba */ [8.4, -20, 3, 1], [4.6, -23.4, 1.4, 2], /* el jardín */ [-80, 6.4, 1.6, 1.2],
 ];

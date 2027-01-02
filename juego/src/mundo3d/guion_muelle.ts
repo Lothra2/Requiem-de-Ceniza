@@ -18,7 +18,7 @@ import { amarradas, canoaTallada, lugares, tapan } from './muelle_lugares';
 import { VidaMuelle } from './muelle_vida';
 import { vuelven } from './nido_gente';
 import { despues } from './muelle_despues';
-import { altoTira, CEIBA, cel, flota, ISLOTE, MOJA, NIVEL, suelo, pant, tablaEn, W, H, type Nivel, type P2 } from './muelle_forma';
+import { BANCO_OLLA, altoTira, CEIBA, cel, flota, ISLOTE, MOJA, NIVEL, suelo, pant, tablaEn, W, H, type Nivel, type P2 } from './muelle_forma';
 
 const G = globalThis as any, R = Math.random, lim = (a: number, b: number, x: number) => Math.max(a, Math.min(b, x)), mz = (a: number, b: number, t: number) => a + (b - a) * t, ss = (a: number, b: number, x: number) => { const t = lim(0, 1, (x - a) / (b - a)); return t * t * (3 - 2 * t); }, N = (es: string, en: string): [string, string] => [es, en];
 /** Qué nivel toca según lo que se hizo. */
@@ -56,6 +56,7 @@ function rio(g: Guion3D, m: Mec): Cosa {
   const lleva = new Map<Ent, { t: number; x: number; z: number; a: [number, number] }>(), rescata = (e: Ent, ya: boolean) => { if (lleva.has(e) || monta.some((c) => c.lleva && Math.hypot(e.x - c.x, e.y - c.z) < 1.5)) return; const i = ce([e.x, e.y]); if (z.bloq[i] === 0 || z.bloq[i] === 3) return; const a = cr.firme(e.x, e.y, meta); if (!a) return; if (ya) { e.x = a[0]; e.y = a[1]; return; } lleva.set(e, { t: 0, x: e.x, z: e.y, a }); ag.anillo(e.x, e.y, 1.4); g.suena('chapoteo', e.x, e.y, 0.9, 0.7); };
   const va = (q: Nivel, ya: boolean, j: Juego | null) => { const w = NIVEL[q]; if (w === meta && !ya) return; meta = w; if (ya) { y = w; t = -1; listo(); if (j) for (const e of [j.heroe as Ent, ...j.monstruos]) rescata(e, true); return; } y0 = y; t = 0; dur = Math.max(4, Math.abs(w - y) * 3.2); ve = true; };
   G.__muelle3 = { nivel: (q: Nivel, ya = false) => { G.__rio = q; va(q, ya, G.__banco?.j ?? G.__juego?.() ?? null); }, get y() { return y; }, get quieto() { return t < 0; }, cr, alto, W, H, meta: () => meta, agua: viva, F, pesa, vi, fl };
+  { const [x, z] = cel(BANCO_OLLA.a, BANCO_OLLA.b), gi = -Math.PI / 4; for (const u of [-0.62, 0.62]) ((M as any).sientan ??= []).push({ id: `olla_${u > 0 ? 1 : 0}`, x: x + Math.cos(gi) * u, z: z - Math.sin(gi) * u, giro: gi, alto: 1.09 / 2.19, fondo: 0.45, ancho: 0.62, de: 'madera' }); } /* (sentarse3d.ts) */
   listo(); M.extra.push({ paso() { /* nada */ }, tira() { G.__mirador3d = 0; const C = G.__camCine; if (C?.mio) C.on = C.mio = false; } } as any);
   return { m,
     paso(dt, j) {

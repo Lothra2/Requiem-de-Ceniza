@@ -19,6 +19,7 @@ from numba import njit
 import comun_cuerpos as C
 from comun_cuerpos import cu, u_, qmat, qmul, qinv, qrot, qeje, qnor, sm
 from gente_gestos import Acto, n3, X_, Y_, Z_
+from gente import dice
 from heroina_tela import _tensa, hilos
 from heroina_vuelo import _choca
 RAIZ = os.path.abspath(f'{AQUI}/../../..'); CUERPOS = f'{RAIZ}/acto1/cuerpos'; SALE = f'{CUERPOS}/sentarse'
@@ -178,7 +179,8 @@ def escena(p, c, k, ropa='suya', asi=BANCO, banco=True, sin_arma=False):
     o, S = 0, [[], [], [], [], []]
     for v, n, k_, m, t in L: [S[j].append(x) for j, x in enumerate((v, n, k_, m, t + o))]; o += len(v)
     return [np.concatenate(x) for x in S]
-def tira(sale, p, K, pedidos, ropa='suya', esc=3, cols=6, tam=(74, 100), asi=None, luz=None):
+def tira(sale, p, K, pedidos, ropa='suya', esc=3, cols=6, tam=None, asi=None, luz=None):
+    tam = tam or (74, 138 if any(x.startswith('trono') for x in pedidos) else 100)
     L, ti = [], []
     for x in pedidos:
         n, ts, ru = (x.split('@') + ['0', '225'])[:3]; c = K[n]
@@ -224,7 +226,7 @@ def clips(id_, solo=None):
 if __name__ == '__main__':
     A = sys.argv[1:]; E = os.environ
     if A[0] == 'escribe':
-        for h in (A[1].split(',') if len(A) > 1 else QUIEN): p, K = clips(h); escribe(p, K, f'{SALE}/{h}.bin')
+        for h in (A[1].split(',') if len(A) > 1 else QUIEN): p, K = clips(h); escribe(p, [k for k in K if not k['n'].startswith('trono')], f'{SALE}/{h}.bin'); escribe(p, [k for k in K if k['n'].startswith('trono')], f'{SALE}/{h}_trono.bin')      # (el del trono se baja solo donde hay uno)
     elif A[0] == 'mide':
         for h in (A[1].split(',') if len(A) > 1 else QUIEN):
             p, K = clips(h, A[2].split(',') if len(A) > 2 else None)

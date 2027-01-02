@@ -330,6 +330,8 @@ piezas se lee sin suavizar. Lo nuevo sabe cuánto mide un punto (`finaV`: una ra
 
 **Flojo, dicho.** No se vio en un iPhone ni en una tarjeta de verdad. Lo que todavía salta un poco es la trenza de los postes, el borde de los cueros y la soga de los palos (geometría fina, no dibujo). Los cofres quedaron barridos del todo, sin nada de nieve encima. En la sala, el cuerpo de la mesa y los tablones del fondo siguen con la pintura de antes.
 
+**La fragua, abierta al frente** (2 ene, después de poner a Hakon): tenía un poste justo delante de él y la viga le cruzaba las manos. `abierta` toma `en` (dónde van los postes) y `hueco` (entre qué y qué no hay viga, con sus riostras), y el hierro al rojo le alumbra la barba (luz 3199 del guion). Antes de poner a alguien a trabajar adentro de una casa abierta, mirarlo desde la cámara del juego: lo que tapa casi siempre es la viga de adelante.
+
 ### Los cuerpos del Fortín (2 ene 2027)
 
 Sigrun, Vigdis, Hakon y el niño tienen cuerpo propio (llevaban uno prestado: `__fortinPrestados`, antes de cargar, vuelve a eso). Salen del taller de la gente más un guardarropa nuevo, `norte.py`, que es para todo el que viva en el invierno.

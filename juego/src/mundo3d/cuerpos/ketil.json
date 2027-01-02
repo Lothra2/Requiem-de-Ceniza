@@ -1,0 +1,183 @@
+{
+ "id": "ketil",
+ "talla": 1.0,
+ "alto": 1.9,
+ "peso": 0.95,
+ "nota": "Ketil, el marido de Una. `colgar` (16 s) y `raspar`, el de ella, duran lo mismo y empiezan juntas: a los 11,6 s la tripa le llega a la mano derecha (-0,70, 1,04, 0,28 m desde sus pies) sin que la mire. La vara le pasa por delante, a 1,24 m de alto, de (-1,1, 0,72) a (1,2, 0,39). `voltea` (2,6 s), un plato a su derecha en un banco de 0,50 m. Grupo 1, la tripa; grupo 2, el plato.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.3,
+   "Head": 0.48
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     10,
+     18
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "colgar",
+   "mezcla": 0.45,
+   "nota": "toma: le llega la tripa"
+  },
+  "voltea": {
+   "clip": "voltea",
+   "mezcla": 0.35
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.764,
+   "natural": 2.06
+  }
+ ],
+ "variantes": [
+  {
+   "nombre": "en su vara",
+   "grupos": [
+    1
+   ]
+  },
+  {
+   "nombre": "sirviendo",
+   "grupos": [
+    2
+   ]
+  },
+  {
+   "nombre": "sin nada",
+   "grupos": []
+  }
+ ],
+ "punto": true,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_gorro_1",
+    "tela_gorro_2",
+    "tela_gorro_3"
+   ],
+   "rigidez": 26,
+   "peso": 1.35,
+   "viento": 0.2,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "cuelga_garfio_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "cuelga_bolsa_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "tela_faldon_a_1",
+    "tela_faldon_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_b_1",
+    "tela_faldon_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_c_1",
+    "tela_faldon_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_d_1",
+    "tela_faldon_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_e_1",
+    "tela_faldon_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_f_1",
+    "tela_faldon_f_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

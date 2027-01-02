@@ -355,6 +355,10 @@ Sigrun, Vigdis, Hakon y el niño tienen cuerpo propio (llevaban uno prestado: `_
 | `hakon.py` | la zamarra de oveja, el delantal con tres herraduras marcadas a fuego (la mano de cada hijo), la trenza de la barba chamuscada, un solo guante: el de las tenazas | `martillar` (4,62 s): tres golpes cada 1,16 y uno que no da, se queda escuchando. `mira_camino`, y cuando ya sabe, `mira_fuego`. `platos`: cuatro, uno tras otro, sin mirarlos | `saludar` es un golpe de martillo parado en el yunque; `quieto_2`, se endereza y le cruje |
 | `nino_nieve.py` | la ropa de su hermano, que le queda grande: la camisa de lana gruesa azul gris, cerrada hasta el cuello con botones de hueso, los puños doblados, un remiendo en el hombro, y el pantalón remendado hasta la canilla. Descalzo, nada más. **No respira** (`aire` en cero) y no se asusta | `prender`, en puntas de pie y del lado de acá del farol (detrás, el resplandor se lo comía), y `sentado`, con los pies colgando en el banco del muelle | `quieto_2`: apenas lo miran da vuelta la cara (`esquiva` en la ficha) y dibuja en la nieve con el dedo gordo |
 | `nieve_nino.py` | lo que queda de él con `m4_nino` en 0: la nieve con su forma, y una bufanda que alguien le puso | quieta, toda en `root` | |
+| `halla.py` | el jersey amarillo de liquen del lobo con su canesú, arremangado, la correa de arrastrar bloques, el delantal tieso de hielo. **Una sola trenza**, a su izquierda, con cuatro plomos, y medio peine clavado encima: del otro lado, nada. Escarcha en las pestañas | `serrar` (12,8 s): cinco tirones, el último lento, se apoya en el bloque y se mira en el hielo, ladea la cabeza, espera, y de golpe para el otro lado. `torno`: el cigüeñal de la puerta con todo el cuerpo. `servir` y `anda_sirve` | `quieto_2`: hunde el medio peine y baja la mano por la trenza hasta el último plomo |
+| `una.py` | redonda, el pañuelo verde mar atado atrás, la pañoleta cruzada, el delantal de lona con la sal seca en el ruedo. La guarda de rombos la teje ella | `raspar` (16 s): raspa, saca la tripa del balde, la enjuaga, la sala y la estira para el costado sin mirar. `para_plato` (5,4 s): el que él volteó, le sopla la nieve, le pasa el delantal y lo pone | se seca las manos en la barriga. `quieto_2`: se saca el pelo de la frente con la muñeca |
+| `ketil.py` | una garza encorvada **para el lado de ella**, el gorro largo del mismo ovillo que el pañuelo, el abrigo de dos ovejas (una blanca, una negra) con la guarda de ella. A un pedazo se le acabó la lana y está seguido con otra, amarilla | `colgar` (16 s, el reloj es el de ella): la corre por la vara, empieza a mirarla a ella y no llega, estira la mano, y la tripa está ahí. La mira a contraluz y la cuelga. `voltea` (2,6 s), sin mirar el plato | `quieto_2`: se echa la punta del gorro para atrás y sorbe |
+| `asa.py` | seca y derecha, tres mantas una sobre otra, los dedos teñidos de diez colores, la trenza blanca que le da la vuelta a la cabeza con hilos de todas las tiras | `tejer` (13,2 s): el ovillo cruza, tres golpes de peine para arriba, cuenta los hilos con la cara pegada, se echa para atrás a mirarla. `cerrar` (8,6 s): el nudo, el tirón, corta el hilo con los dientes | `quieto_2`: se mira los dedos uno por uno. Habla con un dedo de color casi en la cara del otro |
 
 **El aliento.** En el acto 4 se le ve a toda la gente (`gestos3d.ts`), y a él no.
 
@@ -370,16 +374,27 @@ cuadros en lo lento: 60 KB).
 
 **Flojo, dicho.** A Hakon en su fragua lo tapa el poste del medio de la propia fragua: para verlo entero hay que correr el poste o el yunque con sus pisadas. Vigdis de rodillas, chica y desde arriba, se lee a medias. La capa de foca, que es plomo en el pueblo y en la charla, al lado del fuego de la sala se ve parda. El tejido no se ve desde la cámara del juego, a propósito. Los sonidos del oficio nadie los oyó.
 
+**Los que trabajan (2 ene 2027).** Halla, Una, Ketil y Asa. El guardarropa que comparten es `norte_oficios.py`, encima de `norte.py`: `guarda_en` (una guarda tejida que sigue cualquier superficie: el canesú, la vincha, la vuelta de un gorro), `franjas` (una manta a franjas encima de un paño que se mueve, cada franja su tira), `ochos`, `hebras_trenza` (una trenza gorda sin sus hebras parece pan), `panuelo`, `gorro_largo`, `dedos_tenidos` y las herramientas. `SoloCerca` es lo que solo existe en la charla y de lejos no pesa.
+
+| qué | dónde |
+|---|---|
+| **los sitios**: a tres hubo que correrlos. A Halla la tapaba una pila de hielo, a Asa no se la veía (estaba adentro, detrás de las madejas) y Una y Ketil estaban a cuatro metros: así las manos no calzan | `OFICIO` en `fortin_forma.ts`. Si se corre uno se corre todo lo suyo, que está dicho en metros desde sus pies (`deOficio`), y Una y Ketil se corren juntos |
+| lo que tocan: el bloque con su corte, el caballete, el balde, la sal, el telar de un palo, una lamparita de aceite para cada uno, y el eje del torno, que gira con la mano de Halla | `fortin_oficios.ts` |
+| **los dos a la vez**: él sigue el reloj de ella. A los 11,6 s la tripa de ella se esconde y aparece la de él en el mismo lugar. Si a uno lo manda el pueblo, el otro se para y espera | `armaOficios` |
+| los platos: el del banco se esconde mientras está en la mano | `PLATO4` en `guion_fortin.ts` |
+| los sonidos, catorce, todos bajitos: sierra, hueso contra tripa, balde, sal, peine, hilo, torno | `juego/hornear/sonido/oficios3d.py`, `gestos_fortin.ts` |
+
+Una de cada tres veces, lo que hay en el hielo ladea la cabeza para el otro lado.
+
+**Lo que costó.** La lana cruda lisa, de noche y con un fuego cerca, es un hombre sin camisa: a Ketil lo arreglaron las franjas, no el color. El pelo y el jersey de Halla eran del mismo amarillo y la trenza no se veía: entre una cosa y la otra tiene que haber casi el doble de claridad. Lo que se esconde adentro de un cuerpo encorvado gira con su espalda, no derecho. Los bucles de la gente arrancan cada uno por una fase al azar (`persona` en `actores.ts`): dos que van juntos necesitan quien los junte.
+
 ### Lo que falta
 
 **Los cuerpos** de los vecinos (hoy, prestados):
 
 | quién | cuerpo de ahora | qué pide |
 |---|---|---|
-| Halla | al1_lenador | una trenza sola con plomos (la gemela lleva la otra). Serrar el hielo, pararse y mirarse en el corte. Mover el torno de la puerta |
-| Una / Ketil | al2_aguadora / al1_sepulturero | raspar y salar la tripa. Él: voltear un plato. Ella: pararlo, soplarle la nieve y servir |
 | Orm | al2_mercader | contar correas: siete, y una más en la mano |
-| Asa | al2_tejedora | tejer diez tiras, y cerrar con un nudo la del que se cierra |
 | Kari | al1_miliciano | un muchacho. Silbar con dos dedos en el silbato, dos notas, y escuchar |
 | Ulfar | al2_dados_a | sentado de espaldas, con un vaso, y de noche las manos en la cara |
 | los perros | thor, siete copias | flacos, de trineo, cada uno distinto. **No ladran nunca**: se paran y te miran la boca. La Vieja, blanca del hocico |

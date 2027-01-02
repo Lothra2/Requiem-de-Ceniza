@@ -1,0 +1,221 @@
+{
+ "id": "una",
+ "talla": 1.0,
+ "alto": 1.58,
+ "peso": 1.1,
+ "nota": "Una, la que cura tripa. `raspar` (16 s) y `colgar`, el de Ketil, duran lo mismo y empiezan juntas (guion_fortin.ts): a los 11,6 s ella estira la tripa a su izquierda (0,58, 1,04, 0,26 m desde sus pies) y él la agarra. Su caballete baja de (-0,12, 0,84, 0,34) a (-0,12, 0,30, 1,10), el balde a su izquierda (0,36, 0,40) y la batea de la sal a su derecha (-0,46, 0,14). `para_plato` (5,4 s): el que él volteó, lo para, le sopla la nieve y lo pone. Grupo 1, el raspador y la tripa; grupo 2, el plato.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.54
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     9,
+     16
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "raspar",
+   "mezcla": 0.45,
+   "nota": "pasa: la tripa cambia de mano"
+  },
+  "para_plato": {
+   "clip": "para_plato",
+   "mezcla": 0.35
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.64,
+   "natural": 1.61
+  }
+ ],
+ "variantes": [
+  {
+   "nombre": "en su caballete",
+   "grupos": [
+    1
+   ]
+  },
+  {
+   "nombre": "sirviendo",
+   "grupos": [
+    2
+   ]
+  },
+  {
+   "nombre": "sin nada",
+   "grupos": []
+  }
+ ],
+ "punto": true,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_nudo_a_1",
+    "tela_nudo_a_2"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_nudo_b_1",
+    "tela_nudo_b_2"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_pan_a_1",
+    "tela_pan_a_2"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_pan_b_1",
+    "tela_pan_b_2"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_pico_1"
+   ],
+   "rigidez": 24,
+   "peso": 0.75,
+   "viento": 0.34,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "cuelga_sal_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "cuelga_cuchillo_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "tela_falda_a_1",
+    "tela_falda_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_b_1",
+    "tela_falda_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_c_1",
+    "tela_falda_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_d_1",
+    "tela_falda_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_e_1",
+    "tela_falda_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_f_1",
+    "tela_falda_f_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

@@ -11,7 +11,7 @@ import './nucleo/imagen_cerrada'; // (antes que nada: las imágenes que el telé
 import { PRUEBA, ACTO3D, quitarCruda } from './prueba';
 import { alista3d, entrar3d, m3, precarga as precarga3d, puede3d, salir3d } from './mundo3d/escena3d';
 import { separaGrupos } from './mundo3d/separa3d';
-import { heroeActo1, heroeActo2, heroeActo3, conLlaves } from './mundo3d/demo';
+import { heroeActo1, heroeActo2, heroeActo3, heroeActo4, conLlaves } from './mundo3d/demo';
 import { cerrando as cerrando3d, pasoCierre as pasoCierre3d, empezarCierre as empezarCierre3d, hayCierre as hayCierre3d, cartelActo as cartelActo3d, cartelVivo as cartelVivo3d, repasaCierre as repasaCierre3d } from './mundo3d/cierres3d';
 import { armaElige, resumenDe, pasoElige } from './mundo3d/elige3d';
 import { abreMenu3d, cierraMenu3d, menuSangre, pasoMenu3d } from './mundo3d/menu3d';
@@ -1554,7 +1554,7 @@ let directo3d = false;
 /** (28 dic 2026) La pantalla para elegir con quién se juega (mundo3d/elige3d.ts): la primera visita, y desde la portada. Todas las partidas viven en la lista de siempre: empezar de cero pone una nueva adelante y no borra ninguna. */
 async function aElegir3d(vuelve: boolean) {
   j = null; cerrarPaneles(); estado = 'zona'; tEstado = 0; cargaK = 0; cargaActo = 1; cargaMsg = TT(['La última fogata', 'The Last Campfire']); empezarCarga(1); cerrarPaso(); await new Promise((r) => setTimeout(r, 30));
-  await armaElige(heroes, IDI, { juega: (clase, d, acto) => { if (!d) { d = acto === 3 ? heroeActo3(clase) : acto === 2 ? heroeActo2(clase) : heroeActo1(clase); if (heroes.some((h) => h.id === d!.id)) d.id = 'acto1-' + Date.now().toString(36); } void jugar3d(d, true); }, vuelve: vuelve ? () => aLaPortada3d() : null }, (k) => { cargaK = k; });
+  await armaElige(heroes, IDI, { juega: (clase, d, acto) => { if (!d) { d = acto === 4 ? heroeActo4(clase) : acto === 3 ? heroeActo3(clase) : acto === 2 ? heroeActo2(clase) : heroeActo1(clase); if (heroes.some((h) => h.id === d!.id)) d.id = 'acto1-' + Date.now().toString(36); } void jugar3d(d, true); }, vuelve: vuelve ? () => aLaPortada3d() : null }, (k) => { cargaK = k; });
   Sonido.musica(MUSICA_ACTO(1, 'pueblo') as any); Sonido.ambiente('lluvia'); while (tEstado < 0.5) await new Promise((r) => setTimeout(r, 30)); estado = 'elige3d'; tEstado = 0; abrirPaso();
 }
 /** (28 dic 2026) El menú de la página del acto 1 en 3D: el espejo de sangre (mundo3d/menu3d.ts). Sale antes de que baje nada del juego: eso se trae por detrás, y lo que se elige lo espera. No sale con `?heroe=`, ni en las pruebas que

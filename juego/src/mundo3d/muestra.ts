@@ -36,6 +36,10 @@ export const pasoCerrado = (a: string): [string, string] | null => { if (!ACTO3D
 export const enActo2 = (d: DatosHeroe) => ((d as any).acto ?? 1) >= 2 || (d.misiones as any)?.m1_abadesa === 3;
 /** ¿Ya va por Yhuantl? (entregó el acto 2, hoy o hace un mes, o ya estuvo allá) */
 export const enActo3 = (d: DatosHeroe) => !!PLANOS3.a3_muelle && (((d as any).acto ?? 1) >= 3 || (d.misiones as any)?.m2_rey === 3);
-/** Al abrir una partida que cerró el acto 2 antes de que hubiera a dónde ir: el Muelle entra en sus viajes. No se pierde ni se cambia nada más. */
-export function abreActo3(d: DatosHeroe) { if (enActo3(d) && Array.isArray(d.viajes) && !d.viajes.includes('a3_muelle')) d.viajes.push('a3_muelle'); }
-export function empiezaEn(d: DatosHeroe): { id: string; entrada?: string } { const q = d as any; if (enActo3(d)) return { id: 'a3_muelle' }; if (enActo2(d)) return { id: 'a2_oasis' }; if (q.llego3d || (globalThis as any).__enRefugio) return { id: 'a1_refugio' }; return { id: 'a1_paramo' }; }
+/** ¿Ya va por Hrimgard? (entregó el acto 3, hoy o hace un mes, o ya estuvo allá) */
+export const enActo4 = (d: DatosHeroe) => !!PLANOS4.a4_fortin && (((d as any).acto ?? 1) >= 4 || (d.misiones as any)?.m3_madre === 3);
+/** Por qué acto va una partida, de los que ya se pisan en 3D. */
+export const actoDe = (d: DatosHeroe) => (enActo4(d) ? 4 : enActo3(d) ? 3 : enActo2(d) ? 2 : 1);
+/** Al abrir una partida que cerró un acto antes de que hubiera a dónde ir: el pueblo del que sigue entra en sus viajes. No se pierde ni se cambia nada más. */
+export function abreActo3(d: DatosHeroe) { for (const [si, id] of [[enActo3(d), 'a3_muelle'], [enActo4(d), 'a4_fortin']] as const) if (si && Array.isArray(d.viajes) && !d.viajes.includes(id)) d.viajes.push(id); }
+export function empiezaEn(d: DatosHeroe): { id: string; entrada?: string } { const q = d as any; if (enActo4(d)) return { id: 'a4_fortin' }; if (enActo3(d)) return { id: 'a3_muelle' }; if (enActo2(d)) return { id: 'a2_oasis' }; if (q.llego3d || (globalThis as any).__enRefugio) return { id: 'a1_refugio' }; return { id: 'a1_paramo' }; }

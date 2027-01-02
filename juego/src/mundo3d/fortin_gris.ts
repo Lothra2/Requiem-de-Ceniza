@@ -15,7 +15,7 @@ const alto = (a: number, b: number) => suelo(a, b).h;
 const en = (k: Cantero, a: number, b: number, y: number, g = 0) => { const [x, z] = cel(a, b), c = Math.cos(g), s = Math.sin(g); return k.en(marco(x, y, z, (c - s) * S2, (c + s) * S2)); };
 export const GIRO = Math.PI / 4; /* (el de un `Movil` hecho en u, v para quedar como en pantalla) */
 
-export interface Gris4 { banco: Record<IdPuesto, Movil>; platos: Record<IdPuesto, Movil[]>; par: Partial<Record<IdPuesto, Movil>>; porton: Movil; hojas: [Movil, Movil]; barra: Movil; hielo: Movil; bloque: Movil; manta: Movil; rey: Movil; tumba: Movil; piedra: Movil; nino: Movil; mesas: Partial<Record<string, [Movil, Movil]>>; mesa(id: string): [Movil, Movil]; /** lo que lleva fuego todo el tiempo: [a, b, alto, tamaño] */ fuegos: [number, number, number, number][] }
+export interface Gris4 { banco: Record<IdPuesto, Movil>; platos: Record<IdPuesto, Movil[]>; par: Partial<Record<IdPuesto, Movil>>; porton: Movil; hojas: [Movil, Movil]; barra: Movil; hielo: Movil; bloque: Movil; manta: Movil; rey: Movil; tumba: Movil; piedra: Movil; nino: Movil; mesas: Partial<Record<string, [Movil, Movil]>>; mesa(id: string): [Movil, Movil]; /** lo que lleva fuego todo el tiempo: [a, b, alto, tamaño] */ fuegos: ([number, number, number, number] | [number, number, number, number, number, number])[] }
 
 export function armaGris(g: Guion3D): Gris4 {
   const M = g.M, suelto = (sem: number, f: (k: Cantero) => void): Movil => { const k = new Cantero(sem); f(k); return g.movil(k.m); }, fuegos: Gris4['fuegos'] = [];

@@ -43,6 +43,9 @@ export const CASAS: Casa[] = [
 /** Lo de adentro de las casas abiertas: de pared a pared, hasta el fondo. */
 const adentro = (c: Casa, a: number, b: number) => !!c.abre && a > c.r[0] + 0.9 && a < c.r[2] - 0.9 && b > c.r[1] + 1.2 && b <= c.r[3] + 0.2;
 
+/** Lo que queda entre ese piso y la pared del fondo: no se pisa, pero está a la altura del piso (si no, el cerro tapa la pared y lo que cuelga de ella). */
+const alFondo = (c: Casa, a: number, b: number) => !!c.abre && a > c.r[0] + 0.5 && a < c.r[2] - 0.5 && b > c.r[1] - 0.12 && b <= c.r[1] + 1.2;
+
 // ------------------------------------------------------------------ el terreno
 const izqA = (b: number) => Math.max(-57 + onda(b, 3) * 1.2, -84 - b), derA = (b: number) => Math.min(66 + onda(b, 9) * 1.2, 77.6 + b);
 /** Los dos pedazos de hielo del puerto que se caminan: [a, b, radio a lo ancho, radio a lo alto]. */
@@ -57,7 +60,7 @@ export const PIEDRA_REY = { a: -38.6, b: -43.4 };
 /** Los costados, del lado de la cámara: roca baja, que no tape a nadie de los de arriba. */ const bajito = (b: number, mas: number) => mz(7.5, 4.6, ss(31, 52, b)) + mas;
 /** Qué hay en (a, b): su altura, si se camina y con qué se pinta. Sin las casas ni los bultos (`pisa` los descuenta). */
 export function suelo(a: number, b: number): { h: number; pisa: boolean; m: number } {
-  for (const q of TIRAS) if (!q.tabla) { const h = enTira(q, a, b); if (h !== null) return { h, pisa: true, m: q.m }; } for (const c of CASAS) if (adentro(c, a, b)) return { h: c.y, pisa: true, m: c.id === 'sala' ? M.lajas : M.turba };
+  for (const q of TIRAS) if (!q.tabla) { const h = enTira(q, a, b); if (h !== null) return { h, pisa: true, m: q.m }; } for (const c of CASAS) if (adentro(c, a, b)) return { h: c.y, pisa: true, m: c.id === 'sala' ? M.lajas : M.turba }; for (const c of CASAS) if (alFondo(c, a, b)) return { h: c.y, pisa: false, m: c.id === 'sala' ? M.lajas : M.turba };
   const o = onda(a, b);
   if (b < -47.6 + o * 0.3) { const f = -47.6 - b; return { h: Y.alto + 1.4 + f * 1.55 + grano(a * 0.4, b * 0.4) * Math.min(2.6, f * 0.3) + Math.max(0, Math.abs(a) - 20) * 0.1, pisa: false, m: M.pizarra }; } // la montaña
   if (b < -2.4) { const i = izqA(b), d = derA(b); if (a < i || a > d) { const f = a < i ? i - a : a - d; return { h: Y.alto + 0.8 + f * 1.3 + grano(a * 0.5, b * 0.5) * 0.8, pisa: false, m: M.pizarra }; } /* lo alto: la calle de atrás, el camposanto, la explanada y la ladera de la derecha, que sube */ return { h: Y.alto + o * 0.16 + ss(34, 58, a) * ss(-9, -24, b) * 2.2, pisa: true, m: b > -8.6 || (Math.abs(a - 1.2 * Math.sin(b * 0.2)) < 2.2 && b > -44) ? (b > -8.6 ? M.nieve : M.pisada) : M.nieve }; }
@@ -87,7 +90,7 @@ export const puesto = (id: IdPuesto) => PUESTOS.find((q) => q.id === id)!;
 export const EMPALIZADA = { b: -46.6, a0: -31, a1: 31, puerta: 3.2 };
 
 // ------------------------------------------------------------------ los bultos: lo que está puesto y no se atraviesa
-export type QueBulto = 'pila' | 'tripa' | 'ahumadero' | 'barda' | 'leña' | 'carbon' | 'perrera' | 'trineo' | 'tumba' | 'barco' | 'bote' | 'torno' | 'yunque' | 'telar' | 'fuego' | 'silla' | 'mesa' | 'cama' | 'olla' | 'jarras' | 'torre' | 'hoyo' | 'bloque' | 'costillas' | 'palos';
+export type QueBulto = 'pila' | 'tripa' | 'ahumadero' | 'barda' | 'leña' | 'carbon' | 'perrera' | 'trineo' | 'tumba' | 'barco' | 'bote' | 'torno' | 'yunque' | 'telar' | 'fuego' | 'silla' | 'mesa' | 'cama' | 'olla' | 'jarras' | 'torre' | 'hoyo' | 'bloque' | 'costillas' | 'palos' | /* (vestido: lo que solo se ve con la tierra vestida) */ 'tina' | 'mueble';
 export interface Bulto { q: QueBulto; a: number; b: number; /** medio ancho, medio fondo, alto */ an: number; fo: number; al: number; giro?: number; id?: string }
 const B = (q: QueBulto, a: number, b: number, an: number, fo: number, al: number, giro = 0, id?: string): Bulto => ({ q, a, b, an, fo, al, giro, id });
 export const BULTOS: Bulto[] = [
@@ -104,6 +107,8 @@ export const BULTOS: Bulto[] = [
   /* los corrales: siete perreras y el cerco */ B('perrera', 58, 21.4, 0.9, 0.8, 1.2), B('perrera', 61.4, 22.4, 0.9, 0.8, 1.2), B('perrera', 64.8, 21.4, 0.9, 0.8, 1.2), B('perrera', 67, 18, 0.8, 0.9, 1.2), B('perrera', 67.4, 14.4, 0.8, 0.9, 1.2), B('perrera', 66, 10.8, 0.8, 0.9, 1.2), B('perrera', 62.6, 9, 0.9, 0.8, 1.2), B('trineo', 58.4, 14.6, 2.3, 0.9, 1.1, 0.1, 'de_ocho'),
   B('barda', 55.2, 20.6, 0.5, 4.2, 1), B('barda', 55.2, 9.2, 0.5, 2.6, 1), B('barda', 62.4, 25.2, 6.8, 0.5, 1),
   /* lo alto: el muro del camposanto, las bardas que parten la explanada y el puesto del que mira el camino */ B('barda', -40.6, -11.4, 10, 0.5, 1.1), B('barda', -24, -17.4, 0.5, 5, 1.1), B('barda', -24, -30.6, 0.5, 3, 1.1), B('barda', 25, -11, 5.6, 0.5, 1.1), B('leña', 8.4, -14.2, 2, 0.9, 1.6), B('torre', 24.2, -41.6, 2.2, 1.9, 3.4),
+  /* lo que se sumó al vestirla: la tina del temple y las de los tintes y el aceite, el barril de sal, el cortaviento de costillas y las varas del camino */ B('tina', 24.2, 5.6, 0.9, 0.4, 0.8), B('mueble', -46, 7.4, 0.6, 0.6, 0.8), B('mueble', -44.8, 7.8, 0.5, 0.5, 0.8), B('mueble', -38, 7.5, 0.6, 0.6, 0.8), B('mueble', 16.5, 41.8, 0.7, 0.7, 1.2), B('mueble', 24.9, 42.1, 0.6, 0.6, 1), B('mueble', 35.6, 38.4, 0.8, 0.7, 0.3), B('mueble', 14.5, 45.1, 0.4, 0.3, 0.8), B('mueble', -17.4, -14.6, 3.4, 0.6, 3.6, 0, 'costillar'),
+  ...([[-3.6, -12.4], [3.9, -17.6], [-3.3, -22.6], [3.5, -27.4], [3.4, -37.6], [-3.4, -40.4]] as P2[]).map(([a, b]) => B('mueble', a, b, 0.3, 0.3, 3, 0, 'vara')), /* los dos pies del arco */ B('mueble', 2.7, -68.4, 0.4, 0.5, 7), B('mueble', 7.3, -68.4, 0.4, 0.5, 7),
 ];
 /** El camposanto: filas dispares de piedras talladas del lado que no se ve. La última de la izquierda se abrió desde adentro. */
 export const TUMBAS: P3[] = (() => { const L: P3[] = []; for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { const a = -51 + i * 4.5 + (j % 2) * 1.7 + grano(i * 2.1, j * 3.3) * 0.7, b = -34.4 + j * 5.6 + grano(j * 1.7, i * 2.9) * 0.6; if (a > -84 - b + 3 && !(i === 2 && j === 2) && a < -26) L.push([a, b, 1.5 + ((i * 7 + j * 5) % 4) * 0.28]); } return L; })();

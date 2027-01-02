@@ -1,0 +1,15 @@
+# Encargo: la Madre Ciénaga, segunda mano (la cara, el pelo, las manos y su muerte)
+
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md` y `ojos.md`; en `notas/plan_3d.md` «Qué es AAA para Rick»; en `notas/acto3_3d.md` «La Madre Ciénaga» (cómo está hecha, los archivos, las banderas). Las tomas de ahora: `/tmp/w/miradas/m1/1.jpg` a `4.jpg`.
+
+Alguien que no sabe nada la miró: «una madre árbol o diosa de pantano, preñada de algo que no debería nacer, y llora por eso. Siento pena primero». Ganas de pelear con ella, 8. «Sí, me daría lástima: mira hacia abajo, llora y cuida lo que lleva.» A la distancia del juego, 6,5 y 7,5 («la mejor: el vientre encendido y cosido manda en la pantalla»). **De cerca y al morir se cae: 4,5 y 4. Meta: 8 las cuatro.** Lo que dijo, sin piedad:
+
+1. **La cara** «es una máscara lisa de foto sobre un cráneo de pocos polígonos, porcelana o maquillaje de maniquí; no es la misma piel agrietada del cuello. Parece pegada de otro juego». Que sea del mismo barro: agrietada en la frente y en las sienes, húmeda donde lloró (los surcos de las lágrimas son el único sitio limpio), ojos hondos con brillo de agua, y la hermosura en los huesos y no en el maquillaje. «La mandíbula corta en pico»: más malla en el óvalo.
+2. **El pelo** «es un casco con esquinas, tiras de plástico con musgo pintado encima, tablones rígidos que terminan cortados como estacas en el aire». Lianas y raíces finas de verdad, que nacen del cráneo, caen con peso, se apoyan en los hombros, se meten en el barro, y las puntas se deshacen en hilos y gotas. Nidos, hojas, algo que se mueve adentro.
+3. **Los brazos** «corteza borrosa estirada sobre tubos, codos de manguera y manos que casi no se leen». Hueso debajo: codo, muñeca, tendones de raíz. Las manos son con lo que cuida y con lo que pega: grandes, con nudillos y uñas de madera, que se lean de lejos.
+4. **El vientre cerrado**: «una bola de barro agrietado con parches claros que no se entienden, pegada delante del cuerpo». Que sea de ella: la piel de barro del pecho baja y lo cubre, las raíces lo abrazan, y por las grietas se ve la luz. Las manitos marcadas desde adentro dan asco antes que pena: que sea una sola, apoyada, un momento.
+5. **La boca** abierta es una mancha: labios, oscuro adentro, y que cante.
+6. **La muerte** «parece un modelo sin terminar, gris, con el pelo que le venda los ojos. No me queda claro». Se recoge como quien abraza a alguien dormido, con la cara a la vista; el barro se aclara de abajo hacia arriba y se vuelve agua limpia que corre, en las grietas brota verde, y lo último que se apaga es la luz del vientre. Ocho cuadros que se entiendan sin sonido.
+
+**No se toca**: la silueta, la escala, el vientre abierto (es lo mejor), los avisos, la pelea ni los números. Mismo tope de triángulos y de peso.
+**Se aprueba** con las mismas cuatro tomas al lado de las de antes, la muerte en ocho cuadros, y las manos de cerca. Deja las limpias en `/tmp/w/miradas/m2/` (1 a 5, sin texto). Bandera `__madrePrimera` para la de hoy. Puerto 5342, láminas en `/tmp/w/acto3d/madre2/`.

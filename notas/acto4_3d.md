@@ -286,7 +286,7 @@ postes (en PC). Las casas donde vive alguien echan humo.
 
 **Medido.** Todo lo quieto pesa 260 mil triángulos en PC y 178 mil en el teléfono (`node juego/herramientas/acto3d/fortin_cuenta.mjs movil 20` dice cuánto pesa cada cosa, en un segundo y sin navegador). A la vista, en el banco: en PC de 170 a 309 llamadas y de 250 a 491 mil, y en modo teléfono de 132 a 217 llamadas y de 180 a 288 mil
 (el tope es 330 y lo más caro es la sala). 16 texturas en el programa que más lleva (`limites.cjs movil` con `ZONAS=a4_fortin`: todo cabe). Al salir queda viva una sola tierra (`vivos.cjs`). Los cuatro bots, bien, con lo nuevo que no se atraviesa (las tinas, el barril de sal, las varas, las costillas y los pies del arco, al final de
-`BULTOS`). En la página de verdad, la llegada, la puerta con el petirrojo y el primer plato, sin errores.
+`BULTOS`). En la página de verdad, sin errores: en PC la llegada, la puerta con el petirrojo, el primer plato, la hora del plato, la salida a los Picos y la vuelta, y la mirada del final, y en modo teléfono hasta el primer plato (91 llamadas y 163 mil triángulos).
 
 **Flojo del vestido, dicho.** Nadie de afuera lo miró todavía, y en un teléfono de verdad tampoco. Los vecinos siguen con cuerpos prestados y ropa de otros pueblos: es lo que más desentona. Las pilas de hielo pegadas al muro casi no se ven desde la calle (las tapa el muro), por eso la cara está en la otra. El humo de las casas se
 nota poco. Los escudos no cambian cuando se halla a uno de los siete: lo natural sería darlos vuelta contra la pared, como a los muertos. Desde la mitad de arriba de la explanada hasta la empalizada sigue habiendo más nieve que cosas, a propósito: es el sitio del frío.

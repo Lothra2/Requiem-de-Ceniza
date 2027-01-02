@@ -88,7 +88,10 @@ export function pintor(): Pintor { if (!P) { if (G.__m3dMovil ?? (typeof matchMe
 const finura = (): number => (calidad.movil ? 1 : Math.max(1, Math.min(2, Math.round(G.__fino3d ?? 1), G.__banco ? 2 : Math.floor(RES * ZM + 0.05))));
 /** Cuánta hierba se siembra: en el PC a tope, casi el doble. */
 const SIEMBRA = () => (calidad.puede ? 1.7 : undefined);
-/* (los ganchos de las pruebas tampoco se quedan con una tierra vieja: el de las Ruinas y el del Templo dejaban las dos vivas) */ SUELTAN.push(() => { const G = globalThis as any; for (const k of ['__ruinas3', '__templo3', '__ivola3', '__sombraSol', '__alq', '__monje3d']) if (G[k]) G[k] = undefined; });
+/** Los ganchos de las pruebas (`window.__selva3`...) no se quedan con una tierra vieja: cada uno abraza el mundo entero, de 100 a 250 MB, hasta que alguien lo suelta. Al salir se van los de esta lista y todo objeto con el nombre
+ *  terminado en el número de su acto (menos los de las películas, que son fijos). Lo vigila `vivos.cjs`: después de cruzar las tierras que sean tiene que quedar viva una sola. */
+const DE_LA_TIERRA = ['__sombraSol', '__alq', '__monje3d', '__noche', '__noche3', '__deEsaNoche', '__madreViva', '__embVivo'];
+SUELTAN.push(() => { const G = globalThis as any; for (const k of [...DE_LA_TIERRA, ...Object.keys(G).filter((k) => /^__(?!cierre)[a-z]{4,}[3-7]$/.test(k) && typeof G[k] === 'object')]) if (G[k]) G[k] = undefined; });
 /** (afuera de `arma` a propósito: adentro se quedaba abrazado al primer mundo entero, 115 MB que nunca se soltaban) */
 const ralea = (q: { hierba: number }) => { tupida = q.hierba; m3.M?.siega(); };
 /** Los libros de piezas de otras tierras que ya no caben. */
@@ -190,7 +193,7 @@ export const m3: { M: Mundo3D | null; /** la tarjeta se reinició y el mundo se 
 /** La tarjeta se reinició (el teléfono volvió de otra aplicación, el PC cambió de tarjeta): se arma todo de nuevo en un lienzo nuevo, con lo quemado, lo helado y lo roto como estaba. */
 async function vuelveASubir() {
   if (m3.rehace || !m3.M) return; m3.rehace = true; const v = m3.M;
-  for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, i ? 700 : 200)); if (document.hidden) { i = 0; continue; } try { P = null; lienzo = null; olvidaCapas(); libros.clear(); const M = await Mundo3D.arma(v.z); M.estado.hereda(v.estado); { const a = v.pz.estado.image.data as Uint8Array, b = M.pz.estado.image.data as Uint8Array; for (const p of M.pz.puestas) { for (let k = 0; k < 3; k++) b[p.n * 4 + k] = a[p.n * 4 + k]; if ((p.o as any).__roto) b[p.n * 4 + 3] = 255; } M.pz.estado.needsUpdate = true; } M.toma(); G.__llegada3d?.corta?.(); if (m3.M === v) m3.M = M; else M.tira(); break; } catch { P = null; lienzo = null; } }
+  for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, i ? 700 : 200)); if (document.hidden) { i = 0; continue; } try { P = null; lienzo = null; olvidaCapas(); libros.clear(); /* (lo suelto de la tierra vieja se va antes de armar la nueva: después le apagaba la luz, las escalas y las tablas a la recién hecha) */ for (const e of v.extra.splice(0)) try { e.tira?.(); } catch { /* ya no hay dónde */ } const M = await Mundo3D.arma(v.z); M.estado.hereda(v.estado); { const a = v.pz.estado.image.data as Uint8Array, b = M.pz.estado.image.data as Uint8Array; for (const p of M.pz.puestas) { for (let k = 0; k < 3; k++) b[p.n * 4 + k] = a[p.n * 4 + k]; if ((p.o as any).__roto) b[p.n * 4 + 3] = 255; } M.pz.estado.needsUpdate = true; } M.toma(); G.__llegada3d?.corta?.(); if (m3.M === v) m3.M = M; else M.tira(); break; } catch { P = null; lienzo = null; } }
   m3.rehace = false; try { v.tira(true); } catch { /* ya no hay dónde soltarlo */ }
 }
 export async function entrar3d(z: Zona, avance: (k: number) => void = () => {}): Promise<boolean> { if (!puede3d(z.id)) { salir3d(); return false; } if (m3.M?.z === z) { m3.M.toma(); return true; } const viejo = m3.M; m3.M = null; viejo?.tira(); vestir3d(z); const M = await Mundo3D.arma(z, avance); M.toma(); m3.M = M; return true; }

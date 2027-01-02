@@ -753,3 +753,25 @@ En el Pozo el aire rojo va a la mitad: lo que baja hacia la brasa quedaba detrá
 Piezas rehechas: la calavera de las Catacumbas (`calavera_boca.ts`, `__bocaPapa`), los nombres de la cripta a cincel (`cripta3d.ts`, `__letrasRectas`), la mesa del convento (`guion_claustro.ts`, `__mesaLisa`), los machones de las bóvedas (`escondites3d.ts`, `__pilaresLisos`), el molino (`paramo_obras.ts`, `__molinoBlanco`) y la textura del revoque (`suelos3.py revoque`: la de antes eran rayitas de costado y de lejos parecía corteza de abedul).
 
 Medido: claridad del héroe en el Convento con la luz nueva contra la de antes, arcanista 75 y 76, monje 61 y 60, cazadora 71 y 71, templario 131 y 131 (`claridad.cjs`). Para saber quién dibuja lo que se ve, `que_hay.cjs <zona> x,y,r`. Para mirar una tierra por sus lugares, `lugares.cjs <carpeta> <zona> 5`.
+
+## La hoja de todos los poderes, y lo que encontró (2 de enero)
+
+Rick probó al templario en su iPhone y encontró cinco cosas raras de un tirón. Para no volver a esperar a que las encuentre él, hay una herramienta que lanza **todos los poderes de un héroe en modo teléfono** y arma una hoja de contacto: una fila por poder, a los 0,1 0,25 0,45 0,8 1,4 2,5 y 6 segundos (la última es para ver lo que queda tirado).
+
+```
+URL=http://127.0.0.1:<puerto>/ turno.sh nav node juego/herramientas/acto3d/todos_poderes.cjs <carpeta> <héroe> [todas|hab1,hab2] [zona] [x,y]   # cuatro minutos por héroe
+URL=... node juego/herramientas/acto3d/poder.cjs <salida.jpg> <habilidad> <segundos> <cuadros> movil <héroe> [zona]   # uno solo, a tamaño real. CON=3 pone tres enemigos
+```
+
+**Se corre cada vez que se cierra un héroe**, y se mira buscando cinco cosas: lo que patina, lo que mira a la cámara en vez de estar en el mundo, lo que queda tirado en el piso, lo que no se ve, y lo que le tapa el cuerpo. Con los 118 poderes de los cinco salió esto:
+
+| Qué | Por qué pasaba | Dónde | Lo de antes |
+|---|---|---|---|
+| **La Tormenta blanca y el Latido de la arcanista salían vacíos**, y los fuegos chicos no reventaban | El juego les cambia el nombre al efecto por el de la Forja del pixel (`pfx:fx_...`) y el 3D busca el de siempre. En el banco y en la página | `sinForja` en `mundo.ts` (`efectoDe`, `impactoDe`): para la arcanista y para los tiros de los enemigos el nombre queda como estaba | `__forja3dVieja` |
+| **Lo quemado era un agujero negro** | Tapaba la pintura con un negro parejo, y el pasto hecho carbón, tan tupido, tapaba el resto | `suelo.ts` (`QUEMADO_GLSL`), `hierba.ts`, `materia.ts` (las piezas) y la marca del templario en `vitral3d.ts`: se ven las piedras, hay ceniza y el borde va tostado | `__quemadoNegro` |
+| **La escarcha y lo quemado eran óvalos perfectos** | Un disco | `mordida` en `estado.ts`: el borde entra y sale según el sitio, siempre igual en el mismo lugar | `__manchasRedondas` |
+| El Latido era un aro de rayos y le prendía fuego a los pies de ella | | `poderes3d.ts` | `__latidoAro` |
+| El veneno y la peste de Lavit, gelatina | El umbral del ruido dejaba pasar todo | `F_GAS` en `poderes_alquimista3d_b.ts` | `__gasGelatina` |
+| El ciervo de la cazadora parece un arbusto y el tifón del monje, medias lunas | | encargo `raros_1` | |
+
+**Ojo con los nombres**: un efecto nuevo de un héroe que no tenga su propio módulo llega a `leeEfectos` con el nombre que da `efectoDe`. Si el 3D lo busca por nombre, hay que probarlo en el banco, que es donde se carga la tabla de la Forja igual que en la página.

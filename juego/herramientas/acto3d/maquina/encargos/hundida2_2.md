@@ -15,3 +15,6 @@ Alguien que no sabe nada miró las diez. La idea pasa de sobra: «en el reflejo,
 9. El revoque que se cae es barro blando, no losas.
 
 **No se toca**: la ley, las medidas, las puertas, la pelea ni los números; la Novia (la hace otro). **Se aprueba** con las mismas diez tomas en `/tmp/w/miradas/h3/`, `limites.cjs movil 3`, el coste en el teléfono, los bots de siempre, y la página en modo teléfono hasta el final de ella (quedó sin correr). Bandera `__palacioPrimero`. Puerto 5340, láminas en `/tmp/w/acto3d/palacio2/`.
+
+**Lo que cambió desde que se escribió esto (2 de enero, 12:55):** el acto 3 ya está cosido y abierto de punta a punta (`93b470ed`): las misiones, la puerta, la charla de Nahue de rodillas y su tren de agua nuevo son definitivos. Con los bots, dos de cada ocho que **no miran el agua** dieron vueltas quince minutos en el Palacio sin quedar encerrados. Agrega a tu lista: **10. Al que no mira, el palacio se lo vuelve a decir**: pasados unos tres o cuatro minutos sin avanzar, algo de la fiesta reflejada lo llama desde la puerta buena (un farol que se corre, alguien que lo saluda y cruza, la música que se oye más de ese lado), sin texto y sin flecha, y cada vez más claro. Mídelo con el mismo bot que se perdía.
+Después de ti se publica el acto entero: lo que dejes a medias se ve esta noche.

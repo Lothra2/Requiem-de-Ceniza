@@ -1213,8 +1213,8 @@ El verbo del acto 4 es quedarse. El que se queda quieto a menos de un paso miran
 **Medido**
 - `arma.mjs silla` (sin navegador, el actor de verdad, 16 corridas por alto: ocho rumbos corriendo y ocho caminando): un pie apoyado se corre 1,2 cm o menos al arrimarse, 0,7 al bajar, 0,3 sentado y 1,4 al irse. Andando a los 0,25 s, sin que la lógica espere. Para comparar: echar a andar de pie, en todo el juego, arrastra de 67 a 85 cm en el primer medio segundo.
 - `sentarse.py mide`: con la piel de verdad, los pies se corren 1,6 cm o menos en cada movimiento. El cuerpo entra 2 a 6 cm en la tabla (la carne que apoya).
-- `sentarse_azar.cjs`: 1.320 acciones al azar en los cuatro pueblos y con los seis héroes (sentarse, tocar, irse, zigzag, pegar, que le peguen, un enemigo encima, la bandera). Nadie trabado, nadie sentado en medio de una pelea, y el que quiso andar anduvo a 3,5 celdas por segundo o más contando el arranque. De esas, 207 veces tocó a alguien, un cofre, algo del piso o una salida pegados a un banco (de lejos, al lado o ya sentado): ninguna se confundió.
-- `sentarse_toca.cjs`: lo mismo en el juego entero, con clics de PC y toques de teléfono de verdad, parado a medio paso del banco y mirándolo. Ninguna cosa se confundió y los bancos tocados sientan.
+- `sentarse_azar.cjs`: 200 acciones al azar en cada pueblo (sentarse, tocar, irse, zigzag, pegar, que le peguen, un enemigo encima, la bandera). Nadie trabado. De las 38 veces que le salió un enemigo, las 38 quedó de pie. El que quiso andar anduvo a 3,5 celdas por segundo o más contando el arranque. Y 190 veces tocó a alguien, un cofre, algo del piso o una salida pegados a un banco (de lejos, al lado o ya sentado): ninguna se confundió.
+- `sentarse_toca.cjs`: lo mismo en el juego entero, con clics de PC y toques de teléfono de verdad, parado a medio paso del banco y mirándolo. Ninguna cosa se confundió, y se sentó en los doce bancos que tocó (siete en PC y cinco en el teléfono).
 - En un iPhone cabe (`limites.cjs movil` en el Fortín, el Refugio y el Muelle) y queda una sola tierra viva (`vivos.cjs`). Los cuatro que juegan el Fortín solos (`fortin_bot.mjs`) pasan.
 
 **Herramientas**: `sentarse.py` (`escribe`, `tira`, `mide`), `arma.mjs silla`, `sentarse.cjs` (cualquier héroe en cualquier banco, con su reloj), `sentarse_azar.cjs` y `sentarse_toca.cjs`.
@@ -1224,7 +1224,8 @@ El verbo del acto 4 es quedarse. El que se queda quieto a menos de un paso miran
 - Con los codos atrás, las hombreras del templario rompían la capa. La espada va plantada adelante y se inclina hacia él.
 - Un movimiento de un solo cuadro no puede ser bucle: da números que no son y la pantalla se pone negra.
 - El nombre de un sonido que no existe no avisa, se queda mudo (`s_piedra`, `espada_suelo`, `placas`).
-- La lógica no deja a nadie a menos de 0,3 de una celda cerrada: Thor se quedaba caminando en el sitio sin llegar.
+- La lógica no deja a nadie a menos de 0,3 de una celda cerrada: Thor se quedaba caminando en el sitio sin llegar, y el héroe que tocaba un banco, corriendo contra él. Los últimos pasos los da al arrimarse. (Pasa igual, desde antes, con un toque a cualquier cosa cerrada que no sea un banco.)
+- Al que está sentado y toca otro banco hay que esperarlo: el camino de siempre lo llevaba a la espalda del banco y ahí se quedaba.
 - En `sentarse.cjs` los archivos no llegan mientras corre el reloj de mentira: hay que esperar `S.alista()` antes.
 
 **Lo flojo**: nadie lo vio en un iPhone ni con una tarjeta de verdad, y nadie oyó los sonidos. La ropa larga se esconde hasta 19 cm dentro del asiento, debajo del cuerpo: no se ve, pero está. Al irse corriendo las manos pasan de las rodillas a la carrera en 0,15 s y en el berserker es un latigazo. De espaldas a la cámara el gesto de las manos no se lee, se lee la espalda. Con un arma de dos manos prestada se ve la pose de la suya. `Salida` arreglaría también el que echa a andar de pie, que hoy arrastra un pie: no se tocó porque es de todos.

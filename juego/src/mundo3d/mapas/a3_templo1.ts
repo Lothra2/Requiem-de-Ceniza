@@ -4,18 +4,23 @@ import type { DefZona } from '../../mundo/zona';
 import type { Tema3D } from '../temas3d';
 import { adentroDe, capasCon } from '../temas3d';
 import { alReves, ANTESALE, CUARTOS, escalones, FIJAS, gira, H, LLEGA, LLEGADA, PASOS, PIEDRA, PILARES, RELLANOS, SALE, sobre, voltea, VUELTAS, W, ce, type P2, type R4 } from '../escalones_forma';
-import { anotaEscalones } from '../guion_escalones';
+import { anotaEscalones } from '../guion_escalones'; import { aire, enGris } from '../templo_luz';
 import { Plano } from './plano';
 
 /** En gris: losa en los rellanos, piedra oscura en las que bajan, tierra con hueso en las vueltas, y en el último el barro rojo que ya no es piedra. Adentro, de noche, y la luz la ponen los braseros. */
-export const TEMA: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'losa_cripta', 1: 'tierra_cueva', 3: 'barro_rojo', 4: 'toba_piso', 6: 'cascajo', 7: 'roca_cueva' }), pisos: [[[0, 1], [6, 0.2, 1]], [[1, 1], [4, 0.4, 1]], [[1, 1], [6, 0.5, 1]], [[3, 1], [1, 0.75, 1]], [[0, 1], [3, 0.45, 1]]], sube: 7, hondo: 6, deshace: 2.4, charcos: 0, libro: 'cueva', mojado: 0.4,
+const GRIS: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'losa_cripta', 1: 'tierra_cueva', 3: 'barro_rojo', 4: 'toba_piso', 6: 'cascajo', 7: 'roca_cueva' }), pisos: [[[0, 1], [6, 0.2, 1]], [[1, 1], [4, 0.4, 1]], [[1, 1], [6, 0.5, 1]], [[3, 1], [1, 0.75, 1]], [[0, 1], [3, 0.45, 1]]], sube: 7, hondo: 6, deshace: 2.4, charcos: 0, libro: 'cueva', mojado: 0.4,
   amb: (A) => { adentroDe(A, { luna: 0.62, c: [1, 0.9, 0.76], cielo: 1.5, niebla: 0.006, nc: [0.03, 0.02, 0.018], exp: 1.5 }); A.vin = 0.6; A.espejo = 0.06; A.bajo.set(-40, -58, 0); } };
+/** Vestida: el piso lo pinta templo_glsl.ts (las losas, el barro que sube por las juntas, las raíces) y la luz la compone templo_luz.ts. */
+const VESTIDA: Tema3D = { ...GRIS, pisos: [[[0, 1]], [[1, 1]], [[1, 1]], [[0, 1]], [[0, 1]]], deshace: 1.2, mojado: 0.62, amb: (A) => aire(A, false) };
+export const TEMA: Tema3D = enGris() ? GRIS : VESTIDA;
 /** En obra: solo con `__acto3`. Quien lo vista lo quita. */ export const gris = true;
+/** Detrás de lo tallado no sube la roca (si no, se le mete por delante), y adelante la plataforma cae derecha. La que sube es la de los pasos y las vueltas. */
+function roca(C: { que: Uint8Array }) { const N = W * H, F = (si: (q: number) => boolean) => { const d = new Float32Array(N).fill(99); let L: number[] = []; for (let i = 0; i < N; i++) if (C.que[i] && si(C.que[i])) { d[i] = 0; L.push(i); } for (let k = 1; k < 9 && L.length; k++) { const S: number[] = []; for (const i of L) for (const e of [1, -1, W, -W, W + 1, W - 1, -W + 1, -W - 1]) { const q = i + e; if (q >= 0 && q < N && d[q] > 90) { d[q] = k; S.push(q); } } L = S; } return d; }, suyo = F((q) => q <= 4 || q === 40), otro = F((q) => (q > 9 && q !== 40)), todo = F((q) => q <= 6); return { sube: (x: number, y: number) => { if (x < 0 || y < 0 || x >= W || y >= H) return 1; const i = y * W + x, [a, b] = alReves() ? [y, x] : [x, y]; return (suyo[i] < 7 && suyo[i] <= otro[i]) || (a > 193 && a < 222 && b > 124 && b < 137) ? 0 : 1; /* (y detrás de la pared tibia) */ }, hunde: (x: number, y: number) => (x < 0 || y < 0 || x >= W || y >= H ? 1 : todo[y * W + x] < 5 ? 3 : 1) }; }
 const N = (es: string, en: string): [string, string] => [es, en], q2 = (p: readonly number[]): P2 => [Math.floor(p[0]), Math.floor(p[1])], de = (x: number, y: number): P2 => q2(gira(x, y));
 
 export function plano(def: DefZona, semilla: number): Plano {
   const d = ((globalThis as any).__banco?.j ?? (globalThis as any).__juego?.() ?? (globalThis as any).__jNodo)?.heroe?.d; voltea((globalThis as any).__temploReves ?? ((d?.escalones3d?.cuarenta ?? 0) % 2 === 1)); /* (al que ya contó cuarenta, la próxima vez lo espera dado vuelta) */
-  const p = new Plano(def, 'a3_templo1', '', semilla, { W, H }), C = escalones(); anotaEscalones(); p.extra.sobre = sobre; p.extra.escalones = C; p.extra.gris = true; p.extra.alReves = alReves(); p.extra.parejo = 0.3; p.extra.terrazas = 9; p.extra.vano = { hondo: 11, negro: [9, 20], liso: 1 };
+  const p = new Plano(def, 'a3_templo1', '', semilla, { W, H }), C = escalones(); anotaEscalones(); p.extra.sobre = sobre; p.extra.escalones = C; p.extra.gris = true; p.extra.alReves = alReves(); p.extra.parejo = 0.3; p.extra.terrazas = 9; p.extra.vano = { hondo: 11, negro: [9, 20], liso: 1 }; if (!enGris()) { const q = roca(C); p.extra.sube = q.sube; p.extra.hunde = q.hunde; }
   for (let i = 0; i < W * H; i++) { p.cel[i] = C.cel[i]; p.mat[i] = C.mat[i]; } p.extra.altura = (x: number, y: number) => C.alto[y * W + x];
   // ------------------------------------------------------------------ por dónde se llega y por dónde se sigue
   p.punto('1', ...q2(LLEGA)).salida('a3_pantano', '1', 'sube', gira(1, 0), 6); p.punto('2', ...q2(SALE)).salida('a3_templo2', '2', 'baja', gira(0, -1), 7); p.entrada('arriba', q2(LLEGADA)).entrada('abajo', q2(ANTESALE)).entrada('portal', [PIEDRA[0], PIEDRA[1] + 3]).entrada('centro', [PIEDRA[0], PIEDRA[1] + 3]); p.viaje(q2(PIEDRA));

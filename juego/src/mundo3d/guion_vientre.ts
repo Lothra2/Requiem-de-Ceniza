@@ -10,7 +10,7 @@ import { FRASE_JEFE } from '../mundo/actos';
 import { curte, PULSO } from './guion_escalones';
 import { durezaDe } from './nivel3d';
 import { caminoEn, ce, cuartoEn, HIJOS, MADRE, pared, PARTOS, SENTADOS, TELAS, vientre, W, type Hijo } from './vientre_forma';
-import { armaVientre, type Obra } from './vientre_gris';
+import { armaVientre, type Obra } from './vientre_gris'; import { armaVientreVestido } from './vientre_obras'; import { enGris } from './templo_luz';
 
 const G = globalThis as any, R = Math.random, dis = (a: { x: number; y: number }, x: number, y: number) => Math.hypot(a.x - x, a.y - y), juego = () => (G.__banco?.j ?? G.__juego?.() ?? G.__jNodo) as Juego | undefined;
 /** Lo que queda guardado (en la partida del héroe, todo opcional): cuántas veces mató a cada uno, y si ella ya cayó. */
@@ -22,7 +22,7 @@ export type Suyo = Monstruo & Record<string, any>;
 export interface Estado { t: number; k: number; late: number; fuerte: number; partos: Parto[]; tocados: Set<string>; pelea: number; van: string[]; proximo: number; quedan: number; rio: number; abierta: Map<string, number>; quieto: number; sentados: Suyo[]; limpio: boolean }
 
 const vientreVivo: Hace = (g, m) => {
-  const M = g.M, P = g.P as Plano, z = M.z, nodo = !!G.__sinVista3d, C = vientre(); m.e = 1; z.lluvia = false; const obra: Obra | null = nodo ? null : armaVientre(g), S: Estado = { t: 0, k: -1, late: 0, fuerte: 0, partos: [], tocados: new Set(), pelea: 0, van: [], proximo: 3, quedan: 0, rio: -1, abierta: new Map(), quieto: 0, sentados: [], limpio: false }, SG = () => guardada(juego()!.heroe.d); let hecho = false, dijo = false;
+  const M = g.M, P = g.P as Plano, z = M.z, nodo = !!G.__sinVista3d, C = vientre(); m.e = 1; z.lluvia = false; const viva = nodo || enGris() ? null : armaVientreVestido(g); if (viva) M.extra.push({ paso() { /* nada */ }, tira() { viva.tira(); } } as any); const obra: Obra | null = nodo ? null : viva ?? armaVientre(g), S: Estado = { t: 0, k: -1, late: 0, fuerte: 0, partos: [], tocados: new Set(), pelea: 0, van: [], proximo: 3, quedan: 0, rio: -1, abierta: new Map(), quieto: 0, sentados: [], limpio: false }, SG = () => guardada(juego()!.heroe.d); let hecho = false, dijo = false;
   const por = new Map(HIJOS.map((q) => [q.id, q])), celda = (x: number, y: number) => z.bloq[ce(x, y)], libre = (x: number, y: number) => { const b = celda(x, y); return b === 0 || b === 3; }, madre = (j: Juego) => j.monstruos.find((e) => (e as Suyo).jefe3d) as Suyo | undefined, mios = (j: Juego) => (j.monstruos as Suyo[]).filter((e) => e.hijo3 && !e.muerto);
   const tambor = (h: { x: number; y: number }, v: number, t: number) => { const d = Math.max(1, dis(h, ...MADRE)), k = Math.min(1, 12 / d); g.suena('jefe_tambor', h.x + (MADRE[0] - h.x) * k, h.y + (MADRE[1] - h.y) * k, v * Math.max(0.35, 1.05 - d / 170), t); };
   // ------------------------------------------------------------------ los que están atados

@@ -12,11 +12,12 @@ export const enGris = () => !!(globalThis as any).__temploGris;
 const lim = (a: number, b: number, v: number) => Math.max(a, Math.min(b, v));
 type C3 = [number, number, number];
 /** De qué es cada luz. */
-export const TINTA: Record<'dia' | 'frio' | 'hueso' | 'llama' | 'ambar' | 'nacar' | 'musgo', C3> = { /* (el nácar y el musgo son lo que da el sitio; el ámbar, lo que da ella) */ dia: [0.70, 0.96, 0.84], frio: [0.40, 0.56, 0.54], hueso: [0.92, 0.88, 0.70], llama: [1, 0.64, 0.32], ambar: [1, 0.76, 0.43], nacar: [0.56, 0.86, 0.74], musgo: [0.34, 0.54, 0.40] };
+export const TINTA: Record<'dia' | 'frio' | 'hueso' | 'llama' | 'ambar' | 'nacar' | 'musgo' | 'agua', C3> = { /* (el nácar y el musgo son lo que da el sitio; el ámbar, lo que da ella) */ dia: [0.70, 0.96, 0.84], frio: [0.40, 0.56, 0.54], hueso: [0.92, 0.88, 0.70], llama: [1, 0.64, 0.32], ambar: [1, 0.76, 0.43], nacar: [0.56, 0.86, 0.74], musgo: [0.34, 0.54, 0.40], agua: [0.30, 0.78, 0.68] };
 /** x, y, a qué altura arde (sobre ese piso), hasta dónde llega, de qué es, cuánto. */
 export type Foco = [number, number, number, number, keyof typeof TINTA, number];
 /** Cuánto recibe cada escalera, de las que bajan y de las que no. */ export const ESCALERAS_K = 0.62;
 export const FOCOS_E: Foco[] = [
+  /* (detrás de la pared tibia: lo que hay adentro también tiene luz) */ [201, 130.2, 5, 7, 'ambar', 0.55], [212, 130.2, 5, 7, 'ambar', 0.45],
   // el umbral: el día de costado, las seis caras, y los seis escalones
   [15, 33, 4.4, 16, 'dia', 0.8], [22, 33, 2.4, 8, 'dia', 0.34], [33, 26, 5.6, 10, 'dia', 0.5], [26, 27, 4, 7, 'dia', 0.24], [21, 12, 4, 8, 'hueso', 0.5],
   // la que cuenta con los dedos: la luz le sube desde la ofrenda
@@ -43,10 +44,10 @@ export const FOCOS_V: Foco[] = [
   [48, 30, 4, 10.32, 'ambar', 0.46], [49, 40, 6, 12, 'nacar', 0.53], [57, 30, 3, 6.02, 'ambar', 0.31], [56, 52, 3, 7.74, 'ambar', 0.28],
   // los que duermen: una luz de noche para cada uno, y el cuarto en penumbra
   [61, 75, 7, 17, 'nacar', 0.53], [64, 65, 3, 7.74, 'ambar', 0.37], [50, 68, 3, 6.88, 'ambar', 0.34], [75, 70, 3, 6.88, 'ambar', 0.34], [56, 82, 3, 6.02, 'ambar', 0.22], [83, 83, 3, 6.88, 'ambar', 0.28], [92, 78, 3, 8, 'nacar', 0.50],
-  [104, 68, 7, 17, 'nacar', 0.53], [92, 60, 3, 7.74, 'ambar', 0.38], [109, 56, 3, 7.74, 'ambar', 0.38], [120, 64, 3, 7.74, 'ambar', 0.37], [101, 81, 3, 6.02, 'ambar', 0.22], [112, 84, 3, 7.74, 'ambar', 0.28],
-  [106, 94, 3, 7.74, 'ambar', 0.31], [95, 105, 3, 7.74, 'ambar', 0.31], [98, 118, 3, 7.74, 'ambar', 0.31], [110, 125, 3, 7.74, 'ambar', 0.34], [27, 91, 3, 8.6, 'ambar', 0.34], [24, 86, 3, 7, 'nacar', 0.62], [124, 39, 3, 9.46, 'ambar', 0.37], [113, 49, 3, 7, 'nacar', 0.44], [40, 87, 3, 7, 'nacar', 0.44], [83, 99, 3, 7, 'hueso', 0.5], [93, 41, 3, 6.88, 'ambar', 0.46],
+  [104, 68, 7, 18, 'agua', 0.66], [116, 74, 5, 10, 'agua', 0.34], [93, 70, 5, 9, 'agua', 0.30], [92, 60, 3, 7.74, 'ambar', 0.38], [109, 56, 3, 7.74, 'ambar', 0.38], [120, 64, 3, 7.74, 'ambar', 0.37], [101, 81, 3, 6.02, 'ambar', 0.22], [112, 84, 3, 7.74, 'ambar', 0.28],
+  [103, 90, 5, 8, 'nacar', 0.52], [100, 97, 5, 8, 'nacar', 0.56], [97.5, 104, 5, 8, 'nacar', 0.58], [99, 111, 5, 8, 'nacar', 0.58], [103, 117, 5, 8, 'nacar', 0.56], [109, 120, 5, 8, 'nacar', 0.50], [106, 94, 3, 7.74, 'ambar', 0.31], [95, 105, 3, 7.74, 'ambar', 0.31], [98, 118, 3, 7.74, 'ambar', 0.31], [110, 125, 3, 7.74, 'ambar', 0.34], [27, 91, 3, 8.6, 'ambar', 0.34], [24, 86, 3, 7, 'nacar', 0.62], [124, 39, 3, 9.46, 'ambar', 0.37], [113, 49, 3, 7, 'nacar', 0.44], [40, 87, 3, 7, 'nacar', 0.44], [83, 99, 3, 7, 'hueso', 0.5], [93, 41, 3, 6.88, 'ambar', 0.46],
   // su sala: la luz es de ella y corre por el piso. En la orilla, bolsas vacías
-  [146, 124, 5, 19, 'ambar', 0.42], [146, 109, 5, 13, 'nacar', 0.62], [131, 108, 3, 10.32, 'ambar', 0.34], [161, 108, 3, 10.32, 'ambar', 0.34], [121, 120, 3, 9.46, 'ambar', 0.31], [171, 118, 3, 9.46, 'ambar', 0.28], [146, 138, 7, 20, 'nacar', 0.50], [126, 134, 4, 11, 'nacar', 0.38], [166, 136, 4, 11, 'nacar', 0.38],
+  [146, 124, 5, 19, 'ambar', 0.42], [146, 109, 5, 13, 'nacar', 0.62], [131, 108, 3, 10.32, 'ambar', 0.34], [161, 108, 3, 10.32, 'ambar', 0.34], [121, 120, 3, 9.46, 'ambar', 0.31], [171, 118, 3, 9.46, 'ambar', 0.28], [146, 138, 7, 20, 'nacar', 0.56], [126, 134, 4, 12, 'agua', 0.52], [166, 136, 4, 12, 'agua', 0.52], [124, 110, 4, 9, 'agua', 0.34], [168, 126, 4, 9, 'agua', 0.34],
 ];
 
 const TAM = 256, LADO = 262, ORI = -8;
@@ -72,8 +73,8 @@ const REB = { c: new T.Color(4, 4, 4), cuerpo: new T.Color(0.66, 0.70, 0.60), ca
 /** El aire de las dos: lo que no alumbra nada es casi negro y verdoso. La luz de lejos entra por un solo sitio: la puerta rota (arriba), o el techo que se abre (abajo). */
 export function aire(A: Ambiente, abajo: boolean) {
   adentroDe(A, { luna: 0.3, c: [1, 1, 0.9], cielo: 0.5, niebla: 0.012, nc: [0.012, 0.016, 0.012], exp: 1.5, obra: !abajo, roca: abajo ? 0.22 : 0.8 }); if (abajo) { A.lunaD.set(-0.32, 1, -0.10).normalize(); A.lunaC.setRGB(0, 0, 0); } else { A.lunaD.set(...puerta).normalize(); A.lunaC.setRGB(5.2, 6.4, 5.6); }
-  A.cielo.setRGB(0.058, 0.070, 0.058); A.suelo.setRGB(0.034, 0.032, 0.022); A.relleno.setRGB(0.115, 0.135, 0.110); A.niebla.den = abajo ? 0.016 : 0.013; A.niebla.alto = abajo ? 5 : 6; A.niebla.luna = abajo ? 0.5 : 0.62; A.niebla.ruido = 0.75; if (abajo) A.niebla.c.setRGB(0.020, 0.019, 0.011); else A.niebla.c.setRGB(0.012, 0.017, 0.013); A.niebla.abre = 5; A.brumaH = 0.3;
-  A.exp = 1.5; A.vin = 0.55; A.sat = 1.06; A.espejo = abajo ? 0.26 : 0.16; A.negro = 0.008; A.somb.setRGB(-0.003, 0.004, 0.002); A.altas.setRGB(0.014, 0.009, -0.005); A.bajo.set(abajo ? -40 : -44, abajo ? -60 : -62, 0); A.alcance = 60; A.largoAire = 24;
+  if (abajo) { A.cielo.setRGB(0.064, 0.082, 0.074); A.suelo.setRGB(0.036, 0.036, 0.026); A.relleno.setRGB(0.120, 0.152, 0.132); } else { A.cielo.setRGB(0.082, 0.098, 0.082); A.suelo.setRGB(0.046, 0.044, 0.031); A.relleno.setRGB(0.158, 0.184, 0.150); } A.niebla.den = abajo ? 0.016 : 0.013; A.niebla.alto = abajo ? 5 : 6; A.niebla.luna = abajo ? 0.5 : 0.62; A.niebla.ruido = 0.75; if (abajo) A.niebla.c.setRGB(0.020, 0.019, 0.011); else A.niebla.c.setRGB(0.012, 0.017, 0.013); A.niebla.abre = 5; A.brumaH = 0.3;
+  { const q = A.macizo; if (q) A.macizo = abajo ? [2.1, 2.5, 0.42, 0] : [1.6, 3.5, 0.5, 1]; } A.exp = abajo ? 1.56 : 1.68; A.vin = 0.5; A.sat = 1.06; A.espejo = abajo ? 0.26 : 0.16; A.negro = 0.008; A.somb.setRGB(-0.003, 0.004, 0.002); A.altas.setRGB(0.014, 0.009, -0.005); A.bajo.set(abajo ? -40 : -44, abajo ? -60 : -62, 0); A.alcance = 60; A.largoAire = 24;
   A.rebote = REB; A.filo = FILO; A.cueva = CUEVA; A.hoyo = HOYO;
 }
 let campo: CampoT | null = null;

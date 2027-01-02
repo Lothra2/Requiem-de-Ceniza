@@ -34,7 +34,12 @@ export const SANGRE_CUERPO_VM = SANGRE_VIEJA ? '' : /* glsl */ `#ifdef CUERPO
 #endif
 `;
 export const SANGRE_CUERPO_FD = SANGRE_VIEJA ? '' : /* glsl */ `#ifdef CUERPO
-in vec3 vRs; uniform vec4 uSan[5], uSanD[5]; uniform float uSanN, uClaroS;
+#ifdef SIN_REPOSO
+#define vRs vW /* (las cosas de la mesa traen su propio vértice, cosas3d_luz.ts: no sangran) */
+#else
+in vec3 vRs;
+#endif
+uniform vec4 uSan[5], uSanD[5]; uniform float uSanN, uClaroS;
 /* x cuánto tapa, y lo gruesa, z lo fresca */
 vec3 sangreEn(vec3 p) { vec3 K = vec3(0.);
   for (int i = 0; i < 5; i++) { if (float(i) > uSanN - .5) break; vec4 S = uSan[i], D = uSanD[i]; vec3 d = p - S.xyz; float r = S.w, se = float(i) * 7.3, fre = exp(-D.w / 16.); if (dot(d, d) > r * r * 7.5) continue;

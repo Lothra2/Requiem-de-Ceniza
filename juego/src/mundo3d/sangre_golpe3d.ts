@@ -108,7 +108,7 @@ export class Sangre3D {
   paso(dt: number, j: Juego) {
     const M = this.P.M, H = j.heroe; this.j = j; this.hojas.u.uAh.value += dt; { const s = this.arena ? ((M as any).sol as { c: number[]; k: number } | null) : null; CLARA.value = Math.max(comunes.uClaro.value as number, this.nieve ? 0.72 : 0, !s || s.c[2] > s.c[0] ? 0 : lim((s.k - 0.25) / 0.6)); } if (!this.puesto) { this.puesto = true; this.entra(); } if (this.tibia < 2) { /* (sus programas se arman con la pantalla de carga y no con el primer golpe) */ this.tibia++; try { this.piso.calienta(pintorDe().r); } catch { /* sin tarjeta todavía */ } }
     for (const [A, h] of this.heridos) { if (M.actores.get(A.e) !== A) { this.heridos.delete(A); continue; } const D = (A.c as any).u.uSanD.value as T.Vector4[]; for (let i = 0; i < h.n; i++) D[i].w += dt; if (h.f > 0.25) { h.f -= dt * 0.22; if ((h.gota -= dt) < 0) { h.gota = rnd(0.35, 0.9) / (0.5 + h.f); const a = A as any, mu = A.muerto; if (!mu) { const q = a.c.hueso?.('pelvis', VA) as T.Vector3 | undefined, an = R() * TAU; if (q) this.gota(q.x + Math.cos(an) * 0.3, q.y + rnd(-0.1, 0.5), q.z + Math.sin(an) * 0.3, 0, -0.5, 0, rnd(0.030, 0.062)); } } } }
-    this.hojas.paso(); this.gotas.paso(); this.piso.paso(pintorDe().r, dt, H.x, H.y); }
+    this.hojas.paso(); this.gotas.paso(); const r = pintorDe()?.r as T.WebGLRenderer | undefined; if (r) this.piso.paso(r, dt, H.x, H.y); }
   limpia() { this.hojas.limpia(); this.gotas.limpia(); }
   tira() { this.P.M.estado.alSangrar = this.P.M.estado.alSecar = null; this.hojas.tira(); this.gotas.tira(); this.piso.tira(); this.heridos.clear(); }
 }

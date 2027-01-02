@@ -12,18 +12,14 @@ const G = globalThis as any, lim = (x: number, a = 0, b = 1) => (x < a ? a : x >
 /** Hacia qué lado se lleva cada golpe al que lo recibe: 1 a la izquierda de él, -1 a su derecha. */
 const LADO: Record<string, number> = { atacar_1: 0.95, atacar_2: -0.95, atacar_3: 0, rapido_1: 0.9, rapido_2: -0.9, golpe_sagrado: 0.5, celo: 0.8, filo_alba: -1, corte_sello: -1, martillo: 1, golpe_escudo: 0.25 };
 const CAD = new WeakMap<Actor, { i: number; hasta: number; rap: boolean }>(); let ultimo = { t: -9, hasta: -9, lado: 0 };
-/** El embate pega con el escudo por delante y con la hoja detrás: tres tajos distintos que se encadenan, cada uno sale de donde el otro terminó. De arriba en diagonal, el que sube de abajo, y el revés parejo al piso. De qué movimiento sale cada uno, cuánto después de su golpe toca (s: así al tocar ya se le ve casi todo el arco), desde cuándo arranca y para qué lado se lo lleva. */
-const EMBATE: [string, string, number, number, number][] = [['embate_1', 'atacar_1', 0.02, 0.26, 0.95], ['embate_2', 'atacar_2_sigue', 0.08, 0.28, -0.95], ['embate_3', 'filo_alba', 0.05, 0.20, -1]];
-const VEZ = new WeakMap<Actor, { i: number; t: number }>();
-function embateDe(a: Actor, ahora: number, dur: number): string | null { const M = a.c.md.clips as Map<string, any>, V = VEZ.get(a) ?? { i: -1, t: -9 }; V.i = ahora - V.t > 2.5 ? 0 : (V.i + 1) % 3; V.t = ahora + dur; VEZ.set(a, V); const [n, de, mas, an, lado] = EMBATE[G.__embateFijo ?? V.i], k = M.get(de); if (!k) return null; if (!M.has(n)) M.set(n, { ...k, n, ev: { golpe: k.ev.golpe + mas } }); (a as any).desde = Math.max(0, k.ev.golpe - an); ultimo = { t: ahora, hasta: ahora + dur + 0.1, lado }; return n; }
 /** El tajo que sigue: la cadena arranca siempre por el primero, y el que viene pegado al anterior sale de donde el otro quedó (`_sigue`). */
 export function cadenaDe(a: Actor, n: string, dur: number, seguido: boolean, ahora: number): string {
-  if (n === 'golpe_escudo' && G.__fe && !G.__feTercera && !G.__feCalcomania && !G.__fePalida) { const q = embateDe(a, ahora, dur); if (q) return q; }
+  if (n === 'golpe_escudo' && G.__fe?.gestoEscudo?.(a.c.md)) { /* el hombro se carga y el escudo sale de canto (embate_gesto.ts) */ ultimo = { t: ahora, hasta: ahora + dur + 0.1, lado: 0.1 }; return 'embate'; }
   if (/^atacar_\d/.test(n) && !G.__cadenaVieja) {
-    const C = CAD.get(a) ?? { i: -1, hasta: -9, rap: false }, rap = dur < RAPIDO && a.c.md.clips.has('rapido_1'), sigue = (seguido || ahora - C.hasta < 0.09) && C.rap === rap && C.i >= 0; C.i = sigue ? (C.i + 1) % (rap ? 2 : 3) : 0; C.rap = rap; C.hasta = ahora + dur; CAD.set(a, C);
+    const C = CAD.get(a) ?? { i: -1, hasta: -9, rap: false }, rap = dur < RAPIDO && a.c.md.clips.has('rapido_1'), sigue = (seguido || ahora - C.hasta < 0.09) && C.rap === rap && C.i >= 0; C.i = G.__cadenaFija ?? (sigue ? (C.i + 1) % (rap ? 2 : 3) : 0); C.rap = rap; C.hasta = ahora + dur; CAD.set(a, C);
     n = rap ? `rapido_${C.i + 1}` : `atacar_${C.i + 1}${sigue ? '_sigue' : ''}`; if (!a.c.md.clips.has(n)) n = 'atacar_1';
   } else { const C = CAD.get(a); if (C) C.i = -1; }
-  ultimo = { t: ahora, hasta: ahora + dur + 0.1, lado: LADO[n.replace('_sigue', '')] ?? 0 }; return n;
+  ultimo = { t: ahora, hasta: ahora + dur + 0.1, lado: LADO[n.replace('_sigue', '')] ?? 0 }; if (G.__fe?.suTajo && /^atacar_2/.test(n)) { /* (el que sube toca al otro apenas sale: que la cuenta caiga cinco centésimas después, así en el golpe ya se le ve el arco) */ const M = a.c.md.clips as Map<string, any>, k = M.get(n)!, q = n + ' tarde'; if (!M.has(q)) M.set(q, { ...k, ev: { ...k.ev, golpe: k.ev.golpe + 0.05 } }); return q; } return n;
 }
 /** Al que recibe se le nota de qué lado vino: el empujón se tuerce para donde iba la hoja, y el pecho y la cabeza se le van con ella (solo se ve: la lógica no se entera). */
 export function sesga(j: Juego, s0: unknown, a: Actor): void {
@@ -48,7 +44,7 @@ export function amaga(a: Actor, j: Juego): Amago | null {
 
 /** El golpe que para con el escudo (la lógica no lo empuja): igual lo siente en el hombro, y saltan chispas de las tablas. */
 /** Al que le entran con el escudo la lógica lo pasa de un lugar al otro en un cuadro: el cuerpo se arrastra hasta ahí y va frenando. */
-export function desliza(a: Actor, e: Ent, j: Juego, dt: number, dx: number, dz: number, d: number): void { const q = a as any, s = (e as any).sacud; if (!G.__fe) return; if (d > 0.3 && d < 3 && e.tipo !== 'heroe' && s && j.t - s.t < 0.06) q.des = { x: -dx, z: -dz, t: 0 }; if (!q.des) return; q.des.t += dt; const u = q.des.t / 0.36, k = (1 - u) * (1 - u); if (u >= 1) { q.des = null; return; } a.x += q.des.x * k; a.z += q.des.z * k; }
+export function desliza(a: Actor, e: Ent, j: Juego, dt: number, dx: number, dz: number, d: number): void { const q = a as any, s = (e as any).sacud; if (!G.__fe) return; if (d > 0.3 && d < 3 && e.tipo !== 'heroe' && s && j.t - s.t < 0.06) { const k = q.desE && j.t - q.desE.t < 0.12 ? q.desE : null; /* (el embate lo tiene un instante contra el escudo) */ q.des = { x: -dx, z: -dz, t: k ? -k.e : 0, d: k ? k.d : 0.36 }; } if (!q.des) return; q.des.t += dt; const u = Math.max(0, q.des.t) / q.des.d, k = (1 - u) * (1 - u); if (u >= 1) { q.des = null; return; } a.x += q.des.x * k; a.z += q.des.z * k; }
 export function bloquea(a: Actor, E: any, j: Juego, sale: Suceso[], am: Amago | null): void {
   const e = a.e as any, s = e.sacud; if (e.acc !== 'herido') { E.paro = 9; return; } const nuevo = e.t < (E.paro ?? 9); E.paro = e.t; if (!nuevo || (s && j.t - s.t < 0.12) || G.__escudoQuieto) return; const g = a.giro + (am ? lim(am.g, -1, 1.4) : 0); E.c.golpea(-Math.sin(g), -Math.cos(g), 0.75, a.giro); sale.push({ tipo: 'gesto', x: a.x, y: a.y, z: a.z, f: 1, a, ev: 'bloquea' });
 }

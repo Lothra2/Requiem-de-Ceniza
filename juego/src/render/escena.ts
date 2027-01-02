@@ -445,7 +445,7 @@ function dibujarMundo0(j: Juego, dt: number, tiempo: number) {
   const z = j.zona, h = j.heroe;
   cuerposLuz.length = 0;
   nuevoCuadroSombras(); nuevoCuadroReflejos(); girarSombras(j.zona.id);
-  const sx = j.sacudida > 0 ? (R() - 0.5) * j.sacudida * 12 * acc.temblor : 0, sy = j.sacudida > 0 ? (R() - 0.5) * j.sacudida * 8 * acc.temblor : 0;
+  const em3 = (j as any).empujon3 as [number, number] | undefined, sx = (j.sacudida > 0 ? (R() - 0.5) * j.sacudida * 12 * acc.temblor : 0) + (em3?.[0] ?? 0) * acc.temblor, sy = (j.sacudida > 0 ? (R() - 0.5) * j.sacudida * 8 * acc.temblor : 0) + (em3?.[1] ?? 0) * acc.temblor; // (empujon3: la cámara se va un instante para donde iba el hacha, poderes_berserker3d.ts)
   // frente a la pieza ancla (la catedral), la cámara sube suave para que se vean las torres
   let alzar = 0, monCerca = 0; monCima = null; monFrente = { alto: 0, w: 0 }; hitoFrente = { alto: 0, d: 99, corta: false, id: '' };
   for (const sa of z.salidas) if (sa.piezas?.length) {

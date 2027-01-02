@@ -18,6 +18,7 @@ import { empuna, type Receta } from './armas3d';
 import { caida, despierta } from './despierta3d'; import { enGuardia, frenteDeGuardia, ojoDeGuardia } from './guardia3d';
 import { desliza, cadenaDe, placas, prendeAura, sesga } from './templario3d';
 import { osoAnda, para } from './berserker3d';
+import { corrido } from './berserker_mango';
 
 const modelos = new Map<string, { m: Modelo | null; p: Promise<Modelo | null> }>();
 export let RAIZ_CUERPOS = import.meta.env.DEV ? '/acto1/cuerpos/' : new URL('../acto1/datos/cuerpos/', document.baseURI).href; export const fijarRaizCuerpos = (r: string) => { RAIZ_CUERPOS = r; };
@@ -98,7 +99,7 @@ export class Actor {
     }
     if (!this.muerto) this.mirada(dt, j, t); else { c.mira = null; c.cuesta = c.cuestaL = 0; }
     // el empujón del golpe: el cuerpo cede hacia donde lo llevó
-    let ex = 0, ez = 0; const s = e.sacud; if (s && !this.esHeroe) sesga(j, s, this); if (s && !this.muerto) { const q = (j.t - s.t) / 0.24; if (q >= 0 && q < 1) { const k = (1 - q) * (1 - q) * 0.42 * (s.k ?? 1); ex = s.dx * k; ez = s.dy * k; } }
+    let ex = 0, ez = 0; const s = e.sacud; if (s && !this.esHeroe) sesga(j, s, this); if (s && !this.muerto) { const q = (j.t - s.t) / 0.24; if (q >= 0 && q < 1) { const k = (1 - q) * (1 - q) * 0.42 * (s.k ?? 1); ex = s.dx * k; ez = s.dy * k; } } if ((e as any).corre3 && !this.muerto) { const c3 = corrido(e, j.t); if (c3) { ex = c3[0]; ez = c3[1]; } }
     const X = this.x + ex, Z = this.z + ez, piso = t.altura(X, Z); if (!this.y || Math.abs(piso - this.y) > 2) this.y = piso; this.y += (piso - this.y) * Math.min(1, dt * 16); const po = (e as any).posada3d as [number, number] | undefined; /* (la que duerme en lo alto de un pilar se ve arriba, no a su lado: guion_abadia.ts) */ c.x = X + (po?.[0] ?? 0); c.z = Z + (po?.[1] ?? 0); c.y = this.y + ((e as any).alto ?? 0) / 16 + this.cae + ((this as any).sube3 ?? 0) + this.flota * (0.85 + 0.15 * Math.sin(j.t * 1.7 + e.id)); c.giro = this.giro; c.o.visible = this.visible; if (!this.visible) return;
     if (c.porte) c.porteK += ((this.actua ? 0 : e.acc === 'atacar' || e.acc === 'lanzar' || this.gesto ? 0.35 : 1) - c.porteK) * Math.min(1, dt * 6); this.mano(); c.paso(dt, { vx: dt > 0 ? dx / dt : 0, vz: dt > 0 ? dz / dt : 0, viento: this.calma > 0 ? [viento[0] * (1 - this.calma), viento[1] * (1 - this.calma)] : viento, tela: fino, t }); const u = c.u; { const de = e.destello > 0 ? Math.min(1, e.destello * 6) : 0, B = u.uBano.value as T.Vector4; B.set(1, 0.8, 0.66, de * 0.5); if (e.veneno > 0 && de <= 0) B.set(0.25, 0.62, 0.12, 0.22); } this.hielo += ((e.congelado > 0 && !(e as any).cepo3d ? 1 : e.frio > 0 ? ((globalThis as any).__escarchaEntera3d ? 0.45 : this.esHeroe ? 0.15 : 0.3) : 0) - this.hielo) * Math.min(1, dt * 7); /* (con frío: escarcha en los bordes, no una estatua de sal. `__escarchaEntera3d`) */ { /* las que se ven a través: más todavía mientras cruzan, y del todo al irse */ const al = (e as any).alfaCine as number | undefined; let q = this.espectro; if (al !== undefined && al < 1) q = 1 - al * (1 - q); if (this.muerto && this.espectro) q += (1 - q) * Math.max(0, Math.min(1, (this.tMuerto - 1) / 0.6)); u.uEspectro.value = Math.min(0.985, q); if (this.muerto && this.espectro && this.tMuerto > 1.62) { this.visible = false; c.o.visible = false; } } u.uEstados.value.set(this.quema, this.hielo, 0, this.hF); if (e.vida < e.vidaMax * 0.6) this.hF = Math.max(this.hF, Math.min(0.75, 1 - e.vida / e.vidaMax)); if (this.elem === 'fuego') this.quema = Math.min((e as Monstruo).calidad >= 2 || this.pesado > 2.5 ? 0.42 : 1, this.quema + dt * 1.6); // (los grandes se chamuscan y ya: de negro no se les ve la muerte)
   }
@@ -204,12 +205,12 @@ export class Actor {
     if (g.modo === 'suyo' && hay(g.clip)) { this.gesto = ''; const k = md.clips.get(g.clip!)!; if (c.arriba.c !== k || (c.acabo && !k.bucle)) c.pon(g.clip!, 0.4, k.bucle ? h2(this.e.id, 51) * k.dur : 0); c.arriba.vel = g.vel ?? 1; this.momentos(sale); return; }
     this.reposa(dt, sale);
   }
-  /** De pie, sin nada que hacer: respira, y cada tanto un gesto suyo. */
   /** El que está de rodillas se para antes de hacer otra cosa, y para hincarse se hinca (`entra` en la ficha: { clip: [con cuál entra, con cuál sale] }). Mientras tiene las rodillas en el piso no se da vuelta. */
   hincado = false; private modoG = ''; private pasaPor(q: string | undefined, nuevo: boolean, sale: Suceso[]): boolean {
     const E = fichaDe(this.id).entra as Record<string, [string, string]> | undefined; if (!E) return false; const c = this.c, k = Object.keys(E)[0], [en, sa] = E[k], ya = c.arriba.c.n, si = q === k, va = (n: string, m: number) => { c.pon(n, m); this.gesto = ''; return true; }; this.hincado = ya === k || ya === en || (ya === sa && c.arriba.t < c.arriba.c.dur * 0.62); if (nuevo && si) return va(k, 0);
     if ((ya === en || ya === sa) && !c.acabo) { c.arriba.vel = 1; this.momentos(sale); return true; } if (ya === en) return va(si ? k : sa, 0.12); if (ya === k && !si) return va(sa, 0.12); if (ya !== k && si) return va(en, 0.25); return false;
   }
+  /** De pie, sin nada que hacer: respira, y cada tanto un gesto suyo. */
   private reposa(dt: number, sale: Suceso[]) {
     const c = this.c, md = c.md; if (this.gesto && c.arriba.c.n === this.gesto) { this.gestoT -= dt; this.momentos(sale); if (this.gestoT > 0) return; this.gesto = ''; c.pon('quieto', 0.35); return; }
     this.reposo -= dt; if (this.reposo <= 0) { const L = gestosDe(this.id, 'espera', ['quieto_2', 'quieto_3']).filter((q) => md.clips.has(q.clip)), q = L[Math.floor(Math.random() * L.length)]; if (q) { this.reposo = q.cada[0] + Math.random() * (q.cada[1] - q.cada[0]); this.hace(q); return; } this.reposo = 9; } if (c.arriba.c.n !== 'quieto') c.pon('quieto', 0.35, this.reposo % 1);

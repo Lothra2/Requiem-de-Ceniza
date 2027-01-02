@@ -7,6 +7,8 @@ import type { Cuerpo, Modelo } from './cuerpo';
 const lim = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x), sua = (x: number) => { x = lim(x); return x * x * (3 - 2 * x); };
 /** Hacia qué lado se lleva cada golpe suyo al que lo recibe: 1 a la izquierda de él, -1 a su derecha, 0 derecho. */
 export const LADO_OSO: Record<string, number> = { atacar_1: 0.85, atacar_2: 0, atacar_3: -1, rapido_1: 0.5, rapido_2: -0.6, tajo_salvaje: 0.7, doble_golpe: 0.8, hachazo_ancho: 1, ejecucion: 0, desgarro: -0.8, sangria: -0.75, torrente_sangre: 0.1 };
+/** Al que le entra el hacha se le va el cuerpo para donde iba: cuánto está corrido ahora de donde lo tiene la lógica (celdas). Sale en una décima, aguanta un momento torcido y vuelve solo, arrastrando los pies. Solo se ve. Lo pone poderes_berserker3d.ts (`corre3`) y lo lee actores.ts. */
+export function corrido(e: unknown, t: number): [number, number] | null { const c = (e as { corre3?: { t0: number; x0: number; z0: number; x: number; z: number; d: number } }).corre3; if (!c) return null; const q = (t - c.t0) / c.d; if (q < 0) return [c.x0, c.z0]; if (q >= 1) { (e as { corre3?: unknown }).corre3 = undefined; return null; } if (q < 0.15) { const k = sua(q / 0.15); return [c.x0 + (c.x - c.x0) * k, c.z0 + (c.z - c.z0) * k]; } const k = 1 - sua((q - 0.4) / 0.6); return [c.x * k, c.z * k]; }
 /** Las armas de mango largo: pega con su propia cadena. Con todo lo demás, los golpes de la familia sobre sus piernas. */ export const DE_MANGO = /^(gran_hacha|martillo)$/;
 
 // ---------------------------------------------------------------- la guardia: las dos manos en el mango, cruzado por delante, y la barba encima. Los brazos salen de donde arranca `atacar_1`: del paso al golpe no salta nada

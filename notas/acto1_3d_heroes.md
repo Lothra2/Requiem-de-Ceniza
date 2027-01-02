@@ -970,3 +970,61 @@ Las esperas: la mella del filo (`quieto_2`), la trenza con la anilla (`_3`), res
 **Mirarlo**: `RAIZ3D=<carpeta> arma.mjs clips sal.png ... berserker atacar_1@golpe@35@18` sin navegador, y `caza_filma.cjs` con `"heroe": "berserker"` y `"antes": "window.__berserker3d = true;"` en el juego.
 
 **Lo flojo**: la lógica le da unas cuatro décimas antes de soltar la voz, así que lo que hace antes (los golpes en el pecho, descolgar el cuerno) pasa apurado. El paño rojo sigue abultando con las piernas abiertas y las puntas de las botas siguen blancas quieto en la nieve: no se tocaron. Su sitio junto al fuego (`SITIOS.berserker`) le deja la hoguera a cuatro metros, y lo que asa tendría que tenerla a uno y medio, adelante y a su izquierda. La pierna que asa y la parte que aparta están cosidas y enganchadas, pero nadie las vio todavía: en las láminas de la fogata las tapa Thor. El pedazo se hunde en el piso al cerrar la vuelta. El remolino cortado por un golpe o una caminata salta a lo que siga en una décima. Nadie lo oyó, ni lo vio en un iPhone ni con una tarjeta de verdad.
+
+## Los poderes del berserker (2 ene 2027): la furia
+El hachazo de siempre, los ocho de la furia y sus dos pasivas, detrás de `window.__berserker3d` (con `window.__berserkerPoderesViejos`, también antes de cargar, vuelven los comunes). El daño, los tiempos y a quién le toca son de `mundo.ts`.
+
+| Archivo | Qué tiene |
+|---|---|
+| `mundo3d/hachazo3d.ts` | La materia, y no sabe quién pega: lo que el hierro se lleva por delante (`Arrastre`), la tierra que se abre (`Tierra`), el borrón de la hoja (`Estela`), el vapor y el polvo lisos (`Vaho`), el filo caliente (`Mella`). Seis programas con el de las marcas, ninguno con más de seis texturas |
+| `mundo3d/poderes_berserker3d.ts` | El taller (`Oso`) y el guion de cada uno |
+| `hornear/sonido/oso3d.py` | Los 26 sonidos (`oso.bin`, `oso_banco.json`), hechos por código: madera, cuero y un solo hierro |
+| `herramientas/acto3d/oso.cjs` | La prueba: `laminas` (`SEIS=1`, `COLS`, `MAG`, `REC`, `NIVEL`, `FURIA`, `ENE`, `VIDA=1`), `momentos`, `azar`, `coste`, `blanco`, `numeros`, `js` |
+
+**Su idioma: el hacha se lleva por delante lo que hay en el aire.** No hay estela. La primera mano tenía una cinta plateada que seguía al filo, y se rechazó el mismo día: es la de cualquier juego y era lo más claro de la pantalla. Lo que quedó y se aprobó:
+- **En la lluvia** el filo corta las gotas y sale un arco de agua que sigue de largo por donde iba, cae medio segundo después y salpica para ese lado. En la nieve, polvo fino que se abre y se deshace, con tres o cuatro terrones de tamaños bien distintos que se quedan en el piso. En la arena, arena. En el pasto, briznas cortadas. Bajo techo, polvo y alguna chispa de la mella. Lo decide `aire()`, y `lleva()` lo suelta a lo largo de los dos cuernos del filo con un tercio a la mitad de lo que corría el hierro.
+- **Del hierro solo se ve el hierro**: un borrón de 75 ms entre los dos cuernos, del color del acero y que se angosta hacia atrás. Con la furia llena le queda además un hilo al rojo dos décimas.
+- **El agua se lee por la forma, no por blanca.** El color de la nieve en el aire sale de la luz de ahí (`uSombra` y `uLuz`: azul en la sombra, rosado donde le da). La arena a pleno sol se ve por lo oscuro que lleva.
+
+**El que recibe** se va media celda para donde iba el hacha (0,9 el que muere) con los pies arrastrando, y vuelve solo. Es `corre3` en el enemigo: lo pone `empuja`, lo lee `corrido` (`berserker_mango.ts`) desde `actores.ts`. Solo se ve, la lógica no se entera. La sangre sale en abanico para ese mismo lado, en gotas que caen y manchan. El mundo se clava 70 a 90 ms (`gracia3d.ts`, `clavo`. `window.__sinClavo` lo apaga) y la cámara se va 7 puntos hacia allá (`j.empujon3`, con Temblor en 0 no se mueve). Al que muere se le puede ir la parte por donde pasó el filo.
+
+**La tierra se abre de verdad** (`Tierra`): cada terrón es una cuña que gira sobre su borde de afuera y muestra adentro la tierra rota, con sombra propia. La cámara mira a treinta grados: se ven los labios levantados, no el fondo. Por eso todo va por lo alto del labio. Se mueve sola en la tarjeta y el procesador no hace nada después de que nace.
+| piso | qué hace |
+|---|---|
+| pasto | el labio que mira a la luz queda claro y mojado, y el pasto cortado se acuesta a los dos lados |
+| nieve | el labio blanco y abajo la tierra, y `nieve3d.ts` guarda cada tajo como guarda cada pisada |
+| arena | se abre y se cierra sola en tres o cuatro segundos |
+| piedra, hielo | un tajo fino, chispas y una esquirla. En el hielo, la raja en ramas |
+| madera | astillas paradas, y queda rajada |
+| agua | dos hojas altas a los lados del hierro, y nada más |
+
+**Lo que arde es él.** Los nudos de los brazos son su medidor de furia: azules, rojo oscuro a la mitad, hierro de fragua con la furia llena (`uFuria` en `pelaje_glsl.ts`). El vapor de los hombros sale más seguido cuanta más lleva, resopla antes de cada golpe, y la mella del hacha se enciende apenas. **Hambre de batalla** hace que con la furia llena el vapor no pare, e **ira contenida** que el filo deje su hilo de calor.
+
+| poder | qué se ve |
+|---|---|
+| la cadena | el primero sube del piso, el segundo cae y deja el tajo abierto al lado del que lo recibió, el tercero se lleva lo que haya |
+| `tajo_salvaje` | el hierro entra y se queda: lo tiene agarrado hasta que lo arranca, y ahí sale todo |
+| `doble_golpe` | uno va y el otro vuelve. Las dos rajas se cruzan en el cuerpo, y desde la mitad también en el piso |
+| `hachazo_ancho` | el mismo filo los alcanza uno después del otro, a once radianes por segundo |
+| `salto_lobo` | la sombra lo espera abajo, el piso se hunde y escupe para donde venía, los de alrededor pierden el pie |
+| `desatar` | se calla todo, el vapor se le mete adentro, y sale: lo suelto se levanta y cae, y el piso mismo da un salto. El radio es la furia que tenía |
+| `ejecucion` | se aquieta todo, un solo tajo de arriba a abajo y el piso se parte detrás. El que muere queda de pie seis décimas (`enPie3`) |
+| `torbellino` | se ve por lo que levanta y arrastra. Donde no hay nada suelto casi no se ve |
+| `ira_jarl` | el pie entra en la tierra y sale una grieta hacia cada uno, que les pasa por debajo y sigue. Por lo menos tres |
+
+Crecen con `crece(hab)`, de 0 a 1 entre el nivel 1 y el 20 (`window.__osoNivel` lo fuerza, `window.__osoFuria` fuerza la furia que se ve).
+
+**Para los gritos y la sangre**: `RAMAS_OSO.push((o) => ({ heroe, golpe, suceso, efecto }))` y reciben el taller. Está listado al principio de `poderes_berserker3d.ts`. Lo que más les va a servir: `o.nudos(k, s)` (los brazos al rojo), `o.vapor`, `o.aliento`, `o.hiere(e, {...})`, `o.empuja(e, ux, uz, celdas)`, `o.brinca(e, alto, s)`, `o.tajoPiso`, `o.abre(puntos, {...})`, `o.hunde`, `o.levanta`, `o.granos` (puñados de lo que sea el piso ahí) y `o.arrastre.echa`. `o.ge.furia` es la furia que tenía al empezar el gesto: la lógica ya la gastó cuando pega.
+
+**Suena** según en qué pega y en qué piso, y lo que cae suena después de caer. `mundo.ts` calla lo suyo cuando `__templeSuena` tiene ese poder y el que pega es él.
+
+**Medido** (en la nube, con la tarjeta de mentira). 150 poderes al azar en modo teléfono sin un error ni un cuerpo loco: 75 recién aprendidos en el Páramo y 75 a nivel 20 en las Dunas. Con diez enemigos, en modo teléfono, la lógica y la escena cuestan de 1,2 a 2,5 ms por cuadro de media (3,7 sin pelear) y 11 el peor, y pintar cuesta lo mismo que sin pelear. Ninguno arma programas al usarlo: `calienta` deja uno de cada uno armado en los primeros seis segundos, al lado de él y no bajo el piso, porque si no ninguna luz los mira y el de su sombra se armaba con el primer golpe. En un iPhone cabe todo (`berserker.cjs limites movil 1`, con `URL=http://127.0.0.1:<puerto>/acto1.html`). Blanco en pantalla, el peor cuadro: 0,9 % de noche en el Páramo (0,3 sin pelear) y 2,9 % de día en las Dunas (2,5). A los 42 segundos no queda nada guardado.
+
+**Lo que costó, para el que siga**:
+- Un cuerpo mide cuatro celdas y la cámara mira a treinta grados: una grieta de cuatro celdas queda entera detrás de un enemigo. Lo del piso se ve si pasa por debajo de ellos y sigue.
+- Los pedazos sólidos (`solidos.ts`) llevan contorno: muchos del mismo tamaño parecen palomitas. Lo fino va en `Arrastre`, y sólidos, tres o cuatro de tamaños bien distintos.
+- Lo que viaja en el aire tiene que ser más oscuro que el fondo claro y más claro que el oscuro. Con el color del piso no se ve.
+- Los momentos de un movimiento que caen después de que la lógica lo soltó (`clava` en el segundo) no llegan por `suceso`: el taller mira el reloj del movimiento (`relojea`).
+- Con el mundo clavado, el baño claro del golpe quedaba congelado y salía la foto blanca: se acorta (`blanqueo`).
+
+**Lo flojo**: nadie los vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie. Ningún enemigo lleva un escudo aparte, así que no se parte ninguno: el hierro salta en esquirlas. La ejecución tiene tres décimas antes de pegar (es de la lógica): el silencio es corto. En la arena a pleno sol el arco se nota menos que en la lluvia o en la nieve. El agua honda y el hielo se probaron con números y no con láminas.

@@ -1071,6 +1071,31 @@ es un disco. No se jugó con las manos ni se oyó.
 
 **Cómo se hace otro así.** No hay movimientos guardados: todo es una cuenta del tiempo, y por eso el mismo segundo de la noche da siempre la misma postura y las pruebas pueden saltar. Un gesto nuevo es una función de diez renglones en `noche_gestos.ts`. Cuida esto: los dedos y la palma se dicen por separado (`mano`), un palo se agarra con `agarra` (hacia dónde queda el pulgar y de qué lado viene el brazo), y para apoyar algo en una pared se usa `hasta`, que corre la cadera hasta que el hueso llegue.
 
+**Probarlo.** `noche_mira.cjs` saca a quien se pida en el segundo que se pida, centrado y recortado (con `FILA=auto`, los once en fila al tamaño del juego). `noche_prueba.cjs` corre dos noches y una vuelta entera cuadro por cuadro y mide sobre el esqueleto. Los cuerpos: `PY noche_gente.py [quién,quién]` (un minuto los once) y `PY noche_ahogados.py`.
+
+**Lo medido.** Los once pesan 1,97 MB contra 6,3 MB de los diez prestados (sin Thor, que ya estaba). `ahogado.c3d` pasa de 885 a 1066 KB y `diablillo.c3d` de 779 a 894. Entre 4 000 y 9 000 triángulos de cerca y de 1 700 a 4 100 en el teléfono. Once esqueletos, 0,4 a 0,55 ms por cuadro en la nube cargada. Con los once a la vez en modo teléfono, 299 llamadas. El agua usa 2 texturas, la pintada 1, y `limites.cjs movil` dice que todo cabe (con `URL=…/acto1.html`, no la raíz).
+
+| lo que toca | a cuánto llega | cuánto lo pasa |
+|---|---|---|
+| el mazo, el cuero | 0 cm | 1 cm |
+| la frente, la puerta | 1 cm | nada |
+| la palma, la puerta | 3 cm (es lo que mide la mano) | nada |
+| la llamita, la mecha del farol | 1 cm | |
+| la espalda, el pilar y las tablas | 2 cm | nada |
+| la mano del padre, la espalda de la niña | 5 cm (la muñeca) | |
+| la mano del niño, la de su madre, corriendo | 13 cm de muñeca a muñeca | |
+| el pie plantado, corriendo a 2 o 3 m/s | se corre 3 a 4 cm por segundo de media, 18 a 21 en el peor cinco por ciento | |
+
+**Lo que se aprendió.**
+- Algo transparente contra una pared blanca se vuelve una calcomanía celeste. Lo que le da forma ahí es el canto **oscuro** (no deja pasar la luz) y las hebras que juntan la luz adentro. Contra lo negro manda el canto claro. Lleva los dos.
+- Lo de metal tiene que quedar fuera del agua: la cadena de agua no se veía, y sin cadena no hay preso.
+- De lejos un palo de 3 cm no existe: la lanza, la pértiga y los mazos van al doble de gruesos que en la vida.
+- Un corte por altura para «armarse del piso» se comía las puntas de todo lo que mide más que la persona (la lanza, la pértiga, las plumas).
+- Dos que se dan la mano con caminos propios no se la dan: el niño va por donde pasó ella un tercio de segundo antes.
+- Lo que se arma en la tarjeta la primera vez se arma al llegar a la tierra, abajo del piso, no en el primer golpe del tambor.
+
+**Flojo.** Nadie lo vio en un iPhone ni con una tarjeta de verdad. Las pisadas casi no se ven en la calle mojada (en los techos sí). El barquero rema casi siempre tapado por los muros del canal: se le ve el sombrero y la pértiga. Los remates de la tela del capisayo y del pelo son tiras, y muy de cerca se nota. Los pies arrastran un poco cuando la zancada se estira en una esquina. El torno, el salto del ladrón y el que llega tarde al muelle se miraron poco. Falta la Novia.
+
 ## El agua viva (1 ene 2027)
 
 Una sola agua para todo el juego: `mundo3d/agua3d.ts`. Río, ojo, pozo, laguna o arroyo son `AguaViva` con otros números, y los charcos del suelo leen las mismas ondas. `__aguaVieja = true` antes de cargar deja la de antes en todas partes.

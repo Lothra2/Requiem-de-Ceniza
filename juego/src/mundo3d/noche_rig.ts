@@ -57,9 +57,10 @@ export class Rig {
     i = this.ix('pluma'); if (i >= 0) { this.cuelga(i); euler(L9, 0, this.cola[0], 0, this.cola[1]); mul(D, i * 9, D, he * 9, L9, 0); } const s3 = this.usa[3]; i = this.ix('saco'); if (i >= 0) { const q = this.en('spine_03', ...res(R[i], R[s3])); W[i] = q; euler(L9, 0, p[Z.sa] + this.cola[0] * 0.5, 0, p[Z.sa + 1] + this.cola[1] * 0.6); euler(G9, 0, 0, p[4] + p[7], 0); mul(D, i * 9, G9, 0, L9, 0); }
     i = this.ix('tambor'); if (i >= 0) { const s2 = this.usa[2], a = p[Z.tb]; euler(L9, 0, this.cola[0] * 0.5, a, this.cola[1] * 0.4); mul(D, i * 9, D, s2 * 9, L9, 0); const v = por(D, i * 9, res(R[i], R[s2])); W[i] = [W[s2][0] + v[0], W[s2][1] + v[1], W[s2][2] + v[2]]; }
     i = this.ix('eslabon'); if (i >= 0) { const a = this.ix('foot_l'), b = this.ix('foot_r'), y = Math.max(0.016, Math.min(W[a][1], W[b][1]) - R[a][1] + 0.016); W[i] = [(W[a][0] + W[b][0]) / 2, y, (W[a][2] + W[b][2]) / 2]; euler(D, i * 9, 0, 0, 0); }
-    i = this.ix('llaves'); if (i >= 0) { const m = this.manos[0], q = this.en('hand_l', m.f[0] * 0.085 + m.n[0] * 0.02, m.f[1] * 0.085 + m.n[1] * 0.02, m.f[2] * 0.085 + m.n[2] * 0.02); W[i] = q; euler(D, i * 9, this.cola[0] * 1.5, 0, this.cola[1] * 1.5); }
+    i = this.ix('llaves'); if (i >= 0) { const m = this.manos[0], q = this.en('hand_l', m.f[0] * 0.085 + m.n[0] * 0.02, m.f[1] * 0.085 + m.n[1] * 0.02, m.f[2] * 0.085 + m.n[2] * 0.02); W[i] = this.sinLlaves ? [0, -60, 0] : q; euler(D, i * 9, this.cola[0] * 1.5, 0, this.cola[1] * 1.5); }
     const c = Math.cos(this.giro), s = Math.sin(this.giro), e = this.E, B = this.bm; for (let k = 0; k < this.n; k++) { const d = k * 9, o = k * 16, v = por(D, d, R[k]), q = this.mundo([W[k][0] - v[0], W[k][1] - v[1], W[k][2] - v[2]]); for (let j = 0; j < 3; j++) { const X = D[d + j], Y = D[d + 3 + j], K = D[d + 6 + j]; B[o + j * 4] = (X * c + K * s) * e; B[o + j * 4 + 1] = Y * e; B[o + j * 4 + 2] = (K * c - X * s) * e; } B[o + 12] = q[0]; B[o + 13] = q[1]; B[o + 14] = q[2]; B[o + 15] = 1; } this.bt.needsUpdate = true;
   }
+  /** ya se le cayeron las llaves */ sinLlaves = false;
   /** los mazos que soltó: dónde quedaron en el mundo (x, y, z, hacia dónde apuntan) */ sueltos: [number, number, number, number][] | null = null;
 }
 /** La postura de la que salen todas: parado como se lo esculpió, los brazos a los lados. */

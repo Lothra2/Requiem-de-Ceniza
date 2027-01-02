@@ -20,6 +20,7 @@ import { VARAS } from './armas3d_varas';
 import { MANOS, MANOS_PROPIAS } from './armas3d_manos';
 import { FILOS, FILOS_PROPIAS } from './armas3d_filos';
 import { DE_UNA, escudoAtras } from './templario3d';
+import { DE_MANGO } from './berserker_mango';
 import { ASTAS, ASTAS_PROPIAS, escudoDe } from './armas3d_astas';
 import { arcoEn, arcoVivo, palasDe, PIVO, puntaDelArco, SUELTA_TODO } from './cazadora3d';
 import { Armazon, agarra, golpeDe, mandaGolpe, momento, momentoVacio, relojDe, type Golpe } from './armas3d_golpe';
@@ -78,6 +79,7 @@ export const EMPUNAN: Record<string, Empuna> = {
   alquimista: { palma: [-0.033, 0.086, 0], eje: [0, 0.276, 0.961], arma: 'arma', luz: '', abierta: {}, dedos: { r: ['dedo_r_1', 'dedo_r_2', 'dedo_r_3'], de: ['quieto', 0] }, pie: ['atacar_1', 'tira_bajo', 'tira_alto'], suya: 'ballesta', izqSuelta: [0.05, -0.10, 0.20], suelta: /^fogata|^elegido|^morir|^levantarse/, saca: /^atacar_|^tiro_/, dosManos: /^mezcla|^tira_dos|^tira_crisol|^planta/ },
   cazadora: { palma: [-0.028, 0.074, 0], eje: [0, 0.276, 0.961], arma: 'arma', arco: 'arco', luz: '', abierta: {}, dedos: { r: ['dedo_r_1', 'dedo_r_2', 'dedo_r_3'], de: ['estocada', 'golpe'] }, pie: ['filo_1', 'filo_2', 'estocada'], suya: /^arco_(corto|largo)$/, izqSuelta: [0.20, -0.40, 0.09], saca: /^tiro_/, dosManos: SUELTA_TODO, manda: /^estocada|^cinco_|^venablo/, espejoIzq: /^caminar$|^correr$/ },
   templario: { palma: [-0.0347, 0.0902, 0], eje: [0, 0.276, 0.961], arma: 'arma', escudo: 'escudo', luz: '', abierta: {}, dedos: { r: ['dedo_r_1', 'dedo_r_2', 'dedo_r_3'], de: ['quieto', 0] }, pie: ['atacar_1', 'atacar_2', 'atacar_3'], suya: DE_UNA, suelta: /^morir|^levantarse|^fogata|^elegido/, manda: /^(?!quieto$|caminar$|correr$|guardia$|atacar_|rapido_|herido|aturdido|morir|levantarse)/ },
+  berserker: { palma: [-0.0409, 0.1062, 0], eje: [0, 0.276, 0.961], arma: 'arma', luz: '', abierta: {}, dedos: { r: ['dedo_r_1', 'dedo_r_2', 'dedo_r_3'], de: ['quieto', 0] }, pie: ['rapido_1', 'rapido_2', 'tajo_salvaje'], suya: DE_MANGO, izqSuelta: [0.20, -0.42, 0.10], suelta: /^morir|^levantarse|^fogata|^elegido|^alarido/, manda: /^(?!quieto$|caminar$|correr$|guardia$|atacar_|rapido_|herido|aturdido|bloqueo|morir|levantarse)/ },
 };
 /** Cuánto de los brazos sueltos va en cada movimiento (lo de una mano): los que faltan son gestos con el arma, y ahí manda el movimiento, con un pelo de los sueltos al empezar y al terminar para que no salte. */
 const SUELTO: Record<string, number> = { quieto: 1, guardia: 1, quieto_2: 1, quieto_3: 1, quieto_4: 1, quieto_5: 1, caminar: 1, correr: 1, aturdido: 1, herido_f: 0.85, herido_b: 0.85, herido_l: 0.85, herido_r: 0.85 };

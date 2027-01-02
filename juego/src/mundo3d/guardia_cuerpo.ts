@@ -9,6 +9,7 @@ import { METRO } from './medidas';
 import type { Clip, Cuerpo } from './cuerpo';
 import type { Lleva } from './armas3d';
 import { hierro, type Amago } from './templario3d';
+import { mango } from './berserker_mango';
 
 type V3 = [number, number, number];
 const GR = Math.PI / 180, TAU = Math.PI * 2, lim = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mez = (a: number, b: number, t: number) => a + (b - a) * t, sua = (x: number) => { x = lim(x); return x * x * (3 - 2 * x); }, frac = (x: number) => x - Math.floor(x), ang = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
@@ -34,6 +35,8 @@ export const GUARDIAS: Record<string, Fila> = {
   cazadora: { alto: 0.815, pies: [[0.138, 0.207, 12], [-0.157, -0.210, -62]], peso: [0.44, 0.09, 4.6], cad: [-34, 4, 0], pecho: [-47, 6, -2], cab: [4, 2, 0], hombros: -2, aire: [0.36, 0.7], zancada: [1.06, 0.66], vuela: [0.40, 0.52], junta: [0, 0], alza: 0.048, talon: 20, llega: 15, hunde: 0.004, gira: [24, 17], echa: 3, puntas: [3, 11], cierra: [0.62, 0.5], frena: [0.20, 0.058, 2], golpe: [1.7, 1.0, 1.8, 0.9], toma: [0.42, 0.34, 14] },
   /** El templario: el muro. De tres cuartos, el escudo hasta el mentón y la hoja esperando por encima del hombro. Pasos cortos que no cruzan los pies: sale uno, carga el peso, y recién ahí llega el otro. Nada arranca ni frena de golpe. Los pies son los mismos con que pega (`PIES` en heroe_templario_espada.py). */
   templario: { alto: 0.848, pies: [[0.189, 0.309, 14], [-0.294, -0.187, -50]], peso: [0.42, 0.11, 5.4], cad: [-30, 1, 0], pecho: [-42, 6, 0], cab: [0, 2, 0], hombros: -2, aire: [0.30, 1.1], zancada: [0.98, 0.60], vuela: [0.34, 0.44], junta: [0.12, 0.14], alza: 0.054, talon: 15, llega: 5, hunde: 0.022, gira: [13, 14], echa: 3.5, puntas: [0, 3], cierra: [0.94, 0.80], frena: [0.50, 0.052, 7], golpe: [1.1, 1.2, 1.1, 1], toma: [0.62, 0.30, 24] },
+  /** El berserker: el que rodea a un animal. Agachado y abierto, el mango cruzado por delante y la barba encima. Pasos cortos que no cruzan: el peso cae entero en cada uno y se queda un momento ahí. Los pies son los mismos con que pega (`PB` en heroe_berserker_hacha.py). No se cubre: aguanta. */
+  berserker: { alto: 0.822, pies: [[0.277, 0.340, 18], [-0.384, -0.089, -46]], peso: [0.48, 0.15, 4.6], cad: [-17, 3, 0], pecho: [-22, 16, 0], cab: [0, 4, 0], hombros: 5, aire: [0.32, 1.5], zancada: [0.90, 0.60], vuela: [0.33, 0.43], junta: [0.13, 0.17], alza: 0.062, talon: 14, llega: 2, hunde: 0.036, gira: [12, 20], echa: 5, puntas: [0, 4], cierra: [0.94, 0.86], frena: [0.62, 0.062, 9], golpe: [0.9, 1.9, 0.9, 0], toma: [0.72, 0.34, 34] },
 };
 
 /** Cómo se lleva cada clase de arma en guardia: la columna que le falta a `LLEVA` (armas3d.ts). Arriba y por delante, apuntándole. */
@@ -142,7 +145,7 @@ export class CuerpoEnGuardia {
     const Z = this.Z, I = this.I, F = this.F, par = this.par, { k, m, t, ai, ge } = x, P = Z.P[this.TR[3]], rel = (v: T.Vector3) => v.applyQuaternion(pecho).add(P), sa = this.id; (this.clip as any).flecha = undefined;
     // los hombros: suben con el aire, y al que tiene miedo se le quedan arriba
     for (const s of [0, 1]) { const h = I[s ? 'clavicle_r' : 'clavicle_l']; Z.arma(h); q0.setFromAxisAngle(EJ.z, (s ? -1 : 1) * (F.hombros * k + ai * 1.6 + (ge >= 0 ? (ge < 0.35 ? 6 * sua(ge / 0.35) : mez(6, -5, sua((ge - 0.35) / 0.3)) * (1 - sua((ge - 0.65) / 0.35))) : 0)) * GR); Z.orienta(h, q0.multiply(Z.Q[h])); Z.arma(h); Z.arma(I[s ? 'upperarm_r' : 'upperarm_l']); Z.arma(I[s ? 'lowerarm_r' : 'lowerarm_l']); Z.arma(I[s ? 'hand_r' : 'hand_l']); }
-    if (sa === 'cazadora') { this.caza(dt, o, x, pecho, P); return; } if (sa === 'templario') { hierro(this, dt, o, x, pecho, P); return; }
+    if (sa === 'cazadora') { this.caza(dt, o, x, pecho, P); return; } if (sa === 'templario') { hierro(this, dt, o, x, pecho, P); return; } if (sa === 'berserker') { mango(this, dt, o, x, pecho, P); return; }
     const pL = new T.Vector3(), pR = new T.Vector3(), cL = new T.Vector3(0.62, -0.72, -0.3), cR = new T.Vector3(-0.62, -0.72, -0.3), qL = new T.Quaternion(), qR = new T.Quaternion(), vai = (w: number, f: number) => Math.sin(t * w + f), tiembla = m * (1 + x.rap); let qa: T.Quaternion | null = null;
     if (sa === 'arcanista') {
       // la vara le apunta: la empuña a media asta junto a la cadera y la cabeza va adelante. La izquierda abierta, entre ella y lo que viene

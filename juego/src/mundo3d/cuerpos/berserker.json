@@ -19,9 +19,81 @@
    "arma"
   ]
  },
- "poderes": {},
+ "poderes": {
+  "tajo_salvaje": "tajo_salvaje",
+  "doble_golpe": "doble_golpe",
+  "hachazo_ancho": "hachazo_ancho",
+  "salto_lobo": "salto_lobo",
+  "desatar": "desatar",
+  "ejecucion": "ejecucion",
+  "ira_jarl": "ira_jarl",
+  "rugido": "rugido",
+  "bramido": "bramido",
+  "grito_guerra": "grito_guerra",
+  "canto_remero": "canto_remero",
+  "piel_hierro": "piel_hierro",
+  "cuerno_ancestros": "cuerno_ancestros",
+  "alarido": "alarido",
+  "canto_invierno": "canto_invierno",
+  "desgarro": "desgarro",
+  "sangria": "sangria",
+  "marea_roja": "marea_roja",
+  "pacto_herida": "pacto_herida",
+  "torrente_sangre": "torrente_sangre",
+  "rio_carmesi": "rio_carmesi",
+  "torbellino": "torbellino_entra"
+ },
  "acciones": {
-  "espera": []
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "cada": [
+     7,
+     14
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.34
+   },
+   {
+    "clip": "quieto_3",
+    "cada": [
+     7,
+     14
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.34
+   },
+   {
+    "clip": "quieto_4",
+    "cada": [
+     7,
+     14
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.34
+   },
+   {
+    "clip": "quieto_5",
+    "cada": [
+     7,
+     14
+    ],
+    "veces": [
+     1,
+     1
+    ],
+    "mezcla": 0.34
+   }
+  ]
  },
  "luces": {},
  "hacha": {

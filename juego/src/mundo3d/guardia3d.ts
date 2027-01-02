@@ -57,7 +57,7 @@ function frena(a: Actor, E: Estado, dt: number, sale: Suceso[], j: Juego): boole
   if (E.para < 0) { if (E.venia < 2.2) { E.venia = 0; return false; } const o = pide(a, E, sale, j), n = c.arriba.c, k = E.venia / Math.max(0.5, v); o.k = 0; o.gesto = -1; o.freno = 0; if (v > 0.3 && k > 1) { o.vx *= k; o.vz *= k; } E.c.entra(o); if (n.zancada) { const [l, D] = ciclo(n); E.c.fase = ((((c.arriba.t - l) / D) % 1) + 1) % 1; } capa(a, E, 0.12); E.para = 0; q.andaba = ''; q.gesto = ''; q.quietoT = 0; E.venia = 0; }
   E.para += dt; const T = 0.62, o = pide(a, E, sale, j); o.k = 0; o.gesto = -1; o.freno = Math.min(1, E.para / T); c.ladeo *= Math.exp(-14 * dt); c.inclina *= Math.exp(-14 * dt); E.c.paso(dt, o); o.freno = -1; if (E.para < T) return true; E.para = -1; c.pon('quieto', 0.3, 0); return true;
 }
-/** Los golpes que se terminan antes de volver a plantarse: lo que hace después también es suyo. */ const TERMINA: Record<string, RegExp> = { alquimista: /^atacar_/ };
+/** Los golpes que se terminan antes de volver a plantarse: lo que hace después también es suyo. */ const TERMINA: Record<string, RegExp> = { alquimista: /^atacar_/, berserker: /^(?!quieto|caminar$|correr$|guardia$|embestida$|herido|bloqueo)/ };
 /** El movimiento del héroe en guardia. `true` si ya decidió: el actor no toca nada más. */
 export function enGuardia(a: Actor, j: Juego, dt: number, sale: Suceso[]): boolean {
   const E = DE.get(a), e = a.e, c = a.c, q = a as any; if (!E) return false; if (!E.activa && E.sale < 0 && !E.dentro) return frena(a, E, dt, sale, j); E.para = -1; E.venia = 0;

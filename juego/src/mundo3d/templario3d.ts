@@ -6,6 +6,7 @@ import type { Cuerpo, Modelo } from './cuerpo';
 import type { Ent, Juego, Monstruo } from '../juego/mundo';
 import { Armazon } from './armas3d_golpe';
 import { aplasta } from './escudo_atras';
+import { LADO_OSO } from './berserker_mango';
 
 const G = globalThis as any, lim = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x), sua = (x: number) => { x = lim(x); return x * x * (3 - 2 * x); }, vuelta = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Con menos que esto por golpe (s) no le da para el golpe entero: la pareja corta, de muñeca y cadera. */ export const RAPIDO = 0.5;
@@ -19,12 +20,12 @@ export function cadenaDe(a: Actor, n: string, dur: number, seguido: boolean, aho
     const C = CAD.get(a) ?? { i: -1, hasta: -9, rap: false }, rap = dur < RAPIDO && a.c.md.clips.has('rapido_1'), sigue = (seguido || ahora - C.hasta < 0.09) && C.rap === rap && C.i >= 0; C.i = G.__cadenaFija ?? (sigue ? (C.i + 1) % (rap ? 2 : 3) : 0); C.rap = rap; C.hasta = ahora + dur; CAD.set(a, C);
     n = rap ? `rapido_${C.i + 1}` : `atacar_${C.i + 1}${sigue ? '_sigue' : ''}`; if (!a.c.md.clips.has(n)) n = 'atacar_1';
   } else { const C = CAD.get(a); if (C) C.i = -1; }
-  ultimo = { t: ahora, hasta: ahora + dur + 0.1, lado: LADO[n.replace('_sigue', '')] ?? 0 }; if (G.__fe?.suTajo && /^atacar_2/.test(n)) { /* (el que sube toca al otro apenas sale: que la cuenta caiga cinco centésimas después, así en el golpe ya se le ve el arco) */ const M = a.c.md.clips as Map<string, any>, k = M.get(n)!, q = n + ' tarde'; if (!M.has(q)) M.set(q, { ...k, ev: { ...k.ev, golpe: k.ev.golpe + 0.05 } }); return q; } return n;
+  ultimo = { t: ahora, hasta: ahora + dur + 0.1, lado: (a.id === 'berserker' ? LADO_OSO : LADO)[n.replace('_sigue', '')] ?? 0 }; if (G.__fe?.suTajo && /^atacar_2/.test(n)) { /* (el que sube toca al otro apenas sale: que la cuenta caiga cinco centésimas después, así en el golpe ya se le ve el arco) */ const M = a.c.md.clips as Map<string, any>, k = M.get(n)!, q = n + ' tarde'; if (!M.has(q)) M.set(q, { ...k, ev: { ...k.ev, golpe: k.ev.golpe + 0.05 } }); return q; } return n;
 }
 /** Al que recibe se le nota de qué lado vino: el empujón se tuerce para donde iba la hoja, y el pecho y la cabeza se le van con ella (solo se ve: la lógica no se entera). */
 export function sesga(j: Juego, s0: unknown, a: Actor): void {
   const s = s0 as { dx: number; dy: number; t: number; k?: number; ses?: number; lado?: number } | null; if (!s || j.t - s.t > 0.5) return;
-  if (s.ses !== s.t) { s.ses = s.t; s.lado = 0; if (G.__sinLado || (j.heroe as any)?.d?.clase !== 'templario' || j.t > ultimo.hasta) return; s.lado = ultimo.lado; const g = s.lado * 1.22, c = Math.cos(g), q = Math.sin(g), x = s.dx, z = s.dy; s.dx = x * c + z * q; s.dy = z * c - x * q; }
+  if (s.ses !== s.t) { s.ses = s.t; s.lado = 0; if (G.__sinLado || !/^(templario|berserker)$/.test((j.heroe as any)?.d?.clase) || j.t > ultimo.hasta) return; s.lado = ultimo.lado; const g = s.lado * 1.22, c = Math.cos(g), q = Math.sin(g), x = s.dx, z = s.dy; s.dx = x * c + z * q; s.dy = z * c - x * q; }
   const l = s.lado ?? 0, cu = a.c as any; if (!l) return; const mia = cu.mas && cu.mas === TUERCE.get(a), q = (j.t - s.t) / 0.34; if (q >= 1) { if (mia) { cu.mas = null; TUERCE.delete(a); } return; }
   const ix = a.c.md.ix, w = Math.sin(Math.PI * Math.pow(Math.max(0, q), 0.55)) * Math.min(1.3, s.k ?? 1), otra = cu.mas && !mia ? (cu.mas as Map<number, [number, number]>) : null, M = otra ? new Map(otra) : TUERCE.get(a) ?? new Map<number, [number, number]>(); /* (al que piensa le va encima de su propia postura) */ for (const [h, y, z] of [['spine_02', -0.26, 0], ['spine_03', -0.3, -0.06], ['Head', 0.14, -0.16]] as const) { const i = ix.get(h); if (i !== undefined) { const p = otra?.get(i); M.set(i, [y * l * w + (p?.[0] ?? 0), z * w + (p?.[1] ?? 0)]); } } if (M.size) { if (!otra) TUERCE.set(a, M); cu.mas = M; }
 }

@@ -1,7 +1,7 @@
 """Los movimientos del berserker (2 ene 2027). Camina como un oso: el peso pasa entero de un pie al otro, la cadera va primero y los hombros contestan al revés y tarde, los brazos cuelgan separados, la cabeza baja y adelante. El hacha la arrastra con el
 hierro cerca del piso. Al correr no es rápido, es imparable: inclinado, zancada corta y pesada, y el hacha firme, cruzada por delante del pecho con las dos manos y el hierro arriba: va pegada al pecho (`Oso.cruza`) y solo se mueve con él.
 
-Acá están los tres primeros (`quieto`, `caminar`, `correr`), para mirarlo vivo, y al final los PRESTADOS: lo justo para que el juego ande mientras se hacen los suyos. Los corre heroe_berserker.py (`clips [clip,...]`). Lugares en metros, en la figura de pie
+Acá están los tres primeros (`quieto`, `caminar`, `correr`). Lo demás: `heroe_berserker_hacha.py` (la cadena), `_furia.py` (los poderes que salen del hacha) y `_vida.py` (esperar, recibir, caer, gritar). Los corre heroe_berserker.py (`clips [clip,...]`). Lugares en metros, en la figura de pie
 (mira a +Z, su izquierda es +X). Lo que hay que saber para seguir está en `Oso`: el hacha en una mano (`hacha`), en las dos (`dos`), la boca y los ojos."""
 import math, numpy as np
 import heroe_berserker_cara as BC, heroe_berserker_traje as TR
@@ -10,7 +10,7 @@ from gente_gestos import Acto, H2, at, n3
 from gente import C, cu, u_, qmat, qmul, qinv, qrot, qeje, qnor, sm
 from heroe_alquimista_clips import pisadas, tronco, quieta, suelto, _c, _1
 from heroe_monje_clips import hermite
-PODERES = {}
+PODERES = {**{k: k for k in 'tajo_salvaje doble_golpe hachazo_ancho salto_lobo desatar ejecucion ira_jarl rugido bramido grito_guerra canto_remero piel_hierro cuerno_ancestros alarido canto_invierno desgarro sangria marea_roja pacto_herida torrente_sangre rio_carmesi'.split()}, 'torbellino': 'torbellino_entra'}        # cada poder con el suyo (el remolino entra con ese y lo sigue `mundo3d/berserker3d.ts`)
 SUELTAS = ((.088, .05, .02), (.912, .05, .02), (.17, .09, .12), (.83, .09, .12), (.27, .09, .18), (.73, .09, .18), (.40, .08, .20), (.60, .08, .20))      # la falda son tiras: se abren por donde la rodilla las empuja
 # cómo se sueltan la falda y la piel al andar (tela_viva.py): cuero y pelo mojado. Pesan, llegan tarde y vuelven de golpe
 TELA = dict(caminar=dict(falda=dict(forma=2.8, aire=(1, 1.3, 1.6), golpe=1.7, cae=.98, late=4, ola=1.0, corte=SUELTAS, ciclos=2), capa=dict(forma=24.0, aire=(0, 0, .16), golpe=.50, cae=.04, sube=1.2, late=5, ola=.9, abre=.2, ciclos=2)),
@@ -72,29 +72,5 @@ def clips(p, solo=None):
         T, v = .70, 2.04; m = Acto(p, T, 40, True); u = m.u; c = lambda a, f_, n=1: _c(u, a, f_, n); m.vel = v; m.zancada = v * T * 2.19; m.aire = 1.3; ap = .44 * T; m.corre((-c(.030, .20)) * e, (-.082 + c(.0290, .90, 2)) * e, (.060 + c(.014, .06, 2)) * e); tronco(m, (c(7, .95), 10.0 + c(2.2, .13, 2), c(4.6, .16)), (-c(9, .05), 13.5 + c(3.2, .24, 2), -c(5.4, .24)))
         pisadas(m, dict(r=[(0, ap, .262, .112, 10)], l=[(T / 2, ap, .266, .112, 11)]), v, [(.12, -.17, .082, 52, 0), (.35, .14, .170, 58, 0), (.62, .79, .118, 18, 0), (.85, 1.14, .058, -2, 2), (.95, 1.07, .018, -5, 2)], [(0, -4, 3), (.12, 0, 1), (.40, 2, 0), (.72, 18, 0), (1, 48, 0)]); quieta(m, c(2.0, .95), 4.0 + c(1.6, .32, 2), c(2.0, .24), .022); Z.ojos(m, 0, 3); Z.parpadea(m, entorna=.10); Z.boca(m, 5.0 + 3.0 * np.sin(H2 * u + .6)); m.gira('clavicle_l', Y_, -7); m.gira('clavicle_r', Y_, 5)
         Z.cruza(m, sube=.008 * np.cos(2 * H2 * (u - .10))); O.append({**m.listo('correr', m.vel, pie_r=.01, pie_l=round(.5 * T, 3)), 'tela': TELA['correr']})
-    if solo is None or any(n in PRESTADOS for n in solo): O += prestados(p, Z, PL, PR, solo)
-    return O
-# ================================================================ PRESTADOS: lo justo para que el juego ande mientras se hacen los suyos (la segunda parte los reemplaza a todos)
-PRESTADOS = ('atacar_1', 'atacar_2', 'atacar_3', 'lanzar', 'canalizar', 'aturdido', 'rodar', 'morir_1', 'levantarse', 'herido_f', 'herido_b', 'herido_l', 'herido_r')
-def prestados(p, Z, PL, PR, solo=None):
-    """Hachazo, revés, golpe de arriba, grito, los que recibe, caer de rodillas y levantarse: una postura y un camino del hacha, con la izquierda que la agarra en el momento del golpe."""
-    e = p.e; O = []; quiero = lambda n: solo is None or n in solo; d0, f0 = u_(n3(*SUELO[1])), n3(*SUELO[2]); Q = ((-.455, .785, .095), tuple(d0), tuple(f0))
-    def brazos(m, K, junta=None, zurda=(.462, .815, .060)):
-        """El hacha por el camino `K` (en la figura de pie, viaja con el pecho). `junta`: cuánto la agarra la izquierda (abajo del puño derecho)."""
-        P, y, z = sigue(m.t, [(k[0], p.w('spine_03', k[1]), *k[2:]) for k in K]); T, q = m.mundo(); i = m.e.i['spine_03']; g = qmul(q[:, i], qinv(m.Q0[i])); P, y, z = T[:, i] + qrot(g, P - m.T0[i]), qrot(g, y), qrot(g, z); Z.cuelga(m, Z.con(m, zurda, 'spine_03'), 8.0); w = 0.0 if junta is None else np.clip(junta, 0, 1); Z.hacha(m, P, y, z, codo=(-.80, -.35, -.50)) if junta is None else Z.dos(m, P, y, z, -.170, w=w); return m
-    def acto(n, D, fps=24, bucle=False): m = Acto(p, round(D * fps) / fps, fps, bucle); m.pl = {'l': list(PL), 'r': list(PR)}; return m
-    for n, D, g, K in (('atacar_1', .92, ((0, 0), (.24, -36), (.36, 10), (.50, 34), (.90, 0)), [(.24, (-.34, 1.52, .04), (-.30, .72, -.62), (-.3, .6, .75)), (.36, (-.06, 1.22, .50), (.34, -.05, .94), (.8, -.55, -.2)), (.50, (.16, .98, .34), (.80, -.50, .32), (.4, -.85, -.3))]),
-                       ('atacar_2', .92, ((0, 0), (.24, 34), (.36, -8), (.50, -34), (.90, 0)), [(.24, (.12, 1.14, .30), (.80, -.05, -.20), (-.2, .3, .9)), (.36, (-.06, 1.24, .50), (.10, .10, .99), (-.9, .2, 0)), (.50, (-.36, 1.36, .28), (-.80, .30, .40), (-.5, .5, -.6))]),
-                       ('atacar_3', 1.05, ((0, 0), (.32, -14), (.46, 6), (.60, 8), (1.0, 0)), [(.32, (-.14, 1.66, .10), (-.05, .55, -.83), (0, .83, .55)), (.46, (-.08, 1.20, .48), (.05, -.05, 1), (0, -1, -.05)), (.60, (-.10, .92, .42), (.05, -.6, .8), (0, -.8, -.6))]),
-                       ('lanzar', .95, ((0, 0), (.30, -10), (.42, 6), (.60, 4), (.92, 0)), [(.30, (-.30, 1.30, .30), (-.10, .95, .25), (.2, -.2, 1)), (.42, (-.26, 1.44, .36), (-.10, .97, .10), (.2, 0, 1)), (.60, (-.26, 1.42, .36), (-.10, .97, .12), (.2, 0, 1))])):
-        if not quiero(n): continue
-        m = acto(n, D, 30); t = m.t; gi = onda(t, *g); ti = g[2][0]; em = onda(t, (0, 0), (g[1][0], -.5), (ti, 1), (g[3][0], .8), (D - .04, 0)); m.corre(0, -.050 * np.abs(em) * e, .070 * em * e); m.gira('pelvis', Y_, .45 * gi); m.dobla(1, x=5 + 12 * em, y=.75 * gi); m.cabeza(-.9 * gi, -4 * em, 0); m.pisa_en(); brazos(m, [(0, *Q), *K, (D, *Q)], None if n == 'lanzar' else onda(t, (.04, 0), (g[1][0] - .04, 1), (g[3][0], 1), (D - .16, 0))); Z.boca(m, 13 * np.maximum(em, 0)); O.append(m.listo(n, **({'suelta': ti} if n == 'lanzar' else {'golpe': ti})))
-    for n, x, y in (('herido_f', -13, 0), ('herido_b', 13, 0), ('herido_l', 3, -15), ('herido_r', 3, 15)):
-        if quiero(n): m = acto(n, .36, 30); t = m.t; a = onda(t, (0, 0), (.08, 1, 'a'), (.18, .7), (.35, 0)); m.corre(0, -.026 * a * e, .0030 * x * a * e); m.dobla(1, x=5 + x * a, y=y * a); m.cabeza(0, -5 - 6 * a, 0); m.pisa_en(); brazos(m, [(0, *Q), (.36, *Q)]); Z.parpadea(m, entorna=.6 * a); Z.boca(m, 9 * a); O.append(m.listo(n))
-    if quiero('aturdido'): m = acto('aturdido', 1.8, 20, True); u = m.u; m.respira(1.6, 2); m.corre(.036 * np.sin(H2 * u) * e, -.034 * e); m.dobla(1, x=17 + 3 * np.sin(2 * H2 * u), y=4 * np.sin(H2 * u + .8), z=3 * np.sin(H2 * u)); m.cabeza(7 * np.sin(H2 * u + .5), -18, 4 * np.sin(H2 * u)); m.pisa_en(); brazos(m, [(0, *Q), (1.8, *Q)]); Z.parpadea(m, entorna=.45); O.append(m.listo('aturdido', cierra=5))
-    if quiero('canalizar'): m = acto('canalizar', 2.4, 20, True); u = m.u; m.respira(1.6, 1); m.dobla(1, x=2); m.cabeza(0, 8, 0); m.pisa_en(); C_ = ((-.26, 1.42, .36), (-.10, .97, .12), (.2, 0, 1)); brazos(m, [(0, *C_), (2.4, *C_)]); Z.boca(m, 14); O.append(m.listo('canalizar', cierra=4))
-    if quiero('rodar'): m = acto('rodar', .72, 30); t = m.t; a = onda(t, (0, 0), (.14, 1), (.48, 1), (.71, 0)); m.corre(0, -.140 * a * e, .060 * a * e); m.dobla(1, x=5 + 24 * a, y=18 * a); m.cabeza(-12 * a, -5 - 2 * a, 0); m.pisa_en(l=[(0, *PL), (.14, PL[0], PL[1] + .14 * e, 14), (.48, PL[0], PL[1] + .14 * e, 14), (.70, *PL)]); brazos(m, [(0, *Q), (.16, (-.46, .98, -.04), (-.24, -.50, -.83), (-.3, -.85, .4)), (.50, (-.46, .98, -.04), (-.24, -.50, -.83), (-.3, -.85, .4)), (.72, *Q)]); O.append(m.listo('rodar'))
-    for n, D, w in (('morir_1', 1.7, ((0, 0), (.30, .10), (.95, 1, 'g'), (1.7, 1))), ('levantarse', 1.5, ((0, 1), (.35, 1), (1.20, 0), (1.5, 0)))):
-        if not quiero(n): continue
-        m = acto(n, D); t = m.t; k = onda(t, *w); f = np.clip(k, 0, 1); m.dobla(1, x=5 + 36 * f, y=6 * f); m.cabeza(0, -5 - 22 * f, 0); m.hinca(w=f); S = ((-.40, 1.00, .26), (.10, -.50, .86), (-.3, .7, .6)); brazos(m, [(0, *(Q if n == 'morir_1' else S)), (D * .55, *S), (D, *(S if n == 'morir_1' else Q))]); Z.parpadea(m, entorna=.9 * f if n == 'morir_1' else .5 * f); O.append(m.listo(n, **({'cae': .95} if n == 'morir_1' else {})))
+    import heroe_berserker_hacha as HB, heroe_berserker_furia as FU, heroe_berserker_vida as VI, heroe_berserker_voz as VO; O += HB.cadena(Z, quiero) + FU.furia(Z, quiero) + FU.sangre(Z, quiero) + VI.vida(Z, quiero) + VO.gritos(Z, quiero) + VO.llega(Z, quiero) + VO.andan(Z, quiero)
     return O

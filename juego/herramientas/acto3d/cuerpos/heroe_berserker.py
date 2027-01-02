@@ -66,7 +66,7 @@ PROPIOS = 'pelo pelo_bajo propio_torso piel_torso propio_piernas propio_manos pi
 def medidas(p): return dict(hacha=dict(hueso='arma', mano='hand_r', pomo=TR.MANGO_A, hierro=TR.MANGO_B, filo=list(TR.FILO_Y), sale=TR.FILO_Z))
 def ficha(p, K):
     hay = {k['n'] for k in K}; import heroe_berserker_clips as BK
-    return dict(nota='El berserker. Lo escriben herramientas/acto3d/cuerpos/heroe_berserker.py y heroe_berserker_clips.py: no tocar a mano.', heroe=True, talla=1.0, alto=1.95, cortes=False, ropa=dict(grupos=RO.ropa_de(p, PROPIOS)['grupos'] if getattr(p, 'ropero', None) else PROPIOS), poderes=BK.PODERES, acciones=dict(espera=[dict(clip=c, cada=[7, 14], veces=[1, 1], mezcla=.34) for c in ('quieto_2', 'quieto_3', 'quieto_4') if c in hay]), luces={}, **medidas(p), marchas=[dict(clip=c) for c in ('caminar', 'correr') if c in hay])
+    return dict(nota='El berserker. Lo escriben herramientas/acto3d/cuerpos/heroe_berserker.py y heroe_berserker_clips.py: no tocar a mano.', heroe=True, talla=1.0, alto=1.95, cortes=False, ropa=dict(grupos=RO.ropa_de(p, PROPIOS)['grupos'] if getattr(p, 'ropero', None) else PROPIOS), poderes=BK.PODERES, acciones=dict(espera=[dict(clip=c, cada=[7, 14], veces=[1, 1], mezcla=.34) for c in ('quieto_2', 'quieto_3', 'quieto_4', 'quieto_5') if c in hay]), luces={}, **medidas(p), marchas=[dict(clip=c) for c in ('caminar', 'correr') if c in hay])
 def escribe(p, K, prueba=False):
     """El archivo y su ficha, en su sitio o (de prueba) en la carpeta temporal."""
     for m in p.L:                                                                                      # los pesos simulados, también en el nivel de cerca

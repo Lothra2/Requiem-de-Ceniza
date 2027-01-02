@@ -10,12 +10,12 @@ export interface Embestida { que: 'corre' | 'toca' | 'frena'; /** cuánto lleva 
 interface Salto { x0: number; y0: number; x1: number; y1: number; t: number; T: number; em?: Embestida }
 const G = globalThis as any;
 /** ¿Esta carga es la suya, la de 3D? */
-export const esEmbestida = (id: string, clase: string): boolean => id === 'carga' && clase === 'templario' && !!G.__templeSuena?.has(id) && !G.__cargaVieja;
+export const esEmbestida = (id: string, clase: string): boolean => ((id === 'carga' && clase === 'templario' && !!G.__templeSuena?.has(id)) || (id === 'torrente_sangre' && clase === 'berserker' && !!G.__oso3d)) && !G.__cargaVieja;
 /** Sin nadie a quien pegarle: unas cinco celdas hacia donde apunta (o hasta donde apuntó, si es más lejos), y si en el camino hay una pared, hasta la pared. */
 export function alAire(j: Juego, x: number, y: number, a: number, dd: number): number { const L = Math.max(AL_AIRE, dd), c = Math.cos(a), s = Math.sin(a); for (let d = 0.3; d <= L + 0.01; d += 0.2) if (!pasable(j.zona, x + c * d, y + s * d)) return Math.max(0, d - 0.5); return L; }
 /** Arranca: `s` ya dice de dónde a dónde. */
 export function prepara(s: Salto, obj: Monstruo | null): void {
-  const dx = s.x1 - s.x0, dy = s.y1 - s.y0, L = Math.hypot(dx, dy), patina = Math.min(0.9, L * 0.45);
+  const dx = s.x1 - s.x0, dy = s.y1 - s.y0, L = Math.hypot(dx, dy), patina = Math.min((s as any).hab?.id === 'torrente_sangre' ? 0.3 : 0.9, L * 0.45); /* (el berserker no patina: clava el pie y el cuerpo le pasa por encima) */
   s.em = { que: 'corre', t: 0, s: 0, falta: L, patina, ux: L > 1e-3 ? dx / L : 0, uy: L > 1e-3 ? dy / L : 0, v: 0, tope: Math.max(CORRE, (L - patina) / (TOPE - 0.32)), f0: 0, tf: 0, obj: obj && !obj.muerto ? obj : null, con: false }; s.T = (L - patina) / s.em.tope + 0.3;
 }
 /** Un paso de la lógica. Mueve al héroe y dice si en este cuadro entra el escudo (`pega`) y si ya terminó. */

@@ -14,7 +14,7 @@ export const HIELO_PIEZA = /* glsl */ `
 #ifdef NIEVA
 #ifdef PIEZA
   if (vClase > 4.5 && vClase < 5.5 && vM.y > .9 && vM.z > .9) {
-    vec3 N0 = normalize(vN); bool ar = N0.y > .6, cosa = vM.y < .97; vec2 tg = ar ? vec2(.7071, -.7071) : normalize(vec2(N0.z, -N0.x) + 1e-5);
+    vec3 N0 = normalize(vN); bool ar = N0.y > .6, cosa = vM.y < .97; vec2 tg = ar || abs(dot(N0.xz, vec2(.7071))) > .42 ? vec2(.7071, -.7071) : vec2(.7071); /* (de frente, siempre el mismo rumbo: si lo sigue punto por punto, en una columna redonda las pasadas de la sierra se vuelven rayas paradas, como una tela) */
     vec2 q0 = ar ? vW.xz : vec2(dot(vW.xz, tg), vW.y * 1.1), ba = ar ? vec2(-.623) : vec2(-.62 * dot(vec2(.61237), tg), -.56); float lu = 0., bu = 0.;
     for (int i = 0; i < 4; i++) { float t = .03 + float(i) * .34; vec2 p = q0 + ba * t; float k = hpRaja(p * .5 + 3., .022) + .55 * hpRaja(p * 1.25 + 9., .024); lu += k * exp(-t * 1.05) * (i == 0 ? 1. : .6); if (i > 0) bu += step(.984, h12(floor(p * vec2(11., 5.) + float(i) * 31.))) * exp(-t * .8); }
     float nb = rn(q0 * .42 + 3.) * .62 + rn(q0 * 1.25 + 7.) * .38, pu = vM.w; vec3 ti = vC.rgb * 2., fo = mix(vec3(.040, .135, .165), vec3(.155, .375, .415), smoothstep(.2, .85, nb)) * ti;

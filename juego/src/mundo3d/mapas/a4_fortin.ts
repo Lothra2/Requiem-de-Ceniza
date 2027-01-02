@@ -15,7 +15,7 @@ import { BORDE, PISO, Plano, type P2 } from './plano';
 /** Cerrado: solo se entra con `__acto4` puesto antes de abrir la página. */
 export const gris = true;
 /** La hora azul, que es la del pueblo. La noche con aurora la trae el guion, cada tanto. */
-export const TEMA: Tema3D = { forma: 'campo', capas: CAPAS_NORTE.map((q, i) => (i === 14 ? 'tablas' : q)) /* (la tabla parda, de los muebles) */, pisos: [[[0, 1]], [[1, 1], [0, 0.72, 1]], [[2, 1], [0, 0.86, 1]], [[3, 1], [0, 0.8, 1]], [[4, 1], [0, 0.55, 1]], [[5, 1.3]]], sube: 9, hondo: 3, deshace: 2.2, charcos: 0, libro: 'monte', mojado: 0.08, lluvia: false, hierba: false, nieve: { capas: [0], bajo: 2, hielo: [5], viento: 24, placas: 0.26, corre: 0.4, cae: 0.42, posa: 0.95, desde: 0.46, pega: 0.5, destella: 0.5, adentro: 1 }, amb: (A) => luzFortin(A, 0) };
+export const TEMA: Tema3D = { forma: 'campo', capas: CAPAS_NORTE.map((q, i) => (i === 14 ? 'tablas' : q)) /* (la tabla parda, de los muebles) */, pisos: [[[0, 1]], [[1, 1], [0, 0.72, 1]], [[2, 1], [0, 0.86, 1]], [[3, 1], [0, 0.8, 1]], [[4, 1], [0, 0.55, 1]], [[5, 1.3]], [[4, 1.3]]], sube: 9, hondo: 3, deshace: 2.2, charcos: 0, libro: 'monte', mojado: 0.08, lluvia: false, hierba: false, nieve: { capas: [0], bajo: 2, hielo: [5], viento: 24, placas: 0.26, corre: 0.4, cae: 0.42, posa: 0.95, desde: 0.78, pega: 0.3, /* (solo lo que de verdad mira para arriba: con menos, cada canto de cada tabla del cofre salía blanco) */ destella: 0.5, adentro: 1 }, amb: (A) => luzFortin(A, 0) };
 const N = (es: string, en: string): [string, string] => [es, en];
 
 export function plano(def: DefZona, semilla: number): Plano {

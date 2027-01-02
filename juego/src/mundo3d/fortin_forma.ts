@@ -9,7 +9,7 @@ export const lim = (a: number, b: number, x: number) => Math.max(a, Math.min(b, 
 /** Las alturas. */
 export const Y = { hielo: 0.15, muelle: 1.7, orilla: 2.4, bajo: 2.6, repisa: 5, medio: 7.4, alto: 12.2 } as const;
 /** Con qué se pinta: nieve limpia, nieve pisada, pizarra, turba, lajas, hielo (los `pisos` del tema). */
-export const M = { nieve: 0, pisada: 1, pizarra: 2, turba: 3, lajas: 4, hielo: 5 } as const;
+export const M = { nieve: 0, pisada: 1, pizarra: 2, turba: 3, lajas: 4, hielo: 5, /* el piso de la sala: las mismas lajas, sin nieve */ salon: 6 } as const;
 const onda = (a: number, b: number) => Math.sin(a * 0.31 + b * 0.17) * 0.6 + Math.sin(b * 0.43 - a * 0.21) * 0.4, grano = (a: number, b: number) => Math.sin(a * 1.9 + b * 0.7) * 0.5 + Math.sin(b * 2.3 - a * 1.1) * 0.5;
 
 // ------------------------------------------------------------------ por dónde se sube: rampas, callejones y tablas
@@ -62,7 +62,7 @@ export const PIEDRA_REY = { a: -38.6, b: -43.4 };
 const HELADAS: R4[] = [[-35, -36.6, 7.4, 1.5], [18.4, -31.8, 4.4, 2.1]], helada = (a: number, b: number, o: number) => HELADAS.some(([x, y, r, s]) => Math.hypot((a - x) / r, (b - y) / s) < 1 + o * 0.2);
 /** Qué hay en (a, b): su altura, si se camina y con qué se pinta. Sin las casas ni los bultos (`pisa` los descuenta). */
 export function suelo(a: number, b: number): { h: number; pisa: boolean; m: number } {
-  for (const q of TIRAS) if (!q.tabla) { const h = enTira(q, a, b); if (h !== null) return { h, pisa: true, m: q.m }; } for (const c of CASAS) if (adentro(c, a, b)) return { h: c.y, pisa: true, m: c.id === 'sala' ? M.lajas : M.turba }; for (const c of CASAS) if (alFondo(c, a, b)) return { h: c.y, pisa: false, m: c.id === 'sala' ? M.lajas : M.turba };
+  for (const q of TIRAS) if (!q.tabla) { const h = enTira(q, a, b); if (h !== null) return { h, pisa: true, m: q.m }; } for (const c of CASAS) if (adentro(c, a, b)) return { h: c.y, pisa: true, m: c.id === 'sala' ? M.salon : M.turba }; for (const c of CASAS) if (alFondo(c, a, b)) return { h: c.y, pisa: false, m: c.id === 'sala' ? M.salon : M.turba };
   const o = onda(a, b);
   if (b < -47.6 + o * 0.3) { const f = -47.6 - b; return { h: Y.alto + 1.4 + f * 1.55 + grano(a * 0.4, b * 0.4) * Math.min(2.6, f * 0.3) + Math.max(0, Math.abs(a) - 20) * 0.1, pisa: false, m: M.pizarra }; } // la montaña
   if (b < -2.4) { const i = izqA(b), d = derA(b); if (a < i || a > d) { const f = a < i ? i - a : a - d; return { h: Y.alto + 0.8 + f * 1.3 + grano(a * 0.5, b * 0.5) * 0.8, pisa: false, m: M.pizarra }; } /* lo alto: la calle de atrás, el camposanto, la explanada y la ladera de la derecha, que sube */ return { h: Y.alto + o * 0.16 + ss(34, 58, a) * ss(-9, -24, b) * 2.2, pisa: true, m: helada(a, b, o) ? M.hielo : b > -8.6 || (Math.abs(a - 1.2 * Math.sin(b * 0.2)) < 2.2 && b > -44) ? (b > -8.6 ? M.nieve : M.pisada) : M.nieve }; }

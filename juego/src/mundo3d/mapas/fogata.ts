@@ -15,7 +15,7 @@ const CINCO = CUATRO && !(globalThis as any).__sinTemplario3d; if (!(globalThis 
 // (2 ene 2027: y con él, seis. El berserker es el único que tiene hambre: se sienta pegado al fuego, a su izquierda, y asa una pierna en la punta del hacha. Para eso Rick se sienta a su lado, hombro con hombro, y mira la carne. Thor, echado a los pies de los dos, también.
 // La arcanista y la cazadora ceden hacia su orilla con lo suyo: las velas de una, la rama del halcón de la otra. `__sinBerserker3d`, los cinco de siempre, cada cosa en su sitio)
 const SEIS = CINCO && !(globalThis as any).__sinBerserker3d; if (!(globalThis as any).__sinBerserker3d) { SITIOS.berserker = SEIS ? { f: 1.35, d: -0.75, mira: -26 } : { f: 1.9, d: -9.7, mira: -40 }; if (SEIS) { SITIOS.monje = { f: 0.85, d: -3.2, mira: -38 }; SITIOS.cazadora.d = -5.55; SITIOS.arcanista.d = -8.6; RAMA.d = -6.95; } }
-/** Dónde se echa Thor. */ export const ECHADO = SEIS ? { f: -2.1, d: -1.5, gira: 1.2 } : { f: -1.5, d: 0.3, gira: -0.55 };
+/** Dónde se echa Thor. (3 ene: delante de los dos le tapaba medio cuerpo y el hacha al berserker. Ahora, del lado de Rick, mirando la carne) */ export const ECHADO = SEIS ? ((globalThis as any).__thorDelante ? { f: -2.1, d: -1.5, gira: 1.2 } : { f: -1.0, d: -4.5, gira: 1.35 }) : { f: -1.5, d: 0.3, gira: -0.55 };
 /** Las espadas de su orden: dónde está cada una. */ const HERMANOS: [number, number][] = [[1.6, 10.3], [2.9, 12.1], [4.2, 13.9], [5.6, 15.7]];
 /**
  * Un alto del páramo, afuera de todo: lo que quedó de una capilla de camino a la izquierda, el carromato a la derecha y, en medio, la loma que cae y deja ver a Santa Oria ardiendo del otro lado del valle. El fuego va en el

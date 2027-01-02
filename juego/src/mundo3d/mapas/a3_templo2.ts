@@ -13,7 +13,6 @@ const GRIS: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'losa_cripta', 1: 'ba
 /** Vestida: el piso y la roca los pinta templo_glsl.ts (losas que se hunden en el mismo barro del cuerpo de ella) y la luz la compone templo_luz.ts. */
 const VESTIDA: Tema3D = { ...GRIS, pisos: [[[0, 1]], [[0, 1]], [[0, 1]], [[0, 1]], [[0, 1]]], charcos: 0, mojado: 0.7, amb: (A) => aire(A, true) };
 export const TEMA: Tema3D = enGris() ? GRIS : VESTIDA;
-/** En obra: solo con `__acto3`. Quien lo vista lo quita. */ export const gris = true;
 const N = (es: string, en: string): [string, string] => [es, en], q2 = (p: readonly number[]): P2 => [Math.floor(p[0]), Math.floor(p[1])];
 
 export function plano(def: DefZona, semilla: number): Plano {

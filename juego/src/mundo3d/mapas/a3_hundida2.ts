@@ -11,7 +11,6 @@ import { BORDE, MURO, PISO, Plano, VANO } from './plano';
 /** En gris, con lo que ya había: losa en las salas, laja en la cocina y en los cuartos chicos, musgo en el jardín. Arriba es de noche y está frío: la luna entra por los techos que faltan. Lo único cálido es lo de abajo. */
 export const TEMA: Tema3D = { forma: 'roca', capas: capasCon({ 0: 'losa_cripta', 1: 'barro_rojo', 3: 'musgo_sombra', 4: 'toba_piso', 6: 'cascajo', 7: 'roca_cueva' }), pisos: [[[0, 1], [3, 0.25, 1]], [[4, 1], [0, 0.4, 1]], [[3, 1], [0, 0.5, 1]], [[0, 1], [4, 0.5, 1]], [[4, 1], [3, 0.5, 1]]], sube: 9, hondo: 1.6, deshace: 0.2, charcos: 0, libro: 'selva', mojado: 0.35,
   amb: (A) => { A.lunaD.set(-0.34, 0.86, 0.38).normalize(); A.lunaC.setRGB(0.62, 0.92, 1.08); A.cielo.setRGB(0.2, 0.3, 0.34); A.suelo.setRGB(0.07, 0.09, 0.09); A.relleno.setRGB(0.36, 0.48, 0.5); A.niebla.den = 0.004; A.niebla.alto = 3; A.niebla.ruido = 0.5; A.niebla.c.setRGB(0.014, 0.026, 0.03); A.niebla.luna = 0.1; A.vin = 0.5; A.espejo = 0; A.bajo.set(-1.2, -3, 0); } };
-/** En obra: solo con `__acto3`. Quien lo vista lo quita. */ export const gris = true;
 
 export function plano(def: DefZona, semilla: number): Plano {
   const p = new Plano(def, 'a3_hundida2', '', semilla, { W, H }), C = palacio(); anotaPalacio(); p.extra.sobre = sobre; p.extra.palacio = C; p.extra.gris = true; p.extra.sube = () => 0; p.extra.parejo = 0.34; p.extra.vano = { hondo: 2.4, negro: [0.05, 0.9], liso: 1 }; p.extra.agujas = 0;

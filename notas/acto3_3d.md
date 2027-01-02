@@ -1095,6 +1095,51 @@ Los bots: el que recorre llega a los mismos sitios, abre las nueve puertas, toma
 **Flojo.** Nadie lo vio en un iPhone ni con una tarjeta de verdad, y la música no la oyó nadie. Los sentados quedan medio tapados por su propia mesa: en esta cámara el reflejo de lo que está cerca del piso cae detrás del mantel. De los diez ídolos de abajo se ve un solo ojo, porque miran de costado, y es el precio de que miren la puerta. Los pedazos de revoque caen como losas chicas más que como barro. El que
 se levanta a pelear cambia de cuerpo de golpe (el agua está rota en ese momento y no se nota, pero es un cambio). La espuma de la ola no se miró de cerca en el teléfono. Las dos manos que llevan la bandeja no la tocan de verdad: está cosida al pecho. Y falta la prueba de fuego con alguien que no sepa nada: las diez tomas limpias están en `/tmp/w/miradas/h2/`.
 
+#### El Palacio, segunda mano (2 ene 2027, a la tarde)
+
+Alguien que no sabía nada miró las diez tomas y dijo qué lo abarataba. Esto es lo que se cambió, por renglón. `__palacioPrimero = true` antes de cargar deja el de la primera mano.
+
+- **El grano del reflejo.** En PC la lámina de allá va a la talla del cuadro; en el teléfono, a dos tercios (`__tallaEspejo` para probar otra). La superficie lee siempre en un punto entero del cuadro, y si la lámina viene más chica, afilada entre punto y punto (`lee`, en `F_AGUA3`): el reflejo tiene el mismo pixel que el muro. Se pinta nada más el
+  pedazo de pantalla donde hay agua de la sala (`recorta`), que es lo que paga la talla.
+- **La onda.** Cada pie abre su anillo (el izquierdo y el derecho, a los costados del cuerpo), con una ladera que agarra la luna y otra que se apaga. El reflejo se corre de costado por franjas y se estira hacia abajo: una franja que se corre de costado no se puede partir, y por eso ya no hay pedazos negros. Donde más se movió, el agua se aclara y se ve la losa, con
+  la red de luz que camina. Como lo más movido está en el medio, la fiesta se junta sola de afuera hacia adentro.
+- **La gente.** En el agua, el que está del otro lado de una mesa queda siempre tapado por su mantel (es la cuenta de esta cámara: con la tapa a la altura del pecho, de él se ven los pies), así que a esos ya no se los dibuja. Los que se leen son los de este lado, y los que están de pie contra algo liso. En cada sala hay tres o cuatro con un gesto grande y **luz en la cara**
+  (`VUELTOS`, `PROTA` y `PUBLICO2` en `palacio_gente.ts`; `esp.caras` en el reflejo, hasta cinco): la que invita a pasar, el que alza la copa, el que brinda de espaldas a la mesa, la que suelta un farol desde el puente, la que revuelve la olla, la que reza a los once. Detrás de cada uno el fondo se apaga, y los demás quedan en penumbra. Las sillas llevan el respaldo bajo y el mantel es liso, para lo mismo.
+- **Cada sala con lo suyo en la pared** (`palacio_murales.ts`): un rollo de 24 celdas por sala, dibujado al llegar en una sola lámina: la ciudad vista del río con los que llegan en canoa (la escalinata), garzas (el jardín), el baile (el salón), la caza (la cocina, la única de cal clara), la milpa (la despensa), los once con un lugar vacío (la galería), lotos y colibríes
+  (donde la visten), el rey siempre solo (sus cuartos), la crecida (el aljibe), la boda (el trono, de laca negra). Lo que dice quién es cada uno va en la mitad de arriba, porque es lo que arriba conserva la cal. Las raíces quedaron en tres salas: el jardín, el salón y el aljibe.
+- **Los once** son once (`dios`, en `palacio_talla.ts`): el jaguar, el pájaro, la muerte, la lluvia, el fuego viejo, el que falta, la luna, la serpiente, el sol, el murciélago y el maíz. Los mismos de la pared de enfrente. Abajo miran a la puerta con los ojos y no con la cabeza, así se les ve la cara.
+- **Los muebles.** Madera mojada con veta, tapa hinchada tabla por tabla y el canto matado, que es donde agarra la luz. A una mesa se le venció una pata y la tapa baja hasta el piso; a la otra le faltan tablas. Los baúles son baúles, el cajón del espejo es un banquito tumbado, y las canastas que arriba parecían aros son tres tinajas: una entera, una partida y una que rodó.
+- **Lo de afuera** ya no es negro: es el río que se quedó encima del resto del palacio. Al pie de los muros se ve el fondo, asoman fustes y sillares, hay hojas de loto, y más allá es hondo. Es una malla sola con su pintura (`HONDA`), no el `macizo` de las criptas, que es piedra seca.
+- **El espejo** está reventado de un golpe, y con el agua quieta, en lo que queda se la ve de espaldas mientras le sueltan el pelo.
+- **El que se levanta a pelear** se para de la mesa: la ropa de fiesta se le escurre de la cabeza a los pies, debajo queda el ahogado, y arriba, en el cuarto vacío, el agua se levanta un momento con su forma.
+- **El revoque** se hincha, se estira y se escurre: es barro. Queda un montón al pie, que se asienta en veinte segundos.
+
+**Al que no mira, el palacio se lo vuelve a decir** (`llamada`, en `guion_palacio.ts`, `__sinLlamada3`). A los tres minutos sin nada nuevo (una puerta, una sala, la copa, el puente) una de la fiesta sale con un farol desde donde uno está hacia la puerta que sigue: va unas ocho celdas adelante, si no la siguen se da vuelta y llama con la mano, y al llegar cruza la pared, que queda sudando. Su farol
+alumbra también arriba, así que la ve hasta el que nunca mira el agua, y la música se corre para ese lado. En otros dos minutos es imposible de no ver. La puerta sale de la cuenta (`rumboA`: el camino al trono con menos paredes cerradas de por medio, sin contar el puente ni la puerta chica, que nadie cuenta).
+
+**Medido** (2 ene, el mismo sitio y la misma tarde, en la tarjeta de mentira, teléfono de 722 x 342, milisegundos por cuadro con el reflejo):
+
+| | la puerta | el agua rota | el Salón | el Jardín | el Trono |
+|---|---|---|---|---|---|
+| la primera mano (media talla) | 261 | 248 | 262 | 229 | 253 |
+| ahora, a dos tercios | 270 | 254 | 283 | 269 | 279 |
+| ahora, a talla entera (se descartó) | 289 | 305 | 321 | 290 | 294 |
+
+De 90 a 161 llamadas en el teléfono (165 en la pelea de ella) y de 222 a 358 en PC. `limites.cjs movil 3`: todo cabe, 16 texturas el que más pide (uno de siempre), 8 varyings. La página en modo teléfono corrió entera, hasta que ella dice que no, sin un error.
+
+Los bots que no miran el agua, con la que llama y sin ella: las dos partidas que no llegaban al trono en quince minutos (la cazadora y el monje, semilla 1) llegan a los 9 y a los 8. La ven por primera vez a los 171 y a los 194 s sin avanzar. Diez partidas a las patadas, dos por héroe (hay que enseñarle al bot a verla: la luz de su farol le llama la atención a menos de 16 celdas, más cuanto más clara): llegan y terminan las diez, entre 332 y 836 s con la pelea de ella. A cinco las llamaron, todas entre los 171 y los 197 s sin avanzar, y la que más tardó en hacerle
+caso fue el templario de la semilla 2, que se distrae: 290 s. Los demás (`recorre`, `suelto`, `vuelve`, `quieto`, `rapido`, `rey`) dan lo mismo que antes.
+
+**Probarlo.** Lo de siempre, y en `palacio_mira.cjs` lo que pasa en un instante se deja en `window.__fin3` (su cabecera dice cómo): una puerta que cede, uno que se para de la mesa (con `VEN=1`), la que llama (`X.S.llama.t=300`). `LUEGO=20` en las de `rota`, tantos cuadros después de frenar.
+
+**Lo que se aprendió.**
+- En esta cámara una persona delante de una mesa (del lado de uno) se ve entera en el agua y una detrás no se ve nunca. Lo mismo el que está parado en un puente: lo tapan las tablas, salvo que el borde le quede cerca.
+- Un reflejo se corta cuando se lo corre de golpe entre un punto y el de al lado. De costado y por franjas puede correrse lo que uno quiera.
+- Ponerle a un farol el sitio **donde se lo ve** y no donde cuelga (`cuelga`, en `palacio_obras.ts`) es lo que evita que un mueble lo muerda.
+- Lo redondo con rayas de oro parece una colmena: un vestido colgado tiene que tener mangas.
+
+**Flojo.** Nadie lo vio en un iPhone ni con una tarjeta de verdad, y las diez tomas limpias (`/tmp/w/miradas/h3/`) todavía no las miró nadie que no sepa. La gente del reflejo está cabeza abajo y a este tamaño se lee el gesto y el traje, no la cara. La cocina es la sala que menos dice. A la que llama la siguió un bot, no una persona: cuánto tarda alguien en notarla no lo sabe nadie. El corrimiento de la música hacia su lado no lo oyó nadie. Los once de abajo se ven a medias desde el medio de la sala, porque el héroe y los enemigos pasan por delante.
+
 ## Los Escalones Hundidos (`a3_templo1`), en gris y cerrados (2 ene 2027)
 
 **La idea: el templo cuenta contigo.** De cada rellano bajan varias escaleras y una sola baja de verdad: la que tiene un escalón más que la última. Seis, siete, ocho, nueve y diez. Son cuarenta: los años que la Marca lleva esperando, los mismos que hace que siete marcados subieron. Nadie lo explica en pantalla, y se puede saber de tres maneras:

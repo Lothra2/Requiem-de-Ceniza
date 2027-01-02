@@ -1,0 +1,51 @@
+{
+ "id": "nieve_nino",
+ "talla": 1.0,
+ "alto": 1.2,
+ "peso": 0.35,
+ "nota": "La nieve con la forma del niño, con la bufanda que le pusieron. No se mueve ni se da vuelta.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0,
+   "Head": 0
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     60,
+     90
+    ]
+   }
+  ],
+  "hablar": {
+   "clip": "hablar",
+   "mezcla": 0.35
+  },
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "quieto",
+   "mezcla": 0.45
+  }
+ },
+ "marchas": [],
+ "cadenas": []
+}

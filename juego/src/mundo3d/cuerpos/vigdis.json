@@ -1,0 +1,251 @@
+{
+ "id": "vigdis",
+ "talla": 1.0,
+ "alto": 1.74,
+ "peso": 0.95,
+ "nota": "Vigdis, la curandera. `oir` es de rodillas con la oreja en las tablas, la cara hacia su derecha; se entra con `hincarse` y se sale con `pararse` (`entra` en la ficha: el motor los pone solos). Las rodillas caen 0,02 m delante de su eje, a 0,12 a cada lado; las palmas a 0,48 y la oreja a unos 0,58. `manos` es para después de la Grieta: de pie, sin saber qué hacer con ellas.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.54
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     9,
+     16
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "oir",
+   "mezcla": 0.45,
+   "nota": "la oreja contra las tablas"
+  },
+  "manos": {
+   "clip": "manos",
+   "mezcla": 0.5
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.149,
+   "natural": 1.88
+  }
+ ],
+ "entra": {
+  "oir": [
+   "hincarse",
+   "pararse"
+  ]
+ },
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_agujas_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "cuelga_bolsa_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "cuelga_liquen_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.3,
+   "viento": 0.1,
+   "freno": 0.4
+  },
+  {
+   "huesos": [
+    "tela_vacial_1",
+    "tela_vacial_2"
+   ],
+   "rigidez": 20,
+   "peso": 1.4,
+   "viento": 0.16,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "tela_vaciar_1",
+    "tela_vaciar_2"
+   ],
+   "rigidez": 20,
+   "peso": 1.4,
+   "viento": 0.16,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "pelo_a_1",
+    "pelo_a_2"
+   ],
+   "rigidez": 34,
+   "peso": 0.9,
+   "viento": 0.22,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "pelo_b_1",
+    "pelo_b_2"
+   ],
+   "rigidez": 34,
+   "peso": 0.9,
+   "viento": 0.22,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "pelo_c_1",
+    "pelo_c_2"
+   ],
+   "rigidez": 34,
+   "peso": 0.9,
+   "viento": 0.22,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "tela_falda_a_1",
+    "tela_falda_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_b_1",
+    "tela_falda_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_c_1",
+    "tela_falda_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_d_1",
+    "tela_falda_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_falda_e_1",
+    "tela_falda_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_pellejo_a_1",
+    "tela_pellejo_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_pellejo_b_1",
+    "tela_pellejo_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_pellejo_c_1",
+    "tela_pellejo_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_pellejo_d_1",
+    "tela_pellejo_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

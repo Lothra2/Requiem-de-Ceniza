@@ -1,0 +1,134 @@
+{
+ "id": "hakon",
+ "talla": 1.0,
+ "alto": 1.86,
+ "peso": 1.35,
+ "nota": "El viejo Hakon. Trabaja en el yunque de su fragua (0,50 m de alto, a 0,745 m de donde están gastados sus dos pies). `martillar`, tres golpes cada 1,16 s y uno que no da (4,62 s). `mira_camino` y `mira_fuego`, con los brazos caídos. `platos`, un plato (1,35 s) a su derecha y adelante; `anda_sirve`, de uno al otro con la pila en el brazo. Grupo 1, el martillo y las tenazas; grupo 2, los platos.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.3,
+   "Head": 0.46
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     10,
+     19
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "martillar",
+   "mezcla": 0.45,
+   "nota": "golpe: los tres de la tanda"
+  },
+  "mira_camino": {
+   "clip": "mira_camino",
+   "mezcla": 0.6
+  },
+  "mira_fuego": {
+   "clip": "mira_fuego",
+   "mezcla": 0.6
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.878,
+   "natural": 2.03
+  }
+ ],
+ "variantes": [
+  {
+   "nombre": "en su fragua",
+   "grupos": [
+    1
+   ]
+  },
+  {
+   "nombre": "sirviendo",
+   "grupos": [
+    2
+   ]
+  },
+  {
+   "nombre": "sin nada",
+   "grupos": []
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "pelo_barbilla_1",
+    "pelo_barbilla_2"
+   ],
+   "rigidez": 52,
+   "peso": 1.2,
+   "viento": 0.1,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "tela_delantal_a_1",
+    "tela_delantal_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_delantal_b_1",
+    "tela_delantal_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_delantal_c_1",
+    "tela_delantal_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

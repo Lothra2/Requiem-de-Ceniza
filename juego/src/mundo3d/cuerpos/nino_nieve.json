@@ -1,0 +1,125 @@
+{
+ "id": "nino_nieve",
+ "talla": 1.0,
+ "alto": 1.2,
+ "peso": 0.35,
+ "nota": "El niño de la nieve. No respira (`aire` en cero) y no se asusta. `prender`, en puntas de pie: la mano llega a 1,06 m de alto, a 0,26 delante. `sentado`, en un asiento de 0,505 m con los pies colgando. Sin vaho: eso lo hace el motor (gestos3d.ts). Cuando ya no está, `nieve_nino`.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.3,
+   "Head": 0.46
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     7,
+     13
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "sentado",
+   "mezcla": 0.45,
+   "nota": "los pies colgando"
+  },
+  "prender": {
+   "clip": "prender",
+   "mezcla": 0.4
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.692,
+   "natural": 1.97
+  }
+ ],
+ "esquiva": true,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_faldon_a_1",
+    "tela_faldon_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_b_1",
+    "tela_faldon_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_c_1",
+    "tela_faldon_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_d_1",
+    "tela_faldon_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_e_1",
+    "tela_faldon_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

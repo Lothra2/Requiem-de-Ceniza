@@ -1,0 +1,57 @@
+"""El niño de la nieve (2 ene 2027), del Fortín de Vel. Siete años, descalzo, con la camisa del verano en que se quedó. La piel apenas azul, el pelo blanco y la escarcha que no se le derrite. No respira: a todos los demás se les ve el aliento y a él no, y nadie
+lo dice. No se asusta. Si lo miran, mira para otro lado. Prende una lámpara en puntas de pie, y se sienta a esperar con los pies colgando.
+Después de que le dan el corazón queda la nieve con su forma, en el mismo sitio: `nieve_nino.py`.
+
+    $PY nino_nieve.py armar | clips | tira   (ver gente.py y norte.py)"""
+from norte import *
+PIEL = c3(.590, .650, .760); LINO_V = (c3(.835, .755, .600), c3(.960, .900, .770), c3(.500, .430, .335)); HIELO = c3(.700, .840, .960); NIEVE_ = (c3(.760, .815, .890), c3(.930, .955, .985), c3(.470, .545, .680))
+def persona(id_='nino_nieve'): return G.Persona(id_, alto=1.17, kc=1.50, km=1.24, hombros=.94, semilla=74, baja=.006, largos={'thigh_l': .95, 'thigh_r': .95, 'calf_l': .94, 'calf_r': .94}, postura=dict(spine_01=(-1, 0, 0), spine_02=(2, 0, 0), spine_03=(3, 0, 0), neck_01=(6, 0, 0), Head=(-9, 0, 4)), brazos=dict(l=((.24, -.97, .03), (.12, -.98, .15), (.04, -.99, .12), (-.20, .16, .96)), r=((-.24, -.97, .03), (-.12, -.98, .15), (-.04, -.99, .12), (.20, .16, .96))), pies=dict(l=(.052, .018, 5), r=(-.056, -.014, -8)))
+def talle(c, g=1.0): R.talle(c, [('pelvis', .90, .000, .146, 1.20), ('spine_01', 1.050, .012, .138, 1.18), ('spine_02', 1.20, .006, .138, 1.22), ('spine_03', 1.345, -.004, .140, 1.36), ('spine_03', 1.440, -.030, .112, 1.54)], gordo=g); R.hombros(c, .060 * g)
+def azul(K, V, N, *_): l = K @ n3(.30, .55, .15); n = rn(V, 42, 7411, 2); H = mez(mez(c3(.250, .300, .430), c3(.560, .625, .735), sm(.10, .50, l)), c3(.800, .860, .945), sm(.48, .90, l)); return mez(H, c3(.520, .545, .720), .30 * sm(.1, .6, n))
+def cristal(r): V = np.array([(r, 0, 0), (0, 0, r), (-r, 0, 0), (0, 0, -r), (0, r * 1.9, 0), (0, -r * 1.2, 0)], float); return V, np.array([(0, 4, 1), (1, 4, 2), (2, 4, 3), (3, 4, 0), (1, 5, 0), (2, 5, 1), (3, 5, 2), (0, 5, 3)], np.int32)
+def armar():
+    p = persona(); p.cuelgan = {}; p.aprieta = True; e = p.e; q_ = CAB.nino_nieve(p); hh = q_['h']; mm = lambda *v: hh(n3(*v) / 1000)
+    for l in 'lr': mano(p, l, meta=420, gordo=.94, seca=.05, manga=lambda V, l=l: p.a_lo_largo(V, f'upperarm_{l}', f'lowerarm_{l}') - .55, brazo=lambda c, s: (brazo_desnudo(p, .90)(c, s), c.cap(c.m('upperarm', (0, .3, 0), s), c.m('upperarm', (0, 1, 0), s), .040 * e, .036 * e, k=.02)), tono=PIEL, ceniza=0, fina=1.7, pinta=azul)
+    c = p.masa(); descalzo(p, PIEL, c, gc=.84, g=1.10, frio_=azul, meta=620, muslo=.50)
+    # ---- la camisa de verano: mangas cortas, las florcitas del ruedo, un botón que falta
+    V0, W0, ct, cb, t = vestir(p, talle, LINO_V, manga=(.062, .066, .068, .068), hasta=.02, vuelta=.0, cuello=(.084, .0085), ruedo=.385, vuelo=.026, frunces=5, hondo_=.011, liso=.3, meta=(620, 460), n=5, nudos=(.05, .52, .97), r_alto=.0, rompe=(.07, .014), nombre=('camisa', 'faldon'), ceniza=0, sucio=LINO_V[1], arruga=.0058, M_=(.90, 0, .30, 0), pinta=lambda K, V, N, tg, n1, cv: np.where(((np.abs(V[:, 0]) < .0055) & (N[:, 2] > .2) & (V[:, 1] > p.w('spine_03', (0, 1.30, 0))[1]))[:, None], LINO_V[2], K)); greca(p, 'flores', t, .016, .040, LINO_V[1], AZUL_N[1] * [1.0, 1.05, 1.1], 'copo', paso=.064, filos=(), dado=3, liviana=.6)
+    # ---- la escarcha: en las puntas del pelo, en los hombros, en los empeines. No se derrite
+    O = []; rg = np.random.default_rng(3); cu0 = np.array([mm(x, y, z) for x, y, z in ((48, 88, 34), (-30, 112, 40), (10, 126, 6), (-58, 84, -6), (62, 66, -34), (-20, 118, -44), (34, 108, -62), (-64, 40, -52), (70, 24, -14), (-8, 96, 74), (26, 90, 72))]); oj = p.masa(); talle(oj, 1.0); R.hombros(oj, .066); co = campo_de(oj); cu1 = pega(np.array([p.w('spine_03', (x, 1.50, z)) for x, z in ((.13, -.03), (.16, -.06), (-.12, -.01), (-.155, -.05), (.10, .02), (-.09, -.07))]), co, .004, 20)
+    for Pc, h in ((cu0, 'Head'), (cu1, 'spine_03')):
+        L_ = []
+        for q in Pc: v, t_ = cristal(.0062 * rg.uniform(.7, 1.35)); L_.append((v @ f.rot((1, 0, 0), rg.uniform(-.7, .7)).T @ f.rot((0, 0, 1), rg.uniform(-.7, .7)).T + q, t_, mez(HIELO, c3(.97, .99, 1.0), np.float64(rg.random())), (.10, 0, .5, .10), 20))
+        p.suma(f'escarcha_{h}', L_, h, parte=1 if h == 'Head' else 0, piso=.9, liviana=.5)
+    p.esconde(('pies',), 'faldon', margen=.07); return p, None
+# ---------------------------------------------------------------- los movimientos
+def clips(p, solo=None):
+    e = p.e; cu_ = CU(p, caps=[('pelvis', 'spine_01', .15 * e), ('spine_02', 'spine_03', .15 * e), ('thigh_l', 'calf_l', .08 * e), ('thigh_r', 'calf_r', .08 * e)]); mm = M.mueve_mano
+    BJ = lambda k=0.0: ((.168, 1.010, .030 + k), (.10, -.99, .08), (-.30, .08, .95), .18, .12); PZ = ((.172, .985, .085), (-.10, -.93, .34), (-.55, .28, .78), .55, .75)             # el brazo suelto, y los dedos que le pellizcan el ruedo a la camisa
+    def manos(m, n):
+        t, T = m.t, m.D; A2.vive(m, True if n in ('hablar', 'hablar_2') else None, dado=len(n) + 9, cada=6.5, abre=8.0); iz = lambda *K: mm(m, 'l', list(K), codo=(.35, -1.0, -.55)); de = lambda *K: mm(m, 'r', list(K), codo=(-.35, -1.0, -.55))
+        if n in ('quieto', 'escuchar'): iz((0, BJ())); de((0, PZ), (T / 2, PZ, (.006, .012, .0)))
+        if n == 'hablar': iz((0, BJ())); de((0, PZ), (1.0, PZ), (1.8, 'senala', (-.115, -.245, .110)), (3.0, 'senala', (-.115, -.255, .120)), (4.2, PZ))
+        if n == 'hablar_2': de((0, PZ)); iz((0, BJ()), (1.0, BJ()), (1.9, 'ruega', (.02, -.11, -.06)), (3.4, 'ruega', (.02, -.12, -.06)), (4.6, BJ()))
+        if n == 'saludar': iz((0, BJ())); de((0, PZ), (.55, 'alto', (-.045, -.175, .0)), (.95, 'alto', (-.045, -.190, .0)), (1.55, BJ()), (T, PZ))
+        if n == 'caminar': iz((0, BJ(.03)), (T / 2, BJ(-.04))); de((0, BJ(-.04)), (T / 2, BJ(.03)))
+    CAR = dict(sin=('asustarse',), aire=0.0, resp=1, vaiven=.18, lado=.12, dobla=.35, mira=.55, atiende=1.0, oreja=17, asiente=0, habla_y=2, largo=1.10, fondo_w=.15, ritmo=((1.8, .35), (3.3, .25)), anda=dict(T=.86, paso=1.16, abre=.72, alza=.060, talon=30, bamboleo=.45, baja=.016, brazos=.1, yaw=3, cabecea=.5)); quiero = lambda n: solo is None or n in solo; O = M.comunes(p, manos, CAR, solo, cu_) + habla_2(p, manos, CAR, cu_, solo=solo); pl = p.pies
+    if quiero('asustarse'):                                                                            # el trueno: no se asusta. Alza la cara despacio, como si lo llamaran
+        m = M.Acto(p, 3.0, 12); t = m.t; a = onda(t, (.25, 0), (1.1, 1), (2.1, 1), (2.9, 0)); A2.vive(m, dado=2, cada=9); m.dobla(1, x=-4 * a); m.cabeza(-24 * a, 24 * a, 6 * a); m.pisa_en(); mm(m, 'l', [(0, BJ())], codo=(.35, -1.0, -.55)); mm(m, 'r', [(0, PZ)], codo=(-.35, -1.0, -.55)); O.append(m.listo('asustarse', cuelga=cu_))
+    if quiero('quieto_2'):                                                                             # lo miran: da vuelta la cara, se mira los pies, dibuja una raya con el dedo gordo, espía de reojo
+        m = M.Acto(p, 7.0, 13); t = m.t; T = m.D; a = onda(t, (.2, 0), (.95, 1), (5.2, 1), (6.4, 0)); b = onda(t, (1.3, 0), (2.0, 1), (4.2, 1), (4.8, 0)); r_ = onda(t, (4.5, 0), (4.85, 1, 'a'), (5.3, 1), (5.7, 0)); A2.vive(m, dado=3, cada=4.0, duerme=.25 * b); m.dobla(1, y=20 * a - 7 * r_, x=5 * b); m.peso(.12 + .55 * b, .024); m.cabeza(38 * a - 34 * r_, -4 * a - 24 * b + 15 * r_, 8 * a); x0, z0, g0 = pl['r']; x0, z0 = x0 / e, z0 / e; m.pisa_en(r=[(0, x0 * e, z0 * e, g0), (1.5, x0 * e, z0 * e, g0), (2.0, (x0 + .015) * e, (z0 + .130) * e, 6, .012, 26), (2.5, (x0 - .055) * e, (z0 + .165) * e, -10, .010, 26), (3.0, (x0 + .045) * e, (z0 + .180) * e, 16, .010, 26), (3.5, (x0 - .045) * e, (z0 + .150) * e, -8, .010, 26), (4.1, (x0 + .01) * e, (z0 + .07) * e, 0, .012, 14), (4.7, x0 * e, z0 * e, g0), (T, x0 * e, z0 * e, g0)])
+        AT = ((.050, 1.010, -.150), (-.72, -.62, -.10), (.30, -.10, -.92), .35, .3); mm(m, 'l', [(0, BJ()), (.9, AT), (5.4, AT), (6.5, BJ()), (T, BJ())], codo=(.75, -.6, -.75)); mm(m, 'r', [(0, PZ), (.9, AT, (-.02, -.012, .0)), (5.4, AT, (-.02, -.012, .0)), (6.5, PZ), (T, PZ)], codo=(-.75, -.6, -.75)); O.append(m.listo('quieto_2', cuelga=cu_, raya=2.5))
+    if quiero('prender'):                                                                              # en puntas de pie: una mano se agarra del palo, la otra llega por arriba; se queda mirando que agarre; baja los talones
+        m = M.Acto(p, 4.2, 18); t = m.t; T = m.D; a = onda(t, (.3, 0), (1.0, 1), (2.7, 1), (3.3, 0)); A2.vive(m, dado=4, cada=9); ta = 34 * a; m.corre(0, .060 * a * e * 1.0, .020 * a); m.dobla(1, x=5 * a); m.cabeza(-3 * a, 16 * a - 4, 3 * a); K = lambda s, q: [(0, q[0], q[1], q[2], 0, 0), (.3, q[0], q[1], q[2], 0, 0), (1.0, q[0], q[1], q[2], 0, 34), (2.7, q[0], q[1], q[2], 0, 34), (3.3, q[0], q[1], q[2], 0, 0), (T, q[0], q[1], q[2], 0, 0)]; m.pisa_en(l=K(1, pl['l']), r=K(-1, pl['r']))
+        S_ = lambda x, y, z: p.w('spine_03', (x, y, z)); PA = ((.075, 1.36, .360), (-.40, .52, .75), (-.10, .82, -.56), .62, .6); LU = ((.010, 1.64, .400), (.30, .22, .93), (.55, .80, -.30), .30, .45); LB = ((.010, 1.59, .410), (.30, -.28, .91), (.55, .82, .10), .30, .5); mm(m, 'l', [(0, BJ()), (.9, PA), (3.0, PA), (T - .1, BJ()), (T, BJ())], codo=(.45, -1.0, -.20)); mm(m, 'r', [(0, PZ), (.6, 'pecho', (.0, .0, .03)), (1.15, LU), (1.55, LB), (2.1, LB), (2.5, LU), (3.1, 'pecho', (.0, -.02, .02)), (T - .1, PZ), (T, PZ)], codo=(-.55, -.8, -.20)); O.append(m.listo('prender', cuelga=cu_, prende=1.75))
+    def sentado(n, T, fps, bucle, hace):
+        m = M.Acto(p, T, fps, bucle); AS = .505; A2.vive(m, dado=6, cada=7.5); w = m.t * H2 / T; m.corre(0, AS + .070 * e - m.T0[0][1], -.02); z_ = m.T0[m.e.i['thigh_l']]; lk = (np.linalg.norm(m.T0[m.e.i['calf_l']] - m.T0[m.e.i['foot_l']])); y0 = AS - .030 - lk
+        q = {l: [(x, (s * .060) * e, (.300 + .055 * math.sin(x * H2 / T * 2 + f_)) , s * 8, y0 - .0 + .018 * math.cos(x * H2 / T * 2 + f_ + .6) * 1.0, -18 + 16 * math.sin(x * H2 / T * 2 + f_ - .5)) for x in np.linspace(0, T, 17)] for l, s, f_ in (('l', 1, 0.0), ('r', -1, 2.3))}; hace(m); cu.pies(m, p.base, q['l'], q['r'], {'l': (.12, .55, 1), 'r': (-.12, .55, 1)}, esc=e); m.puestos = True; return m
+    if quiero('sentado'):
+        def h_(m):
+            u = m.u; m.dobla(1, x=7, z=2 * np.sin(H2 * u)); m.cabeza(10 * np.sin(H2 * u), 7 + 3 * np.sin(H2 * u + 1), 9 * np.sin(H2 * u + .6))
+        m = sentado('sentado', 6.4, 12, True, h_)
+        for l, s in (('l', 1), ('r', -1)): P = n3(s * .145 * e / .64, .505 + .022, .035); m.mano(l, np.broadcast_to(P + n3(s * .01, .030, -.02), (m.n, 3)), np.broadcast_to(n3(s * .6, .2, -.9), (m.n, 3)), 1.0); m.orienta(f'hand_{l}', np.broadcast_to(punto_mano((s * .30, -.42, .86), (-.90 * s, .10, .36)), (m.n, 4)), 1.0); m.dedos(l, .35, .2)
+        O.append(m.listo('sentado', cuelga=cu_))
+    return O
+FICHA = ficha2('El niño de la nieve. No respira (`aire` en cero) y no se asusta. `prender`, en puntas de pie: la mano llega a 1,06 m de alto, a 0,26 delante. `sentado`, en un asiento de 0,505 m con los pies colgando. Sin vaho: eso lo hace el motor (gestos3d.ts). Cuando ya no está, `nieve_nino`.', 1.20, .35, 'sentado', 'los pies colgando', espera=(7, 13), mira=(.30, .46), mas=dict(prender=dict(clip='prender', mezcla=.4)))
+FICHA['esquiva'] = True                                                                                 # lo miran y mira para otro lado (actores.ts)
+if __name__ == '__main__': G.taller(armar, clips, FICHA)

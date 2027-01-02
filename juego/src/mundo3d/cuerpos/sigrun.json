@@ -1,0 +1,248 @@
+{
+ "id": "sigrun",
+ "talla": 1.0,
+ "alto": 1.9,
+ "peso": 1.15,
+ "nota": "Sigrun, la jarla. De pie al lado de su silla: nunca se sienta (no tiene ningún clip sentada, a propósito). La mano izquierda descansa en el cucharón del cinto como en una espada. `servir` es un plato (1,8 s), a su derecha y adelante, con la olla en la zurda (grupo 1), sin mirarlo; `anda_sirve`, de un plato al otro con el cucharón en la mano. `velar`, de noche delante de las lámparas. `asustarse`: desenvaina el cucharón.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.54
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     9,
+     17
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "servir",
+   "mezcla": 0.45,
+   "nota": "hunde, vuelca, toca: un plato"
+  },
+  "velar": {
+   "clip": "velar",
+   "mezcla": 0.6
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.929,
+   "natural": 2.62
+  }
+ ],
+ "variantes": [
+  {
+   "nombre": "en su sala",
+   "grupos": []
+  },
+  {
+   "nombre": "sirviendo",
+   "grupos": [
+    1
+   ]
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": [
+    "pelo_b_1",
+    "pelo_b_2"
+   ],
+   "rigidez": 46,
+   "peso": 1.5,
+   "viento": 0.07,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "pelo_c_1",
+    "pelo_c_2"
+   ],
+   "rigidez": 46,
+   "peso": 1.5,
+   "viento": 0.07,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "pelo_d_1",
+    "pelo_d_2"
+   ],
+   "rigidez": 46,
+   "peso": 1.5,
+   "viento": 0.07,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "pelo_e_1",
+    "pelo_e_2"
+   ],
+   "rigidez": 46,
+   "peso": 1.5,
+   "viento": 0.07,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "pelo_f_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.5,
+   "viento": 0.07,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "pelo_g_1",
+    "pelo_g_2"
+   ],
+   "rigidez": 46,
+   "peso": 1.5,
+   "viento": 0.07,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "pelo_h_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.5,
+   "viento": 0.07,
+   "freno": 0.5
+  },
+  {
+   "huesos": [
+    "tela_faldon_a_1",
+    "tela_faldon_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_b_1",
+    "tela_faldon_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_c_1",
+    "tela_faldon_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_d_1",
+    "tela_faldon_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_e_1",
+    "tela_faldon_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_a_1",
+    "tela_capa_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_b_1",
+    "tela_capa_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_c_1",
+    "tela_capa_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_d_1",
+    "tela_capa_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

@@ -9,6 +9,7 @@ import { GESTOS_CAZADORA } from './gestos_cazadora';
 import { GESTOS_SELVA } from './cuerpos_selva';
 import { GESTOS_TANDA2 } from './cuerpos_tanda2';
 import { GESTOS_MUELLE } from './gestos_muelle';
+import { GESTOS_FORTIN } from './gestos_fortin';
 import { GESTOS_TEMPLARIO } from './gestos_templario';
 import { GESTOS_BERSERKER } from './gestos_berserker';
 
@@ -29,7 +30,7 @@ const tiembla = (k: number): Hace => (g, s) => { const j = g.juego; if (!j) retu
 const AGUA: [number, number, number] = [0.2, 0.27, 0.27], VINO: [number, number, number] = [0.32, 0.02, 0.05], yunque = y(chispas('hand_r', 16, 1.05, -0.15, 1, 1), son('golpe_metal', 0.4, 1.3)), paso = (vol: number, tono: number, k: number, r: number): Hace => y(son('paso', vol, tono), tiembla(k), polvo('pelvis', r, 0, 1)), afila = y(chispas('hand_r', 5, 0.3, 0.1, 0.6), son('cambio_arma', 0.16, 1.7)), piedra = y(pedazos('pelvis', 16, 5, 'roca', 0.17), polvo('pelvis', 1.2, 0, 4)), carta = son('libro_pagina', 0.18, 1.7), canto = son('jefe_canto', 0.15, 0.95, 0.03), cadena = (v: number, t = 1) => son('jefe_cadena', v, t);
 
 export const GESTOS: Record<string, Hace> = {
-  ...GESTOS_CAZADORA, ...GESTOS_SELVA, ...GESTOS_TANDA2, ...GESTOS_MUELLE, ...GESTOS_TEMPLARIO, ...GESTOS_BERSERKER,
+  ...GESTOS_CAZADORA, ...GESTOS_SELVA, ...GESTOS_TANDA2, ...GESTOS_MUELLE, ...GESTOS_FORTIN, ...GESTOS_TEMPLARIO, ...GESTOS_BERSERKER,
   // la gente
   'brannoc golpe': yunque, 'brannoc golpe_2': yunque, 'brannoc golpe_3': y(chispas('hand_r', 24, 1.05, -0.15, 1.25, 1.4), son('golpe_metal', 0.46, 1.18)), 'brannoc voltea': son('hielo_impacto', 0.05, 0.6),
   'lys muele': son('golpe_hueso', 0.07, 1.7), 'lys aprieta': son('agarre', 0.1, 1.2), 'odran pagina': son('libro_pagina', 0.3), 'odran toca': son('golpe_hueso', 0.12, 0.8), 'odran toca_2': son('golpe_hueso', 0.12, 0.7), 'odran baston': son('golpe_hueso', 0.1, 0.55),

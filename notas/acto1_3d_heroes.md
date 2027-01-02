@@ -1132,3 +1132,43 @@ Los ocho de la voz y sus dos pasivas. El daño, los tiempos y a quién le toca s
 - `aporte`: pintar el mismo cuadro con y sin una materia y contar los puntos que cambian dice más que mirar diez láminas.
 
 **Lo flojo**: nadie oyó los gritos con oídos de verdad, ni los vio en un iPhone ni con una tarjeta. La voz sale de frases habladas, no de alguien gritando: la garganta es la de él, la rabia es cuenta. Para que no se pierda el canto hay que quedarse quieto: si camina, la barca se queda donde estaba y se va sola. El rugido en la nieve se nota menos que en la lluvia. Las plantas de la Selva y del Manglar no se acuestan con la voz (leen otro viento, `crece_glsl.ts`), las telas y el pasto sí. El que se agarra la cabeza es la gente: las bestias sacuden la suya.
+
+### La sangre (2 ene 2027), la tercera rama
+Los seis de la sangre y sus cuatro pasivas. `window.__sangreVieja`, antes de cargar, vuelve a lo común. El daño, los tiempos y a quién le toca siguen siendo de `mundo.ts`.
+
+| Archivo | Qué tiene |
+|---|---|
+| `mundo3d/poderes_berserker3d_c.ts` | El guion de cada uno (`Sangre`, en `RAMAS_OSO`) y lo que lleva siempre (`siempre`) |
+| `mundo3d/sangre_viva3d.ts` | La materia: `Hilos` (tubos y gotas), `Sogas` (un hilo entre dos cosas que se mueven), `Chorros` (lo que salta), `Olas` (lomo, labio y cara) y `Charca` (la lámina del piso que corre). Tres programas y los de sus sombras, ninguno con texturas |
+| `mundo3d/mente_ve3d.ts` | La postura `jala` (`fe3`): el pecho que se va para donde lo jalan, y después se dobla |
+| `mundo3d/hierba.ts` | El pasto empapado de sangre se acuesta para afuera (tercera lámina de `estado.ts`). Vale para toda la que haya en el piso, no solo la de él |
+| `mundo3d/pelaje_glsl.ts` (`uSangreM`) | La que lleva encima: las dos manos, las botas y la falda, y el color que le vuelve a la cara |
+| `hornear/sonido/sangre3d.py` | Los 16 sonidos (`sangre.bin`, 512 KB), hechos por código: burbujas que se cierran, lo que se despega, y abajo el peso |
+| `herramientas/acto3d/oso.cjs` | La misma prueba: `HABS=sangre` |
+
+**Su idioma: la sangre es una cosa, no una luz.** Va a las láminas de la luz de siempre, con las mismas lámparas y las mismas sombras, y lo que brilla en ella es lo que refleja: una raya angosta que corre por los hilos, el canto de la ola, la cresta de los ríos. De noche el color es vino. Y **le obedece**: pesa como todo hasta que él la llama. La que ya está en el piso sirve (`busca` dice cuánta hay y dónde, `chupa` se la lleva): peleando mucho en un sitio, ahí los poderes son más grandes.
+
+| poder | qué se ve |
+|---|---|
+| `desgarro` | el hierro engancha y casi no pasa nada. Una décima después tira, y ahí se abre. Le corre por el cuerpo abajo, y va dejando gotas enteras y pasto acostado por donde se va |
+| `sangria` | lo que salta con el tajo se para en el aire, se da vuelta y vuelve al hacha. De la herida cruzan dos o tres hilos, gordos donde nacen y finos donde llegan, con una gota que corre por ellos. Baja por el mango, la mano se le pone roja y le vuelve el color a la cara |
+| `marea_roja` | un solo frente en media luna para donde sacudió: a media pierna recién aprendida, a la cintura en nivel 20. Rompe contra las piernas y lo que deja corre cuesta abajo |
+| `pacto_herida` | tres gotas que se paran las tres a la misma altura, esperan y le vuelven al puño. La del piso también espera. Mientras dura, le corre por el antebrazo para arriba |
+| `torrente_sangre` | el río sale detrás de él y le llega cuando él ya pegó. Cada pisada abre lo mojado a los dos lados. Al que esperaba lo abre al medio y lo que salta va para donde iba él |
+| `rio_carmesi` | tres tiempos. Un latido que no es el suyo: se para todo, la lluvia tiembla y el pasto se le va encima. El jalón: de cada uno sale un río que busca su camino, tres tirones, y el pecho se les va hacia él. Cuando llega el último abre los brazos y toma aire, y el segundo latido sí es suyo. En el piso queda el borde de cada mancha, vacía |
+
+`sed_sangre`: con cada golpe vuelven al hacha unas gotas, y el vapor sale más claro. `maestria_hachas`: el crítico deja la raja larga y limpia, y la sangre en una línea en el piso. `piel_curtida`: lo de él se seca antes de caer. `frenesi`: un golpe empieza antes de que termine el otro, y el aire no le alcanza. Con el pacto puesto, lo que sale va a la mano izquierda.
+
+**Crecen** con `crece(hab)` y con la sangre que haya en el piso. Mientras dura un poder suyo él lleva una luz de frente, sin sombra y sin color (`aclara`): con un enemigo parado entre él y la cámara, la que lleva queda tapada y en la nieve salía casi negro.
+
+**Para usar la materia en otro lado**: `Hilos.pon(puntos, n, {...})` se llama de nuevo en cada cuadro (`seco: -1` es una gota con su brillo, `-2` un río con la luna en la cresta). `Chorros.echa(...)` con `meta` obedece en vez de caer. `Olas.echa({ arco })` es una media luna, sin `arco` es una lengua. `Charca.arma(x, z, medio, pared)` dice dónde va a correr, `echa` pone, y `mancha` deja en el piso lo que mojó.
+
+**Medido** (en la nube, con la tarjeta de mentira). 150 al azar en modo teléfono, 50 en el Páramo recién aprendidos, 50 en la nieve y 50 en las Dunas a nivel 20: ni un error ni un cuerpo loco, nada queda guardado y ninguno arma programas al usarlo. Con diez enemigos, en modo teléfono y a nivel 20, lo de esta rama cuesta por cuadro 0,4 ms de media y 0,8 el peor en la marea, 0,4 y 0,6 en el torrente, 0,3 y 0,6 en el río, y los otros tres no llegan a 0,1 (el menor de cinco corridas cuadro por cuadro: la máquina estaba cargada y una sola corrida mentía hasta treinta veces). En un iPhone cabe todo (`limites`, una tierra de cada acto) y queda una sola tierra viva (`vivos`).
+
+**Lo que costó, para el que siga**:
+- Un charco con ola encima es una salchicha. La ola se lee cuando el labio es fino, la cara va hueca y oscura y el borde termina en garras. Y sola: con cinco lenguas a la vez eran salpicones.
+- Lo líquido de noche no se pinta de rojo vivo: parece cinta o tubo. Vino, ancho y bajo, y un reflejo angosto a pedazos que se mueve.
+- Un tirón hacia él en la charca (`llama`) junta todo en un cerro, y al soltarlo sale un aro. Los ríos van por su camino dibujado y no por la charca.
+- Las láminas de lo que va por el piso se encuadran con los pies arriba: cuatro veces salió la ola fuera de cuadro.
+
+**Lo flojo**: nadie los vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie. El juego no tiene una opción de sangre, así que no hay nada que respetar: si algún día la tiene, va en `KM` y en `moja`. De noche y en pasto alto el rastro del desgarro se sigue peor que en la nieve. Las cuatro pasivas son chicas a propósito: el arrebato solo alarga la mezcla de un golpe con el otro. `piel_curtida` y `maestria_hachas` corren sin errores pero no se miraron con lupa. El que abre los brazos al final del río usa el movimiento de `desatar`: si se mueve antes, no los abre. A los de hueso, de piedra y de madera la sangría y el desgarro no les sacan nada, porque no tienen: se ve el golpe y nada más.

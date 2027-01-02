@@ -16,11 +16,11 @@ PIEL = c3(.440, .316, .232); COTON = (c3(.740, .720, .665), c3(.900, .890, .845)
 NEGRO = (c3(.022, .022, .030), c3(.050, .052, .068), c3(.155, .175, .205)); GARZA, GARZA_P = c3(.930, .945, .930), c3(.420, .520, .560); PETALO, PETALO_B, POLEN, HOJA = c3(.870, .872, .835), c3(.760, .860, .700), c3(.900, .700, .210), c3(.130, .360, .230)
 M_ORO, M_JADE, M_TELA, M_PLUMA, M_FLOR = (.36, .92, 0, 0), (.20, .05, .22, 0), (.90, 0, .14, 0), (.74, 0, .42, 0), (.50, 0, .45, 0); PI2 = 2 * math.pi
 ANDA = dict(l=((.42, -.90, .06), (.20, -.92, .34), (.05, -.97, .24), (-.25, .20, .95)), r=((-.42, -.90, .06), (-.20, -.92, .34), (-.05, -.97, .24), (.25, .20, .95)))
-def persona(): return G.Persona('nahue', alto=1.755, kc=1.17, km=1.14, hombros=.90, semilla=71, baja=.004, largos=dict(neck_01=1.10, spine_02=1.02, thigh_l=1.03, thigh_r=1.03, calf_l=1.04, calf_r=1.04), postura=dict(spine_01=(-2, 0, 0), spine_03=(-2, 0, 0), neck_01=(3, 0, 0), Head=(-1, 0, 0)), brazos=ANDA, pies=dict(l=(.070, .018, 8), r=(-.070, -.018, -10)))
+def persona(): return G.Persona('nahue', alto=1.755, kc=1.17, km=1.14, hombros=.90, semilla=71, baja=.004, largos=dict(neck_01=.99, spine_02=1.02, thigh_l=1.03, thigh_r=1.03, calf_l=1.04, calf_r=1.04), postura=dict(spine_01=(-2, 0, 0), spine_03=(-2, 0, 0), neck_01=(3, 0, 0), Head=(-1, 0, 0)), brazos=ANDA, pies=dict(l=(.070, .018, 8), r=(-.070, -.018, -10)))
 
 # ------------------------------------------------------------------ la cara
 def nahue(p, ropa=None):
-    q = RS.cara(p, PIEL, sexo=1.0, yn=-47.5, yb=-68.0, yc=-110.5, ancho=.975, quijada=.93, menton=.90, pomulo=3.0, hueco=1.3, cachete=.9, frente=.4, ceno=-.9, hundido=.5, arruga=.20, bolsa=.72, surco=.34, oreja=.76, cuello=.86, asim=(.9, .6), rugoso=.10,
+    q = RS.cara(p, PIEL, sexo=1.0, yn=-47.5, yb=-68.0, yc=-110.5, ancho=.965, quijada=.885, menton=.90, pomulo=2.5, hueco=.55, cachete=1.5, papada=1.1, gonion=-52, frente=.4, ceno=-.9, hundido=.5, arruga=.20, bolsa=.72, surco=.34, oreja=.76, cuello=.86, asim=(.9, .6), rugoso=.10,
         ojos=dict(alto=5.1, bajo=5.0, sube=2.2, baja=-2.5, pico=.2, carga=.45, pega=4.9, globo=14.6), nariz=dict(sale=17.0, puente=.4, giba=.5, grueso=.84, punta=6.6, aleta=15.6, cae=.1, torcida=.3), boca=dict(medio=23.0, arriba=1.14, abajo=1.28, baja=.55), iris=c3(.170, .100, .055), ojera=1.45, rubor=.50, kohl=.42, pestanas=1.1, labio=c3(.345, .185, .160),
         ceja=dict(col=c3(.040, .032, .034), g=.64, alza=.30, ceno=-.55, cae=.30, arco=1.15, claro=c3(.10, .085, .085)), piel_pelo=[(lambda q: CAB.zona_pelo(q, -3), c3(.050, .044, .050), .97)], tapado=lambda q: CAB.zona_pelo(q, -3))
     return q

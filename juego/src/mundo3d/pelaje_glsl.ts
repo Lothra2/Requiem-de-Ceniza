@@ -14,6 +14,10 @@ out float vAncho;
 #endif
 `;
 export const PELO_VM = /* glsl */ `#if defined PELAJE && PELAJE == 3
+#ifdef PARTES
+  /* la piel de lobo no se guarda nunca: sale lo justo para quedar por fuera de lo que lleve (las hombreras, el tabardo, las pieles), y con ella la barba y la melena que le caen encima. Lo repite mezclas_ropa.py (empuje) */
+  { int q = int(parte.y + .5); if (q == 61 && (uGrupos & 8u) == 0u) p.xz += normalize(position.xz - vec2(0., -.03)) * ((uGrupos & 32768u) != 0u ? -.018 : (uGrupos & 1152u) != 0u ? .026 : .012); /* (el cuerno, por fuera de la falda que lleve) */ if (q == 0 && (uGrupos2 & 126u) != 0u && abs(parte.x - 12.) < .5) { float k = smoothstep(1.57, 1.64, position.y); p.x -= (position.x - clamp(position.x, -.104, .104)) * k; p.z += max(0., -.096 - position.z) * k; } /* (debajo de un yelmo o un gorro el pelo de los lados va aplastado) */ if (q == 58 || q == 59 || (q == 0 && abs(parte.x - 12.) < .5)) { float s = (uGrupos & 1024u) != 0u ? .018 : (uGrupos & 512u) != 0u ? .008 : 0.; if ((uGrupos & 2048u) != 0u) s = max(s, .018); if ((uGrupos & 16384u) != 0u) s = max(s, .030); if ((uGrupos & 32768u) != 0u) s = max(s, .010) + .028; if ((uGrupos & 16777216u) != 0u) s += .024 * smoothstep(.10, .20, abs(position.x)) * smoothstep(1.30, 1.42, position.y); if (q == 0) s *= 1. - smoothstep(1.44, 1.56, position.y); if (s > 0.) p += normalize((position - vec3(0., 1.24, -.04)) * vec3(11., 9., 26.)) * s; } }
+#endif
   vRp = position; vPelo = 0.; vAncho = 0.; if (abs(parte.x - 12.) < .5) { float a = clamp(mat.w / .05, 0., 1.); vPelo = 1. + a; vAncho = mat.y / .2; vM.y = 0.; vM.w = 0.; a *= a; p += vec3(sin(uT * 1.9 + position.x * 9. + position.y * 6.), .5 * sin(uT * 2.7 + position.z * 11.), cos(uT * 1.5 + position.z * 8. - position.y * 5.)) * (.0014 + .0030 * clamp(length(uViento.xy), 0., 1.5)) * a; }
 #elif defined PELAJE
   vRp = position; vPelo = parte.w < 191. ? parte.w / 190. : 0.; if (parte.y < .5) p += normal * (parte.z / 255.) * uCrin;

@@ -12,7 +12,7 @@ CLIPS_FIJOS = ['quieto', 'quieto_2', 'alerta', 'caminar', 'correr', 'atacar_1', 
 class Cuerpo:
     def __init__(s, ruta):
         if not os.path.exists(ruta): ruta = f'{C.RAIZ}/acto1/cuerpos/{ruta}.c3d'
-        d = open(ruta, 'rb').read(); assert d[:4] == b'C3D1', 'la firma'; n = struct.unpack('<I', d[4:8])[0]; assert n % 4 == 0, 'el JSON no está rellenado a 4'; s.j = j = json.loads(d[8:8 + n]); s.b = b = d[8 + n:]; s.peso = len(d); s.ruta = ruta; N = j['vertices']; s.a = {}
+        d = __import__('c3d_corto').lee(ruta); assert d[:4] == b'C3D1', 'la firma'; n = struct.unpack('<I', d[4:8])[0]; assert n % 4 == 0, 'el JSON no está rellenado a 4'; s.j = j = json.loads(d[8:8 + n]); s.b = b = d[8 + n:]; s.peso = len(d); s.ruta = ruta; N = j['vertices']; s.a = {}
         for k, a in j['atr'].items(): assert a['off'] % 4 == 0, k; s.a[k] = np.frombuffer(b, T_[a['tipo']], N * 4, a['off']).reshape(N, 4)
         p = j['atr']['position']; s.V = s.a['position'][:, :3] * np.array(p['esc']) + np.array(p['ori']); s.N = s.a['normal'][:, :3] / 127.0; s.C = s.a['color'] / 255.0; s.M = s.a['mat'] / 255.0; s.I = s.a['skinIndex'].astype(int); s.W = s.a['skinWeight'] / 255.0; s.P = s.a['parte']; s.lods = [np.frombuffer(b, T_[l['t']], l['n'], l['off']).reshape(-1, 3).astype(np.int32) for l in j['lods']]; s.largos(j); H = j['huesos']; nb = len(H)
         s.esq = cu.Esq([h['n'] for h in H], [h['p'] for h in H], [h['t'] for h in H], [h['q'] for h in H]); s.inv = np.frombuffer(b, '<f4', nb * 16, j['inv']).reshape(nb, 4, 4).transpose(0, 2, 1).astype(float); s.clips = {}

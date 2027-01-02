@@ -10,13 +10,54 @@
    "pelo",
    "pelo_bajo",
    "propio_torso",
-   "piel_torso",
+   "tela",
+   "camisa",
+   "cuero",
+   "tachas",
+   "malla",
+   "placas",
+   "tabardo",
+   "hueso",
+   "puas",
+   "pieles",
+   "capa",
    "propio_piernas",
+   "calzas",
+   "quijotes",
    "propio_manos",
    "piel_manos",
+   "manos_cuero",
+   "manos_placas",
+   "manos_vendas",
+   "hombreras",
    "propio_pies",
+   "pies_cuero",
+   "pies_placas",
    "propio_cinto",
-   "arma"
+   "cinto_cuero",
+   "cinto_placas",
+   "cinto_tela",
+   "capucha",
+   "turbante",
+   "gorro",
+   "nasal",
+   "abierto",
+   "celada",
+   "gran_yelmo",
+   "cuernos",
+   "mascara",
+   "calavera",
+   "ciervo",
+   "corona",
+   "arma",
+   "escudo",
+   "libro",
+   "orbe",
+   "talisman",
+   "lobo",
+   "lobo_alto",
+   "lobo_correas",
+   "cuerno"
   ]
  },
  "poderes": {
@@ -289,6 +330,66 @@
     "tela_falda_h_1",
     "tela_falda_h_2",
     "tela_falda_h_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_vela_a_1",
+    "tela_vela_a_2",
+    "tela_vela_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_vela_b_1",
+    "tela_vela_b_2",
+    "tela_vela_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_lobo_a_1",
+    "tela_lobo_a_2",
+    "tela_lobo_a_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_lobo_b_1",
+    "tela_lobo_b_2",
+    "tela_lobo_b_3"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_lobo_c_1",
+    "tela_lobo_c_2",
+    "tela_lobo_c_3"
    ],
    "rigidez": 60,
    "peso": 1.0,

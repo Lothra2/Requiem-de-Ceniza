@@ -22,7 +22,7 @@ def viste(p, c):
     return c
 def mete(ruta, sale, K):
     """Los clips de K en el lugar de los que se llaman igual. Lo que va antes de los movimientos se copia tal cual."""
-    d = open(ruta, 'rb').read(); n = struct.unpack('<I', d[4:8])[0]; J = json.loads(d[8:8 + n]); b = d[8 + n:]; nh = len(J['huesos']); paso = 12 + nh * 8; D = {c['n']: c for c in K}; falta = set(D) - {c['n'] for c in J['clips']}; assert not falta, falta; o = bytearray(b[:min(c['off'] for c in J['clips'])]); L = []
+    d = __import__('c3d_corto').lee(ruta); n = struct.unpack('<I', d[4:8])[0]; J = json.loads(d[8:8 + n]); b = d[8 + n:]; nh = len(J['huesos']); paso = 12 + nh * 8; D = {c['n']: c for c in K}; falta = set(D) - {c['n'] for c in J['clips']}; assert not falta, falta; o = bytearray(b[:min(c['off'] for c in J['clips'])]); L = []
     def pon(x):
         while len(o) % 4: o.append(0)
         a = len(o); o.extend(x); return a

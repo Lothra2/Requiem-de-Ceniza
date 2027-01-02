@@ -21,7 +21,7 @@ import gente as G, gente_cara as CA, gente_ropa as R, acero as AC, habitos as HA
 from gente import C, cu, f, UNE, QUITA, CRUZA, u_, qmat, qmul, qinv, qrot, qnor, sm, mez, rn, ondas, campo_de, junta, curva, pega, cerco, hondo, c3, dice
 n3 = lambda *a: np.array(a, float)
 GR = dict(pelo=1, pelo_bajo=2, propio_torso=3, piel_torso=4, tela=5, camisa=6, cuero=7, tachas=8, malla=9, placas=10, tabardo=11, hueso=12, puas=13, pieles=14, capa=15, propio_piernas=16, calzas=17, quijotes=18, propio_manos=19, piel_manos=20, manos_cuero=21, manos_placas=22, manos_vendas=23, hombreras=24, propio_pies=25,
-          pies_cuero=26, pies_placas=27, propio_cinto=28, cinto_cuero=29, cinto_placas=30, cinto_tela=31, capucha=32, turbante=33, gorro=34, nasal=35, abierto=36, celada=37, gran_yelmo=38, cuernos=39, mascara=40, calavera=41, ciervo=42, corona=43, arma=44, escudo=45, libro=46, orbe=47, talisman=48, arma_2=49, arma_3=50)
+          pies_cuero=26, pies_placas=27, propio_cinto=28, cinto_cuero=29, cinto_placas=30, cinto_tela=31, capucha=32, turbante=33, gorro=34, nasal=35, abierto=36, celada=37, gran_yelmo=38, cuernos=39, mascara=40, calavera=41, ciervo=42, corona=43, arma=44, escudo=45, libro=46, orbe=47, talisman=48, arma_2=49, arma_3=50, lobo=58, lobo_alto=59, lobo_correas=60, cuerno=61)
 ZO = dict(izq=0, torso=4, cabeza=8, manos=12, pies=16, cinto=20, arma=24, capa=28); PAÑO, OTRO, METAL, RIBETE = 0, 1, 2, 3
 VER = 'r2'                                                                                              # subirlo cuando cambia algo común (medidas, pintura): todo lo guardado se vuelve a coser
 CINTO, CINTO_G = 1.040, .021                                                                            # la línea del cinto (figura de pie) y cuánto queda ahí la ropa por encima de la piel, sea la que sea
@@ -349,7 +349,7 @@ def _firma_cuerpo(p, M):
     if M.q['cabeza']: c = p.masa(); M.q['cabeza'](c); h = np.round(campo_de(c)(r.uniform([-.25, 1.35, -.30], [.25, 2.0, .30], (500, 3)))[0], 4).tobytes()
     n = len(p.post.n); return _firma(VER, np.round(p.Tp, 4), np.round(p.Qp, 4), p.kc, p.km, p.e, p.s0, n, sorted((getattr(p, 'rasgos', None) or {}).items()), *q, h, *([repr((p.ceñido, getattr(p, 'cinto_mas', 0), getattr(p, 'cinto_abre', 0)))] if getattr(p, 'ceñido', None) else []))
 
-PRENDAS = {}                                                                                            # nombre del grupo: la función que lo cose
+PRENDAS, SUYAS = {}, {}                                                                                 # nombre del grupo: la función que lo cose. `SUYAS[héroe]`: las que ese héroe se cose a su manera (el berserker, en heroe_berserker_ropa.py)
 def prenda(*ayudas, con=()):
     """Anota una prenda. `ayudas`: las funciones de las que depende (entran en su firma). `con`: qué otras prendas le hacen sombra siempre."""
     def pon(fn): PRENDAS[fn.__name__] = (fn, ayudas, con, [inspect.getsource(x) for x in (fn, *ayudas)]); return fn                                       # (el código se lee al importar: se puede seguir escribiendo el archivo mientras otro lo usa)
@@ -358,10 +358,10 @@ def viste(p, cuerpo, solo=None, dice_=True, sigue=True):
     """Le suma a un héroe todas las prendas del ropero (o las de `solo`), cada una en su grupo, con su zona, sus pesos y su nivel liviano. Deja los moldes de la falda y de la capa en `p.panos`. `sigue`: una prenda que no entra se avisa y se salta (no queda en `ropa_de`)."""
     t0 = time.time(); M = Medida(p, cuerpo)
     if not isinstance(p, _Vestida): p.__class__ = type('Vestida', (_Vestida, type(p)), {})
-    dir_ = f'{C.TMP}/ropero_cache'; os.makedirs(dir_, exist_ok=True); fc = _firma_cuerpo(p, M); quiere = [k for k in GR if k in PRENDAS and (solo is None or k in solo)]; falta = [k for k in (solo or ()) if k not in PRENDAS]; assert not falta, ('el ropero no tiene', falta)
+    dir_ = f'{C.TMP}/ropero_cache'; os.makedirs(dir_, exist_ok=True); fc = _firma_cuerpo(p, M); TODAS = {**PRENDAS, **SUYAS.get(p.id, {})}; quiere = [k for k in GR if k in TODAS and (solo is None or k in solo)]; falta = [k for k in (solo or ()) if k not in TODAS]; assert not falta, ('el ropero no tiene', falta)
     _moldes(p, M, dir_, fc); sombra = None; hechas = 0; no = []
     for k in quiere:
-        fn, ay, con, fuente = PRENDAS[k]; f_ = _firma(fc, k, *fuente, *[np.round(p.panos[h].X0, 3) for h in (('capa',) if k == 'capa' else ('falda',) if k in ('tachas', 'libro', 'talisman') else ())]); ru = f'{dir_}/{p.id}_{k}.pkl'; q = pickle.load(open(ru, 'rb')) if os.path.exists(ru) else None
+        fn, ay, con, fuente = TODAS[k]; f_ = _firma(fc, k, *fuente, *[np.round(p.panos[h].X0, 3) for h in (('capa',) if k == 'capa' else ('falda',) if k in ('tachas', 'libro', 'talisman') else ())]); ru = f'{dir_}/{p.id}_{k}.pkl'; q = pickle.load(open(ru, 'rb')) if os.path.exists(ru) else None
         if not q or q['firma'] != f_:
             sombra = sombra or _sombra(p, M); r = Ropero(p, M); r.g = GR[k]; n0 = len(p.esq.n); viejo = p.L
             try: fn(r)

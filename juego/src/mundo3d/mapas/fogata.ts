@@ -12,7 +12,10 @@ const CUATRO = !(globalThis as any).__sinCazadora3d; if (CUATRO) { SITIOS.arcani
 // (el mismo día, más tarde: son cinco. El templario vela sus armas a la derecha de Lavit, un paso más atrás que los otros: es el que cierra la ronda, y detrás de él, hacia lo oscuro, las espadas de los hermanos que enterró. Para que respiren, la arcanista
 // y Lavit ceden un poco, la mesa se arrima a él y el carromato se va. `__sinTemplario3d` los cuatro de antes, cada cosa en su sitio)
 const CINCO = CUATRO && !(globalThis as any).__sinTemplario3d; if (!(globalThis as any).__sinTemplario3d) { SITIOS.templario = { f: 1.5, d: 8.15, mira: 34 }; if (CUATRO) { SITIOS.arcanista.d = -6.45; SITIOS.cazadora.d = -3.1; SITIOS.alquimista = { f: 0.6, d: 4.9, mira: 29 }; } }
-if ((globalThis as any).__berserker3d) SITIOS.berserker = { f: 1.9, d: -9.7, mira: -40 }; // (el sexto, mientras se termina)
+// (2 ene 2027: y con él, seis. El berserker es el único que tiene hambre: se sienta pegado al fuego, a su izquierda, y asa una pierna en la punta del hacha. Para eso Rick se sienta a su lado, hombro con hombro, y mira la carne. Thor, echado a los pies de los dos, también.
+// La arcanista y la cazadora ceden hacia su orilla con lo suyo: las velas de una, la rama del halcón de la otra. Solo con `__berserker3d`; sin ella, los cinco de siempre, cada cosa en su sitio)
+const SEIS = CINCO && !!(globalThis as any).__berserker3d; if ((globalThis as any).__berserker3d) { SITIOS.berserker = SEIS ? { f: 1.35, d: -0.75, mira: -26 } : { f: 1.9, d: -9.7, mira: -40 }; if (SEIS) { SITIOS.monje = { f: 0.85, d: -3.2, mira: -38 }; SITIOS.cazadora.d = -5.55; SITIOS.arcanista.d = -8.6; RAMA.d = -6.95; } }
+/** Dónde se echa Thor. */ export const ECHADO = SEIS ? { f: -2.1, d: -1.5, gira: 1.2 } : { f: -1.5, d: 0.3, gira: -0.55 };
 /** Las espadas de su orden: dónde está cada una. */ const HERMANOS: [number, number][] = [[1.6, 10.3], [2.9, 12.1], [4.2, 13.9], [5.6, 15.7]];
 /**
  * Un alto del páramo, afuera de todo: lo que quedó de una capilla de camino a la izquierda, el carromato a la derecha y, en medio, la loma que cae y deja ver a Santa Oria ardiendo del otro lado del valle. El fuego va en el
@@ -24,7 +27,8 @@ export function fogata(def: DefZona, semilla: number): Plano {
   p.disco('F', 11, PISO, 1); p.disco(Q, 7, PISO, 2); p.disco(Q, 4.2, PISO, 3); p.entrada('centro', en(-9, 0));
   p.enser('hoguera', Q, { h: [4, 4], r: 1.7, llama: 0.8 }); p.extra.fuego = Q;
   // la izquierda: el arco y el ábside de la capilla, con las velas de ella
-  p.pon('cem2_capilla_ruinas', 'abside', en(13, -13)); p.pon('dec_ruina', 'paramo_arco', en(7, -14)); p.pon('cem2_velas_tumba', 'altarcito', CUATRO ? en(3, -9) : en(4.6, -8.2)); p.pon('cem_velas', 'muchas', CUATRO ? en(0.4, -8.3) : en(2.4, -8)); p.pon('cem2_velas_tumba', 'en_calavera', en(-1.8, -7.4));
+  p.pon('cem2_capilla_ruinas', 'abside', en(13, -13)); p.pon('dec_ruina', 'paramo_arco', en(7, -14)); p.pon('cem2_velas_tumba', 'altarcito', CUATRO ? en(3, SEIS ? -11.1 : -9) : en(4.6, -8.2)); p.pon('cem_velas', 'muchas', CUATRO ? en(0.4, SEIS ? -10.45 : -8.3) : en(2.4, -8)); p.pon('cem2_velas_tumba', 'en_calavera', en(-1.8, SEIS ? -9.6 : -7.4));
+  if (SEIS) p.disco(en(0.6, -3.4), 3.1, PISO, 2); /* (donde se sienta Rick, la tierra pisada: la hierba alta le tapaba las manos) */
   if (CUATRO) { const r = en(RAMA.f, RAMA.d); p.enser('alcandara', r, { mira: RAMA.mira, pasa: true, h: [1, 1] }); p.extra.rama = r; }
   // el fondo: la cruz de los que no bajaron y un farol
   p.pon('cem2_cruz_madera', 'con_trapo', en(9.4, 3.4)); p.pon('cem2_cruz_madera', 'torcida', en(10.6, 6.6)); p.pon('cem2_velas_tumba', 'derretidas', en(8, 4.4)); p.pon('par_farol', 'encendido', en(8, -4));

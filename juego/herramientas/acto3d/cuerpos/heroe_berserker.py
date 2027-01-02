@@ -16,14 +16,14 @@ import gente as G, gente_ropa as R, ropero as RO, heroe_alquimista as HA, heroin
 from gente import C, cu, u_, qmat, qmul, qinv, qrot, qnor, sm, mez, rn, campo_de, dice
 from heroe_alquimista import GR
 n3 = lambda *a: np.array(a, float); ID = 'berserker'
-HA.CONJUNTOS = (({0, 1, 3, 4, 16, 19, 25, 28}, None), ({0, 2, 3, 4}, {2}), ({0, 1, 3, 4, 16, 20, 25, 28}, {20}), ({44}, None))      # qué se ve junto (para la sombra de unas piezas en otras). El hacha va aparte: se mueve
+HA.CONJUNTOS = (({0, 1, 3, 16, 19, 25, 28, 58, 59, 61}, None), ({0, 2, 3, 59}, {2}), ({0, 1, 3, 16, 20, 25, 28, 58, 59, 61}, {20}), ({44}, None))      # qué se ve junto (para la sombra de unas piezas en otras). El hacha va aparte: se mueve
 
 # ================================================================ el cuerpo: una puerta. Hombros de remar, panza de invierno encima del músculo, cuello que no se ve, piernas cortas y abiertas
 def persona():
     br = ((.50, -.86, .03), (.16, -.96, .20), (.05, -.98, .17), (-.30, .20, .93)); s = lambda v, k: (v[0] * k, v[1], v[2])
     p = HA.Heroe(ID, alto=2.02, kc=1.09, km=1.30, hombros=1.42, semilla=61, baja=.072, largos={'neck_01': .84, 'thigh_l': .955, 'thigh_r': .955, 'calf_l': .935, 'calf_r': .935}, postura=dict(spine_01=(0, 0, 0), spine_02=(2, 0, 0), spine_03=(5, 0, 0), neck_01=(13, 0, 0), Head=(-17, 0, 0), clavicle_l=(0, -4, 0), clavicle_r=(0, 4, 0)),
                  brazos=dict(l=br, r=tuple(s(v, -1) for v in br)), pies=dict(l=(.250, .020, 25), r=(-.250, -.020, -25)))
-    p.aprieta = True; return p
+    p.aprieta = True; p.cinto_mas = .011; p.cinto_abre = .010; return p                                 # (el cinto que se ponga va un dedo más afuera: la panza lo empuja)
 def talle(c, g=1.0):
     """Un barril: el pecho ancho, la panza adelante que se apoya en el cinto, la espalda de remero."""
     R.talle(c, [('pelvis', .905, -.010, .150, 1.36), ('spine_01', 1.040, -.004, .170, 1.28), ('spine_02', 1.180, -.002, .176, 1.30), ('spine_03', 1.330, -.014, .168, 1.44), ('spine_03', 1.440, -.040, .122, 1.82)], gordo=g); R.hombros(c, .078 * g, x=.185); e, w = c.e * g, c.w
@@ -41,7 +41,7 @@ def pierna(c, s, g=1.0):
     m, e = c.m, c.e * g; T, A = c.giro_m('thigh', s), c.giro_m('calf', s); c.huevo(m('thigh', (.012, .0, -.004), s), n3(.104, .106, .106) * e, T, k=.05); c.cap(m('thigh', (.002, .04, 0), s), m('thigh', (0, 1, .002), s), .102 * e, .070 * e, k=.04); c.huevo(m('thigh', (.006, .42, .022), s), n3(.086, .170, .082) * e, T, k=.05); c.huevo(m('thigh', (-.026, .86, .024), s), n3(.040, .052, .038) * e, T, k=.03)
     c.huevo(m('calf', (0, .0, .008), s), n3(.0670, .0660, .0660) * e, A, k=.03); c.huevo(m('calf', (0, -.03, .046), s), n3(.034, .040, .022) * e, A, k=.02); c.cap(m('calf', (0, .04, 0), s), m('calf', (0, .98, -.004), s), .0620 * e, .0460 * e, k=.03); c.huevo(m('calf', (.004, .28, -.026), s), n3(.0640, .116, .0640) * e, A, k=.03)
 CUERPO = dict(talle=talle, brazo=brazo, pierna=pierna)
-import heroe_berserker_piel as PI, heroe_berserker_cara as BC, heroe_berserker_traje as TR
+import heroe_berserker_piel as PI, heroe_berserker_cara as BC, heroe_berserker_traje as TR, heroe_berserker_ropa as RP
 
 # ================================================================ armarlo todo
 def panza(p, i, cuanto, nombres):
@@ -56,13 +56,14 @@ def armar(ropa=None, solo=None):
     p = persona(); M = RO.Medida(p, {**CUERPO, 'cabeza': None}); BC.pon_cara(p); BC.pon_ojos(p); BC.pon_cejas(p); TR.casco(p); dice('la cabeza y el casco'); TR.peto(p, M); TR.cordones(p, M); TR.sisas(p); TR.correas(p, M); i, cu_ = TR.panza(p, M); dice('el cuero')
     RO.molde(p, M); t = TR.faldas(p, M); TR.cinto(p, M, t); panza(p, i, cu_, ('peto', 'cordones', 'correa_l', 'correa_r', 'cinto', 'forro_alto', 'forro_alto_lejos')); dice('la falda y el cinto'); PI.lobo(p, M); dice('la piel de lobo'); pecho = campo_de(M.masa('t', .040, .05)); BC.pon_barba(p, pecho); BC.pon_melena(p); BC.pon_ceniza(p); BC.pon_trenzas(p, campo_de(M.masa('t', .075, .06))); dice('la barba y el pelo')
     Qs = TR.brazos(p, M, brazo); TR.nudos(p, Qs); TR.munequeras(p, M, Qs); dice('los brazos'); TR.piernas(p, M, pierna); TR.armas(p); dice('las botas y el hacha'); p.esconde('peto', ['piel_cuero'], hondo=.09, margen=.045, hunde=.006, menos=(), margen_b=.05)
-    if ropa is not None: RO.viste(p, {**CUERPO, 'cabeza': cabeza(p)}, [q for q in RO.PRENDAS if q != 'escudo'] if ropa == 'todas' else ropa); dice('el ropero:', [k for k in RO.GR if k in p.ropero], 'no entran:', [k for k in RO.PRENDAS if k not in p.ropero])
+    RP.panza(p, M)
+    if ropa is not None: RP.molde_capa(p, M); RO.viste(p, {**CUERPO, 'cabeza': cabeza(p)}, list({**RO.PRENDAS, **RO.SUYAS[ID]}) if ropa == 'todas' else ropa); dice('el ropero:', len(p.ropero), 'no entran:', [k for k in {**RO.PRENDAS, **RO.SUYAS[ID]} if k not in p.ropero])
     return p
 def cabeza(p):
     """Para el ropero: lo que ocupa su cabeza con el pelo (sin el casco, que se va con cualquier otro)."""
     def fn(c): hh, Rh, ke, _ = G.CA.marco(p.c, p.kc); c.huevo(hh((0, .036, -.022)), n3(.088, .094, .108) * ke, Rh, k=.02); c.huevo(hh((0, -.110, .070)), n3(.060, .060, .050) * ke, Rh, k=.03)
     return fn
-PROPIOS = 'pelo pelo_bajo propio_torso piel_torso propio_piernas propio_manos piel_manos propio_pies propio_cinto arma'.split()
+PROPIOS = 'pelo pelo_bajo propio_torso propio_piernas propio_manos piel_manos propio_pies propio_cinto arma lobo lobo_alto cuerno'.split()          # (los brazos con sus nudos, la barba y la melena van en el 0: se ven siempre)
 def medidas(p): return dict(hacha=dict(hueso='arma', mano='hand_r', pomo=TR.MANGO_A, hierro=TR.MANGO_B, filo=list(TR.FILO_Y), sale=TR.FILO_Z))
 def ficha(p, K):
     hay = {k['n'] for k in K}; import heroe_berserker_clips as BK
@@ -75,7 +76,8 @@ def escribe(p, K, prueba=False):
     try:
         if prueba: C.RAIZ = f'{C.TMP}/raiz'
         return G.escribe(p, K, ficha(p, K), f'{C.RAIZ}/acto1/cuerpos/{ID}.c3d')
-    finally: C.RAIZ = rz
+    finally:
+        C.RAIZ = rz
 def completa(p, K):
     """Los movimientos se guardan con los huesos que había al hacerlos: si después se cosió algo que trae el suyo, entra en su reposo."""
     for c in K:

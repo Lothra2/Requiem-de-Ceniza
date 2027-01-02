@@ -140,6 +140,8 @@ Una tierra es nevada si su tema lleva `nieve` (`temas3d.ts`, `DeNieve`). Con eso
 **Pinturas nuevas** (`suelos_hrimgard.py`): nieve, nieve_sucia (por donde pasa la gente), pizarra, turba_helada, lajas_vel, hielo, roca_pizarra (el farallón, con repisas de nieve y colmillos de hielo), turba_muro, tablas_negras, hielo_cortado, piedra_seca y cuero_foca. Las que usa cada quien se dicen en `capas`.
 **Banderas**: `__sinHuellas`, `__sinNevada`, `__sinCopos`, `__sinAliento`, `__sinAurora`, `__sinCalor`.
 **Medido** en modo teléfono con `ms.cjs`: lo nuevo cuesta un 5 % (220 contra 213 ms en la tarjeta de mentira), y esa tierra pinta más rápido que el Camposanto (281). No suma ninguna textura a ningún programa: la lámina de las huellas es la misma de la arena. Los actos 1 y 2, mirados, iguales.
+**El rebote de la nieve en los cuerpos** (2 ene, `devuelve` en `luz.ts`, puesto en `luzNorte`): la nieve llena el ojo y al lado todo cuerpo sale negro, sobre todo de espaldas. Lo que mira hacia uno recibe lo que el piso le devuelve, según la hora: 0,96 de día azul, 0,78 tibio al sol rasante, 0,3 a 0,45 de noche. Con 0,2 no se notaba. `__devuelve3d` lo multiplica para probar, `__sinRebote3d` lo quita.
+
 **Falta**: el campo de viento con bocas (el Glaciar), el piso de hielo con otro piso abajo (la Grieta) y la escarcha que trepa por el cuerpo (el Trono). Los hace quien levante esas tierras, sobre esto.
 
 ## Los cuerpos

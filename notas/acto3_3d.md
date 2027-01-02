@@ -1630,3 +1630,62 @@ pasa de largo no pelea con ninguna de las seis cuadrillas.
 espaldas al tambor de la plaza, con el cielo del alba).
 
 **Flojo.** Nadie lo vio en un iPhone ni en una tarjeta de verdad, y nadie oyó la llegada (son sonidos que ya estaban: el tambor, el río, la madera, la campana). La espuma de la proa es la del agua de siempre más salpicadura: de muy cerca se queda corta. El pasado del idioma no cambia tanto las pociones si igual decides pelearlos a todos. Los textos nuevos (`DICE_BOCA`, `POR_QUE`, lo de la canoa, y lo que dicen Tlalli y Jorun en su tienda, `trato_gente.ts`) esperan que Rick los lea.
+
+## Se abre la Ciudad y el Templo (2 ene 2027)
+
+Las cuatro del fondo están conectadas y probadas con `__acto3`. Quitar los cuatro `gris` va en un commit aparte, solo de eso. Se pueden abrir de a dos: las Calles y el Palacio no necesitan al Templo para nada, y mientras tanto la boca del Templo dice lo de siempre («Las raíces tienen la puerta agarrada. Cuanto más empujo, más aprietan.») y el rastreador, con `m3_escalones` puesta, «Las raíces no sueltan la puerta del Templo».
+
+| qué | dónde |
+|---|---|
+| lo que dice cada una de las dos bocas al abrirse: qué fue del agua y de las raíces que las cerraban. Una vez por partida (`visto3d`, `abre_…`) | `ABRE_BOCA` en `muestra.ts`, `bocas` en `guion_manglar.ts` |
+| **el Muelle después de la Madre**: los nueve del pueblo dicen otra cosa, según lo que uno hizo en las Calles, el Palacio, el Vientre y el Nido. Oyá, Tlalli, Jorun e Ixel también. No guarda nada: lo lee de la partida. `__sinDespues3` | `muelle_despues.ts` (`PUEBLO`, `dicho`), colgado de `saludoDe` y `textoHecho` (historia.ts) |
+| **por qué no se sale al norte**: la película termina con algo blanco que cae; a la mañana siguiente eso baja por el río hecho hielo, y el barco es de madera. No sale ningún cartel. El día que `a4_fortin` se pueda pisar, Oyá vuelve sola a decir lo de siempre | `sinNorte` en `muelle_despues.ts` |
+| Jorun cuenta el ídolo de otra manera si a ella le preguntaste. Al que la mató, de noche lo despierta una música | `__hecho3d`, `MUERTA` |
+| **hablarle a Nahue**: arrodillada, el primer toque le habla; después ya es un golpe. Los poderes le pegan desde el principio. El que la mata sin hablarle se pierde eso y nada más. `__sinHablarNahue` | `habla` en `guion_palacio.ts`, `leHablan` en `palacio_novia.ts`, `sinPick3d` en `escena.ts` |
+| la Madre dura más de dos minutos para todos | `AGUANTE3D` en `nivel3d.ts` (cuánto deja que le saquen por segundo, cuánto cuenta lo que pasa de ahí y cada cuánto lo dice) |
+| la medida de cada héroe en las cuatro | `CLASE_EN` en `nivel3d.ts` |
+
+**Lo que apareció jugando con los cinco** (hasta acá solo había jugado la arcanista), y ya está arreglado:
+- **Un golpe grande mataba a la Novia de entera**, sin ola y sin que llegara a arrodillarse: al monje le tomaba un solo encuentro, y se quedaba sin el final bueno. Ahora en un encuentro no se le saca más que lo suyo (`piso3d`, el piso de vida de un monstruo, en `mundo.ts` y `jefes.ts`).
+- **Arrodillada, la mataban la torreta y la nube de Lavit**, que ya estaban puestas. Ahora solo la mata quien le pega a propósito.
+- **La piedra de viaje de los Escalones no se veía** (la tierra leía un libro de piezas que no la tiene), ni un detalle de la historia en las Calles.
+
+**La dureza.** Con el guion puesto y sin esquivar nada, una partida de cada uno. Los bots ya pelean con los cinco (`HEROE=`, `pelea_cinco.mjs`). Pociones, y entre paréntesis las vidas que se pierden:
+
+| | arcanista | monje | Lavit | cazadora | templario |
+|---|---|---|---|---|---|
+| las Calles, el que no entiende | 7 (4,5) | 4 (3,1) | 4 (3,8) | 4 (3,7) | 1 (5,3) |
+| el Palacio, el que se para a mirar | 1 (1,4) | 1 (1,7) | 6 (4,1) | 0 (0) | 5 (6,7) |
+| el Palacio, a las patadas | 15 (10,5) | 18 (11,3) | 15 (11,2) | 16 (11,4) | 4 (6,2) |
+| los Escalones, el que cuenta | 0 (0,1) | 0 (0,6) | 0 (0,6) | 0 (0,3) | 2 (2,4) |
+| los Escalones, el que no | 9 (6,7) | 7 (5,0) | 11 (6,8) | 9 (5,9) | 4 (3,7) |
+| el Vientre, matando todo | 1 (0,8) | 1 (0,7) | 1 (1,0) | 1 (1,0) | 0 (0,4) |
+| **Nahue** sola, al que mira y al que no | 1 y 9 | 1 y 12 | 2 y 9 | 0 y 14 | 3 y 4 |
+| **la Madre**, sin haber matado a nadie | 4 (2,8), 143 s | 5 (3,3), 138 s | 5 (3,1), 136 s | 5 (3,2), 124 s | 6 (4,3), 149 s |
+| **la Madre**, con doce que él hizo nacer | 8 (5,0), 155 s | 10 (5,9), 154 s | 8 (4,4), 140 s | 11 (6,4), 126 s | 11 (7,1), 158 s |
+
+Sin muertes con estos números. En pociones el templario queda en la mitad o menos que los otros donde se pelea contra muchos (se cura solo): en vidas perdidas la diferencia es menor. Es una partida por casilla y el ruido es grande: Nahue contra el mismo héroe va de 50 a 180 s. De la primera vuelta quedan, sin volver a medir con la última medida, la cazadora en el Palacio, el que cuenta en los Escalones y Lavit en el que no cuenta (le pegan un 18 % menos que en esa casilla).
+
+El simulador (`sim.mjs`) ve flojas a las cuatro (de 0 a 9 pociones cada cien bajas contra 4 a 14 del Manglar) y no sirve para medirlas: no conoce la noche, ni el agua, ni las vueltas, ni lo que vuelve a nacer, y multiplicarles el golpe casi no le cambia la cuenta. Manda el guion.
+
+**Cuánto dura cada tierra**, en segundos de bot, que no se para a mirar: las Calles de 83 a 491 para el que no entiende y unos 290 para quitar las seis cosas; el Palacio de 175 a 330 mirando y de 330 a 695 a las patadas; los Escalones de 102 a 156 contando y de 168 a 299 sin contar; el Vientre de 31 a 41 sin tocar a nadie y de 134 a 241 matando todo; la Madre de 124 a 158.
+
+**Probarlo**
+```
+CASOS=hilo ACTO3=1 URL=… yhuantl.cjs pc|movil <carpeta> <héroe>     # el acto entero de una sentada: los encargos, las dos bocas a pie, las cuatro tierras, las dos jefas, la película, las entregas, el Libro, guardar y abrir. CHICO=1 en PC, más rápido. PELI=1 no salta la película
+CASOS=calles|palacio|templo|madre (o con _pie, _jefe, _fin)          # cada una por su lado, desde una partida con el encargo a medias (yhuantl_fondo.cjs). ABIERTAS=1 cuando ya no lleven gris
+ACTO3=1 CASOS=azar AZAR_EN=a3_templo2 PASOS=100
+```
+**Medido en la página armada.** El acto entero de una sentada (`hilo`), de Oyá al Libro: en modo teléfono con el templario y, **sin la bandera, con los cuatro `gris` quitados**, con Lavit; en PC con el monje. La arcanista llegó en PC hasta el Palacio (ahí la nube se quedó sin memoria). Nahue, hablarle, y los dos finales entregados: en modo teléfono, la cazadora. De la caída de la Madre a la película y de vuelta (`empalme`), en modo teléfono: los cinco muriendo ella en la primera fase, la arcanista y la cazadora en la segunda y el monje en la tercera. Cae entera los siete segundos (el mundo va lento: son 1,4 del juego), la película arranca sola con ella abrazada, y se vuelve a jugar. La película se saltó siempre: entera la corrió quien la hizo. 100 pasos al azar por héroe en modo teléfono, sin un error que no estuviera ya arreglado. `limites.cjs movil`: todo cabe (16, 15, 12 y 9 texturas el programa que más pide). La memoria de la página no crece con las vueltas: al volver al Muelle por segunda y tercera vez, 850 MB en PC y de 350 a 640 en modo teléfono.
+
+| claridad en modo teléfono (el peor sitio) | arcanista | monje | Lavit | cazadora | templario |
+|---|---|---|---|---|---|
+| las Calles | 108 (102) | 91 (88) | 129 (125) | 102 (99) | 157 (153) |
+| el Palacio | 98 (80) | 80 (70) | 117 (97) | 93 (77) | 159 (153) |
+| los Escalones | 107 (101) | 95 (91) | 126 (117) | 105 (101) | sin medir |
+
+**Sin internet**: todo lo que se pidió jugando está en la lista y `acto1_compartido.json` no cambia. Lo de las cuatro son 5,9 MB de cuerpos de los 288 que baja todo; 1,1 son `nahue_primera.c3d`, la de antes, que solo sirve para comparar.
+
+**Flojo.** Nadie lo jugó con las manos, ni en un iPhone, ni lo oyó. En el Palacio, el que entra a las patadas y no mira el agua nunca puede dar vueltas: dos de ocho partidas de bot pasaron quince minutos sin ver sudar la tercera pared. No está encerrado (todo lo abierto sigue abierto), pero no avanza. En el Palacio el monje queda oscuro en el peor sitio (70). Con las puertas abiertas se puede matar a la Madre antes que a la bruja: se entrega, Oyá dice lo del hielo y enseguida da el encargo de la bruja. Tlalli e Ixel dicen lo suyo de después solo si no tienen otro encargo para dar. Una partida de antes, con el encargo a medias, se probó en las Calles y el Palacio; en el Templo, no. Todos los textos de `muelle_despues.ts` y `ABRE_BOCA` esperan que Rick los lea.
+
+**Para quien abra el acto 4**: al poder pisarse `a4_fortin`, Oyá vuelve sola a «Sube a bordo». Falta sumarle el Fortín a los viajes de quien ya entregó `m3_madre` (como `abreActo3` hace con el Muelle).

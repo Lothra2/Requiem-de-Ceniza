@@ -1049,4 +1049,49 @@ Crecen con `crece(hab)`, de 0 a 1 entre el nivel 1 y el 20 (`window.__osoNivel` 
 - Los momentos de un movimiento que caen después de que la lógica lo soltó (`clava` en el segundo) no llegan por `suceso`: el taller mira el reloj del movimiento (`relojea`).
 - Con el mundo clavado, el baño claro del golpe quedaba congelado y salía la foto blanca: se acorta (`blanqueo`).
 
-**Lo flojo**: nadie los vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie. Ningún enemigo lleva un escudo aparte, así que no se parte ninguno: el hierro salta en esquirlas. La ejecución tiene tres décimas antes de pegar (es de la lógica): el silencio es corto. En la arena a pleno sol el arco se nota menos que en la lluvia o en la nieve. El hielo se probó con números y no con láminas (el agua sí se vio, en las Inundadas).
+**Lo flojo**: nadie los vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie. Ningún enemigo lleva un escudo aparte, así que no se parte ninguno: el hierro salta en esquirlas. La ejecución tiene tres décimas antes de pegar (es de la lógica): el silencio es corto. En la arena a pleno sol el arco se nota menos que en la lluvia o en la nieve. El hielo no se había probado: se vio el mismo día, con los gritos (`a4_prueba`, `HX=30.5 HY=68.5`). La raja del segundo de la cadena no se notaba (ahora es la mitad más larga), y la ira del jarl y desatar levantaban una nube blanca: en el hielo lo que salta son astillas y el polvo tapa la mitad.
+
+### Los gritos (2 ene 2027), la segunda rama
+Los ocho de la voz y sus dos pasivas, detrás de la misma `window.__berserker3d`. El daño, los tiempos y a quién le toca siguen siendo de `mundo.ts`.
+
+| Archivo | Qué tiene |
+|---|---|
+| `mundo3d/poderes_berserker3d_b.ts` | El guion de cada grito (`Voz`, en `RAMAS_OSO`) y la voz que viaja (`abre`, `viaja`, `levanta`, `eco`) |
+| `mundo3d/grito3d.ts` | La materia: `Sabanas` (lo suelto que se levanta de un tirón, el polvo que cae de un techo, el agua que corta un casco) y `Clan` (los seis que remaban con él). Dos programas, con 7 y 6 texturas |
+| `mundo3d/voz_aire.ts` | El aire que empuja la voz en la ropa y el pelo de todos. Suelto, no trae nada del mundo. En la tarjeta la misma cuenta es `olaV` (`materia.ts`): la leen el pasto, las telas, la lluvia y los copos |
+| `cuerpos/remeros.py` | Los seis, esculpidos con la ropa del norte en versión liviana: `remeros.bin`, 234 KB, catorce mil triángulos entre todos |
+| `hornear/sonido/voz_cuerpo.py`, `gritos3d.py` | La voz: saca la garganta de las frases que el juego ya trae y la hace gritar a otro tono. 58 tomas, `gritos.bin`, 1 MB |
+
+**Su idioma: la voz no se dibuja, se ve por lo que mueve.** Sale de él, viaja a unas quince celdas por segundo y a cada cosa le pasa lo suyo cuando le llega: el pasto se acuesta y vuelve, la lluvia se va con ella, la nieve se levanta como una sábana con su sombra, del techo de una cripta cae polvo, las velas se ahogan y vuelven solas de la brasa (las de lejos tardan), a cada uno se le va la ropa para atrás, los cuervos salen. Nunca es un círculo: hacia adelante es un abanico, y para todos lados sale a lenguas (`lobulo`). Bajo techo vuelve de las paredes, más baja, y suena desde la pared más cercana.
+
+| poder | qué se ve | con los ojos cerrados |
+|---|---|---|
+| `rugido` | un abanico hacia adelante. Los que huyen van doblados, con la ropa pegada a la espalda | sube y cae, con el aire que va detrás |
+| `bramido` | el piso hierve: gotas, piedritas, huesos y monedas saltan al compás. Se les caen los hombros mientras dura | por abajo, la boca cerrada, y lo chico que tiembla |
+| `grito_guerra` | hacia arriba: el vapor derecho, la lluvia sube y cae toda junta, y la brasa se queda en la mella | dos sílabas, la corta y la que sube. El único limpio |
+| `canto_remero` | por dos remadas, el barco y los seis | se canta. Él, los cinco, el tolete |
+| `piel_hierro` | la piel se vuelve hierro desde las manos, golpeado, con escarcha arriba | dientes apretados. El primer golpe que recibe suena a yunque |
+| `cuerno_ancestros` | sopla, y a los dos segundos llega una racha del norte por cada uno que contesta | el cuerno, y los de lejos |
+| `alarido` | la lluvia se hace humo de agua, se rompe lo que se puede romper, el hielo se raja, y los aturdidos se agarran la cabeza | la voz se parte en dos |
+| `canto_invierno` | el frío le sale por el piso a lenguas, nieva donde nunca nevó, y en lo más blanco hay seis de pie. Cuando calla se derrite y queda mojado | bajito, con un silbido que sale del mismo pecho. Crece y se corta |
+
+`pulmones_fiordo` suelta un segundo soplo a las tres décimas. `eco_feroz` hace volver la voz también en lo abierto, y con fuerza.
+
+**Los seis.** El grande del capote de foca, el viejo encorvado debajo de su manta, la de la trenza, el de la capucha puesta, el del gorro caído y el cuello alto, y el chico, abrigado con ropa que le queda grande. No tienen cara: adelante hay sombra. Están hechos de niebla y de lluvia: el borde se deshace y se rehace, la gota les rebota en los hombros y les corre por la espalda, se ven un poco más cuando él toma aire, y nunca son más claros que él. Al cantar él mira al norte: el que rema va de espaldas a donde va, y lo que ve alejarse es su casa.
+
+**Un detalle de la historia (no contárselo a Rick).** Los barcos eran siete. Seis cuernos contestan la primera vez, y cada vez uno menos, hasta que no contesta nadie (se cuenta por sesión, `__cuernos3`). El último que contesta es un cuerno chico que se quiebra, y es el que en el canto tarda un poco más y se queda mirándole la espalda. En el canto del invierno los que ya no contestan están de pie más cerca. Las anillas de las trenzas son una por cada hijo. Nadie lo dice. Y en el invierno a los vivos se les ve el aliento y a él no: se le quitó también en la nieve a los golpes de la furia, que lo echaban («El aliento», `acto4_3d.md`).
+
+**Para la rama de la sangre**: `__vozOso` es la voz. `abre({ x, z, R, f, an, ab, suelta, toca })` manda una por el aire, `AIRE.suyo` le deja a uno su propia ráfaga, y hay dos posturas nuevas para cualquier enemigo con cuerpo de gente (`fe3`): `vencido` y `agarra`. `Oso.techo` dice si estamos bajo techo (antes se preguntaba mal y nunca lo estábamos).
+
+**Medido** (en la nube, con la tarjeta de mentira). 150 al azar en modo teléfono, sin un error ni un cuerpo loco y sin que quede nada guardado: 25 recién aprendidos y 25 a nivel 20 en el Páramo, en la Cripta y en la nieve. En modo teléfono con diez enemigos, a nivel 20, la lógica y la escena cuestan de 1,6 a 2,9 ms por cuadro de media (2,2 sin gritar) y 11 el peor (6,6). Ninguno arma programas al usarlo. Blanco en pantalla, el peor cuadro: 0,4 % en el Páramo, 1,3 % en la Cripta y 3,8 % en la nieve (3,5 sin gritar). Cabe en un iPhone (`limites`) y queda una sola tierra viva (`vivos`). Los sonidos se oyeron solo con números: todos terminan 55 dB por debajo de su pico o más, ninguno se corta, y cada uno tiene su dibujo en el espectrograma (el más parecido a otro es el clamor con el alarido).
+
+**La sombra que nacía en mitad de una tanda** era la del oro (`oro3d.ts`): la primera vez que un muerto suelta monedas se armaba el programa de su sombra. No pasa en el juego, porque al llegar a una tierra `alista` (`luz.ts`) arma todos con la pantalla de carga puesta. Pasaba en el banco, que no la llamaba. Ahora `oso.cjs` sí, y después de eso no nace ninguno. Para saber de quién es uno que aparezca: buscar en `__pintor3d.gem` el gemelo que lo usa.
+
+**Lo que costó, para el que siga**:
+- Un cuerpo de niebla con la luz pareja es un vidrio, y negro es una sombra sin nadie adentro. Es alguien cuando la luna le da de un lado, la ropa va en tres tonos y el borde se le deshace. En el canto del invierno, de lejos y contra lo blanco, sí van casi negros.
+- La niebla redonda es un plato de luz. Lo que va en el piso sigue la forma de lo que lo mueve: el casco, su línea y su estela.
+- Nieve blanca sobre nieve no se ve: se ve la sombra de la sábana, que va aparte y pegada al piso.
+- Con el lienzo chico, lo que salta tiene que medir por lo menos tres puntos y pasar por encima del pasto (una celda), o no está.
+- `aporte`: pintar el mismo cuadro con y sin una materia y contar los puntos que cambian dice más que mirar diez láminas.
+
+**Lo flojo**: nadie oyó los gritos con oídos de verdad, ni los vio en un iPhone ni con una tarjeta. La voz sale de frases habladas, no de alguien gritando: la garganta es la de él, la rabia es cuenta. Para que no se pierda el canto hay que quedarse quieto: si camina, la barca se queda donde estaba y se va sola. El rugido en la nieve se nota menos que en la lluvia. Las plantas de la Selva y del Manglar no se acuestan con la voz (leen otro viento, `crece_glsl.ts`), las telas y el pasto sí. El que se agarra la cabeza es la gente: las bestias sacuden la suya.

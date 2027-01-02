@@ -6,6 +6,7 @@
 // Lo arma `cuerpos/heroe_berserker_piel.py` (`mechones`): sirve para cualquier cuerpo que lo use y pida `pelaje: 3` en cuerpo.ts. Donde no está (la losa del inventario) el mechón se ve entero, apenas más claro.
 import { Vector4 } from 'three';
 /** Cuánto arden los nudos de los brazos del berserker (x: de 0, azules, a 1,1, el hierro recién sacado de la fragua) y su reloj (y). Lo maneja poderes_berserker3d.ts según su furia. */ export const uFuria = { value: new Vector4(0, 0, 0, 0) };
+/** La piel de yunque del berserker (x: cuánto, y: hasta dónde llegó desde las manos, z: le acaban de pegar, w: la escarcha de los bordes). Lo pone poderes_berserker3d_b.ts. */ export const uHierro = { value: new Vector4(0, 0, 0, 0) };
 export const PELO_VD = /* glsl */ `#ifdef PELAJE
 out vec3 vRp; out float vPelo; uniform float uCrin;
 #if PELAJE == 3
@@ -26,7 +27,7 @@ export const PELO_VM = /* glsl */ `#if defined PELAJE && PELAJE == 3
 export const PELO_FD = /* glsl */ `#ifdef PELAJE
 in vec3 vRp; in float vPelo;
 #if PELAJE == 3
-in float vAncho; uniform vec4 uFuria;
+in float vAncho; uniform vec4 uFuria, uHierro;
 #endif
 vec3 peinado(vec3 p) { vec3 f = mix(vec3(0., -.42, -1.), p - vec3(0., .735, .560), smoothstep(.27, .37, p.z) * smoothstep(.56, .64, p.y)); return normalize(mix(vec3(p.x * .4, -1., -.12), f, smoothstep(.22, .36, p.y))); }
 float hebra(vec3 p, vec3 f, float k, float l) { float s = 0.; for (int i = -2; i < 3; i++) s += rn3((p + f * float(i) * l) * k + 7.); return s * .2 - .5; }
@@ -51,6 +52,8 @@ export const PELO_FM = /* glsl */ `#if defined PELAJE && PELAJE == 3
       c.rgb *= 1. + cu * (-.34 * gr * b + (g3 - .5) * .42 * b + (g2 - .5) * .28 * a) + pi * ((g3 - .5) * .14 * b + (g2 - .5) * .16 * a); c.rgb = mix(c.rgb, c.rgb * vec3(1.06, .88, .84), pi * smoothstep(.50, .75, g3) * .5 * b); m.x = clamp(m.x + cu * (gr * .2 * b - smoothstep(.55, .8, g3) * .14 * b), .2, .95);
       vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float q = dot(dx, r1); n = normalize(abs(q) * n - sign(q) * (dFdx(h) * r1 + dFdy(h) * r2) * .0035); } } }
   if (uFuria.x > .01 && vPelo < .5) { /* los nudos de los brazos: el azul se va yendo por el rojo oscuro hasta el hierro de la fragua, segun cuanta furia lleva. Primero los hilos del medio */ float nu = smoothstep(1.12, 1.45, c.b / max(c.r, .004)) * smoothstep(.135, .148, m.z) * (1. - smoothstep(.172, .186, m.z)); if (nu > .01) { float ve = rn3(vRp * 22. + vec3(0., -uFuria.y * .35, 0.)), h = clamp(uFuria.x * (.72 + .5 * ve) + .10 * uFuria.x * sin(uFuria.y * 5.4), 0., 1.2); vec3 q = h < .45 ? mix(c.rgb, vec3(.46, .035, .018), smoothstep(.04, .42, h)) : mix(vec3(.46, .035, .018), mix(vec3(1., .17, .025), vec3(1., .46, .10), smoothstep(.78, 1.12, h)), smoothstep(.45, .80, h)); c.rgb = mix(c.rgb, q, nu); m.w = max(m.w, nu * (.60 * smoothstep(.28, 1.05, h))); } }
+  if (uHierro.x > .003 && vPelo < .5) { /* la piel se vuelve hierro frio: empieza en las manos y sube. Golpeado a martillo, oscuro en lo hundido, y la escarcha en lo que mira para arriba */ float pi = (1. - smoothstep(.02, .06, m.y)) * smoothstep(.126, .142, m.z) * (1. - smoothstep(.27, .30, m.z)) * uHierro.x * (1. - .8 * smoothstep(1.12, 1.45, c.b / max(c.r, .004))); /* (los nudos quedan: son un dibujo en el hierro) */ pi *= smoothstep(-.03, .10, uHierro.y - clamp(.86 - abs(vRp.x), 0., 1.)); if (pi > .01) { float g1 = rn3(vRp * 30.), g2 = rn3(vRp * 74. + 3.), g3 = rn3(vRp * 13. + 9.), es = smoothstep(.56, .84, n.y * .40 + g2 * .34 + g1 * .26 + .10 * g3) * uHierro.w; vec3 fe = vec3(.325, .378, .440) * (.30 + .98 * g1 + .28 * g3) + vec3(.30, .42, .56) * uHierro.z * (.35 + .8 * g2); 
+    vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float q = dot(dx, r1), h = smoothstep(.30, .62, g1) * .7 + g2 * .3; n = normalize(mix(n, normalize(abs(q) * n - sign(q) * (dFdx(h) * r1 + dFdy(h) * r2) * .012), pi)); c.rgb = mix(c.rgb, mix(fe, vec3(.56, .65, .74) * (.8 + .3 * g2), es), pi); m.x = mix(m.x, mix(.22 + .30 * g1, .86, es), pi); m.y = mix(m.y, mix(.55, .0, es), pi); m.z = mix(m.z, 0., pi); m.w = max(m.w, pi * (.035 + .10 * es + .16 * uHierro.z)); } }
 #elif defined PELAJE
   if (vPelo > .02) { float px = length(fwidth(vRp)), a = 1. - smoothstep(.0011, .0030, px), b = 1. - smoothstep(.0028, .0072, px), d = 1. - smoothstep(.0070, .0170, px); if (d > .01) { vec3 f = peinado(vRp); float h = 0.;
       if (a > .01) h += hebra(vRp, f, 520., .0030) * a; if (b > .01) h += hebra(vRp, f, 230., .0066) * b * .62; h = (h + hebra(vRp, f, 95., .0120) * d * .32) * vPelo; c.rgb *= clamp(1. + h * 2.4, .35, 2.1); m.x = clamp(m.x - h * .3, .2, .95);

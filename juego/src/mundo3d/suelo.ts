@@ -21,7 +21,7 @@ const ARENA_GLSL = (globalThis as any).__arenaPapel ? '' : /* glsl */ `    if (c
 `;
 /** La tierra quemada. Era un negro parejo que de noche se leía como un agujero (2 de enero: el mazo del templario dejaba un pozo en el pasto). Ahora es la misma tierra hecha carbón, con sus piedras a la vista, resquebrajada, la ceniza clara juntada a manchones en lo hondo y el borde tostado. `__quemadoNegro` lo de antes. */
 const NEGRO = !!(globalThis as any).__quemadoNegro, QUEMADO_LISO = NEGRO ? '.35' : '.16', QUEMADO_GLSL = NEGRO ? /* glsl */ `vec3 ceniza = mix(vec3(.05, .045, .043), vec3(.2, .19, .185), pow(rn(vec2(q) * vec2(.33, .5)), 3.) * .8 + A.a * .12); col = mix(col, ceniza, quema * (c > 3 ? .72 : .94));`
-  : /* glsl */ `float gq = pow(rn(vec2(q) * vec2(.33, .5)), 3.), ce = clamp(smoothstep(.44, .78, rn(vec2(q) * .055 + 11.)) * (.5 + .5 * gq) * (1.2 - A.a) + gq * .45, 0., .85); vec3 carb = mix(col * vec3(.42, .385, .37) + vec3(.032, .028, .027), vec3(.30, .285, .27), ce * .8); carb *= 1. - .45 * smoothstep(.04, .0, abs(rn(vec2(q) * .085 + 5.) - .5)); col = mix(col, mix(col * vec3(.66, .47, .33), carb, smoothstep(.3, .9, quema)), smoothstep(0., .3, quema) * (c > 3 ? .86 : 1.));`;
+  : /* glsl */ `if (enArena) { col = mix(col, mix(col * vec3(.50, .40, .34), vec3(.115, .095, .085), smoothstep(.55, .85, rn(vec2(q) * .07 + 3.)) * .6), quema); float vi = step(.986, h12(vec2(q) + 7.)) * quema; col = mix(col, vec3(.42, .46, .36), vi * .7); asp = mix(asp, .12, vi); } else { float gq = pow(rn(vec2(q) * vec2(.33, .5)), 3.), ce = clamp(smoothstep(.44, .78, rn(vec2(q) * .055 + 11.)) * (.5 + .5 * gq) * (1.2 - A.a) + gq * .45, 0., .85); vec3 carb = mix(col * vec3(.42, .385, .37) + vec3(.032, .028, .027), vec3(.30, .285, .27), ce * .8); carb *= 1. - .45 * smoothstep(.04, .0, abs(rn(vec2(q) * .085 + 5.) - .5)); col = mix(col, mix(col * vec3(.66, .47, .33), carb, smoothstep(.3, .9, quema)), smoothstep(0., .3, quema) * (c > 3 ? .86 : 1.)); }`;
 const FRAG = /* glsl */ `
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; in vec3 vW, vN; in vec4 vA, vB, vE; uniform sampler2DArray uSC, uSN; uniform sampler2D uEstado, uHuella; uniform vec4 uMapa, uArena; uniform vec2 uRumbo; uniform float uT, uMojado;
 layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;
@@ -42,10 +42,11 @@ ${ARENA_GLSL}    if (uArena.w > .5) { vec2 hu = vW.xz / 64.; float e = 1. / 900.
 ${NIEVE_SUELO.replace(/TIPO_AGUA/g, `${TIPO.agua}.`).replace(/TIPO_SUELO/g, `${TIPO.suelo}.`)}  /* lo que le pasó al mundo: x quemado, y escarcha, z sangre, w brasa viva */
   vec4 E = texture(uEstado, (vW.xz + uMapa.zw) * uMapa.xy); float bn = rn(vec2(q) * .21);
   float quema = smoothstep(.12, .6, E.x + (bn - .5) * .45 * step(.02, E.x));
+${NEGRO ? '' : '  bool enArena = uArena.x > .5 && ((int(uArena.x + .5) >> c) & 1) == 1; if (enArena) quema = smoothstep(.02, 1.15, E.x + (bn - .5) * .6 * step(.02, E.x)) * .9; /* (la arena no se quema: se tuesta, y se pierde de a poco) */'}
 #ifdef NIEVA
   quema *= .22; /* (el calor derrite antes de quemar) */
 #endif
-  if (quema > 0.) { ${QUEMADO_GLSL} asp = mix(asp, .95, quema); pasa *= 1. - quema; n = normalize(mix(n, N, quema * ${QUEMADO_LISO})); }
+  if (quema > 0.) { ${QUEMADO_GLSL} ${NEGRO ? '' : 'if (!enArena) '}asp = mix(asp, .95, quema); pasa *= 1. - quema; n = normalize(mix(n, N, quema * ${QUEMADO_LISO})); }
   if (E.w > .01) { float r = rn3(vec3(vec2(q) * .16, uT * .7)), g = smoothstep(1. - E.w * .75, 1., r * .7 + bn * .45); brilla = max(brilla, g * .9); col = mix(col, vec3(1., .3, .06), g); }
   if (uRayas.w > 0.) { col = mix(col, dot(col, vec3(.3, .59, .11)) * vec3(.92, 1.03, .97), .62); float ry = rayasDe(vW, N.y); col = mix(col, vec3(.66, .64, .53) * (.72 + .5 * A.a), ry); asp = mix(asp, .5, ry); } /* (la cal que dejó cada agua) */
   ${RECUERDO_SUELO}  /* el charco: el agua llena lo hondo de la capa */

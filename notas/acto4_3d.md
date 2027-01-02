@@ -271,10 +271,12 @@ cerrada en un aro corona las dos puertas y el sitio de la silla. Quien haga otra
 | archivo | qué tiene |
 |---|---|
 | `fortin_obras.ts` | `armaObras`, que entrega lo mismo que el gris: lo quieto se junta todo y va por trozos del mapa, lo que cambia va suelto. Los bancos, los platos, los bultos y las lámparas |
-| `fortin_casas.ts` | el casco (techo, costados, frente) y lo de cada dueño, en `FRENTE` y `ADENTRO` |
+| `fortin_casas.ts` | el casco (costados, frente) y lo de cada dueño, en `FRENTE` y `ADENTRO`. Los techos, en `fortin_techo.ts` |
 | `fortin_sala.ts`, `fortin_puerto.ts`, `fortin_alto.ts` | la sala y la fragua / el muro, el barco, el muelle, la cantera y los muros de piedra / todo lo de arriba |
 | `fortin_talla.ts` | `Obrero`: con qué se hace cada cosa (`tepes`, `tablazon`, `seca`, `cuerda`, `trenza`, `aro`, `plomo`, `bloque`, `lomo`, `manto`, `cornisa`, `junta`, `hielos`, `flecos`). Sirve para todo el norte |
 | `fortin_hielo_glsl.ts` | el hielo de las piezas que se ve por dentro. `fortin_luz.ts`, la luna corrida |
+| `fortin_obra_glsl.ts` | el tepe, la tabla, la brasa, el fleco, las lajas del patio y la nieve de los techos, en cuentas |
+| `fortin_vivo.ts` | lo que arde, lo que humea y el aire que tiembla, cuadro por cuadro |
 
 **Tres mañas que sirven para el resto del acto**
 - **La nieve la decide la normal.** El programa posa nieve según la inclinación y la rompe con su grano. En `lona` y en `tablaDe`, `ne` (0 a 1) inclina la normal a propósito: el borde entre lo pelado y lo blanco sale mordido y no recortado. Así están los techos, el muelle y las bardas. Lo que no junta nieve va `seco`.
@@ -288,8 +290,67 @@ postes (en PC). Las casas donde vive alguien echan humo.
 (el tope es 330 y lo más caro es la sala). 16 texturas en el programa que más lleva (`limites.cjs movil` con `ZONAS=a4_fortin`: todo cabe). Al salir queda viva una sola tierra (`vivos.cjs`). Los cuatro bots, bien, con lo nuevo que no se atraviesa (las tinas, el barril de sal, las varas, las costillas y los pies del arco, al final de
 `BULTOS`). En la página de verdad, sin errores: en PC la llegada, la puerta con el petirrojo, el primer plato, la hora del plato, la salida a los Picos y la vuelta, y la mirada del final, y en modo teléfono hasta el primer plato (91 llamadas y 163 mil triángulos).
 
-**Flojo del vestido, dicho.** Nadie de afuera lo miró todavía, y en un teléfono de verdad tampoco. Los vecinos siguen con cuerpos prestados y ropa de otros pueblos: es lo que más desentona. Las pilas de hielo pegadas al muro casi no se ven desde la calle (las tapa el muro), por eso la cara está en la otra. El humo de las casas se
-nota poco. Los escudos no cambian cuando se halla a uno de los siete: lo natural sería darlos vuelta contra la pared, como a los muertos. Desde la mitad de arriba de la explanada hasta la empalizada sigue habiendo más nieve que cosas, a propósito: es el sitio del frío.
+**Flojo del vestido, dicho.** Nadie de afuera lo miró todavía, y en un teléfono de verdad tampoco. Los vecinos siguen con cuerpos prestados y ropa de otros pueblos: es lo que más desentona. Las pilas de hielo pegadas al muro casi no se ven desde la calle (las tapa el muro), por eso la cara está en la otra. Desde la mitad de arriba de la explanada hasta la empalizada sigue habiendo más nieve que cosas, a propósito: es el sitio del frío.
+
+### La segunda mano (2 ene 2027)
+
+El coordinador lo miró de cerca y marcó seis cosas, todas de acabado: rayas blancas de un punto en cada tabla, paredes de confeti, techos recortados, un fuego de conos repetidos, rocas negras con manchas parejas, y el humo y los escudos. Nada se movió de sitio ni se agregó.
+
+| qué | cómo quedó | dónde |
+|---|---|---|
+| **la madera** (muelle, puente, entablado, bancos, mesas) | la veta, el nudo, la rajadura y la junta las hace la tarjeta. La nieve va a manchas blandas que pasan de una tabla a la otra y se borra por donde se pisa | `tablaDe` (`ne` cuánta nieve, `ga` cuánto la gastaron, `pegada` y `sube` para un piso) |
+| **el tepe** | una tira por hilada, con su panza. La tierra es parda, los terrones van en sesgo, y el pasto cuelga en mechones, pardo y gris, todo para el mismo lado, con su sombra | `tepes`, `cesped` (lo que se ve de arriba), `flecos`, `mata` |
+| **los techos** | la nieve es una pieza sola: panza donde pesa, labio que se vence por delante y por los dos hastiales, el costado de la derecha en sombra azul, hundida y tiznada donde sale el humo. Atrás se pierde debajo de la calle de arriba. Cada uno tiene su contorno | `fortin_techo.ts` |
+| **el fuego de la sala** | uno solo de punta a punta: cama de brasa que se aviva con el aire que le pasa, troncos enteros a medio quemar, llamas bajas que corren de un lado al otro y vuelven, y dos o tres que se levantan cada vez en otro sitio. Por el paso del medio la brasa sigue por debajo de las lajas. La luz va detrás de la más alta, y encima el aire tiembla (`__sinTiembla`) | `hogar` en `fortin_sala.ts`, `fortin_vivo.ts` |
+| **la roca** | la pizarra de los Picos, `uPizarra.x` en 2 (en gris: la hora azul ya la pone la luna). Adentro, la misma sin nieve (`C.losa`) | `armaObras`, que la suelta al salir |
+| **las lajas** | cada una de su tamaño, junta fina con barro y hielo sucio, nieve solo hacia el borde. La sala tiene su propio piso (`M.salon`), donde no nieva | `PATIO_SUELO` en `fortin_obra_glsl.ts` |
+| **los escudos** | el del hallado queda dado vuelta: la madera sin pintar, la correa y una cruz de cal, como los platos. Van de izquierda a derecha, del 1 al 7 de `encuentra`. No cuesta ni una llamada: los dos están puestos y se prende uno | `escudo` y `reves` en `fortin_sala.ts`, `X.escudos` |
+| **el humo** | de cada casa donde vive alguien, seguido y acostado por el viento. El de los ahumaderos, negro | `fortin_vivo.ts` |
+
+**Por qué titilaba, que sirve para todas las tierras.** Eran tres cosas juntas. El canto de cada tabla medía menos que un punto y el programa le ponía nieve (ahora la posa solo en lo que mira de verdad para arriba, `desde` en 0,78, y lo fino va `seco`). Las tablas estaban a la misma altura que el piso y la nieve de abajo se asomaba entre una y otra (van un dedo más arriba). Y la pintura de las
+piezas se lee sin suavizar. Lo nuevo sabe cuánto mide un punto (`finaV`: una raya más fina no se corta, se apaga) y va **clavado al punto del mundo** (`clavaV`): si la cámara se corre un pedazo de punto, cada punto sigue leyendo su mismo sitio.
+
+| `node juego/herramientas/acto3d/fortin_titila.cjs pc` (la cámara corrida un tercio de punto: cuánto cambia de 0 a 255, y cuántos puntos saltan) | antes | ahora |
+|---|---|---|
+| la nieve lisa, que es la vara | 0,28 / 0,1 % | 0,29 / 0,1 % |
+| el entablado de Vigdis | 14,4 / 20,7 % | 0,60 / 0,2 % |
+| el puente del muelle | 7,8 / 10,7 % | 0,89 / 1,1 % |
+| las tablas del muelle | 18,2 / 19,3 % | 1,85 / 3,2 % |
+| una pared de tepe | 8,1 / 10,2 % | 1,32 / 0,9 % |
+| un techo | 7,4 / 7,5 % | 0,58 / 0,3 % |
+| el cofre | 8,8 / 6,1 % | 2,73 / 4,1 % |
+| en modo teléfono, el entablado | 46,9 / 45,4 % | 1,10 / 0,6 % |
+
+**Trampas.**
+- **El número de la clase de una pieza puede tener dueño.** La 12 y la 17 son la seda del acto 3, la 13 el fango, la 18 el barro vivo, de la 20 a la 25 y la 29 el recuerdo, y de la 30 en adelante el palacio. Una tabla con el 12 salía con agujeros y parecía sombra: se fueron veinte pasos en eso. Las del Fortín son 14, 15, 16, 19, 26, 27 y 28 (`C` en `fortin_talla.ts`), y de la 11 en adelante el programa no les pone nieve.
+- `k.fo` (lo prende `armaObras`) es lo que cambia para el Fortín solo en el obrero que comparten con los Picos: la piedra, la nieve, la soga, el manto y el carámbano.
+- El círculo de la tarjeta para clavar el dibujo no puede salir de `dFdx` tal cual: con el error de la división, las filas enteras saltan. Es un punto o medio, y nada más.
+
+**Medido.** Lo quieto pesa 270 mil triángulos en PC y 170 mil en el teléfono (antes 260 y 178). A la vista en modo teléfono, la peor es la sala con 282 mil (antes 288). 16 texturas en el programa que más lleva, y todo cabe (`limites.cjs movil`). Los bots, bien.
+
+**Flojo, dicho.** No se vio en un iPhone ni en una tarjeta de verdad. Lo que todavía salta un poco es la trenza de los postes, el borde de los cueros y la soga de los palos (geometría fina, no dibujo). Los cofres quedaron barridos del todo, sin nada de nieve encima. En la sala, el cuerpo de la mesa y los tablones del fondo siguen con la pintura de antes.
+
+### Los cuerpos del Fortín (2 ene 2027)
+
+Sigrun, Vigdis, Hakon y el niño tienen cuerpo propio (llevaban uno prestado: `__fortinPrestados`, antes de cargar, vuelve a eso). Salen del taller de la gente más un guardarropa nuevo, `norte.py`, que es para todo el que viva en el invierno.
+
+| quién | la idea | su oficio (clip) | al hablar |
+|---|---|---|---|
+| `sigrun.py` | el cucharón en el cinto, envuelto como una empuñadura y con su pomo de plomo: la mano izquierda descansa ahí como en una espada. **Siete trenzas, siete plomos**: una por cada explorador que subió (no lo dice nadie). No tiene ningún clip sentada, a propósito | `servir` (1,8 s, un plato) y `anda_sirve`: va por detrás del banco largo con la olla en la zurda y llena los siete, y la cara, todo el rato, hacia la montaña | `quieto_2`: mira la silla por encima del hombro y cuenta los plomos con el pulgar. `asustarse`: desenvaina el cucharón. Con lo que duele mira el fuego (`duele: 'vela'`) |
+| `vigdis.py` | el pellejo de Eirik, con las **mangas vacías** y los hombros de otro; el vestido azul con las rodillas remendadas de arrodillarse | `oir`: de rodillas, la oreja en las tablas. Cuando los pasos se paran, se para ella. Después de `m4_grieta`, `manos`: va a arrodillarse, no, se alisa el vestido, no sabe | `quieto_2`: se mira las manos y las guarda debajo del pellejo de él |
+| `hakon.py` | la zamarra de oveja, el delantal con tres herraduras marcadas a fuego (la mano de cada hijo), la trenza de la barba chamuscada, un solo guante: el de las tenazas | `martillar` (4,62 s): tres golpes cada 1,16 y uno que no da, se queda escuchando. `mira_camino`, y cuando ya sabe, `mira_fuego`. `platos`: cuatro, uno tras otro, sin mirarlos | `saludar` es un golpe de martillo parado en el yunque; `quieto_2`, se endereza y le cruje |
+| `nino_nieve.py` | la camisa del verano en que se quedó, lo único tibio que lleva. **No respira** (`aire` en cero) y no se asusta | `prender`, en puntas de pie, y `sentado`, con los pies colgando en el banco del muelle | `quieto_2`: apenas lo miran da vuelta la cara (`esquiva` en la ficha) y dibuja en la nieve con el dedo gordo |
+| `nieve_nino.py` | lo que queda de él con `m4_nino` en 0: la nieve con su forma, y una bufanda que alguien le puso | quieta, toda en `root` | |
+
+**El aliento.** En el acto 4 se le ve a toda la gente (`gestos3d.ts`), y a él no.
+
+**Lo que enganchan** (una línea en cada uno): `actores.ts` (`entra` en la ficha: el que está de rodillas se para antes de hacer otra cosa y mientras tanto no gira; `esquiva`; los clips `anda...` para andar con algo en las manos), `gente3d.ts` (`cuerpo` en un puesto: otro cuerpo en su lugar), `charla_gente.ts` (`mira` y `duele`), `gestos_fortin.ts` (lo que suena y salta), `guion_fortin.ts` (`UNO`: los que sirven de a un plato; `lleva`: la olla y los platos aparecen al salir por la trampa), `fortin_casas.ts` (las marcas de las
+tablas, giradas: está de costado a la cámara, que de espaldas era un bulto, y a lo largo de por donde él camina).
+
+**`norte.py`, para los vecinos.** `foca` y `anillos` (la piel de foca: los anillos son piezas con el borde que se pierde, pintados se corren), `greca` y `aro` (guardas tejidas de verdad: `copo`, `rombo`, `diente`, `onda`, `punto`), `vellon`, `vellon_tela` y `bordes` (el pelo para adentro que asoma; con `rollos`, el borde dado vuelta: sin él las hebras parecen dientes), `plomo` y `trenza_plomo`, `saya` (lo que ocupa una falda debajo de una capa: sin eso se le sale por atrás), `frio` (las manos cuarteadas), `descalzo`, `ralea` (menos
+cuadros en lo lento: 60 KB).
+
+**Lo que costó.** La hora azul se come el rojo: un ocre parejo sale verde y una foca gris, celeste, así que todo va un punto más cálido de lo que se quiere ver. Para quien tiene la espalda vencida los lugares de la mano se dicen derechos y no desde el pecho (`mm` en `hakon.py`): desde el pecho caían detrás del cuerpo. El yunque está a 0,50 m: él se dobla entero para pegarle.
 
 ### Lo que falta
 

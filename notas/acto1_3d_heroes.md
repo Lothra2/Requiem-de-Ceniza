@@ -150,6 +150,14 @@ programas y ninguno al lanzar. Los 24 activos de Lavit y los 30 de Rick se viero
 
 **Lo flojo**: nadie los vio en un iPhone ni en un PC con tarjeta, y nadie los oyó. El guiño de la moneda y el de la bandolera casi no se ven a la escala del juego.
 
+**El Ojo del tifón, rehecho (2 ene 2027).** Eran medias lunas blancas y macizas flotando arriba de él: no parecían viento. Un tifón no se ve, se ve lo que arrastra, y eso es lo que hay ahora (`mundo3d/tifon3d.ts`, `__tifonLunas` antes de cargar deja lo de antes, que sigue en `poderes_monje3d.ts`).
+- **La pared**: mechones de cuatro o cinco hilos finos y rotos, cada uno a su altura y a su paso, que nacen, corren y se acaban sin volver al mismo sitio. Ninguno da más de un cuarto de vuelta ni llega a seis puntos de ancho (su brazo tiene siete), y van ladeados y en espiral: con las vueltas parejas parecían órbitas. Más abajo el polvo pegado al piso, la lluvia torcida, 44 hojas de malla y 9 astillas en el teléfono (100 y 18 en el PC). Todo el aire es una sola llamada y se mueve en la tarjeta. Sobre la arena el aire se ve por lo oscuro que lleva, no por lo claro.
+- **El ojo**: adentro no le cae una gota, no se le mueve la ropa (`Actor.calma`) y le cae la claridad del cielo. Nada le pasa por delante: lo que cruza entre él y quien mira se abre alrededor de su cuerpo (`hueco`).
+- **El viento es de verdad**: `comunes.uTifon` (dónde, con qué fuerza, hasta dónde) lo leen la hierba, las telas del mapa y la lluvia. El pasto se acuesta girando. Sirve para cualquier cosa que gire.
+- Cada dos o tres segundos salta un relámpago chico por dentro de la pared, siempre del lado de atrás. A los que tritura les da el tajo del aire para donde gira.
+- **Medido**: al acabarse se apaga en medio segundo y a los tres no queda nada (ni hojas, ni madera, ni viento). 70 poderes al azar en modo teléfono sin un error, y en un iPhone cabe todo (`limites.cjs`). Las tiras: `HEROE=monje raros.cjs <salida> tifon [zona] [movil|pc]`.
+- **Lo flojo**: nadie lo vio en un iPhone. De día en las Dunas se ve menos tupido que de noche en el pasto. Los hilos no saben de paredes: en una cripta angosta las cruzan. Los sonidos son los de antes.
+
 **Pruebas**: `banco.cjs` con `QS='heroe=monje&zona=a2_dunas'` (el reloj en la mano), `inventario.cjs` (las prendas con el ratón de verdad), `misiones.cjs` y `misiones2.cjs` con `HEROE=`, `elige_fotos.cjs` (la pantalla de elegir) y
 `sim.mjs` (cuántas pociones y muertes por cada cien bajas, por clase; la tabla `CLASE` de `nivel3d.ts` es lo que le toca a cada una).
 

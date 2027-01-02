@@ -111,7 +111,7 @@ export class Cierre3 {
   /** lo que suma la segunda mano */ nuevo: { trae(): Promise<void>; limpia(): void; tira(): void } | null = null;
   get toma(): TomaC { return this.tomas[this.i]; }
   /** En qué segundo la sábana tapa el cuadro entero: ahí se van. */ TAPA() { return 2.66; }
-  de(q: string): Figura { let f = this.gente.get(q); if (!f) this.gente.set(q, (f = new Figura(m3.M!, q, this.gente.size, q === 'hija' ? 'al2_nina' : 'noche_' + q))); return f; }
+  de(q: string): Figura { let f = this.gente.get(q); if (!f) { this.gente.set(q, (f = new Figura(m3.M!, q, this.gente.size, q === 'hija' ? 'al2_nina' : 'noche_' + q))); if (q === 'nino' && !G.__cierre3Primera) f.talla = 0.9; /* (seis años: la toma de la puerta es a la altura de sus ojos) */ } return f; }
   /** Prepara un rincón de la ciudad: con el recuerdo encima si a ese lo soltó, como quedó si no. */
   sitio(x: number, z: number, vivo: boolean, h: object) { const a = this.alba!; a.selva = 0; a.cola = -99; a.hoja = null; a.sinHoja = false; a.y = AGUA.baja; Object.assign(a.memo, { x, z, r: vivo ? 300 : -60, ancho: 20, lava: -99 }); Object.assign(a.hora, { rumbo: 150, alto: 12, sol: 1, frio: 0, niebla: 1, exp: 1 }, h); this.jc.heroe.x = x; this.jc.heroe.y = z; this.nuevo?.limpia(); for (const f of this.gente.values()) { f.quita(pintor()); f.seca = 0; f.va = -1; f.conSombra = true; } a.c.vuela(0, -80, 0, 0, 0); for (const k of ['nahue', 'ves', 'oya', 'ixel']) { const m = this.m[k]; if (m) { m.x = m.y = -300; const ac = m3.M!.actores.get(m as any); if (ac) ac.actua = null; } } }
   /** Los que se salvaron, en la azotea de la esquina, mirando para el río. */

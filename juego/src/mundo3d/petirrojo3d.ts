@@ -15,7 +15,7 @@ export class Petirrojo {
   c: Cuerpo; x = 0; y = -80; z = 0; giro = 0; /** cuánto hielo tiene encima */ escarcha = 0; /** el párpado, de 0 a 1 */ parpado = 0; private L: Lanza; private gusto = 2; private miro = { t: 0, g: 0, a: 0, G: 0, A: 0 }; private cie = 9; private parp = 1.5;
   static async trae(M: Mundo3D, talla = 1): Promise<Petirrojo | null> { const md = await pedirModelo('petirrojo'); return md && !G.__sinPetirrojo ? new Petirrojo(M, md, talla) : null; }
   constructor(public M: Mundo3D, md: Modelo, talla = 1) {
-    const c = (this.c = new Cuerpo(md, { tipo: TIPO.cuerpo, talla })); (c.u.uAla.value as T.Vector4).set(0, 0, 0, 0); (c.o as any).boundingSphere = c.esf; this.L = { o: c.o, m: c.m, s: c.s, gs: vestida(md, 1, 1), esf: c.esf }; M.escena.add(c.o); (G.__pintor3d as Pintor).lanzan.push(this.L); c.pon('posado', 0);
+    const c = (this.c = new Cuerpo(md, { tipo: TIPO.cuerpo, talla })); (c.u.uAla.value as T.Vector4).set(0, 0, 0, -1); (c.o as any).boundingSphere = c.esf; this.L = { o: c.o, m: c.m, s: c.s, gs: vestida(md, 1, 1), esf: c.esf }; M.escena.add(c.o); (G.__pintor3d as Pintor).lanzan.push(this.L); c.pon('posado', 0);
   }
   /** Un cuadro, mandado: qué hace y en qué segundo de eso. `mira`: la cabeza, de costado y para arriba, encima de lo que hace. */
   manda(dt: number, hace: HacePajaro, t: number, op: { mira?: [number, number]; inclina?: number; ladeo?: number } = {}) {

@@ -18,7 +18,7 @@ export const CAZA_VM = /* glsl */ `#ifdef PLUMAJE
 #endif
 `;
 export const CAZA_FD = /* glsl */ `#ifdef PLUMAJE
-in vec3 vRq; in vec2 vPl; uniform vec4 uAla; /* x cuánto arden las puntas, y ceniza que se apaga (se muere), z párpado, w latido */
+in vec3 vRq; in vec2 vPl; uniform vec4 uAla; /* x cuánto arden las puntas, y ceniza que se apaga (se muere), z párpado, w latido (menos que 0: el párpado es de pluma, el petirrojo) */
 #endif
 #ifdef HERIDA
 in vec3 vRh; uniform vec4 uHerida, uHeridaE; uniform vec2 uHeridaL;
@@ -26,7 +26,7 @@ in vec3 vRh; uniform vec4 uHerida, uHeridaE; uniform vec2 uHeridaL;
 `;
 export const PLUMA_FM = /* glsl */ `#ifdef PLUMAJE
   { int q = int(vParte + .5); float u = vPl.x, v = vPl.y * 2. - 1.;
-    if (q == 18) { if (u > 1.04 - uAla.z * 1.08) { c.rgb = vec3(.26, .25, .235); m.w = 0.; m.x = .62; } }
+    if (q == 18) { if (u > 1.04 - uAla.z * 1.08) { c.rgb = uAla.w < 0. ? vec3(.120, .050, .018) : vec3(.26, .25, .235); m.w = 0.; m.x = .62; } }
     else if (q > 11 && q < 18) { float pu = fwidth(u), pv = fwidth(v), av = abs(v), t0 = rn3(vRq * 9.);
       float ba = sin((u * 84. + av * 15.) * 6.2832) * (1. - smoothstep(.0028, .0062, pu)); c.rgb *= 1. + .11 * ba; n = normalize(n + .10 * ba * vec3(.5, .2, -.5));
       float ca = q == 17 ? 0. : smoothstep(.085 + pv, .02, av) * (1. - smoothstep(.10, .34, pv)) * smoothstep(1., .7, u); if (q == 17) { float f = u * 3.4, r = floor(f), x = fract(vRq.x * 34. + .5 * mod(r, 2.)) - .5, e = fract(f - 1.3 * x * x), k = 1. - smoothstep(.16, .42, fwidth(f)); c.rgb *= 1. + k * ((smoothstep(.0, .3, e) - .72) * .42 + .22 * smoothstep(.8, .97, e)); } c.rgb = mix(c.rgb, q == 14 || q == 16 ? c.rgb * .45 : vec3(.36, .33, .29), ca * .8);

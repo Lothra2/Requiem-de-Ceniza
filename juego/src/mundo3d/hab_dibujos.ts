@@ -1,5 +1,5 @@
 // Lo que cada uno puede llegar a ser, tallado del otro lado de la losa. Cada clase tiene su dibujo, con sus tres ramas y sus treinta poderes en el orden de siempre: la arcanista un rayo que parte la piedra en tres, Rick un hombre sentado
-// con sus canales, Lavit un alambique de vidrio y cobre, la cazadora un ciervo con las astas abiertas, el templario una grulla de guardia. Las clases que todavía no tienen cuerpo llevan la tracería del retablo; cuando les llegue su ronda, su dibujo se suma en `DIBUJOS`.
+// con sus canales, Lavit un alambique de vidrio y cobre, la cazadora un ciervo con las astas abiertas, el templario una grulla de guardia, el berserker el último barco. Las clases que todavía no tienen cuerpo llevan la tracería del retablo; cuando les llegue su ronda, su dibujo se suma en `DIBUJOS`.
 // Cada dibujo dice dónde va cada sello y por dónde pasa cada canal, en dos tamaños: el alto (PC y iPad, sobre 306 x 368) y el bajo (el teléfono, sobre 390 x 365, con sellos de 44).
 import { HABILIDADES, TIERS, type Habilidad } from '../datos/clases';
 import { azar, curva, MAT, quebrada, recorta, type Cincel, type Hueso, type V2 } from './hab_talla';

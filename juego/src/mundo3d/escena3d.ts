@@ -91,7 +91,7 @@ const SIEMBRA = () => (calidad.puede ? 1.7 : undefined);
 /** Los ganchos de las pruebas (`window.__selva3`...) no se quedan con una tierra vieja: cada uno abraza el mundo entero, de 100 a 250 MB, hasta que alguien lo suelta. Al salir se van los de esta lista y todo objeto con el nombre
  *  terminado en el número de su acto (menos los de las películas, que son fijos). Lo vigila `vivos.cjs`: después de cruzar las tierras que sean tiene que quedar viva una sola. */
 const DE_LA_TIERRA = ['__sombraSol', '__alq', '__monje3d', '__noche', '__noche3', '__deEsaNoche', '__madreViva', '__embVivo'];
-SUELTAN.push(() => { const G = globalThis as any; for (const k of [...DE_LA_TIERRA, ...Object.keys(G).filter((k) => /^__(?!cierre)[a-z]{4,}[3-7]$/.test(k) && typeof G[k] === 'object')]) if (G[k]) G[k] = undefined; });
+const sinGanchos = () => { for (const k of [...DE_LA_TIERRA, ...Object.keys(G).filter((k) => /^__(?!cierre)[a-z]{4,}[3-7]$/.test(k) && typeof G[k] === 'object')]) if (G[k]) G[k] = undefined; }; /* (al final de `tira`: antes, el que pregunta «¿el gancho es mío?» para despedirse ya no lo encontraba, y quedaba peor) */
 /** (afuera de `arma` a propósito: adentro se quedaba abrazado al primer mundo entero, 115 MB que nunca se soltaban) */
 const ralea = (q: { hierba: number }) => { tupida = q.hierba; m3.M?.siega(); };
 /** Los libros de piezas de otras tierras que ya no caben. */
@@ -176,7 +176,7 @@ export class Mundo3D {
   cajaDe(p: { k: string; n: number }): [number, number, number, number] { let c = this.cajas.get(p.n); if (c) return c; const q = this.pz.libro.piezas[p.k]?.c ?? [-8, -8, 0, 8, 8, 24]; c = [1e9, 1e9, -1e9, -1e9]; for (const x of [q[0], q[3]]) for (const y of [q[1], q[4]]) for (const z of [q[2], q[5]]) { const X = x - y, Y = (x + y) / 2 - (z * PUNTOS_ALTO) / 16; c[0] = Math.min(c[0], X); c[1] = Math.min(c[1], Y); c[2] = Math.max(c[2], X); c[3] = Math.max(c[3], Y); } this.cajas.set(p.n, c); return c; }
   /** Lo que se dibuja encima del mundo, en el lienzo del juego. */
   encima: ((c: CanvasRenderingContext2D, j: Juego, aPant: (x: number, y: number) => [number, number]) => void) | null = null;
-  tira(rehace = false) { if (!rehace) for (const f of SUELTAN) f(); for (const [e, a] of [...this.actores]) this.saca(e, a); this.suelo.suelta(); this.pz.suelta(); this.hierba.suelta(); this.lluvia.suelta(); this.estado.tira(); this.llamas.malla.geometry.dispose(); this.motas.malla.geometry.dispose(); for (const e of this.extra) e.tira?.(); }
+  tira(rehace = false) { if (!rehace) for (const f of SUELTAN) f(); for (const [e, a] of [...this.actores]) this.saca(e, a); this.suelo.suelta(); this.pz.suelta(); this.hierba.suelta(); this.lluvia.suelta(); this.estado.tira(); this.llamas.malla.geometry.dispose(); this.motas.malla.geometry.dispose(); for (const e of this.extra) e.tira?.(); if (!rehace) sinGanchos(); }
 }
 /** La luz que lleva la arcanista en la vara, y a qué color se va mientras conjura. */
 /** Las esculturas nuevas y la pieza vieja en cuyo lugar van: [clave, cuerpo, variante, hacia dónde mira]. */

@@ -6,7 +6,7 @@ import { ARMA_FD, ARMA_FM, ARMA_VD, ARMA_VM } from './armas3d_glsl';
 import { PELO_FD, PELO_FM, PELO_MOJA, PELO_VD, PELO_VM } from './pelaje_glsl';
 import { CAZA_FD, CAZA_VD, CAZA_VM, HERIDA_FM, PLUMA_FM } from './caza_glsl';
 import { SEDA_FM } from './seda_glsl';
-import { FANGO_FM } from './fango_glsl';
+import { FANGO_FM } from './fango_glsl'; import { BARRO_VIVO_FD, BARRO_VIVO_FM, barroV } from './barro_vivo_glsl';
 import { COTA_FD, COTA_FM } from './cota_glsl';
 import { RECUERDO, RECUERDO_FD, RECUERDO_FM, RECUERDO_GLSL, RECUERDO_VD, RECUERDO_VM } from './recuerdo_glsl';
 
@@ -14,7 +14,7 @@ export const TIPO = { pieza: 0, suelo: 40, hierba: 80, agua: 120, cuerpo: 160, h
 
 /** Lo que comparten todos los programas: el reloj, el viento, el estado del mundo (quemado, hielo, sangre, agua) y el tamaño del mapa. */
 export const comunes = {
-  uT: { value: 0 }, /** cuánto es de día (0 a 1, lo pone luz.ts): a pleno sol el acero oscurece el canto (cota_glsl.ts) */ uClaro: { value: 0 }, uViento: { value: new T.Vector4(0.7, 0.3, 0.5, 0) }, uEstado: { value: null as T.Texture | null }, uMapa: { value: new T.Vector4(1, 1, 0, 0) }, uAlto: { value: null as T.Texture | null }, uAtlas: { value: null as T.Texture | null }, uAtlasT: { value: new T.Vector2(1, 1) },
+  uT: { value: 0 }, /** el pulso de la Madre en el barro de su casa (barro_vivo_glsl.ts) */ uBarroV: barroV, /** cuánto es de día (0 a 1, lo pone luz.ts): a pleno sol el acero oscurece el canto (cota_glsl.ts) */ uClaro: { value: 0 }, uViento: { value: new T.Vector4(0.7, 0.3, 0.5, 0) }, uEstado: { value: null as T.Texture | null }, uMapa: { value: new T.Vector4(1, 1, 0, 0) }, uAlto: { value: null as T.Texture | null }, uAtlas: { value: null as T.Texture | null }, uAtlasT: { value: new T.Vector2(1, 1) },
   /** lo alto que se corta delante del que juega: desde qué altura, qué tan cerca de uno (x + z) y si se corta */ uCorta: { value: new T.Vector3(1e6, 0, 0) }, uRuido: { value: null as T.Texture | null }, uSC: { value: null as T.Texture | null }, uSN: { value: null as T.Texture | null }, /** la ventana: el héroe (punto del mundo dibujado x, y; hondura) y qué tan abierta */ uVentana: { value: new T.Vector4(0, 0, 0, 0) }, /** medio ancho y medio alto de la ventana, en puntos del dibujo */ uVentanaR: { value: new T.Vector2(46, 60) }, /** cuánto musgo cría la roca (nada bajo tierra) */ uMusgo: { value: 1 }, /** la cámara de cine: su lugar, y 1 si está a ras del piso */ uOjo: { value: new T.Vector4(0, 0, 0, 0) }, uPisa: { value: Array.from({ length: 12 }, () => new T.Vector4(0, -99, 0, 0)) },
   /** el desierto (desierto3d.ts): qué huecos son arena (bits), cuánto corre, cuánto destella y si hay huellas; hacia dónde sopla; y la lámina de las huellas */ uArena: { value: new T.Vector4(0, 0, 0, 0) }, uRumbo: { value: new T.Vector2(1, 0) }, uHuella: { value: null as T.Texture | null },
   /** el agua de la tierra (agua3d.ts): a cuánto está, hasta dónde mojó, hasta dónde llega el verdín viejo y si va subiendo; y en qué rectángulo */ uAguaN: { value: new T.Vector4(-99, -99, -99, 0) }, uAguaR: { value: new T.Vector4(0, 0, 0, 0) }, /** las rayas de cal que deja el agua en la roca (inundadas_luz.ts): a qué tres alturas, y cuánto se ven */ uRayas: { value: new T.Vector4(0, 0, 0, 0) },
@@ -156,7 +156,7 @@ vec4 sarga(vec2 p) {
 #endif
 layout(location = 0) out vec4 g0; layout(location = 1) out vec4 g1; layout(location = 2) out vec4 g2;
 ${RUIDO_GLSL}${MOJA_GLSL}
-${ARMA_FD}${PELO_FD}${CAZA_FD}${COTA_FD}${RECUERDO_FD}void main() {
+${ARMA_FD}${PELO_FD}${CAZA_FD}${COTA_FD}${RECUERDO_FD}${BARRO_VIVO_FD}void main() {
   vec4 c = vC, m = vM; vec3 n = normalize(vN); float ao = c.a;
 #ifdef PARTES
   m.w *= mix(1., uPrende, vPrende); c.rgb = mix(c.rgb, uPrendeC.rgb, vPrende * uPrendeC.a);
@@ -174,7 +174,7 @@ ${PELO_FM}${PLUMA_FM}${CRECE_FM}#ifdef PIEZA
       if (cl == 2) { vec3 R = vec3(.7071, 0., -.7071), U = normalize(vec3(-.25, 1., -.25)); n = normalize(n * 1.2 - R * hp * .7 + U * hq * .7); float mu = smoothstep(.45, .8, n.y + (A.a - .5) * .5 + (rn3(vW * .7) - .5) * .7); vec4 M = texelFetch(uSC, ivec3(k, 3), 0); c.rgb = mix(c.rgb, M.rgb * vec3(.85, .95, .8), mu * .85 * uMusgo); }
       else { vec3 dx = dFdx(vW), dy = dFdy(vW); vec2 ux = dFdx(vUv), uy = dFdy(vUv); float de = ux.x * uy.y - ux.y * uy.x; if (abs(de) > 1e-6) { vec3 Tg = normalize((dx * uy.y - dy * ux.y) / de), Bg = normalize((dy * ux.x - dx * uy.x) / de); n = normalize(n - Tg * hp * .8 - Bg * hq * .8); } } } }
 #endif
-${SEDA_FM}${FANGO_FM}${RECUERDO_FM}  float mece = 0.;
+${SEDA_FM}${FANGO_FM}${BARRO_VIVO_FM}${RECUERDO_FM}  float mece = 0.;
 #ifdef PIEZA
   if (vClase < 9.5) { /* nada sale de un pote de pintura: el azul y el rojo puros de las piezas de antes se apagan hasta parecer algo que estuvo años bajo la lluvia */
     if (c.g > c.r * 1.12 && c.g > c.b * 1.25) { float r = rn3(vW * vec3(7., 9., 7.)), q = rn3(vW * 2.3), k = smoothstep(1.12, 1.6, c.g / max(c.r, .002)); c.rgb = mix(c.rgb, mix(vec3(.05, .056, .026), vec3(.15, .16, .068), r * .75 + q * .35), .97 * k * (1. - m.w)); n = normalize(n + (vec3(r, rn3(vW * 6. + 9.), rn3(vW * 6. + 21.)) - .5) * .9 * k); } /* (el musgo es una alfombra dispareja, no un plato verde) */

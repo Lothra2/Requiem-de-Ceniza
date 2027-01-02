@@ -1,0 +1,139 @@
+{
+ "id": "madre_cienaga",
+ "talla": 1.0,
+ "alto": 4.6,
+ "peso": 9.0,
+ "nota": "La Madre Ciénaga, la del Vientre. Una sola. No camina: el juego la recorre con el reloj de cada ataque (madre_viva.ts), que también le planta las manos, le da materia (madre_glsl.ts) y le abre el vientre.",
+ "cortes": false,
+ "notaCortes": "al morir corre morir_1 entero",
+ "variantes": [
+  {
+   "n": "madre",
+   "grupos": [1, 2],
+   "peso": 1,
+   "talla": 1.0,
+   "unica": true
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": ["pelo_fl_1", "pelo_fl_2", "pelo_fl_3", "pelo_fl_4"],
+   "rigidez": 20,
+   "peso": 1.0,
+   "viento": 0.25,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["pelo_fr_1", "pelo_fr_2", "pelo_fr_3", "pelo_fr_4"],
+   "rigidez": 20,
+   "peso": 1.0,
+   "viento": 0.25,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["pelo_gl_1", "pelo_gl_2", "pelo_gl_3", "pelo_gl_4"],
+   "rigidez": 17,
+   "peso": 1.0,
+   "viento": 0.25,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["pelo_gr_1", "pelo_gr_2", "pelo_gr_3", "pelo_gr_4"],
+   "rigidez": 17,
+   "peso": 1.0,
+   "viento": 0.25,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["pelo_b1_1", "pelo_b1_2", "pelo_b1_3", "pelo_b1_4"],
+   "rigidez": 15,
+   "peso": 1.0,
+   "viento": 0.25,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["pelo_b2_1", "pelo_b2_2", "pelo_b2_3", "pelo_b2_4"],
+   "rigidez": 15,
+   "peso": 1.0,
+   "viento": 0.25,
+   "freno": 0.35
+  },
+  {
+   "huesos": ["pelo_b3_1", "pelo_b3_2", "pelo_b3_3", "pelo_b3_4"],
+   "rigidez": 15,
+   "peso": 1.0,
+   "viento": 0.25,
+   "freno": 0.35
+  }
+ ],
+ "luces": {},
+ "mira": {
+  "huesos": {
+   "neck_01": 0.0
+  },
+  "giroMax": 1,
+  "alzaMax": 1
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.3
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.4,
+    "cada": [12, 24],
+    "veces": [1, 1]
+   }
+  ],
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.15
+  },
+  "atacar": [
+   {
+    "clip": "tambor_2",
+    "mezcla": 0.1
+   },
+   {
+    "clip": "tambor_3",
+    "mezcla": 0.1
+   }
+  ],
+  "lanzar": {
+   "clip": "escupir",
+   "mezcla": 0.08
+  },
+  "dormir": {
+   "clip": "dormida",
+   "mezcla": 0.0,
+   "sale": "despertar"
+  },
+  "despertar": {
+   "clip": "despertar",
+   "mezcla": 0.0
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.05
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.05
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.2
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.12,
+    "queda": true
+   }
+  ]
+ }
+}

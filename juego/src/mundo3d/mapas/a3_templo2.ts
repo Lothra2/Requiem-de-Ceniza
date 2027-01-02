@@ -17,7 +17,7 @@ export function plano(def: DefZona, semilla: number): Plano {
   const p = new Plano(def, 'a3_templo2', '', semilla, { W, H }), C = vientre(); anotaVientre(); p.extra.gris = true; p.extra.parejo = 0.4; p.extra.terrazas = 7;
   for (let i = 0; i < W * H; i++) { p.cel[i] = C.cel[i]; p.mat[i] = C.mat[i]; } p.extra.altura = (x: number, y: number) => C.alto[y * W + x];
   p.punto('1', ...q2(LLEGA)).salida('a3_templo1', '1', 'sube', [1, 0], 6); for (const e of ['arriba', 'portal', 'centro']) p.entrada(e, q2(LLEGADA)); CUARTOS.forEach((q, i) => p.punto(String.fromCharCode(65 + i), ...q2(q.c)));
-  p.jefe = { cx: Math.floor(MADRE[0]), cy: Math.floor(MADRE[1]), r: RUEDO }; p.extra.despierta = 17; p.extra.miraJefe = [0, 1]; p.extra.radioJefe = 3.2; p.extra.jefeSolo = true; p.extra.visteJefe = 'trol_pantano';
+  p.jefe = { cx: Math.floor(MADRE[0]), cy: Math.floor(MADRE[1]), r: RUEDO }; p.extra.despierta = 17; p.extra.miraJefe = [0, 1]; p.extra.radioJefe = 3.2; p.extra.jefeSolo = true; p.extra.visteJefe = (globalThis as any).__madrePrestada ? 'trol_pantano' : 'madre_cienaga';
   // ------------------------------------------------------------------ los lugares
   const en = (id: string) => q2(cuarto(id).c), canal = CAMINOS.find((q) => q.id === 'canal')!.P[3];
   p.lugar(en('garganta'), 9, N('La Bajada Tibia', 'The Warm Descent'), N('La piedra suda. Más abajo ya no es de piedra.', 'The stone sweats. Further down it is no longer stone.'), 'hito').lugar(en('primero'), 11, N('El Primero', 'The Firstborn'), N('Está atado a la pared, como estuvimos todos.', 'He is tied to the wall, as all of us once were.'), 'hito')

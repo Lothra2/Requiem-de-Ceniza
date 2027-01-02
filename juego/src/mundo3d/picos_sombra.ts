@@ -17,7 +17,7 @@ void main() { vec2 p = uO + vUv * uQ.x; float y = alto(p), e = .6; vec3 N = norm
 
 interface Lamina { o: T.WebGLRenderTarget; /** de dónde a dónde: la esquina y el lado, en celdas */ x: number; z: number; lado: number; d: T.Vector3 }
 export class SolHorneado {
-  /** La lámina y dónde va: lo que lee luz.ts. */ t: T.Texture | null = null; m = new T.Vector4(); private sol = new T.Vector3(); private todo: Lamina | null = null; private aca: Lamina | null = null; private r: T.WebGLRenderer | null = null; private falta = 24; private n = 0; private al: T.DataTexture | null = null; private S: T.Scene | null = null; /** lo que se usa mientras el sol se corre: desde dónde mira, y lo quieto */ private ls: T.WebGLRenderTarget | null = null; private E: T.Scene | null = null; private nE = 0; private calma = 0; private mat: T.RawShaderMaterial | null = null;
+  /** La lámina y dónde va: lo que lee luz.ts. */ t: T.Texture | null = null; m = new T.Vector4(); private sol = new T.Vector3(); private todo: Lamina | null = null; private aca: Lamina | null = null; private r: T.WebGLRenderer | null = null; private falta = 6; private n = 0; private al: T.DataTexture | null = null; private S: T.Scene | null = null; /** lo que se usa mientras el sol se corre: desde dónde mira, y lo quieto */ private ls: T.WebGLRenderTarget | null = null; private E: T.Scene | null = null; private nE = 0; private calma = 0; private mat: T.RawShaderMaterial | null = null;
   /** `sol`: dónde queda quieto en esta tierra. */
   constructor(private M: any, sol: T.Vector3) { this.sol.copy(sol).normalize(); }
   /** Algo grande cambió de sitio. */ otra() { this.falta = 2; }

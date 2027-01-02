@@ -422,6 +422,7 @@ export function kitTope(j: Juego, v: Ent, total: number): number {
 }
 /** (jefes 6 y 7) El daño que corre solo (veneno, sangrado, quemadura) contra un jefe con kit que pide `dotTope` pasa por su aguante. */
 export function kitDot(j: Juego, m: Monstruo, dano: number): number {
+  { const pi = (m as any).piso3d as number | undefined; if (pi && m.vida - dano < pi) return Math.max(0, m.vida - pi); } // (ver `piso3d` en mundo.ts)
   const e = (m as any).kit as Estado | undefined; if (!e?.k.dotTope || dano <= 0 || G.__dotLibre || !kitDe(m)) return dano;
   return kitTope(j, m, dano);
 }

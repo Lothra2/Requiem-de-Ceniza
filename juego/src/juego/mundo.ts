@@ -873,7 +873,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   if (total > 0 && g.fuente && g.fuente !== v) { const sx = v.x - g.fuente.x, sy = v.y - g.fuente.y, sl = Math.hypot(sx, sy) || 1; v.sacud = { dx: sx / sl, dy: sy / sl, t: j.t, k: Math.max(0.5, Math.min(1.8, sensacionDe(g.fuente).peso / sensacionDe(v).peso)), f: total / Math.max(1, v.vidaMax), crit }; }
   if (v.tipo === 'heroe') total = topeRafaga3d(j.t, v.vidaMax, g.fuente, golpeArea && !g.fuente, total); // (en 3D nadie mata de un toque ni de una ráfaga: mundo3d/nivel3d.ts)
   (globalThis as any).__danoDado?.(v, g, total); // (pruebas: t3500 reparte el daño que recibe el jefe por quién lo hizo)
-  v.vida -= total;
+  v.vida -= total; { const pi = (v as any).piso3d as number | undefined; if (pi && v.vida < pi) v.vida = pi; } /* (la Novia, mientras está entera en su reflejo: mundo3d/palacio_novia.ts) */
   v.destello = 0.12;
   if (total > 0) {
     if (g.parte === undefined || Math.round(total) >= 1) numero(j, v, total, v.tipo === 'heroe' ? '#ff4040' : crit || nucleo ? '#ffe040' : COLOR_ELEM[g.elem], crit || nucleo, g.parte !== undefined && g.parte < 2 && v.vida > 0, { elem: g.elem, f: total / Math.max(1, v.vidaMax), crit: crit || nucleo, mata: v.tipo !== 'heroe' && v.vida <= 0, ...haciaPant(v, g.fuente) }); // el golpe que mata se lee en tamaño normal (la vida ya viene descontada)

@@ -1092,9 +1092,10 @@ es un disco. No se jugó con las manos ni se oyó.
 - De lejos un palo de 3 cm no existe: la lanza, la pértiga y los mazos van al doble de gruesos que en la vida.
 - Un corte por altura para «armarse del piso» se comía las puntas de todo lo que mide más que la persona (la lanza, la pértiga, las plumas).
 - Dos que se dan la mano con caminos propios no se la dan: el niño va por donde pasó ella un tercio de segundo antes.
+- Que una malla exista no es que se vea: el charco cabía entero debajo de la falda y solo se supo restando dos cuadros, uno con él y otro sin él.
 - Lo que se arma en la tarjeta la primera vez se arma al llegar a la tierra, abajo del piso, no en el primer golpe del tambor.
 
-**Flojo.** Nadie lo vio en un iPhone ni con una tarjeta de verdad. Las pisadas casi no se ven en la calle mojada (en los techos sí). El barquero rema casi siempre tapado por los muros del canal: se le ve el sombrero y la pértiga. Los remates de la tela del capisayo y del pelo son tiras, y muy de cerca se nota. Los pies arrastran un poco cuando la zancada se estira en una esquina. El torno, el salto del ladrón y el que llega tarde al muelle se miraron poco. Falta la Novia.
+**Flojo.** Nadie lo vio en un iPhone ni con una tarjeta de verdad. El charco y las pisadas se ven en la calle como un brillo, y en los techos claros casi nada. El barquero rema casi siempre tapado por los muros del canal: se le ve el sombrero y la pértiga. Los remates de la tela del capisayo y del pelo son tiras, y muy de cerca se nota. Los pies arrastran un poco cuando la zancada se estira en una esquina. El torno, el salto del ladrón y el que llega tarde al muelle se miraron poco. Falta la Novia.
 
 ## El agua viva (1 ene 2027)
 

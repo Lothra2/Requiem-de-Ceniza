@@ -13,8 +13,8 @@ const CUATRO = !(globalThis as any).__sinCazadora3d; if (CUATRO) { SITIOS.arcani
 // y Lavit ceden un poco, la mesa se arrima a él y el carromato se va. `__sinTemplario3d` los cuatro de antes, cada cosa en su sitio)
 const CINCO = CUATRO && !(globalThis as any).__sinTemplario3d; if (!(globalThis as any).__sinTemplario3d) { SITIOS.templario = { f: 1.5, d: 8.15, mira: 34 }; if (CUATRO) { SITIOS.arcanista.d = -6.45; SITIOS.cazadora.d = -3.1; SITIOS.alquimista = { f: 0.6, d: 4.9, mira: 29 }; } }
 // (2 ene 2027: y con él, seis. El berserker es el único que tiene hambre: se sienta pegado al fuego, a su izquierda, y asa una pierna en la punta del hacha. Para eso Rick se sienta a su lado, hombro con hombro, y mira la carne. Thor, echado a los pies de los dos, también.
-// La arcanista y la cazadora ceden hacia su orilla con lo suyo: las velas de una, la rama del halcón de la otra. Solo con `__berserker3d`; sin ella, los cinco de siempre, cada cosa en su sitio)
-const SEIS = CINCO && !!(globalThis as any).__berserker3d; if ((globalThis as any).__berserker3d) { SITIOS.berserker = SEIS ? { f: 1.35, d: -0.75, mira: -26 } : { f: 1.9, d: -9.7, mira: -40 }; if (SEIS) { SITIOS.monje = { f: 0.85, d: -3.2, mira: -38 }; SITIOS.cazadora.d = -5.55; SITIOS.arcanista.d = -8.6; RAMA.d = -6.95; } }
+// La arcanista y la cazadora ceden hacia su orilla con lo suyo: las velas de una, la rama del halcón de la otra. `__sinBerserker3d`, los cinco de siempre, cada cosa en su sitio)
+const SEIS = CINCO && !(globalThis as any).__sinBerserker3d; if (!(globalThis as any).__sinBerserker3d) { SITIOS.berserker = SEIS ? { f: 1.35, d: -0.75, mira: -26 } : { f: 1.9, d: -9.7, mira: -40 }; if (SEIS) { SITIOS.monje = { f: 0.85, d: -3.2, mira: -38 }; SITIOS.cazadora.d = -5.55; SITIOS.arcanista.d = -8.6; RAMA.d = -6.95; } }
 /** Dónde se echa Thor. */ export const ECHADO = SEIS ? { f: -2.1, d: -1.5, gira: 1.2 } : { f: -1.5, d: 0.3, gira: -0.55 };
 /** Las espadas de su orden: dónde está cada una. */ const HERMANOS: [number, number][] = [[1.6, 10.3], [2.9, 12.1], [4.2, 13.9], [5.6, 15.7]];
 /**

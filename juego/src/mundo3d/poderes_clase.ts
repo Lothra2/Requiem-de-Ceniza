@@ -32,7 +32,7 @@ export interface PoderesDeClase {
 type Hace = (P: Poderes3D) => PoderesDeClase;
 const CLASES: Record<string, () => Promise<Hace>> = {
   monje: () => import('./poderes_monje3d').then((m) => m.poderesMonje),
-  ...((globalThis as any).__berserker3d && !(globalThis as any).__berserkerPoderesViejos ? { berserker: () => Promise.all([import('./poderes_berserker3d'), import('./poderes_berserker3d_b')]).then(([m]) => m.poderesBerserker) } : {}),
+  ...(!(globalThis as any).__sinBerserker3d && !(globalThis as any).__berserkerPoderesViejos ? { berserker: () => Promise.all([import('./poderes_berserker3d'), import('./poderes_berserker3d_b')]).then(([m]) => m.poderesBerserker) } : {}),
   alquimista: () => import('./poderes_alquimista3d').then((m) => m.poderesAlquimista),
   ...(!(globalThis as any).__sinCazadora3d && !(globalThis as any).__cazadoraPoderesViejos ? { cazadora: () => Promise.all([import('./poderes_cazadora3d'), (globalThis as any).__lanzaVieja ? null : import('./poderes_cazadora3d_b'), import('./poderes_cazadora3d_c')]).then(([m]) => m.poderesCazadora) } : {}),
   ...(!(globalThis as any).__sinTemplario3d && !(globalThis as any).__templarioPoderesViejos ? { templario: () => Promise.all([import('./poderes_templario3d'), (globalThis as any).__aurasViejas ? null : import('./poderes_templario3d_b')]).then(async ([m]) => { if (!(globalThis as any).__feVieja) await ((globalThis as any).__fePalida ? import('./poderes_templario3d_c_palida') : (globalThis as any).__feCalcomania ? import('./poderes_templario3d_c_calcomania') : (globalThis as any).__feTercera ? import('./poderes_templario3d_c_tercera') : import('./poderes_templario3d_c')); /* (la fe va después: su cielo manda sobre el aire del aura) */ return m.poderesTemplario; }) } : {}),

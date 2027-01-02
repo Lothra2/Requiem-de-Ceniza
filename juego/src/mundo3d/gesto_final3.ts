@@ -6,7 +6,7 @@ import type { Cuerpo } from './cuerpo';
 type V3 = [number, number, number];
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mz = (a: number, b: number, k: number) => a + (b - a) * k;
 /** En qué mano lleva el arma cada uno (la otra es la que se cierra), y si en esa toma está sentado. */
-const QUIEN: Record<string, { arma: 'l' | 'r'; sentado?: boolean }> = { arcanista: { arma: 'r' }, monje: { arma: 'r', sentado: true }, alquimista: { arma: 'r' }, cazadora: { arma: 'l' }, templario: { arma: 'r' } };
+const QUIEN: Record<string, { arma: 'l' | 'r'; sentado?: boolean }> = { arcanista: { arma: 'r' }, monje: { arma: 'r', sentado: true }, alquimista: { arma: 'r' }, cazadora: { arma: 'l' }, templario: { arma: 'r' }, berserker: { arma: 'r' } };
 /** Lo que pide el gesto en un instante: cuánto manda cada brazo, hacia dónde va cada tramo, los dedos, los hombros, la espalda; y la cabeza (cabeceo, positivo para abajo; giro, positivo a su izquierda). */
 interface Brazo { w: number; a: V3; b: V3; f: V3; n: V3; cierra: number; wd: number }
 interface Gesto { l: Brazo; r: Brazo; hombros: number; pecho: number; /** cuánto manda en la cabeza (lo que mire por su cuenta el que está parado se le va) */ wc: number; cab: number; gi: number; la: number; parpado: number }

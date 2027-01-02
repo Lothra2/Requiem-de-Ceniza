@@ -1184,6 +1184,81 @@ Después del río no queda nadie. La pelea no baja de unos 73 s porque ella tien
 **Flojo, dicho.** (Ella ya tiene su cuerpo y sus avisos: «La Madre Ciénaga», abajo.) En el camino, matar cuesta tiempo más que sangre. Los cordones se ven en tramos. El río
 es un disco. No se jugó con las manos ni se oyó.
 
+### Vestido, las dos tierras (2 ene 2027)
+
+Una sola bajada: **se entra por una pirámide y se termina adentro de alguien**. Lo que la cose son las manos. Arriba son de piedra y cuentan con los dedos, más abajo son de raíz y se agarran entre ellas para no dejar pasar, y al fondo hay unas que empujan del
+otro lado de una pared tibia. El Vientre tiene la suya: **no guarda monstruos, guarda hijos**. Ninguna medida, ningún escalón y ningún número se movió. `__temploGris` (puesta antes de entrar) vuelve a lo gris, con el mismo guion y los mismos enemigos.
+
+| sitio | qué se ve |
+|---|---|
+| el umbral | la luz de afuera entra por la puerta y los dientes de piedra la rodean. En la pared, seis manos que cuentan hasta seis. La escalera tiene seis escalones con sus puntos pintados, uno, dos, tres. Nadie explica nada |
+| el segundo | una cara de piedra, sola, que levanta un dedo con cada golpe del tambor y cierra el puño al llegar al número. La piedra empieza a tener barro en las juntas |
+| el tercero | dos pulmones de raíz contra la pared. Con el golpe las llamas de las velas se acuestan todas para el mismo lado |
+| el cuarto | la pared entera rayada de a cinco, de tanto contar, y Vesperio sentado arriba de la que no baja |
+| el quinto | costillas de pared a pared. Ya no queda una losa entera |
+| el último | la pared tibia. Con cada golpe alguna mano empuja desde adentro, y las dos del medio están juntas, como quien se apoya en un vidrio |
+| lo que parte cada rellano | dos brazos de raíz que se dan la mano en el medio. Al cerrarse se agarran y al abrirse se sueltan, así que se sabe de lejos si se pasa |
+| el escalón cuarenta | se calla el tambor, la vista se aleja 10 segundos y se ve qué era el mapa (la luz le corre por el espinazo y después por las costillas). Mientras dura no le pegan a uno |
+| el cuarto de las cunas | cada uno duerme tapado, con la cabeza afuera y algo colgado arriba que se mueve. El cordón se ve entero, de la cuna a la pared |
+| las bolsas de las paredes | luz de noche, y adentro uno acurrucado. Está dibujado como se ve desde la cámara, no pegado a la cáscara |
+| el que cae | se hunde, el piso se levanta y el bulto corre por debajo con la luz encima hasta su pared, la pared se hincha, y sale |
+| los de la pared | media cara clara, con su ojo y su ceja, y la mano con los dedos separados. La otra mitad es barro rajado, y en la cuenca vacía algo chiquito late con el tambor. Casi todos llevan atada a la cintura la manta de su cuna: la misma, del mismo color, que quedó en la cama |
+| cada cuarto | el de las cunas es pardo, el de los cordones verde agua, el paso angosto una senda de nácar entre roca oscura, y hay charcos de agua tibia donde el piso se hunde |
+| la sala | el agua tibia le corre por once canales, de afuera hacia adentro. Entre uno y otro hay barro quieto y hoyos de agua que no se mueve |
+| cuando ella muere | el techo cede, entra el día y detrás el río, por el norte, así que a ella la recorta la luz y su niebla no le tapa la cara a nadie. El agua se adelanta por los canales, después llega el frente con su espuma, y recién cuando tapó el piso sube pareja |
+
+| archivo | qué tiene |
+|---|---|
+| `templo_glsl.ts` | las pinturas (clases 50 a 59: muro, talla, peldaño, raíz, nácar, cuero, cordón, agua que cae, pared rayada), el piso y la roca de las dos (`visteSuelo`) y `TEM`, lo que cambia en cada cuadro: el tambor, las manos, los bultos |
+| `templo_talla.ts` | el taller: `Cantera` (una tela de puntos y un caño que sigue una línea, los dos con «otra postura»), caras, manos, escaleras, muros, costillas, raíces, bolsas, cunas y `Cuerdas` (todos los cordones en una sola malla) |
+| `templo_luz.ts` | de qué se alumbra: una lámina de 256 pintada una vez con lo que rebota (`CampoT`), la única entrada de luz de afuera (`HOYO`) y el aire |
+| `hijo_glsl.ts` | la piel de los de la pared, sobre el cuerpo `hombre_cienaga` de siempre y solo en estas dos tierras |
+| `templo_pose.ts` | ponerle una postura a un cuerpo que no la trae (sentado, hecho un ovillo, tapado en la cama) encima del movimiento que esté haciendo |
+| `templo_suena.ts`, `te_banco.json`, `juego/hornear/sonido/templo3d.py` | los sonidos: el tambor desde adentro, la nana, el que corre por debajo, la pared que se hincha, el río. Sintetizados (622 KB los dos archivos) |
+| `escalones_obras.ts`, `vientre_obras.ts` | dónde va cada cosa |
+
+**Las escaleras se cuentan.** Todas tienen la misma luz (`ESCALERAS_K`, una sola para todas), el canto claro, la sombra debajo y el medio gastado. La buena no se distingue por nada que no sea cuántos tiene, y eso está mirado: el guion no le dice a la pintura cuál es. Lo único que avisa al que va mal es un poco de polvo en el golpe.
+
+**Lo que se aprendió**
+- **Un cuerpo no se corre moviendo su malla.** Los huesos ya están puestos en el mundo y `o.matrixAutoUpdate` es falso: cambiar `o.position` no hace nada y no avisa. Se corre con `c.hunde` (para abajo) y `e.posada3d` (en el piso). Por creer lo otro, los que dormían flotaban arriba de sus cunas y Vesperio estaba parado.
+- **Lo que está adentro de una bolsa se dibuja en el marco de la cámara.** Con la pintura pegada a la cáscara, desde 52 grados el que duerme se veía finito y de costado, y parecía una mancha.
+- **Un río que sube de golpe en un piso casi plano sale a manchones**: el nivel cruza cada lomita a la vez. La lámina de agua es ahora una cuesta (una grilla de 42 x 38 con su altura en cada punto): alta donde cae y más baja que el piso donde todavía no llegó. La orilla es donde las dos se cruzan, y camina sola. Lo que se adelanta por los canales lo pinta el piso (`uRio`).
+- **Lo negro de afuera no es oscuridad, es que no hay nada.** `Ambiente.macizo` lo llena de roca. Y lo alto de las rocas va más oscuro que el camino, para que la luz diga por dónde se anda.
+- **La corteza necesita un tamaño, no una cuenta.** `cano` le dice a la pintura cuántas placas entran en la vuelta según lo gorda que es. A las finas (menos de 0,27) no les pone: parecían cañas de bambú.
+- **Una luz igual en todas es una raya.** Las raíces llevan la misma luz que corre, pero cada una arranca en otro momento y unas casi no llevan. Solo las que van hacia ella laten juntas.
+- **La mitad de las llamadas del teléfono eran sombras** de cosas que no se despegan de la pared. Paredes, bordes, bolsas y cunas ya no tiran.
+- Los charcos del terreno se metían en las juntas de las losas y parecían tiza. Estas dos tierras escriben su propia lámina (`A.a`) y no llevan charcos.
+- Adentro de un texto `/* glsl */` no puede haber una comilla invertida: corta el archivo en dos.
+
+**Banderas**: `__temploGris`, `__hijosLisos` (los de la pared como en el resto del acto), `__sinVistazos` (sin la mirada del cuarenta), `__ojo3d` (una cámara propia para el cuadro: el cuarenta la pone y la saca).
+
+**Probarlo**: `templo_mira.cjs` como antes (`HERALDO=1` trae a Vesperio, `REVES=1` los da vuelta). Los sonidos en WAV, `python3 juego/hornear/sonido/templo3d.py`. Si otro tiene un archivo a medias y el servidor contesta 500, sirve una copia aparte del código (`git archive HEAD juego/src`, con `acto1` y `node_modules` enlazados).
+
+**El que lo miró sin saber nada** (2 ene, antes de la última vuelta): abrió tres tomas de los Escalones y lo primero que dijo fue «Me dice que cuente». Ganas 7,5. Lo que marcó flojo (el río a manchones, los de la pared lisos, los troncos borrosos, el muro plano, el vacío negro, todo del mismo marrón) es lo de esa vuelta.
+
+**Lo medido.** Los bots, vestido: los Escalones se caminan enteros en 268,8 s (gris 267), el que cuenta tarda 117 a 120 s con 0 errores, el que no cuenta 219,6 s con 3 (6,2 vidas, 9 pociones). El Vientre se camina en 128,1 s, al que no toca a nadie ella le dura 74,9 s (3 vidas, 5
+pociones) y al que los mata 106,7 s (5,2 vidas, 8 pociones). Sin muertes. Todo cae donde caía en gris. Dado vuelta se ve entero igual.
+
+| en el teléfono | llamadas | miles de triángulos |
+|---|---|---|
+| los Escalones, en los ocho sitios de siempre | 137 a 177 | 334 a 493 |
+| los Escalones, mientras dura la mirada del cuarenta (10 s) | 434 | 985 |
+| el Vientre: las cunas, los cordones, el paso y su sala | 80 a 166 | 181 a 298 |
+| cuando entra el río | 129 | 241 |
+
+Texturas por programa: 16 los Escalones, 15 el Vientre (`limites.cjs movil 3`: todo cabe). En el PC, 221 a 352 y 129 a 215 llamadas. Tallar al entrar: 0,7 a 0,8 s los Escalones y 1 s el Vientre, una vez, atrás de la pantalla de carga.
+Milisegundos por cuadro en la tarjeta de mentira, a la medida del teléfono (la mitad de los cuadros tarda menos que esto), en la misma tanda que lo gris: los Escalones 334 a 381 (gris 224 a 287), la sala 359 y 360 (gris 383 y 315), el cuarto de las cunas 325 a 471 (gris 249 a 325). Con otros
+trabajando en la máquina, así que valen para comparar y nada más. Es lo que piden otras tierras ya vestidas (Bosque 370, Páramo 392). En la página de verdad, de la llegada al Vientre y de vuelta hasta el Manglar: sin errores, 172 llamadas y 305 mil triángulos.
+
+- **Las cuentas caras, solo donde se ven.** El barro vivo de su sala quedaba tapado entero por el de los canales y se calculaba igual. Saltearlo bajó la sala de 506 a 360 ms.
+
+**Lo flojo**
+- La mirada del cuarenta pide 437 llamadas en el teléfono, más del doble que el tope de la pelea. Son diez segundos sin enemigos encima, pero hay que verla en un aparato.
+- En el teléfono la cascada entra al cuadro solo si uno está al norte de ella. En la película se ve siempre.
+- El cuarto de las cunas es lo más caro de las dos tierras en el teléfono.
+- Los charcos del piso están pintados: no hacen ondas cuando uno los pisa (los del río sí).
+- Nadie oyó los sonidos.
+
 ### La Madre Ciénaga (2 ene 2027)
 
 **La idea: una mujer que se sentó a esperar a sus hijos y el templo le creció encima.** Lo de mujer es la cara, y nada más que la cara: hermosa, cansada, de las que piden. Lo demás es la sala. El vientre es un tambor de verdad (aro de raíces trenzadas, cordaje, un parche de barro tirante con una mano grande y dos chicas pintadas al lado, y una costura), los brazos son raíces que se tuercen juntas, el pelo son lianas con dos nidos, del techo le bajan ocho raíces gordas que le entran por la espalda, y por la falda le salen otras que se van por el piso entrando y saliendo del barro. No hay un aro en ningún aviso.

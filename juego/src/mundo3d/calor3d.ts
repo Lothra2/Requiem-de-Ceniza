@@ -26,7 +26,7 @@ export class Calor3D {
   /** Un latido: la luz de la brasa por entre la ropa, dos golpes. */
   private latido(x: number, y: number, z: number, k: number) { const M = this.M; M.luz(x, y, z, 5.2, [3.4 * k, 1.25 * k, 0.32 * k], 0.42); setTimeout(() => { if (this.k > 0.02) M.luz(x, y, z, 4.4, [2.2 * k, 0.8 * k, 0.2 * k], 0.7); }, 210); Sonido.efecto('libro_latido', { vol: 0.34 * k, tono: 1 }); }
   paso(dt: number, j: Juego) {
-    if (G.__sinCalor) return; const M = this.M, H = j.heroe; if (!this.visto) this.recuerda(j); const a = M.heroe; if (!a || H.vida <= 0) return; const q = Math.hypot(H.x - this.px, H.y - this.pz0) < 0.02 && (H.acc === 'quieto' || H.acc === undefined) && !H.destino && !H.hablar; this.px = H.x; this.pz0 = H.y;
+    if (G.__sinCalor) return; const M = this.M, H = j.heroe; if (!this.visto) this.recuerda(j); const a = M.heroe; if (!a || H.vida <= 0) return; const q = Math.hypot(H.x - this.px, H.y - this.pz0) < 0.02 && (H.acc === 'quieto' || H.acc === undefined) && !H.camino?.length && !H.hablar; /* (con el ratón, `destino` se queda puesto al llegar: lo que dice si camina es el camino que le falta) */ this.px = H.x; this.pz0 = H.y;
     this.quieto = q ? this.quieto + dt : 0; let t: Tibio | null = null, m = 9; if (this.quieto > 0.5) for (const o of this.L) { if (o.listo) continue; const d = Math.hypot(o.x - H.x, o.z - H.y); if (d < (o.r ?? 2) && d < m && (!o.si || o.si(j))) { m = d; t = o; } } this.que = t;
     const quiere = t ? 1 : this.quieto > 2.4 ? 0.55 : 0; this.k += lim(-dt * 1.6, dt * 0.55, quiere - this.k); if (this.k < 0.01) { this.late = 0; return; } const k = this.k, y = M.altura(H.x, H.y);
     // la nieve se abre alrededor de uno, despacio y dispareja

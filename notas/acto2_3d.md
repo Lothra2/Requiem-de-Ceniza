@@ -142,3 +142,17 @@ Lo que vio quien no sabía nada está en `paridad_ojos.md` («Acto 2»): adentro
 | El polvo son hilachas y no bolitas | `volumen.ts` (clase 5) | |
 
 **Falta componer** (de las tierras, no del motor): las Dunas y el Oasis muerto (a dónde ir, una cosa grande por pantalla), la esfinge y la estatua tumbada de las Ruinas, que parecen de barro, el enjambre de los Escarabajos, que son canicas regadas, y los Nombres Borrados, donde no se distingue pared de piso.
+
+## Cada muerto con lo de su pueblo: los prestados del mundo 1, en Sahrim (2 ene 2027)
+Lo mismo que en Yhuantl (`acto3_3d.md`, «Cada muerto con lo de su pueblo», ahí está cómo entra y cómo se hace uno): mismos huesos, mismos movimientos y misma pelea, con lo de la gente del desierto. `__prestados` (antes de cargar) vuelve a los de antes.
+
+| cuerpo | qué lleva | taller (`cuerpos/`) | pesa (antes) |
+|---|---|---|---|
+| `cangrejo_momia` | media caja de momia de madera pintada, con la cara dorada de la tapa, los brazos cruzados y el renglón del nombre raspado a gubia. Vendas que salen de adentro y barren el piso. Dos cajas distintas y la de la guardia, negra y oro, con tres lámparas (campeón) | `cangrejos_tierra.py momia` | 594 KB (738) |
+| `esqueleto_arena` | huesos blancos de sol, lisos del lado del que soplaba el viento y con arena metida del otro, tiras de lino, hoz de bronce. Unos con turbante de añil (las caravanas), otros con aro de bronce, escudo largo de cuero y el collar ancho al que le faltan la mitad de las cuentas (la guardia). El capitán, con el sol detrás de la cabeza y su manto | `osario_tierras.py arena esqueleto` | 692 KB (759) |
+| `arquero_arena` | arco corto de dos curvas y las flechas en un carcaj de junco | `osario_tierras.py arena arquero` | 644 KB (689) |
+| `golem_de_piedra` | el mismo cuerpo, de la arenisca de esas ruinas | `TENIDO` en `actores.ts` | igual |
+
+- **Al pararse se les cae la arena** (`caeArena`, `gestos_de.ts`), y la caja suena a madera hueca. A estos sí los arma la brasa fría del pecho, como a los de la cripta: la luz que daban en las tumbas no cambia.
+- **Con mucho metal, en una tumba sin cielo el oro sale negro.** La cara dorada se hizo con el color y apenas un 14 % de metal. Lo mismo el bronce de la hoz.
+- **El gólem de las Ruinas cambia de color con la sombra** (`guion_ruinas.ts` le escribe el teñido en cada cuadro): ahora lo multiplica por el de la tierra (`tenidoDe`). Quien tiña otro bicho, que mire primero quién más le toca `uTinte`.

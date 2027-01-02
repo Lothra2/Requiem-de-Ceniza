@@ -1,0 +1,279 @@
+{
+ "id": "esqueleto_arena",
+ "talla": 1.0,
+ "alto": 1.72,
+ "peso": 0.95,
+ "cortes": false,
+ "grupos": {
+  "2": "escudo largo de cuero",
+  "3": "turbante",
+  "4": "diadema de la guardia",
+  "5": "hoz de bronce",
+  "6": "pierna derecha",
+  "8": "el sol de bronce (campeón)",
+  "9": "escudo con su sol",
+  "10": "hoz grande",
+  "11": "manto de lino",
+  "15": "el brillo de la brasa",
+  "16": "collar ancho, roto"
+ },
+ "nota": "Sahrim: los de las caravanas y la guardia del sol. Mismos huesos, movimientos y brasa que esqueleto.",
+ "variantes": [
+  {
+   "n": "caravanero",
+   "grupos": [
+    3,
+    5,
+    6,
+    15
+   ],
+   "peso": 4
+  },
+  {
+   "n": "guardia",
+   "grupos": [
+    2,
+    4,
+    5,
+    6,
+    15,
+    16
+   ],
+   "peso": 4
+  },
+  {
+   "n": "escudero",
+   "grupos": [
+    2,
+    3,
+    5,
+    6,
+    15
+   ],
+   "peso": 2
+  },
+  {
+   "n": "raso",
+   "grupos": [
+    5,
+    6,
+    15,
+    16
+   ],
+   "peso": 2
+  },
+  {
+   "n": "capitan",
+   "grupos": [
+    6,
+    8,
+    9,
+    10,
+    11,
+    15,
+    16
+   ],
+   "peso": 0,
+   "talla": 1.16
+  }
+ ],
+ "luces": {
+  "luz_pecho": {
+   "color": [
+    0.95,
+    2.1,
+    1.6
+   ],
+   "alcance": 5.5,
+   "tipo": "brasa fría",
+   "nota": "la brasa que lo mantiene armado: en las muertes y en huesos queda bajo el piso"
+  },
+  "luz_vela": {
+   "color": [
+    3.2,
+    1.45,
+    0.42
+   ],
+   "alcance": 7,
+   "tipo": "vela",
+   "grupo": 8,
+   "nota": "solo el minero"
+  }
+ },
+ "apagaAlMorir": [
+  15
+ ],
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.2
+  },
+  "espera": {
+   "clip": "quieto_2",
+   "mezcla": 0.2,
+   "cada": [
+    6,
+    15
+   ],
+   "nota": "castañetea y la cabeza le da casi la vuelta"
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.06
+  },
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0,
+   "nota": "tiembla, la brasa sale del piso, los huesos acuden de los pies a la cabeza (arma: el pecho; craneo: el último) y el tirón que lo pone de pie"
+  },
+  "huesos": {
+   "clip": "huesos",
+   "mezcla": 0,
+   "nota": "el montón, quieto en el piso hasta que alguien pasa"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.06,
+    "prob": 3,
+    "nota": "tajo de lado"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.06,
+    "prob": 2,
+    "nota": "lo alzan de un hilo y lo dejan caer"
+   }
+  ],
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.03
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.03
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.12
+  },
+  "finta": {
+   "clip": "finta",
+   "mezcla": 0.08
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.06,
+    "nota": "se cortan los hilos: todo a plomo"
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.06,
+    "nota": "el golpe se lleva el pecho; las piernas quedan paradas un instante"
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.4,
+   "zancada": 2.497,
+   "natural": 2.4
+  },
+  {
+   "clip": "correr",
+   "desde": 3.4,
+   "zancada": 3.723,
+   "natural": 5.64
+  }
+ ],
+ "mezclaMarchas": 0.14,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_f_1",
+    "tela_f_2"
+   ],
+   "rigidez": 30,
+   "peso": 1.0,
+   "viento": 0.4,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_a_1",
+    "tela_a_2",
+    "tela_a_3"
+   ],
+   "rigidez": 30,
+   "peso": 1.0,
+   "viento": 0.4,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_b_1",
+    "tela_b_2",
+    "tela_b_3"
+   ],
+   "rigidez": 30,
+   "peso": 1.0,
+   "viento": 0.4,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_m_1",
+    "tela_m_2",
+    "tela_m_3",
+    "tela_m_4"
+   ],
+   "rigidez": 26,
+   "peso": 1.1,
+   "viento": 0.5,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_n_1",
+    "tela_n_2",
+    "tela_n_3",
+    "tela_n_4"
+   ],
+   "rigidez": 26,
+   "peso": 1.1,
+   "viento": 0.5,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_cadena_1",
+    "tela_cadena_2",
+    "tela_cadena_3",
+    "tela_cadena_4"
+   ],
+   "rigidez": 20,
+   "peso": 1.4,
+   "viento": 0.05,
+   "freno": 0.3
+  },
+  {
+   "huesos": [
+    "tela_lapida_1",
+    "tela_lapida_2"
+   ],
+   "rigidez": 40,
+   "peso": 1.6,
+   "viento": 0.02,
+   "freno": 0.4
+  }
+ ]
+}

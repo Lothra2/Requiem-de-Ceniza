@@ -8,6 +8,7 @@ import { calidad, type Luz } from './luz';
 import { NUBE } from './volumen';
 import { DE } from './solidos';
 import { llama } from './acecho3d';
+import { tenidoDe } from './actores';
 import { sumarMoldes, type Molde, type Sitio } from './taller';
 import type { Mec } from './mapas/plano';
 import { type Alto, tapadoPor, CLARA, CS, bloque, colosoMolde, columnaMolde, esfingeMolde, junta, obeliscoMolde, pieRueda, plintoMolde, ruedaMolde, solMolde, tamborMolde } from './sahrim_sol';
@@ -92,7 +93,7 @@ const ruinas = (g: Guion3D, m: Mec): Cosa => {
     return false;
   };
   const PIEDRA_C: V3 = [0.5, 0.5, 0.53]; const guiaLuz = (j: Juego, e: Monstruo, dt: number): boolean => {
-    let a = almas.get(e); if (!a) almas.set(e, (a = { t: R() * 0.2, som: false, x: e.x, y: e.y, arrojo: 0, espera: 0, huye: null, v0: e.vida, quema: 0 })); a.t -= dt; if (a.t <= 0) { a.t = t >= 0 ? 0.06 : 0.16; const s = S.en(e.x, e.y, 2.2); if (s !== a.som) { a.som = s; if (Math.hypot(j.heroe.x - e.x, j.heroe.y - e.y) < 30) { g.suena(s ? 'cerrado' : 's_piedritas', e.x, e.y, 0.6, 0.5); g.polvo(e.x, alt(e.x, e.y), e.y, 3, 0.8); } } } const tin = (M.actores.get(e) as any)?.c?.u?.uTinte?.value; a.quema = Math.max(0, Math.min(1, a.quema + (a.som ? dt : -dt) * 3)); if (tin) tin.setRGB?.(mz(1, PIEDRA_C[0], a.quema), mz(1, PIEDRA_C[1], a.quema), mz(1, PIEDRA_C[2], a.quema)) ?? tin.set?.(mz(1, PIEDRA_C[0], a.quema), mz(1, PIEDRA_C[1], a.quema), mz(1, PIEDRA_C[2], a.quema));
+    let a = almas.get(e); if (!a) almas.set(e, (a = { t: R() * 0.2, som: false, x: e.x, y: e.y, arrojo: 0, espera: 0, huye: null, v0: e.vida, quema: 0 })); a.t -= dt; if (a.t <= 0) { a.t = t >= 0 ? 0.06 : 0.16; const s = S.en(e.x, e.y, 2.2); if (s !== a.som) { a.som = s; if (Math.hypot(j.heroe.x - e.x, j.heroe.y - e.y) < 30) { g.suena(s ? 'cerrado' : 's_piedritas', e.x, e.y, 0.6, 0.5); g.polvo(e.x, alt(e.x, e.y), e.y, 3, 0.8); } } } const tin = (M.actores.get(e) as any)?.c?.u?.uTinte?.value; a.quema = Math.max(0, Math.min(1, a.quema + (a.som ? dt : -dt) * 3)); const te = tenidoDe(e.def.id); if (tin) tin.setRGB?.(te[0] * mz(1, PIEDRA_C[0], a.quema), te[1] * mz(1, PIEDRA_C[1], a.quema), te[2] * mz(1, PIEDRA_C[2], a.quema)) ?? tin.set?.(te[0] * mz(1, PIEDRA_C[0], a.quema), te[1] * mz(1, PIEDRA_C[1], a.quema), te[2] * mz(1, PIEDRA_C[2], a.quema));
     if (e.estado === 'surgir') { a.v0 = e.vida; return a.som; } /* (el montón no se arma mientras le caiga sombra encima) */ if (e.vida < a.v0 && a.som && e.vida > 0) e.vida = Math.max(1, e.vida - (a.v0 - e.vida) * 0.6); a.v0 = e.vida; if (!a.som) return false; e.acc = 'quieto'; e.t = 0; e.camino = null; (e as any).man = undefined; if (R() < dt * 0.6) M.motas.echa({ x: e.x + rnd(-1, 1), y: alt(e.x, e.y) + rnd(2, 5), z: e.y + rnd(-1, 1), vy: -0.4, dur: 1, r: 0.6, g: 0.5, b: 0.36, ta: 0.03, gr: 5, roce: 0.2, cl: 1 }); return true;
   };
   // Hassur: de pie frente a la carreta, metiéndole el taladro al ojo que se llevó. No levanta la vista hasta que te tiene cerca

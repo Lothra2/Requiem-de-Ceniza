@@ -1,0 +1,36 @@
+// La sombra larga de los Picos, horneada una vez al entrar: el sol no se mueve, así que se sabe de antemano qué tan blanda cae en cada sitio. Una sombra es nítida al pie de lo que la tira y se abre cuanto más lejos cae; la de cada cuadro es igual de dura en todos lados, y con el sol así de bajo los escalones de la roca salían como dientes de sierra a veinte pasos.
+// Se pinta la montaña entera desde el sol (solo lo quieto) y después, desde arriba, a cada punto del piso se le pregunta cuánto sol le llega y a cuántas celdas está lo que se lo tapa. Sale una lámina: cuánto sol, a qué altura está el piso y a cuánto está lo que tapa. La lee `solBlando` (luz.ts) en el lugar de la lámina de la Selva, que acá está libre: ni una textura más.
+// Cerca manda la sombra de cada cuadro (la de uno, la de los que pelean, el pie de cada piedra); lejos, esta. `__sombraDura` la quita. Si algo grande cambia de sitio (la cornisa), `otra()` la vuelve a hornear.
+import * as T from 'three';
+import { pintor } from './escena3d';
+import { calidad, type Ambiente } from './luz';
+import { MARGEN, R2 } from './terreno';
+
+const LADO = 230, /** lo que se abre por cada celda de distancia. El sol de verdad se abre diez veces menos: acá se ve de un vistazo */ ABRE = 0.05, V = /* glsl */ `precision highp float; in vec3 position; out vec2 vUv; void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }`;
+const F = /* glsl */ `precision highp float; precision highp int; precision highp sampler2D; in vec2 vUv; layout(location = 0) out vec4 o; uniform sampler2D uD, uA; uniform mat4 uM; uniform vec3 uS, uX, uY; uniform vec4 uQ; /* lado, puntos de la malla por celda, margen, celdas de hondo */ uniform vec2 uE; /* lo que mide una celda en la lámina del sol */
+float alto(vec2 p) { vec2 g = (p + uQ.z) * uQ.y; ivec2 i = ivec2(floor(g)); vec2 f = g - floor(g); return mix(mix(texelFetch(uA, i, 0).r, texelFetch(uA, i + ivec2(1, 0), 0).r, f.x), mix(texelFetch(uA, i + ivec2(0, 1), 0).r, texelFetch(uA, i + ivec2(1, 1), 0).r, f.x), f.y); }
+void main() { vec2 p = vUv * uQ.x; float y = alto(p), e = .6; vec3 N = normalize(vec3(alto(p - vec2(e, 0.)) - alto(p + vec2(e, 0.)), 2. * e, alto(p - vec2(0., e)) - alto(p + vec2(0., e))));
+  vec3 c = (uM * vec4(p.x, y + .05, p.y, 1.)).xyz * .5 + .5; float nl = max(dot(N, uS), .10); vec2 pe = -vec2(dot(N, uX), dot(N, uY)) / nl; /* (por cada celda de costado, cuánto se acerca al sol el mismo piso) */
+  float D = 0., n = 0.; for (int i = 0; i < NB; i++) { float r = sqrt((float(i) + .5) / float(NB)) * 2.3, a = float(i) * 2.39996; vec2 v = vec2(cos(a), sin(a)) * r; float d = (c.z - textureLod(uD, c.xy + v * uE, 0.).r) * uQ.w - max(0., dot(v, pe)); if (d > .3 && r < d * ABRE * 1.1 + .05) { D += d; n += 1.; } }
+  float s = 1.; if (n > 0.) { D /= n; float R = clamp(D * ABRE, .06, 2.3), b = 0.; for (int i = 0; i < NF; i++) { float r = sqrt((float(i) + .5) / float(NF)) * R, a = float(i) * 2.39996 + 1.; vec2 v = vec2(cos(a), sin(a)) * r; float d = (c.z - textureLod(uD, c.xy + v * uE, 0.).r) * uQ.w - dot(v, pe); b += step(.25, d); } s = 1. - b / float(NF); s = s * s * (3. - 2. * s); }
+  o = vec4(s, y, D, 1.); }`;
+
+export class SolHorneado {
+  /** La lámina y dónde va: lo que lee luz.ts. */ t: T.Texture | null = null; m = new T.Vector4(0, 0, 1 / LADO, 0); private d = new T.Vector3(); private o: T.WebGLRenderTarget | null = null; private r: T.WebGLRenderer | null = null; private falta = 24;
+  /** `dia`: la luz de esta tierra con el sol puesto. `quietas`: con qué tiran sombra las cosas que no se mueven. */
+  constructor(private M: any, sol: T.Vector3) { this.d.copy(sol).normalize(); }
+  /** Algo grande cambió de sitio. */ otra() { this.falta = 2; }
+  paso(A: Ambiente) {
+    const P = pintor(); if (this.r && this.r !== P.r) { this.t = null; this.o = null; this.falta = 4; } /* (la tarjeta se soltó y volvió) */ if (this.falta > 0 && --this.falta === 0) this.hornea();
+    const k = this.t && !(globalThis as any).__sombraDura ? Math.max(0, Math.min(1, (A.lunaD.dot(this.d) - 0.9986) / 0.0012)) : 0; this.m.w = -k; (A as any).solar = k > 0.01 ? this : undefined;
+  }
+  private hornea() {
+    const M = this.M, P = pintor(), r = (this.r = P.r), mo = calidad.movil, d = this.d, caja = new T.Box3(new T.Vector3(0, -8, 0), new T.Vector3(M.z.W, 50, M.z.H)), ce = caja.getCenter(new T.Vector3()); const c = new T.OrthographicCamera(); c.up.set(0, 1, 0); c.position.copy(ce).addScaledVector(d, 200); c.lookAt(ce); c.updateMatrixWorld(true); const b = new T.Box3(), v = new T.Vector3(); for (let i = 0; i < 8; i++) b.expandByPoint(v.set(i & 1 ? caja.max.x : caja.min.x, i & 2 ? caja.max.y : caja.min.y, i & 4 ? caja.max.z : caja.min.z).applyMatrix4(c.matrixWorldInverse)); c.left = b.min.x; c.right = b.max.x; c.bottom = b.min.y; c.top = b.max.y; c.near = -b.max.z - 2; c.far = -b.min.z + 2; c.updateProjectionMatrix();
+    /* desde el sol, solo lo quieto: el terreno y las piezas */ const E = new T.Scene(); E.matrixWorldAutoUpdate = false; for (const l of P.lanzan as any[]) { if (l.s !== M.pz.s && l.s !== M.suelo.s) continue; const q = new T.Mesh(l.gs ?? l.g ?? l.o.geometry, l.s); q.matrixAutoUpdate = false; q.matrixWorld.copy(l.o.matrixWorld); q.frustumCulled = false; E.add(q); }
+    const w = mo ? 2048 : 4096, h = w / 2, hz = new T.DepthTexture(w, h, T.UnsignedIntType); hz.minFilter = hz.magFilter = T.NearestFilter; const sol = new T.WebGLRenderTarget(w, h, { format: T.RedFormat, type: T.UnsignedByteType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false, depthTexture: hz }); const antes = r.getRenderTarget(), lim = r.autoClear; r.autoClear = false; r.setRenderTarget(sol); r.clear(true, true); r.render(E, c);
+    const t = M.t, al = new T.DataTexture(t.alto as Float32Array, t.GW, t.GH, T.RedFormat, T.FloatType); al.minFilter = al.magFilter = T.NearestFilter; al.needsUpdate = true; const n = LADO * (mo ? 3 : 4); this.o ??= new T.WebGLRenderTarget(n, n, { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false, depthBuffer: false }); const ej = (i: number) => new T.Vector3().setFromMatrixColumn(c.matrixWorld, i);
+    const m = new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: V, fragmentShader: F, defines: { NB: mo ? 32 : 48, NF: mo ? 44 : 72, ABRE: ABRE.toFixed(3) }, depthTest: false, depthWrite: false, uniforms: { uD: { value: hz }, uA: { value: al }, uM: { value: new T.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse) }, uS: { value: d }, uX: { value: ej(0) }, uY: { value: ej(1) }, uQ: { value: new T.Vector4(LADO, R2, MARGEN, c.far - c.near) }, uE: { value: new T.Vector2(1 / (c.right - c.left), 1 / (c.top - c.bottom)) } } });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); const pl = new T.Mesh(g, m); pl.frustumCulled = false; const S = new T.Scene(); S.add(pl); r.setRenderTarget(this.o); r.render(S, c); r.setRenderTarget(antes); r.autoClear = lim; g.dispose(); m.dispose(); al.dispose(); sol.dispose(); hz.dispose(); this.t = this.o.texture; (this as any).cuantas = E.children.length;
+  }
+  tira() { this.o?.dispose(); this.o = null; this.t = null; this.m.w = 0; this.r = null; }
+}

@@ -10,6 +10,7 @@ import { gente } from './picos_gente';
 import { armaGris, type GrisP } from './picos_gris';
 import { roca } from './picos_roca';
 import { en, NEVE, on, ss, TAU, type Picador } from './picos_talla';
+import { SolHorneado } from './picos_sombra';
 import { sumarMoldes } from './taller';
 
 const G = globalThis as any;
@@ -51,7 +52,8 @@ function armaObras(g: Guion3D): GrisP {
   const hoyos = Array.from({ length: 12 }, (_, i) => suelto(200 + i, (k) => { k.en(marco(0, 0, 0, 0, 1)); rota(k, 1.1, i); })); let n = 0;
   // ------------------------------------------------------------------ la polea se mece: el viento de arriba la mueve siempre, y cuando hay racha se oye
   const O = POLEA, rueda = suelto(300, (k) => mece(k)), piedra = suelto(301, (k) => cuelga(k)), [ox, oz] = cel(O.a, O.b), eje = Math.atan2((O.ux + O.uz) * S2, (O.uz - O.ux) * S2), yE = O.y + O.T - 4.6; const [px, pz] = [ox + (O.ux + -O.uz) * 0, oz]; void px; void pz; const pw = cel(O.a - O.uz * O.R, O.b + O.ux * O.R);
-  M.extra.push({ paso(dt: number) { t += dt; const ra = Math.max(0, ((M.nieve as any)?.fuerza ?? 1) - 1), f = 0.018 + ra * 0.03, w = Math.sin(t * 0.74) * f + Math.sin(t * 1.13 + 2) * f * 0.5; rueda.pon(ox, yE, oz, 0, 0, 0); piedra.pon(pw[0], yE, pw[1], Math.sin(t * 0.21) * 0.1, w * 0.8, w); }, tira() { piz.set(0, 0, 0, 0); Mm.length = 0; } } as any); void eje;
+  const sol = ((M as any).solP = new SolHorneado(M, new T.Vector3(-0.74, 0.3, 0.36))); /* (el sol de norte.ts, hora 1) */
+  M.extra.push({ paso(dt: number) { t += dt; sol.paso((M as any).ambiente); const ra = Math.max(0, ((M.nieve as any)?.fuerza ?? 1) - 1), f = 0.018 + ra * 0.03, w = Math.sin(t * 0.74) * f + Math.sin(t * 1.13 + 2) * f * 0.5; rueda.pon(ox, yE, oz, 0, 0, 0); piedra.pon(pw[0], yE, pw[1], Math.sin(t * 0.21) * 0.1, w * 0.8, w); }, tira() { piz.set(0, 0, 0, 0); Mm.length = 0; sol.tira(); (M as any).solP = undefined; } } as any); void eje;
   const gr = armaGris(g, true); for (const q of [...hoyos, ...gr.lamparas, oso]) M.pz.pon(q.n, 3, 0.4);
   return { cornisa, derrumbe, tapa, oso, telas, lomos, sentados: PI_G.sentados, fortin: gr.fortin, lamparas: gr.lamparas, hoyo(x, z) { const q = hoyos[n++ % hoyos.length]; (M.suelo as any).cava(M.t, x, z, 1, 0.66); q.pon(x, M.altura(x, z) + 0.4, z, n * 2.1); } };
 }

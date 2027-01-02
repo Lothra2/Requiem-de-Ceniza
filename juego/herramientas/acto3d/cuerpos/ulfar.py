@@ -53,11 +53,11 @@ def clips(p, solo=None):
         def q_(m): u = m.u; m.respira(.75, 2); encorva(m, 16 + 1.2 * np.sin(H2 * u)); m.cabeza(3 * np.sin(H2 * u), -9 + 2 * np.sin(H2 * 2 * u + 1), 2 * np.sin(H2 * u + .5)); asienta(m); manos(m, 'quieto')
         hecho('quieto', 6.8, 9, True, q_)
     if quiero('escuchar'):                                                                             # no se da vuelta: levanta un poco la cabeza, para oír mejor
-        def q_(m): u = m.u; m.respira(.6, 2); encorva(m, 7, 8); m.cabeza(24 + 2 * np.sin(H2 * u), 7 + 1.5 * np.sin(H2 * u + 1), 6); asienta(m); manos(m, 'escuchar')
+        def q_(m): u = m.u; m.respira(.6, 2); encorva(m, -3, 6); m.cabeza(26 + 2 * np.sin(H2 * u), 7 + 1.5 * np.sin(H2 * u + 1), 6); asienta(m); manos(m, 'escuchar')
         hecho('escuchar', 4.4, 9, True, q_)
     for nom, gi, baja_, sb, ri in (('hablar', 56, -3, 0, ((.6, 1.0), (1.6, .6), (3.0, .9), (4.2, .5))), ('hablar_2', 47, -8, -4, ((.8, .8), (2.2, 1.0), (3.9, .6)))):      # contesta por encima del hombro: se le ve media mejilla, y vuelve al vaso
         if quiero(nom):
-            def q_(m, nom=nom, gi=gi, baja_=baja_, ri=ri, sb=sb): t, T = m.t, m.D; a = onda(t, (0, .35), (.7, 1), (T - 1.5, 1), (T - .3, .35), (T, .35)); en = sum(k * onda(t, (g - .22, 0), (g, 1, 'g'), (g + .34, 0)) for g, k in ri); m.respira(.6, 2); encorva(m, 12 - 9 * a + 1.5 * en, 8 - 5 * a); m.gira('spine_02', Y_, 7 * a); m.gira('spine_03', Y_, 11 * a); m.cabeza(gi * a, baja_ * (1 - a) + (9 + sb) * a - 4 * en, 7 * a); asienta(m); manos(m, nom)
+            def q_(m, nom=nom, gi=gi, baja_=baja_, ri=ri, sb=sb): t, T = m.t, m.D; a = onda(t, (0, .35), (.7, 1), (T - 1.5, 1), (T - .3, .35), (T, .35)); en = sum(k * onda(t, (g - .22, 0), (g, 1, 'g'), (g + .34, 0)) for g, k in ri); m.respira(.6, 2); encorva(m, 12 - 31 * a + 1.5 * en, 8 - 7 * a); m.gira('spine_02', Y_, 7 * a); m.gira('spine_03', Y_, 11 * a); m.cabeza(gi * a, baja_ * (1 - a) + (13 + sb) * a - 4 * en, 7 * a); asienta(m); manos(m, nom)
             hecho(nom, 5.6, 12, True, q_)
     if quiero('saludar'):                                                                              # alguien llegó: se achica. No mira
         def q_(m): t, T = m.t, m.D; a = onda(t, (0, 0), (.45, 1), (1.5, .8), (T, 0)); m.respira(.5 * (1 - .8 * a), 1); encorva(m, 16 + 5 * a, 8 + 7 * a); m.cabeza(12 * onda(t, (.5, 0), (.9, 1), (1.6, 0)), -9 - 9 * a, 0); asienta(m); manos(m, 'saludar')
@@ -70,7 +70,7 @@ def clips(p, solo=None):
         hecho('quieto_2', 5.6, 12, False, q_)
     if quiero('manos_cara'):                                                                           # de noche. El vaso al lado, los codos en las rodillas, la cara en las manos
         def q_(m):
-            t, T, u = m.t, m.D, m.u; so = onda(t, (4.6, 0), (4.85, 1), (5.15, .2), (5.40, .8), (5.9, 0)); m.respira(1.1, 2); encorva(m, 27 + 1.5 * np.sin(H2 * u * 2) + 2.2 * so, 9 + 6 * so); m.cabeza(0 * t, -24 - 2 * so, 2 * np.sin(H2 * u)); asienta(m); A2.vive(m, dado=49, cada=99, duerme=1.0); m.pon('vaso', np.broadcast_to(LADO - n3(0, .035, 0), (m.n, 3)), np.broadcast_to([0, 0, 0, 1.0], (m.n, 4))); hh = CA.marco(p.c, p.kc)[0]
+            t, T, u = m.t, m.D, m.u; so = onda(t, (4.6, 0), (4.85, 1), (5.15, .2), (5.40, .8), (5.9, 0)); m.respira(1.1, 2); encorva(m, 20 + 1.5 * np.sin(H2 * u * 2) + 2.2 * so, 9 + 6 * so); m.cabeza(0 * t, -17 - 2 * so, 2 * np.sin(H2 * u)); asienta(m); A2.vive(m, dado=49, cada=99, duerme=1.0); m.pon('vaso', np.broadcast_to(LADO - n3(0, .035, 0), (m.n, 3)), np.broadcast_to([0, 0, 0, 1.0], (m.n, 4))); hh = CA.marco(p.c, p.kc)[0]
             for l, s in (('l', 1), ('r', -1)): g = m.con_q('Head', punto_mano((-.16 * s, .97, -.10), (.80 * s, .10, .10))); P = m.con('Head', hh((.036, -.078, .100), s)); m.mano(l, P, np.broadcast_to(n3(.45 * s, -1.0, .30), (m.n, 3)), 1.0); m.orienta(f'hand_{l}', g, 1.0); m.dedos(l, .10, -.1)
         hecho('manos_cara', 7.4, 10, True, q_)
     if quiero('caminar'): O.append({**next((k for k in O if k['n'] == 'quieto'), O[0]), 'n': 'caminar', 'zancada': 1.0})      # (no anda: es el de estar sentado)

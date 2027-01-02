@@ -94,6 +94,7 @@ def gorro_perro(p, s0=4640):
         if li[i]: ce.append(i); li[t.query_ball_point(z.V[i], .0215 * ke)] = False
     ce = np.array(ce); baja = sm(.030, .010, q[ce][:, 1] - LI(q[ce][:, 2]))
     for k in range(3): i = ce[k::3]; V, N, T, K, _ = hebras(z.V[i], u_(z.N[i] + Rh @ n3(0, -.35, 0)), .042, .0200, TP[k], 2, .62, 21 + k, .34, riza=.30); p.mete(f'pelo_gorro_{k}', V, N, T, K, (.92, 0, .16, 0), 'Head', 9999, 1, piso=.55, liviana=.45)
+    guarda_en(p, 'vuelta_gorro', _nf._vuelta(p, (.0965, .1075), .016, -.020, alto=.034, sube=.008), cp, p_cabeza(p), ANIL[0], CRUDO[1] * [.95, .935, .90], 'diente', 15, cerrada=True, off=.0075, parte=1, dado=4, liviana=.6)      # (la vuelta tejida: sin ella, el gorro se leía como su propio pelo)
     return cp
 # ---------------------------------------------------------------- lo de Kari
 def cuello_alto(p, rs, tonos=CRUDO, nombre='cuello', s0=58, z=-.030, meta=230):

@@ -9,7 +9,7 @@ export const ABIERTAS = new Set(['a1_refugio', 'a1_paramo', 'a1_guarida1', 'a1_g
   'a2_oasis', 'a2_dunas', 'a2_escarabajos', 'a2_oasis_muerto', 'a2_nombres1', 'a2_nombres2', 'a2_ruinas', 'a2_sol', 'a2_tumbas1', 'a2_tumbas2']); // (28 dic 2026: el acto 1 entero, y el 2)
 const G = globalThis as any, abierta = (id: string) => ABIERTAS.has(id) || !!G.__todas3d || !!PLANOS3[id] || !!PLANOS4[id]; // (las del acto 3, las que ya tienen mapa: mapas/acto3.ts)
 /** ¿Ese camino lleva a una tierra que todavía no está en 3D? */
-export const caminoCerrado = (_de: string, a: string) => ACTO3D && !abierta(a);
+export const caminoCerrado = (_de: string, a: string) => ACTO3D && !abierta(a); G.__aun3d = (a: string) => ACTO3D && !abierta(a); /* (los letreros: escena.ts y el mapa) */
 export const AVISO: [string, string] = ['Ese camino todavía se está levantando. Pronto.', 'That road is still being raised. Soon.'];
 /** El cierre de siempre, cuando el camino que sigue no existe todavía. */
 export const CIERRE: [string, string] = ['El camino que sigue todavía no se abre. Lo que ya ganaste es tuyo: aquí queda mucho que buscar.', 'The road ahead is not open yet. What you won is yours: there is still much to find here.'];

@@ -5,6 +5,7 @@
 import { msg, type Juego } from '../juego/mundo';
 import { C, por } from './fortin_talla';
 import type { Cosa, Guion3D, Movil } from './guion3d';
+import { vistazo } from './guion_nombres';
 import { calidad } from './luz';
 import { PLANOS4 } from './mapas/lista4';
 import { BORDE, PISO, type Mec, type Plano } from './mapas/plano';
@@ -40,6 +41,8 @@ export function cierraPicos(p: Plano) {
 }
 const cae = (a: number, b: number): P2 => { const q = cel(a, b); return [Math.floor(q[0]), Math.floor(q[1])]; };
 
+/** La primera vez que uno se queda parado delante, la vista sube y la muestra entera: de cerca queda cortada por arriba y no se entiende qué es. El que anda no la ve (la cámara sigue con él), y no se repite. `__sinVistazos` la quita. */
+function levanta(M: Guion3D['M'], id: string, x: number, z: number, al: number, r: number) { let t = -1, q = 0, px = 0, pz = 0; const k = 'boca:' + id; return (dt: number, j: Juego, d: number) => { const h = j.heroe as any, V = (h.d.visto3d ?? []) as string[]; if (t >= 0) { t += dt; const si = vistazo(M, j, x, z, al, t, 3.8, { ida: 1, vuelta: 1.1, k: 0.74 }), C = G.__camCine; if (si && C?.mio) C.alt -= M.altura(h.x, h.y) * 19.596; /* (a lo que ya subió él, la cámara no lo cuenta dos veces: arriba de un monte se iba al cielo) */ if (!si) t = -1; return; } const m = Math.hypot(h.x - px, h.y - pz) > 0.02; px = h.x; pz = h.y; q = m || d > r || h.acc !== 'quieto' || h.objetivo || G.__camCine?.on ? 0 : q + dt; if (q < 0.3 || G.__sinVistazos || V.includes(k)) return; h.d.visto3d = [...V, k]; t = 0; }; }
 /** La primera vez que se acerca, lo dice; el cierre de siempre, una sola vez; y el rastreador se entera (`bocas3d`). */
 function dicha(id: string, dice?: (j: Juego) => [string, string] | null) { let dijo = -99; return (j: Juego) => { const d = j.heroe.d as any, L = bocasVistas(d); if (j.t - dijo < 75) return; dijo = j.t; msg(j, dice?.(j) ?? DICE_BOCA[id], '#d8c8a0'); if (!L.some((q) => /^a4_/.test(q))) setTimeout(() => { if (G.__juego?.() === j || G.__banco?.j === j) msg(j, CIERRE, '#e8c070'); }, 2600); if (!L.includes(id)) d.bocas3d = [...L, id]; }; }
 const quieta = (g: Guion3D, id: string, a: number, b: number, k: Peon): number => { const [x, z] = cel(a, b), L = [{ m: k.m, x: 0, y: 0, z: 0, giro: 0, talla: 1, id: 'pi_' + id, en: [x, z] }] as any[]; if (k.m.i.length) sumarMoldes(g.M.pz, L); return L[0].n; }, suelta = (g: Guion3D, sem: number, f: (k: Peon) => void): Movil => { const k = new Peon(sem); f(k); return g.movil(k.m); };
@@ -75,10 +78,11 @@ function glaciar(g: Guion3D, m: Mec): Cosa {
   const fo = suelta(g, 3602, paso4); M.pz.pon(fo.n, 3, 0.4); /* (está tibio: no se le posa la nieve) */ const callo = () => ((G.__juego?.() ?? G.__banco?.j)?.heroe.d as any)?.decisiones?.vigdis === 'sacrificar', di = dicha('a4_glaciar', () => (callo() ? N('El viento calló. Alguien tibio pasó por aquí, y el hielo cerró detrás.', 'The wind has gone quiet. Someone warm came through here, and the ice closed behind them.') : null));
   const o = g.tocable(m, cx, cz, N('La nieve del paso', 'The snow in the pass'), [-60, -120, 60, 16], 3), [dx, dz] = (() => { const a = fu(0, 0), b = fu(0, 1); return [b[0] - a[0], b[1] - a[1]]; })(); let t = 0, sig = 1.5, cual = 0, puesta: boolean | null = null, soplo = [0, 0, 0], br = 0, abre = 0, toco = -9, calor = false; void o;
   const sale = (i: number, f: number) => { const [hx, hy, r] = HUECOS[i], z = cara(hx, hy) + 0.3, [x, y] = fu(hx + rnd(-r, r) * 0.5, z); polvo(g, x, y0 + hy + rnd(-r, r) * 0.4, y, rnd(0.16, 0.3) * f, dx * rnd(3.4, 5) * f, -0.25, dz * rnd(3.4, 5) * f, rnd(0.7, 1.2), 0.5); M.motas.echa({ x, y: y0 + hy, z: y, vx: dx * rnd(4, 8) * f, vy: rnd(-0.6, 0.8), vz: dz * rnd(4, 8) * f, dur: rnd(0.5, 1), r: 0.66, g: 0.74, b: 0.86, ta: 0.02, gr: 3, roce: 1.2 } as any); };
+  const [ax, az] = cel(ARCO.a, ARCO.b), ve = levanta(M, 'a4_glaciar', ax, az, y0 + 3.4, 7.5);
   return { m,
     toca(j: Juego) { if (j.t - toco < 1.2) return; toco = j.t; g.suena('s_hielo', cx, cz, 0.5, 0.7); if (!callo()) soplo = [1.4, 1.4, 1.4]; msg(j, N('Dura como piedra. Detrás, más nieve.', 'Hard as stone. Behind it, more snow.'), '#c8d4e0'); },
     paso(dt: number, j: Juego) {
-      const h = j.heroe, d = Math.hypot(h.x - cx, h.y - cz), ca = callo(); if (ca !== puesta) { puesta = ca; fo.pon(0, ca ? 0 : -90, 0); } if (d > 70) return; t += dt;
+      const h = j.heroe, d = Math.hypot(h.x - cx, h.y - cz), ca = callo(); if (ca !== puesta) { puesta = ca; fo.pon(0, ca ? 0 : -90, 0); } if (d > 70) return; t += dt; ve(dt, j, d);
       if (!calor && !ca && M.calor) { calor = true; M.calor.pon({ id: 'tapia4', x: cx, z: cz, r: 5.4, tarda: 5.5, alto: 1.5, suelto: true, si: () => !callo() && abre <= 0, mientras: (q: number) => { if (R() < 0.1 + q * 0.2) sale(0, 0.5 + q * 0.6); }, hecho: (jj: Juego, ya: boolean) => { if (ya) return; abre = 2.6; soplo = [2.6, 2.6, 2.6]; g.suena('s_hielo', cx, cz, 0.9, 0.6); g.suena('s_rafaga', cx, cz, 1, 0.8); g.suena('silbato_largo', cx, cz, 0.6, 0.5); msg(jj, N('Se abrió un palmo. El viento lo cerró otra vez.', 'It opened a hand\'s width. The wind sealed it again.'), '#d8c8a0'); } } as any); }
       if (ca) { if (d < 12) di(j); return; } /* cada hueco, cuando le toca: la nota y el soplo. Se oye de lejos, y cada vez más claro */
       if ((sig -= dt) <= 0) { const i = cual % 3; cual++; sig = i === 2 ? rnd(4.6, 7.4) : 1.15; soplo[i] = 1.5; const v = lim(0, 0.6, 0.66 - d / 74), q = Math.min(1, 20 / (d + 0.01)), x = mz(h.x, cx, q), z = mz(h.y, cz, q); g.suena('silbato_largo', x, z, v, HUECOS[i][3]); g.suena('s_rafaga', x, z, v * 0.55, 0.7 + HUECOS[i][3]); } if (abre > 0) abre -= dt;
@@ -110,10 +114,11 @@ function minas(g: Guion3D, m: Mec): Cosa {
   if (!cerrada) return { m } as Cosa;
   const di = dicha('a4_minas1'), o = g.tocable(m, cx, cz, N('La losa de las Minas', 'The slab of the Mines'), [-74, -130, 74, 16], 3); void o; let pico = 2, n = 0, callan = 0, tiem = 0, alza = -1, toco = -9, calor = false, br = 0;
   const cae1 = (f: number) => { for (let i = 0; i < 4; i++) { const [x, z] = cel(...hasta(LOSA, rnd(-3, 3), 0.8)); polvo(g, x, y0 + LOSA.al + rnd(-0.2, 1), z, rnd(0.2, 0.34) * f, 0, -0.9, 0, rnd(0.8, 1.3), 0.45); } };
+  const ve = levanta(M, 'a4_minas1', lx, lz, y0 + LOSA.al * 0.42, 7.5);
   return { m,
     toca(j: Juego) { if (j.t - toco < 1.2) return; toco = j.t; tiem = 0.25; g.suena('s_piedra', cx, cz, 0.7, 0.6); cae1(0.8); msg(j, N('Ni tiembla. La levantaba alguien diez veces más grande.', 'It does not even tremble. Someone ten times my size used to lift it.'), '#c8d4e0'); },
     paso(dt: number, j: Juego) {
-      const h = j.heroe, d = Math.hypot(h.x - cx, h.y - cz); if (d > 70) return; if (d < 11) di(j);
+      const h = j.heroe, d = Math.hypot(h.x - cx, h.y - cz); if (d > 70) return; ve(dt, j, d); if (d < 11) di(j);
       if (!calor && M.calor) { calor = true; M.calor.pon({ id: 'losa4', x: cx, z: cz, r: 5.4, tarda: 5.5, alto: LOSA.al * 0.6, suelto: true, piezas: [q.n], si: () => alza < 0, hecho: (jj: Juego, ya: boolean) => { if (ya) return; alza = 0; g.suena('s_cadena', cx, cz, 1, 0.5); g.suena('s_madera', cx, cz, 0.8, 0.6); setTimeout(() => { if (G.__juego?.() === jj || G.__banco?.j === jj) msg(jj, N('Subió un palmo y volvió a caer. Pesa más que la piedra que cuelga.', 'It rose a hand\'s width and fell again. It weighs more than the stone that hangs.'), '#d8c8a0'); }, 2500); } } as any); }
       /* el que cava adentro: pega, espera, pega. Al que se acerca lo oye */ callan = d < 15 ? callan + dt : 0; if (callan === 0 && (pico -= dt) <= 0) { n++; pico = n % 5 === 0 ? rnd(3.4, 5.6) : rnd(1.15, 1.35); const v = lim(0, 0.62, 0.66 - d / 78), w = Math.min(1, 20 / (d + 0.01)); g.suena('s_martillo', mz(h.x, cx, w), mz(h.y, cz, w), v, 0.44 + (n % 2) * 0.03); if (d < 40) { tiem = 0.12; if (n % 2) cae1(0.6); } }
       if (alza >= 0) { alza += dt; const s = alza < 1.9 ? 0.62 * ss(0, 1.9, alza) : alza < 2.15 ? 0.62 : Math.max(0, 0.62 - 9 * (alza - 2.15) ** 2); pon(s, alza < 1.9 ? 0.014 : 0); (M as any).losa4 = -s * 0.3; if (s <= 0 && alza > 2.2) { alza = -1; pon(0); (M as any).losa4 = 0; g.suena('s_portazo', cx, cz, 1, 0.5); cae1(1.5); for (let i = 0; i < 9; i++) { const [x, z] = cel(...hasta(LOSA, rnd(-3.4, 3.4), 1.3)); polvo(g, x, y0 + 0.3, z, rnd(0.3, 0.5), rnd(-0.6, 0.6), 0.5, rnd(-0.6, 0.6), 1.2, 0.5); } G.__sacude3d?.(0.3); } else if ((br -= dt) <= 0) { br = 0.14; cae1(0.5); } return; }

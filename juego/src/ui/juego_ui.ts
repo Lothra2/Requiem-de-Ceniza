@@ -1991,6 +1991,8 @@ function misionPC(j: Juego) {
   if (r.paso) texto(r.paso, x + 2, y + 48, { tam: 12, color: '#a8c0d8', max: w - 14 });
   hud.mision = [x - 6, y - 4, w, h];
 }
+/** La salida que todavía no se cruza (en 3D): su nombre y que está cerrada, sin prometer el paso. */
+const aun3d = (s: { destino: string; nombre: [string, string] }): string | null => ((window as any).__aun3d?.(s.destino) ? `${s.nombre[IDI]} · ${T('cerrado', 'closed')}` : null);
 export function objetivoTxt(m: Mision, d: DatosHeroe): string {
   const o = m.objetivo, z = TT(ZONAS[o.zona]?.nombre ?? ['?', '?']);
   const av = avanceDe(d, m);
@@ -2304,7 +2306,7 @@ export function dibujarMapa(j: Juego, grande: boolean) {
     const orden = ['heroe', 'campamento', 'portal', 'viaje', 'bajar', 'subir', 'superficie', 'guarida', 'region', 'casa', 'oferta', 'entrega', 'npc', 'cofre', 'altar', 'jefe'].filter((t) => t === 'heroe' || usados.has(t));
     const NOM: Record<string, [string, string]> = { heroe: ['Tú', 'You'], campamento: ['Al campamento', 'To camp'], portal: ['Tu portal', 'Your portal'], viaje: ['Piedra de viaje', 'Travel stone'], bajar: ['Bajar (y su nivel)', 'Down (and its level)'], subir: ['Subir (y su nivel)', 'Up (and its level)'], superficie: ['Salir a la superficie', 'Out to the surface'], guarida: ['Bajar a la guarida de un jefe', 'Down to a boss lair'], region: ['Otra región', 'Another region'], casa: ['Casa', 'House'], oferta: ['Misión nueva', 'New quest'], entrega: ['Entregar misión', 'Turn in quest'], npc: ['Gente', 'People'], cofre: ['Cofre', 'Chest'], altar: ['Altar', 'Shrine'], jefe: ['Jefe', 'Boss'] };
     // cada salida ya vista con su rumbo y su destino
-    const sal = vistas.map((v) => ({ v, t: `${verboRumbo(v.r, IDI)} ${nombreDestino(v.s.destino, v.s.nombre, IDI)}` }));
+    const sal = vistas.map((v) => ({ v, t: aun3d(v.s) ?? `${verboRumbo(v.r, IDI)} ${nombreDestino(v.s.destino, v.s.nombre, IDI)}` }));
     let lw = 170; for (const t of orden) lw = Math.max(lw, ancho(TT(NOM[t]), 11) + 42); for (const q of sal) lw = Math.max(lw, ancho(q.t, 11) + 42);
     lw = Math.min(lw, 300);
     // (a la derecha y arriba: abajo a la izquierda la tapaban los mensajes)
@@ -2328,7 +2330,7 @@ export function dibujarMapa(j: Juego, grande: boolean) {
   const pista = () => { if (!E.tactil || grande) for (const v of vistas) {
     if (Math.abs(E.x - v.a) > 6 * k || E.y < v.b - 10 * k || E.y > v.b + 3 * k) continue;
     if (!grande && (E.x < W - 180 || E.y > 160)) continue;
-    const l: [string, string][] = [[`${verboRumbo(v.r, IDI)} ${nombreDestino(v.s.destino, v.s.nombre, IDI)}`, COL_ET[v.r]]];
+    const l: [string, string][] = [[aun3d(v.s) ?? `${verboRumbo(v.r, IDI)} ${nombreDestino(v.s.destino, v.s.nombre, IDI)}`, COL_ET[v.r]]];
     tooltip(l, v.a, v.b - 10 * k); break;
   } };
   if (mt && hudPintado()) aroMinimapa(mt.cx, mt.cy, mt.r);

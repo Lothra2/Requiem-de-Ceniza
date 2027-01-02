@@ -14,7 +14,7 @@ import { sumarMoldes } from './taller';
 
 const G = globalThis as any;
 /** Dónde está cada uno, en orden, de la puerta a la sala. Los de la calle van contra las casas: pegados al muro del puerto, el muro los tapa. */
-export const CANDILES: P2[] = [[6.6, 46.2], [16.4, 46.2], [25.4, 46.4], [34.6, 46.3], [43.4, 46.8], [47.5, 42.2], [53.3, 36.8], [47.7, 31], [44.4, 23.4], [35, 18.4], [25, 17.8], [15, 17.8], [6.4, 14.6]];
+export const CANDILES: P2[] = [[6.6, 46.2], [16.4, 46.2], [25.4, 46.4], [34.6, 46.3], [43.4, 46.8], [47.5, 42.2], [53.3, 36.8], [47.7, 31], [44.4, 23.4], [35, 18.4], [25, 17.8], [15, 17.8], [9.4, 12.2]]; /* (el último, al pie de la sala y no encima del baúl: el que tocaba la luz abría el baúl) */
 /** Los pies de los que subieron: del portón a la cuesta y de la cuesta al patio. Nadie dobla hacia el callejón. */
 export function huellasCamino(): Caminata[] {
   const T: P2[] = [[-4, 56.6], [-2.6, 52.8], [4.4, 50.2], [16, 49.5], [30, 49.3], [41.4, 49], [47.4, 45.8], [50.4, 41], [51, 35.6], [49.8, 30], [45.6, 25], [36.4, 20.4], [24, 17], [12, 15.6]];

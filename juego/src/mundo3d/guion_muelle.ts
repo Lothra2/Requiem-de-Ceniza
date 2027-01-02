@@ -17,6 +17,7 @@ import { Banco, cede, mecido, parten, pisos, PULSO, Ribera, Tambor, VAIVEN } fro
 import { amarradas, canoaTallada, lugares, tapan } from './muelle_lugares';
 import { VidaMuelle } from './muelle_vida';
 import { vuelven } from './nido_gente';
+import { despues } from './muelle_despues';
 import { altoTira, CEIBA, cel, flota, ISLOTE, MOJA, NIVEL, suelo, pant, tablaEn, W, H, type Nivel, type P2 } from './muelle_forma';
 
 const G = globalThis as any, R = Math.random, lim = (a: number, b: number, x: number) => Math.max(a, Math.min(b, x)), mz = (a: number, b: number, t: number) => a + (b - a) * t, ss = (a: number, b: number, x: number) => { const t = lim(0, 1, (x - a) / (b - a)); return t * t * (3 - 2 * t); }, N = (es: string, en: string): [string, string] => [es, en];
@@ -68,7 +69,7 @@ function rio(g: Guion3D, m: Mec): Cosa {
       // con el agua encima se camina más lento, y cada paso la abre
       const d = y - M.altura(h.x, h.y); (h as any).montado3d = monta.some((c) => c.lleva); if (!viva) (h as any).vado = d > 0.12 && !monta.some((c) => c.lleva) ? 0.6 : 1; if (!viva && (h as any).vado < 1 && (h.acc === 'caminar' || h.acc === ('correr' as any)) && (mojado -= dt) <= 0) { mojado = 0.34; ag.anillo(h.x, h.y, 0.6); }
       for (const q of F) if (q.e && Math.abs(q.x - h.x) + Math.abs(q.z - h.y) < 46) M.llamas.pon(q.x, q.y + sube(q.que), q.z, q.e * (1 - la * 0.24), (q.x * 0.37) % 1, 3, 1);
-      { const [a, b] = pant(h.x, h.y); fl.paso(dt, y, a, b, h.x, h.y); } ta.paso(dt); vi.paso(dt, j, y, la); vuelven(g.M as any, j);
+      { const [a, b] = pant(h.x, h.y); fl.paso(dt, y, a, b, h.x, h.y); } ta.paso(dt); vi.paso(dt, j, y, la); vuelven(g.M as any, j); despues(j);
     },
     luces(L: Luz[], hx: number, hz: number) { F.forEach((q, i) => { const d = Math.hypot(q.x - hx, q.z - hz); if (d < 24 + q.r) L.push({ x: q.x, y: q.y + sube(q.que), z: q.z, r: q.r, c: q.c, sombra: calidad.movil ? 0 : 2 - d * 0.05, baile: 0.6, id: 2300 + i }); }); const b = vi.brasa; if (b.k && Math.hypot(b.x - hx, b.z - hz) < 30) L.push({ x: b.x, y: b.y, z: b.z, r: 5, c: [5, 1.9, 0.4], sombra: 0, baile: 0.2, id: 2390 }); },
   };

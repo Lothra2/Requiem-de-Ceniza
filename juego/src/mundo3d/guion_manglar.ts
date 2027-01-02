@@ -20,7 +20,7 @@ import { calidad, sinReflejo } from './luz';
 import { DICEN, Letras, LLAMADOS, RESPONDEN, SUELTA, susurra, SUYA, type Llamado, type Par } from './manglar_voz';
 import type { Mec, Plano } from './mapas/plano';
 import { comunes } from './materia';
-import { caminoCerrado, DICE_BOCA } from './muestra';
+import { ABRE_BOCA, caminoCerrado, DICE_BOCA } from './muestra';
 import { TT } from '../ui/comun';
 import { Marea } from './nivel_agua';
 
@@ -155,7 +155,7 @@ function manglar(g: Guion3D, m: Mec): Cosa {
   /** Cuando ella está encima no se callan solo las ranas: se apaga la tierra entera, hasta la lluvia (audio/entorno.ts). Los bichos sueltos del ambiente no suenan acá nunca: los que cantan son los de verdad. */ const selva0 = G.__callaSelva; const silencio = (dt: number, h: { x: number; y: number }) => { const d = E.on && E.muda <= 0 ? dis(h, E.x, E.y) : 99, q = lim(0, 1, (12 - d) / 6); mudo += lim(-dt * 0.5, dt * 1.4, q - mudo); G.__callaManglar = mudo; G.__callaSelva = true; };
   const vida = GRIS ? null : new VidaManglar(g, ag), cama = GRIS ? null : new SuenaManglar(); M.extra.push({ paso() { /* nada */ }, tira() { cama?.tira(); } } as any); let can = 0, tC = 0;
   /** Cuánto del coro se oye desde acá: lo que cantan las de alrededor, las de cerca más. */ const oye = (dt: number, h: { x: number; y: number }) => { if (!cama) return; if ((tC -= dt) <= 0) { tC = 0.15; let a = 0, n = 0; for (let i = 0; i < 17; i++) { const r = i === 0 ? 0 : i < 9 ? 6 : 13, w = i < 9 ? 1.4 : 1, q = i * 0.785; a += (1 - coro.calla(h.x + Math.cos(q) * r, h.y + Math.sin(q) * r, 'suyo')) * w; n += w; } can = a / n; } cama.paso(dt, h.x, h.y, can, mudo, M.z.lluvia ? 1 : 0, S.pelea); };
-  /** Las dos bocas del fondo, mientras no se abren: el héroe dice por qué no se pasa (muestra.ts), y el rastreador se entera. */ const bocas = (j: Juego) => { const d = j.heroe.d as any, [a, b] = pant(j.heroe.x, j.heroe.y); for (const [id, x, y] of [['a3_hundida1', 115, -64], ['a3_templo1', 113, 66]] as [string, number, number][]) if (Math.hypot(a - x, b - y) < 7.5 && !(d.bocas3d ?? []).includes(id) && caminoCerrado('a3_pantano', id)) { (d.bocas3d ??= []).push(id); msg(j, DICE_BOCA[id], '#d8c8a0'); } };
+  /** Las dos bocas del fondo, mientras no se abren: el héroe dice por qué no se pasa (muestra.ts), y el rastreador se entera. */ const bocas = (j: Juego) => { const d = j.heroe.d as any, [a, b] = pant(j.heroe.x, j.heroe.y); for (const [id, x, y] of [['a3_hundida1', 115, -64], ['a3_templo1', 113, 66]] as [string, number, number][]) { if (Math.hypot(a - x, b - y) > 7.5) continue; if (!caminoCerrado('a3_pantano', id)) { if (!visto(j, 'abre_' + id)) { (d.visto3d ??= []).push('abre_' + id); msg(j, ABRE_BOCA[id], '#d8c8a0'); } } else if (!(d.bocas3d ?? []).includes(id)) { (d.bocas3d ??= []).push(id); msg(j, DICE_BOCA[id], '#d8c8a0'); } } };
   let arr = false, tL = 0; const empieza = (j: Juego) => { const h = j.heroe; S.hx = h.x; S.hy = h.y; for (const q of MARINEROS) if (visto(j, 'manglar_' + q.id)) { S.sacados.add(q.id); obra.saca(q.id); } S.arriba = false; pone(); abreMeta(); levanta(h); };
   return { m,
     paso(dt, j) { const h = j.heroe; if (!S.listo) { S.listo = true; empieza(j); } S.hx = h.x; S.hy = h.y; S.campana = Math.max(0, S.campana - dt); marea(dt, j);

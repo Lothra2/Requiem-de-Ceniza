@@ -89,7 +89,7 @@ export function aceptar(d: DatosHeroe, m: Mision) {
 /** Texto del desenlace (con la variante por lo que se hizo con la Brasa). */
 export function textoHecho(d: DatosHeroe, m: Mision, opcion?: number): [string, string] {
   if (opcion !== undefined && m.eleccion) return m.eleccion.opciones[opcion].hecho;
-  const f = finalDe(d); return (f && m.hechoSegun?.[f]) || m.hecho;
+  const t3 = (globalThis as any).__hecho3d?.(d, m) as [string, string] | null | undefined; if (t3) return t3; const f = finalDe(d); return (f && m.hechoSegun?.[f]) || m.hecho;
 }
 
 // ------------------------------------------------------------------ lo que dice cada uno
@@ -115,7 +115,7 @@ export function lineaDe(npc: string, d: DatosHeroe, tipo: 'lineas' | 'relatos'):
 export function conCola(npc: string, d: DatosHeroe, t: [string, string], antes = false): [string, string] { const c = (globalThis as any).__colaDicho3d?.(npc, d) as [string, string] | null | undefined; return !c ? t : antes ? [c[0] + ' ' + t[0], c[1] + ' ' + t[1]] : [t[0] + ' ' + c[0], t[1] + ' ' + c[1]]; }
 export function saludoDe(npc: string, d: DatosHeroe): [string, string] {
   const n = NPCS[npc];
-  const l = lineaDe(npc, d, 'lineas') ?? n.saludo[Math.floor(R() * n.saludo.length)];
+  const l = ((globalThis as any).__dicho3d?.(npc, d) as [string, string] | null | undefined) /* (en 3D, después de la Madre: mundo3d/muelle_despues.ts) */ ?? lineaDe(npc, d, 'lineas') ?? n.saludo[Math.floor(R() * n.saludo.length)];
   oirLibro(d, l); return conCola(npc, d, l);
 }
 /** Lo que cuenta alguien (y si es una pieza del Libro de Odrán, queda anotada). */

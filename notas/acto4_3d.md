@@ -414,6 +414,30 @@ Una de cada tres veces, lo que hay en el hielo ladea la cabeza para el otro lado
 
 **Flojo, dicho.** El jersey de Halla, al fuego de la sala, queda en el tono de su antebrazo: lo separa el canesú, no el color (de oficio no entra ahí). Cuando deja el plato se agacha y no se le ve la cara. El torno es chico desde la cámara del juego. Asa, de tarde y bajo su alero, queda oscura: se lee mejor de noche, con su lamparita. En el rito, Ketil pisa dos celdas que no se caminan (dos segundos en 22,49 y nada en 15,46). Ninguno tiene todavía charla de cerca en el juego: las caras se miraron en el banco. Los catorce sonidos nadie los oyó.
 
+### La mirada de afuera, primera vuelta (2 ene 2027)
+
+Alguien que no sabía nada del juego miró cinco láminas (`/tmp/w/miradas/ciega7/08` a `12`). Esto es lo que dijo y cómo quedó. Las de ahora, para otra persona, en `/tmp/w/miradas/no1/`.
+
+| lo que dijo | cómo quedó | dónde |
+|---|---|---|
+| el pelo y la barba son papel rasgado, madera tallada | mechones angostos, todos del mismo tono, que de cerca la tarjeta abre en tres hebras, cada una con su largo, su claro y su cana. Uno de cada diez se escapa | `norte_pelo.py` (lo pide `@de_hebras` en `gente_cabezas.py`), `norte_cerca_glsl.ts` |
+| piel de cera | la cara trae su lámina aparte, de 512 x 256 y 16 a 26 KB: surcos, poros, y lo de cada uno (a Orm se le pela la nariz, Ulfar tiene el tajo que se la partió, a Kari le pegó el viento, al marinero el frío lo puso ceniza). Se pide al hablarle y se suelta con él | `norte_piel.py` (`SUYO`), `ui/cara_<quién>.webp` |
+| lana digital pegada a un molde | el punto mide 11 x 9 mm (medía 16), apretado en un lado y flojo en otro, con pliegues largos, motas y pelusa en la orilla | `punto_glsl.ts`, `norte_cerca_glsl.ts` |
+| los cuatro miran igual de tristes | Kari con ganas, Ulfar duro y cansado, Orm con paciencia, el marinero con rabia y con risa | las cejas, los párpados y las comisuras en `gente_cabezas.py` |
+| Una y Ketil son ruido, él un maniquí con armadura y casco | él mide 1,83 (medía 1,98), con hombros y cadera, y son tres manchas: abrigo blanco, mangas negras, bufanda. El gorro se vence para el lado de ella, con su pliegue, la vuelta inclinada y apagada, y la borla de la otra lana, la amarilla: parejo y con la raya clara derecha era un yelmo, y una borla cruda se perdía contra el abrigo. Ella levanta la cara | `ketil.py`, `una.py`, `gorro_largo(liso, borla, ladea, franja, tb)` |
+| fideos, hoja seca, pared de olas | la tripa es rosada, está mojada y se hincha abajo, y ninguna mide lo que la de al lado: una larga y fina, una corta y gorda, una cortada, una doblada sobre la vara; el cuero de foca es plomo y está tirante en su marco, lejos de él; el secadero tiene piso de tablas (era el barro con su fibra) | `tripa` en `fortin_obras.ts`, `aceite` en `fortin_casas.ts` |
+| casetas repetidas | siete casetas que cada uno hizo con lo que tenía: tablas con piedras, un cuero, media barca, turba, un barril, bloques de nieve | `perrera` |
+| el piso termina en picos de sierra | donde se encuentran dos pisos, cada uno empuja al otro con su ruido. Vale para todo el acto (`__bordesSierra` lo de antes). La orilla del puerto, que era la forma del cerro y no la pintura, lleva su labio de nieve (de noche esos picos se leían como montañas recortadas) | `MUERDE` en `nieve_glsl.ts`, `orilla` en `fortin_puerto.ts` |
+| el tarro con fuego flota | era la mesita del plato que le dejan al que trajo noticias: un tocón tapado hasta el piso por su paño. Ahora tiene raíces y está parado en su hoyo de nieve, con el paño en punta. De paso, los candiles son bloques cuadrados sobre una laja | `mesa` en `fortin_obras.ts`, `candil` en `fortin_camino.ts` |
+| un pedazo de tablas cortado, una barra blanca en el agua | la primera es la trampa de un techo: ahora sale luz por la boca y la tapa tiene travesaños, soga y nieve. La segunda era una placa de hielo echada: ya no hay ninguna echada | `trampas` en `fortin_casas.ts`, `placas` |
+| en el muelle, de noche, el personaje se pierde y la nieve se quema | la luz del farol sale un paso para acá y más alta: alumbra al que se sienta y no la nieve del borde (`__luzAtras4` la de antes) | `luces` en `guion_fortin.ts` |
+| las huellas son puntadas de costura | ningún paso es igual a otro: uno largo y uno corto, el talón que arrastra, la orilla que se desmorona, y a trechos el viento ya rellenó casi todo (`__huellasParejas`) | `camina` en `nieve3d.ts`, el sello de `rastro3d.ts` |
+| las losas son láminas con una foto estirada | las caras grandes se abren en lascas de orilla derecha, cada una con su tono y su canto (`__losaLisa`) | `LASCAS` en `picos_glsl.ts` |
+| el grupo no se separa, dos figuras copiadas | cada uno con su tono, un poco más sueltos, y el segundo que gatea es más chico y va de otro color (`__mismoTono4`) | `siluetas3d.ts`, `tono3d` y `talla3d` en `actores.ts` |
+| (la cumbre) rayitas negras iguales | cada huella es un hoyo: la sombra azul del lado del sol y la orilla encendida del otro, unas hondas y otras casi borradas. Las que hay que poder seguir se pierden menos (`deja`) | `fila` en `picos_cumbre.ts` |
+
+**Lo que sirve para otros.** Los tonos de la gente van (medio, claro, hondo) y `gente_pelo.tinta` los lee como (hondo, medio, claro): por eso las puntas salían negras. `norte_pelo.py` los ordena. La lana cruda con franjas se lee como metal: una prenda, un tono. Cambiarle la nariz a alguien obliga a volver a hornear su piel (`$PY norte_piel.py orm`).
+
 ### Lo que falta
 
 **Los cuerpos** de los vecinos (hoy, prestados):
@@ -739,3 +763,44 @@ Cruzando la montaña entera sin mirar el piso (`picos_bot nomira larga`, tres ve
 - La tienda es solo de Hakon y de Vigdis (`trato_gente.ts`, `trato_panos.ts`, `trato.cjs`).
 
 **Los textos nuevos esperan que Rick los lea**: los saludos y los «Cuéntame» de los ocho, lo que dicen Hakon, Vigdis, Sigrun, el niño y Oyá (`norte_gente.ts`, `norte_hoy.ts`, `trato_gente.ts`) y las frases de las bocas (`muestra.ts`, `bocas_picos.ts`).
+
+## Hjaldur, el cuerpo del jefe (2 ene 2027)
+Está hecho el cuerpo entero (silueta, cara, manos, ropa, hielo, las tres fases, 22 movimientos y la muerte) y su trono. Falta la sala y la pelea puesta en ella: lo que sigue es lo que tiene que saber quien la haga. Es un hombre de trescientos años al que el hielo le creció encima como a una casa abandonada, no un gigante de hielo, y pide perdón mientras levanta el hacha: si algo de la pelea lo hace más fiero, sobra. **Cómo termina no lo explica nadie**: ni un texto, ni un cartel, ni un letrero, ni un commit. Se ve, y ya.
+
+| qué | dónde |
+|---|---|
+| el cuerpo y el trono | `acto1/cuerpos/hjaldur.c3d` (23 888 triángulos, 6 359 en el teléfono, 102 huesos, 990 KB) y `trono_hjaldur.c3d` (4 680, 107 KB). La cara, en `acto1/ui/hjaldur_cara.webp` (84 KB, 21 la del teléfono), y el retrato de su presentación en `jefe_hjaldur.webp` (ya se carga solo en `__retratos3d.rey_escarcha`) |
+| el taller | `herramientas/acto3d/cuerpos/hjaldur.py` (la ropa, el hielo, la ventana del pecho, las placas), `hjaldur_cara.py`, `hjaldur_piel.py`, `hjaldur_mano.py`, `hjaldur_hielo.py`, `hjaldur_trono.py`, `hjaldur_clips.py` (esperar, el trono, andar) y `hjaldur_pelea.py` (los ataques, las fases, la muerte). Se esculpe a tamaño de persona y se agranda 2,5 al exportar |
+| la materia | `hjaldur_glsl.ts`: la clase de cada punto va en `parte.w` (4 hielo, 1 lana, 8 lino, 3 foca, 5 pelo, 6 barba, 11 la ventana). El hielo deja ver la lana de abajo, corrida en cada pedazo entre raja y raja: con ruido redondo parecía mármol y de lejos camuflaje |
+| lo que lo mueve | `hjaldur_vivo.ts`, enganchado en `actores.ts` con una línea |
+| las pruebas | `hjaldur_mira.cjs` (láminas de cualquier movimiento, con la arcanista al lado, y cuenta las texturas de sus programas) y `hjaldur_pelea.cjs` (la pelea de verdad en la nieve de prueba, de punta a punta, y mide cuánto se corre cada pie) |
+
+Para rehacerlo: `cd juego/herramientas/acto3d/cuerpos && turno.sh taller python hjaldur.py armar clips todos exportar` (un minuto y medio; `clips <nombres> exportar` si solo cambió un movimiento, `tira <salida.png> <clip:rumbo:cuántos,...>` para mirarlos sin el motor), y `hjaldur_trono.py armar` para el trono.
+
+### El contrato para quien haga la pelea
+1. **El trono**: `new TronoHjaldur(M, x, z, giro, pedirModelo)` en el guion de la sala. `x`, `z` es el medio del asiento en el piso y `giro` hacia dónde mira el que se sienta. Ocupa unas 5 celdas de ancho por 4 de fondo: que el plano lo haga duro. El asiento está a 1,12 m, el de los héroes: `M.asientos.pon({ id: 'trono', x, z, giro, alto: 1.12, fondo: 1.6, ancho: 1.2, trono: true, de: 'madera', al })`. Le falta el respaldo porque se lo llevó él a la espalda: cuando se sienta, encajan.
+2. **Dónde nace**: a `TRAS` (2,3) celdas delante del trono, mirando como él. Deja libres 3 celdas más hacia adelante: por ahí vuelve.
+3. **Antes de la pelea**: `const H = hjaldurDe(M)` (existe desde que su actor se dibuja una vez). `H.sentado()` lo deja quieto en el trono (se le cae una gota de la barba cada 8 s) y `H.levanta()` lo para y dice cuánto tarda (5,2 s: cruje a los 1,35, se arranca a los 2,5, el pie se trae un pedazo de piso a los 3,4). Mientras `H.enTrono` sea cierto la pelea no tiene que correr (`m.estado = 'dormido'`): él queda clavado ahí.
+4. **Los ataques no hay que tocarlos**: mira `kit.at` y le pone el cuerpo con el reloj del ataque, así que el aviso termina justo cuando pega aunque la dificultad lo acorte.
+
+| ataque | movimiento | qué se ve venir |
+|---|---|---|
+| `aliento` | `aliento` | los hombros le tapan las orejas, junta la nieve de alrededor, cierra los ojos y se dobla (0,95). El chorro sale de la boca 0,42 s |
+| `hachazo` | `hachazo` | la sube con las dos, **duda medio segundo**, dice algo y cierra los ojos (1,15). Queda clavada y tira de ella dos veces |
+| `juraron` | `llamar` | un toque con el mango, y el golpe (0,95). Después los busca con la mirada, uno por uno |
+| `quiebre` | `quiebre` | da vuelta el hacha, la clava (0,62) y hace fuerza hasta los 3,0. De rodillas hasta los 5,4 |
+| fases 2 y 3 | `fase_2`, `fase_3` | con el reloj de `kit.trans`. Las placas caen con su peso y se quedan en el piso (también si uno se va lejos y vuelve: viven en `m.hj3d`) |
+
+   Las rajas del hielo se le encienden con cada aviso. De cerca pega con `atacar_1` (barrido) y `atacar_2` (el hombro). Aturdido, `rodillas`.
+5. **Lo que ya pone él en el mundo**: la escarcha y la huella de cada pisada, la sombra donde apoya, astillas, el hoyo del hachazo, el aliento, los ruidos de cada momento, la luz baja de la cara y el temblor de la vista. **Lo que falta y es de la sala**: el cono y el disco del aviso en el piso (con espesor, no aros), el piso que se congela y se quiebra (`hielosDe(kit)`), la guardia que se levanta y que no lo mira a la cara, la música y el silencio. De dónde salen las cosas: `H.punto('quijada')`, `H.punto('hacha')`, `H.punto('hand_l')`.
+6. **La muerte es un camino, y uno la acompaña**: `H.muerte.en` pasa por `cae` (3 s: suelta el hacha, que queda ahí), `anda` (hasta el trono, a unas 2 celdas por segundo, por `buscarCamino`), `sienta` (15 s) y `sentado`. El bicho de la lógica, y lo que suelta, se quedan donde cayó: el que se mueve es el cuerpo. `m.durCaida` (cuánto se queda la cámara) es 3,2 s: después **hay que devolverle el mando al jugador**, porque lo que pasa al final depende de si se acercó. `H.alAbrir` avisa a los 10,3 s de haberse sentado, y a los 12,1, si el héroe está a menos de 4 celdas de su mano, pasa una sola vez. Si llega más tarde, pasa cuando llega. La película del cierre, no antes de `sentado`. Después la nieve lo va tapando.
+7. `__hjaldurPrestado`, antes de cargar, vuelve al cuerpo prestado. `__hjaldurSentado` lo sienta apenas nace (para probar). `__sinPesoHjaldur` le quita la sombra de apoyo.
+
+### Lo que costó
+- **El orden de una mirada**: la cara y las manos primero, después los movimientos, y recién ahí la materia. La lana lisa se leía como torso desnudo, las placas con ruido redondo como camuflaje y como mármol, y con el punto de la lana muy marcado debajo, como una tela brillante. Quedó cuando cada pedazo entre dos rajas mostró lo de abajo en otro sitio.
+- **Una ventana redonda con borde es un medallón** (y con la mano delante, una bola de cristal). Es un roto en la camisa, torcido, con el hielo que le crece de la orilla.
+- **Lo que tiene en la mano se confundía con el remiendo azul de la camisa, que quedaba justo detrás**: el remiendo se fue al codo. Antes de agrandar algo, mirar qué tiene atrás.
+- Las placas del tronco se cortan contra el tronco solo (`solo_t` en `placas`): si no, se llevan un pedazo del brazo y al subir el hacha quedan en el aire.
+- La barba no va con el resorte de todos (la dejaba tiesa contra el pecho): cuelga a plomo en `cuelga`, y nunca más adentro que donde la puso el movimiento.
+- Un hueso cuyo nombre empieza con `pelo_` o `tela_` lo bate el viento en la tarjeta: los mechones se llaman `guedeja_`.
+- El comentario con comillas invertidas dentro de un programa volvió a romper el árbol un rato: escribir siempre con `pon.py`.

@@ -21,8 +21,10 @@ float raja(vec2 p, float e) { float v = rl(p) * .74 + rl(p * 2.7 + 5.) * .26, g 
 `;
 
 /** Antes de elegir qué pintura gana en el punto: donde hubo calor (o está muy parado) la nieve pierde y asoma lo de abajo, mordido por el relieve de los dos. */
+/** Dónde se encuentran dos pisos la raya seguía la orilla de las celdas, que van en rombo: picos de sierra, parejos. Cada capa empuja a la otra con su propio ruido, grande y chico, y solo ahí. `__bordesSierra`, antes de cargar: como antes. */ const MUERDE = (globalThis as any).__bordesSierra ? '' : 'for (int i = 0; i < 8; i++) if (w[i] > .02 && w[i] < .98) { float d = float(i) * 13.7; w[i] = clamp(w[i] + 4. * w[i] * (1. - w[i]) * (rn(vW.xz * .95 + d) * .62 + rn(vW.xz * 2.7 + d + 5.) * .38 - .5) * 1.25, 0., 1.); }';
 export const NIEVE_PESO = /* glsl */ `
 #ifdef NIEVA
+  ${MUERDE}
   float nvD; { float e0 = texture(uEstado, (vW.xz + uMapa.zw) * uMapa.xy).x, ru = rn(vec2(q) * .11) * .6 + rn(vec2(q) * .34) * .4; nvD = smoothstep(.05, .6, e0 + (ru - .5) * .36 * step(.012, e0)); nvD = max(nvD, smoothstep(.74, .56, N.y + (ru - .5) * .22)); int nb = int(uNieve.x + .5); float ha = 0.; for (int i = 0; i < 8; i++) if (((nb >> i) & 1) == 1) { ha += w[i]; w[i] *= 1. - nvD; } w[int(uNieveB.x + .5)] += nvD * ha; }
 #endif
 `;

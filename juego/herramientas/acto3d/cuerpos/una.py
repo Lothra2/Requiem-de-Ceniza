@@ -4,7 +4,7 @@ Para el plato que él volteó, le sopla la nieve y lo sirve.
 
     $PY una.py armar | clips | tira   (ver gente.py, norte.py y norte_oficios.py)"""
 from norte_oficios import *
-PIEL = c3(.680, .485, .410)
+PIEL = c3(.690, .515, .435)
 def persona(): return G.Persona('una', alto=1.53, kc=1.25, km=1.27, hombros=1.0, semilla=82, postura=dict(spine_01=(3, 0, 0), spine_02=(6, 0, 0), spine_03=(7, 0, 0), neck_01=(5, 0, 0), Head=(-19, 0, 0)), brazos=dict(l=((.46, -.88, .12), (.16, -.86, .48), (-.06, -.94, .32), (-.20, .16, .96)), r=((-.46, -.88, .12), (-.16, -.86, .48), (.06, -.94, .32), (.20, .16, .96))), pies=dict(l=(.100, .030, 17), r=(-.100, -.026, -19)))
 def talle(c, g=1.0): R.talle(c, [('pelvis', .90, -.004, .204, 1.16), ('spine_01', 1.050, .026, .194, 1.10), ('spine_02', 1.20, .018, .182, 1.16), ('spine_03', 1.335, .004, .170, 1.32), ('spine_03', 1.440, -.026, .132, 1.52)], gordo=g); R.hombros(c, .078 * g); [c.huevo(c.w('spine_03', (.078 * s, 1.280, .088)), n3(.090, .082, .070) * c.e * g, c.giro_w('spine_03'), k=.050) for s in (1, -1)]
 def armar():

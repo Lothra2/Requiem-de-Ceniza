@@ -1,7 +1,7 @@
 // Por dónde se sube del puerto al patio. El que llega no lo sabe, y derecho, enfrente de la puerta, hay un callejón que termina en una pared. Así que se ve: un candil de hielo al lado de cada puerta de la calle (un bloque de los que corta Halla, ahuecado, con aceite de
 // foca adentro), siempre en el piso y siempre uno a la vista del otro, hasta la cuesta y por la cuesta hasta la sala; las huellas de todos los que pasan van para ese lado; y en el callejón, ni una luz ni una pisada.
 // No son las lámparas de los palos: esas son de alguien (fortin_puestos.ts) y se cuentan. Estas están en el piso y son del camino. `__sinCandiles` (antes de cargar) las quita.
-import { cel, pant, suelo, type P2 } from './fortin_forma';
+import { cel, lim, mz, pant, suelo, type P2 } from './fortin_forma';
 import { C, en, Obrero, ru, TAU } from './fortin_talla';
 import type { Cosa, Guion3D } from './guion3d';
 import type { Luz } from './luz';
@@ -24,8 +24,9 @@ export function ponCamino(p: Plano) { if (G.__sinCandiles) return; anota(); cons
 
 /** Un candil: la pared de hielo, ámbar donde la llama la enciende y azul en la orilla, la boca con su hueco, y la nieve que se le junta al pie. */
 function candil(k: Obrero, a: number, b: number, i: number) {
-  en(k, a, b, suelo(a, b).h, i * 0.7); const R = 0.46, H = 0.98, N = k.n(11, 7), on = (x: number, s: number) => ru(x + i * 7, s) * 2 - 1, P = (t: number, y: number, e = 1): V3 => { const q = Math.round(t * 5) / 5 * 0.34 + t * 0.66, r = R * e * (1 - 0.13 * (y / H)) * (1 + 0.07 * on(q * 9, 2)); return [Math.cos(t * TAU) * r, y, Math.sin(t * TAU) * r]; };
-  k.de(C.color, [220, 168, 104], 34, { pasa: 235, brilla: 3 }); k.lona(N, k.n(4, 3), (u, v) => { const y = H * (1 - v) * (1 + 0.05 * on(u * 6, 4)), h = y / H, f = Math.exp(-(((h - 0.62) / 0.36) ** 2)); return { p: P(u, y), c: [110 + 142 * f, 146 + 52 * f, 178 - 62 * f] as V3, ao: 0.8 + 0.2 * f }; }, { som: 2, hacia: [0, 0.2, 1] });
+  en(k, a, b, suelo(a, b).h, i * 0.7); const R = 0.43, H = 0.86, N = k.n(20, 12), on = (x: number, s: number) => ru(x + i * 7, s) * 2 - 1, caja = (t: number) => { const a = Math.abs(Math.cos(t * TAU + 0.785)), b = Math.abs(Math.sin(t * TAU + 0.785)); return 1 / Math.pow(a ** 7 + b ** 7, 1 / 7); }, P = (t: number, y: number, e = 1): V3 => { const r = R * e * caja(t) * (1 - 0.10 * (y / H)) * (1 + 0.035 * on(Math.round(t * 8) * 1.3, 2)); return [Math.cos(t * TAU) * r, y + 0.1, Math.sin(t * TAU) * r]; };
+  /* en qué se apoya: una laja, y alrededor el hoyo que le hizo el calor, con su orilla de hielo y su sombra */ k.de(C.losa, [150, 150, 156], 190); k.caja(-0.66, -0.16, -0.58, 0.64, 0.11, 0.6, { b: 0.07 }); k.sombraDe(-R, 0, -R, R, H, R); k.nieve(0.96); k.sin(() => k.lona(k.n(18, 11), 4, (u, v) => { const w = u * TAU, a = mz(0.74, 1.42, v), y = 0.20 * Math.sin(Math.min(1, v * 1.5) * 3.14 * 0.62 + 0.2) * (1 - v) * 1.9 - 0.06 * v; return { p: [Math.cos(w) * a * (1 + 0.10 * on(u * 7, 8)), y * (0.75 + 0.5 * ru(u * 5 + i, 9)), Math.sin(w) * a * 0.92 * (1 + 0.10 * on(u * 7, 8))], ao: v < 0.3 ? 0.62 : 1, c: v < 0.3 ? [206, 190, 176] as V3 : undefined }; }, { som: 0 }));
+  k.de(C.color, [220, 168, 104], 34, { pasa: 235, brilla: 3 }); k.lona(N, k.n(4, 3), (u, v) => { const y = H * (1 - v) * (1 + 0.04 * on(Math.round(u * 8), 4)), h = y / H, es = lim(0, 1, (caja(u) - 1) * 3.2), f = Math.exp(-(((h - 0.56) / 0.34) ** 2)) * (1 - 0.72 * es); return { p: P(u, y), c: [104 + 146 * f, 142 + 52 * f, 176 - 66 * f] as V3, ao: (0.55 + 0.45 * lim(0, 1, h * 3.2)) * (0.85 + 0.15 * f) }; }, { som: 2, hacia: [0, 0.2, 1] });
   k.de(C.color, [228, 206, 176], 60, { pasa: 220 }); k.sin(() => k.tubo(Array.from({ length: N + 1 }, (_, j) => { const q = P(j / N, H, 0.93); return [q[0], q[1] + 0.02 * on(j * 2, 6), q[2]] as V3; }), 0.07, k.n(5, 3))); k.de(C.color, [96, 46, 20], 200); k.sin(() => { for (let j = 0; j < N; j++) { const p = P(j / N, H - 0.06, 0.8), q = P((j + 1) / N, H - 0.06, 0.8); k.cara([[0, H - 0.2, 0], q, p], [0, 1, 0], [0.5, 1, 1]); } });
   k.nieve(); k.sin(() => { for (let j = 0; j < 5; j++) { const t = (j + k.R() * 0.5) / 5, p = P(t, 0, 1.16); k.bola([p[0], 0.02, p[2]], [0.24, 0.1, 0.2], k.n(7, 4)); } });
 }

@@ -384,7 +384,7 @@ export function entrarZona(j: Juego, zid: string, entrada: string) {
   j.proyectiles = []; j.areas = []; j.efectos = []; j.particulas = []; j.numeros = []; j.cuervos = []; j.torretas = [];
   reiniciarMecanicas(j.heroe);
   // invocados vienen con el héroe
-  const invocados = (zonasVivas.get(j.heroe.d.zona)?.monstruos ?? []).filter((m) => m.dueno && !m.muerto);
+  const invocados = (zonasVivas.get(j.heroe.d.zona)?.monstruos ?? []).filter((m) => m.dueno && !m.muerto && !(m as any).seQueda3d /* (Sigrid espera en su tierra) */);
   for (const m of invocados) { const i = (zonasVivas.get(j.heroe.d.zona)!.monstruos).indexOf(m); if (i >= 0) zonasVivas.get(j.heroe.d.zona)!.monstruos.splice(i, 1); }
   const h = j.heroe;
   let p = j.zona.entradas[entrada] ?? j.zona.entradas['salida_' + j.heroe.d.zona];
@@ -791,6 +791,7 @@ export function danar(j: Juego, v: Ent, g: Golpe): number {
   if (v.tipo === 'monstruo' && (v as any).fm?.estatua && firmaInvulnerable(j, v as Monstruo)) return 0; // (firmas: la gárgola dormida)
   // nada del héroe ni de sus aliados le pega a un aliado (Thor, invocados, escoltas)
   if (g.deHeroe && (v as Monstruo).dueno) return 0;
+  if ((globalThis as any).__otroPiso3d?.(g, v)) return 0; // (está a otra altura: no se le pega al aire, mundo3d/guion_socavon.ts)
   // y ningún aliado le pega al héroe, pase lo que pase con su blanco
   if (v.tipo === 'heroe' && (g.fuente as Monstruo | undefined)?.dueno) return 0;
   const h = j.heroe;
@@ -3541,6 +3542,7 @@ function actualizarAreas(j: Juego, dt: number) {
 function caidaSegura(z: Zona, hx: number, hy: number, x: number, y: number): [number, number] {
   if (!pasable(z, x, y)) { const q = libreCerca(z, x, y); x = q[0] + 0.5; y = q[1] + 0.5; }
   if ((globalThis as any).__caidaVieja) return [x, y];
+  { const q = (globalThis as any).__salta3d?.(hx, hy, x, y) as [number, number] | null | undefined; if (q) return q; } // (pisos que cuelgan a distinta altura: dice ella dónde se cae, mundo3d/guion_socavon.ts)
   const llega = (px: number, py: number) => {
     if (!pasable(z, px, py)) return false;
     if (Math.floor(px) === Math.floor(hx) && Math.floor(py) === Math.floor(hy)) return true;

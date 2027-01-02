@@ -1,0 +1,180 @@
+{
+ "id": "ulfar",
+ "talla": 1.0,
+ "alto": 1.55,
+ "peso": 1.3,
+ "nota": "Ulfar, el que huyó del rey. Todo es sentado (un asiento de 0,505 m) y de espaldas a la calle; no anda. `hablar` contesta por encima del hombro: se le ve media mejilla. `manos_cara`, de noche. `saludar`: se achica.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.0,
+   "Head": 0.0
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     13,
+     24
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "quieto",
+   "mezcla": 0.45,
+   "nota": "el vaso entre las manos"
+  },
+  "manos_cara": {
+   "clip": "manos_cara",
+   "mezcla": 1.2
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.0,
+   "natural": 0.15
+  }
+ ],
+ "punto": true,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_faldon_a_1",
+    "tela_faldon_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_b_1",
+    "tela_faldon_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_c_1",
+    "tela_faldon_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_d_1",
+    "tela_faldon_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_e_1",
+    "tela_faldon_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_a_1",
+    "tela_capa_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_b_1",
+    "tela_capa_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_c_1",
+    "tela_capa_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_d_1",
+    "tela_capa_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_capa_e_1",
+    "tela_capa_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

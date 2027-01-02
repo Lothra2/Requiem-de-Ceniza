@@ -13,7 +13,7 @@ export const nace = (P: Puesto, dice?: [string, string][]): G3 => ({ P, modo: 's
 const tiene = (n: Npc, c: string) => !!modeloDe(cuerpoDe(n.npc, n.npc))?.clips.has(c);
 const planoDe = (j: Juego) => (j.zona as any).plano as Plano | undefined;
 /** Quién es cada cuerpo, y con qué grupos. */
-export function cuerpoGente(e: Ent): { id: string; op: any } { const n = e as Npc, id = g3(e)?.P?.cuerpo ?? n.npc, c = cuerpoDe(id, id), F = fichaDe(c), V = (Array.isArray(F.variantes) ? F.variantes : []) as any[], P = g3(e)?.P, v = typeof P?.v === 'string' ? V.find((q) => (q.n ?? q.nombre) === P.v) : V[(P?.v as number) ?? 0]; let g = 1; for (const q of (v?.grupos ?? []) as number[]) g |= 1 << q; return { id: c, op: { grupos: V.length ? g >>> 0 : undefined, tinte: [1, 1, 1], talla: (v?.talla ?? 1) * 1 } }; }
+export function cuerpoGente(e: Ent): { id: string; op: any } { const n = e as Npc, id = g3(e)?.P?.cuerpo ?? n.npc, c = cuerpoDe(id, id), F = fichaDe(c), V = (Array.isArray(F.variantes) ? F.variantes : []) as any[], P = g3(e)?.P, v = typeof P?.v === 'string' ? V.find((q) => (q.n ?? q.nombre) === P.v) : V[(P?.v as number) ?? 0]; let g = 1; for (const q of (v?.grupos ?? []) as number[]) g |= 1 << q; return { id: c, op: { grupos: V.length ? g >>> 0 : undefined, tinte: [1, 1, 1], talla: (v?.talla ?? 1) * 1, capa: v?.capa, forma: v?.forma } }; }
 /** Al llegar: cada uno a su puesto, y los vecinos sin nombre. Verdadero si esta tierra tiene su gente puesta a mano. */
 G.__gente3d = (j: Juego): boolean => {
   const P = planoDe(j); if (!P || !G.__acto3d || !P.extra.gente) { (j as any).vecinos3d = []; /* (lo que iba diciendo un vecino se quedaba escrito en la tierra siguiente) */ return false; } const L = P.extra.gente as Record<string, Puesto>;

@@ -650,7 +650,22 @@ function burbuja(o: AudioNode, t: number, f: number, v: number): void {
 /** `__sonidosReglasViejos`: la llave y el cerrado de antes (lo nuevo de las reglas no suena por su cuenta: los ganchos eligen). */
 const viejos = () => !!(globalThis as any).__sonidosReglasViejos;
 
+/** Una nota de un silbato de hueso a medio tallar (2 ene 2027, el Fortín de Vel): el aire que se escapa por un costado, el saltito con que arranca y un temblor de labios helados. */
+function notaDeHueso(o: AudioNode, t: number, f: number, d: number): number {
+  const g = gan(0, o), a = g.gain; a.setValueAtTime(0.0001, t); a.linearRampToValueAtTime(0.15, t + 0.035); a.linearRampToValueAtTime(0.12, t + d * 0.72); a.exponentialRampToValueAtTime(0.0008, t + d);
+  const s = osc('sine', f * 0.92, t, t + d + 0.05, g); s.frequency.exponentialRampToValueAtTime(f, t + 0.05); s.frequency.setValueAtTime(f, t + d * 0.72); s.frequency.linearRampToValueAtTime(f * 0.972, t + d); const tr = ac.createGain(); tr.gain.value = f * 0.0065; tr.connect(s.frequency); osc('sine', 6.4, t, t + d, tr);
+  osc('sine', f * 2.008, t + 0.02, t + d, gan(0.13, g)); osc('triangle', f * 3.02, t + 0.01, t + d * 0.6, gan(0.035, g)); silbido(o, t, f * 0.94, f * 1.03, f * 0.95, d, 7, 0.05); silbido(o, t, f * 2.1, f * 2.5, f * 1.9, d * 0.9, 1.6, 0.016); return d + 0.12;
+}
+
 const EFECTOS: Record<string, Fx> = {
+  /** Las dos notas de Kari: la corta y la larga (`p`: 1 y 1,27; una octava más abajo, el que contesta). */
+  silbato(o, t, p) { return notaDeHueso(o, t, 1420 * p, 0.3); }, silbato_largo(o, t, p) { return notaDeHueso(o, t, 1420 * p, 0.8); },
+  /** Un cascabel de arnés: una bolita que pega adentro del latón, varias veces y cada vez menos. */
+  cascabel(o, t, p) { const n = 5 + Math.floor(Math.random() * 5); let q = t; for (let i = 0; i < n; i++) { const f = 3300 * p * (1 + (Math.random() - 0.5) * 0.06), v = 0.034 * (1 - (i / n) * 0.6) * (0.6 + Math.random() * 0.7); golpeMetalico(o, q, f, v, 0.16); golpeMetalico(o, q + 0.002, f * 1.53, v * 0.5, 0.09); chasquido(o, q, 5200 * p, 3, v * 0.5, 0.006); q += 0.026 + Math.random() * 0.05; } return q - t + 0.3; },
+  /** La Vieja suspira: el aire que se le va por la nariz, largo, con un hilito de voz al final. */
+  perro_suspira(o, t, p) { silbido(o, t, 1500 * p, 900 * p, 320 * p, 0.95, 0.9, 0.12, ROSA); silbido(o, t + 0.05, 2900 * p, 2200 * p, 1200 * p, 0.6, 1.2, 0.03); const g = gan(0, o); env(g.gain, t + 0.28, 0.12, 0.018, 0.5); const s = osc('triangle', 205 * p, t + 0.28, t + 1.0, g); s.frequency.exponentialRampToValueAtTime(140 * p, t + 0.95); return 1.1; },
+  /** Un perro se sacude: el pelo mojado y las orejas, a golpes que se apagan. */
+  perro_sacude(o, t, p) { for (let i = 0; i < 9; i++) { const q = t + i * 0.088, v = 0.11 * Math.sin(((i + 1) / 10) * Math.PI); silbido(o, q, 700 * p, 2100 * p, 900 * p, 0.075, 0.8, v, ROSA); if (i % 2) chasquido(o, q + 0.03, 900 * p, 1.4, v * 0.6, 0.02); } return 0.95; },
   // ---------------- los jefes con pelea propia (13 dic 2026, juego/jefes.ts; síntesis propia, la Abadesa Ilvara). Cada aviso suena distinto
   // a un común: más largo, con voz de coro o de campana, y se oye venir.
   /** El manto de brasa: el aire que se enciende de golpe (un soplo que sube), el fuego que ruge grave y la brasa que chisporrotea. */

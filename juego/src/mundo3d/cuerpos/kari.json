@@ -1,0 +1,194 @@
+{
+ "id": "kari",
+ "talla": 1.0,
+ "alto": 1.66,
+ "peso": 0.55,
+ "nota": "Kari, el que mira el camino. `vigilar`, lo suyo. `silbar` (5,4 s): dos notas a los 0,55 y 0,97 s, y desde los 2,1 escucha: ladea la cabeza, no respira (`oye`), y a los 4,55 afloja los hombros (`suelta_aire`). `puntas`: cuando de lejos contestan.",
+ "mira": {
+  "huesos": {
+   "neck_01": 0.34,
+   "Head": 0.5
+  }
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.35
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.35,
+    "cada": [
+     9,
+     16
+    ]
+   }
+  ],
+  "hablar": [
+   {
+    "clip": "hablar",
+    "mezcla": 0.35
+   },
+   {
+    "clip": "hablar_2",
+    "mezcla": 0.35
+   }
+  ],
+  "escuchar": {
+   "clip": "escuchar",
+   "mezcla": 0.4
+  },
+  "saludar": {
+   "clip": "saludar",
+   "mezcla": 0.25
+  },
+  "asustarse": {
+   "clip": "asustarse",
+   "mezcla": 0.08
+  },
+  "oficio": {
+   "clip": "vigilar",
+   "mezcla": 0.45,
+   "nota": "mira el camino"
+  },
+  "silbar": {
+   "clip": "silbar",
+   "mezcla": 0.3
+  },
+  "puntas": {
+   "clip": "puntas",
+   "mezcla": 0.18
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 2.506,
+   "natural": 2.46
+  }
+ ],
+ "punto": true,
+ "cadenas": [
+  {
+   "huesos": [
+    "cuelga_punta_1"
+   ],
+   "rigidez": 58,
+   "peso": 1.9,
+   "viento": 0.1,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "cuelga_cordon_l_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.5,
+   "viento": 0.16,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "cuelga_cordon_r_1"
+   ],
+   "rigidez": 46,
+   "peso": 1.5,
+   "viento": 0.16,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "cuelga_silbato_1"
+   ],
+   "rigidez": 80,
+   "peso": 1.9,
+   "viento": 0.05,
+   "freno": 0.45
+  },
+  {
+   "huesos": [
+    "cuelga_manopla_l_1"
+   ],
+   "rigidez": 52,
+   "peso": 1.8,
+   "viento": 0.12,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "cuelga_manopla_r_1"
+   ],
+   "rigidez": 52,
+   "peso": 1.8,
+   "viento": 0.12,
+   "freno": 0.42
+  },
+  {
+   "huesos": [
+    "tela_faldon_a_1",
+    "tela_faldon_a_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_b_1",
+    "tela_faldon_b_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_c_1",
+    "tela_faldon_c_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_d_1",
+    "tela_faldon_d_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_e_1",
+    "tela_faldon_e_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_faldon_f_1",
+    "tela_faldon_f_2"
+   ],
+   "rigidez": 60,
+   "peso": 1.0,
+   "viento": 0.2,
+   "freno": 0.5,
+   "fija": true
+  }
+ ]
+}

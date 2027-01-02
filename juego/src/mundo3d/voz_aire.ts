@@ -9,6 +9,7 @@ export function empujeEn(x: number, z: number): [number, number] {
   return [a, b];
 }
 /** El viento que siente la ropa de ese cuerpo: el del campo, el de la voz que le pasa y el que se lleva puesto. */
+/** A cada uno le da a su manera: más o menos fuerte, un poco de costado, y le late a su paso. Tres capas infladas iguales son la misma capa tres veces. */ const SUYA = new WeakMap<object, [number, number, number]>();
 export function airea(e: object, x: number, z: number, v: [number, number]): [number, number] {
-  if (!AIRE.frentes.length && !AIRE.suyo.size) return v; const [a, b] = empujeEn(x, z), s = AIRE.suyo.get(e), k = s ? Math.max(0, 1 - s.t / s.dur) : 0; return [v[0] + a * TELA + (s ? s.x * k : 0), v[1] + b * TELA + (s ? s.z * k : 0)];
+  if (!AIRE.frentes.length && !AIRE.suyo.size) return v; const [a, b] = empujeEn(x, z), s = AIRE.suyo.get(e), k = s ? Math.max(0, 1 - s.t / s.dur) : 0; let q = SUYA.get(e); if (!q) SUYA.set(e, (q = [0.45 + 0.95 * Math.random(), (Math.random() - 0.5) * 1.3, Math.random() * 6.28])); const la = s ? 0.72 + 0.42 * Math.sin(s.t * (15 + 7 * q[0]) + q[2]) : 0.9 + 0.2 * Math.sin(q[2] + (x + z) * 2), X = (a * TELA + (s ? s.x * k : 0)) * q[0] * la, Z = (b * TELA + (s ? s.z * k : 0)) * q[0] * la, c = Math.cos(q[1]), w = Math.sin(q[1]); return [v[0] + X * c - Z * w, v[1] + X * w + Z * c];
 }

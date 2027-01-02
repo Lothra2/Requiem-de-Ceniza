@@ -6,7 +6,11 @@ export const SANGRE_VIEJA = !!(globalThis as any).__sangreAstilla;
 export const SANGRE_PISO_FD = SANGRE_VIEJA ? '' : /* glsl */ `uniform sampler2D uSangreP; uniform float uClaro;
 `;
 /** La orilla es un labio gordo que agarra la luz del lado de allá y hace sombra del de acá, el medio va más oscuro y devuelve pedazos de cielo, y se seca de afuera para adentro. En la nieve se hunde y la tiñe alrededor, la arena se la bebe, y entre las piedras corre por lo hondo. */
-export const SANGRE_PISO = SANGRE_VIEJA ? '' : /* glsl */ `  { vec2 su = vW.xz / 64.; vec4 Sg = textureLod(uSangreP, su, 0.); if (Sg.b + Sg.r > .008) { bool snv = false;
+export const SANGRE_PISO = SANGRE_VIEJA ? '' : /* glsl */ `  { vec2 su = vW.xz / 64.; vec4 Sg = textureLod(uSangreP, su, 0.);
+#ifdef NIEVA
+    if (hie && Sg.a > .03) { /* el hielo quebrado: cada pedazo quedó un poco torcido, y la raja es fina, oscura adentro y clara en un solo canto */ float e = .034 / 64., ax = textureLod(uSangreP, su + vec2(e, 0.), 0.).a - textureLod(uSangreP, su - vec2(e, 0.), 0.).a, az = textureLod(uSangreP, su + vec2(0., e), 0.).a - textureLod(uSangreP, su - vec2(0., e), 0.).a, ra = smoothstep(.035, .10, abs(ax) + abs(az)), a2 = textureLod(uSangreP, su + vec2(.062) / 64., 0.).a, a3 = textureLod(uSangreP, su + vec2(.100) / 64., 0.).a, can = smoothstep(.04, .10, abs(a2 - a3)) * (1. - ra), id = floor(Sg.a * 32.); vec2 ti = vec2(fract(id * .377), fract(id * .613)) - .5; n = normalize(n + vec3(ti.x, 0., ti.y) * .30 * (1. - ra)); col = mix(col, col * (.70 + .75 * fract(id * .271)) + vec3(.012, .026, .030) * fract(id * .719), 1. - ra); col = mix(col, vec3(.62, .74, .80), can * .80); asp = mix(asp, .34, can); col = mix(col, vec3(.006, .018, .026), ra * .94); brilla *= 1. - ra; ao *= 1. - .5 * ra; }
+#endif
+    if (Sg.b + Sg.r > .008) { bool snv = false;
 #ifdef NIEVA
       snv = nv;
 #endif

@@ -5,8 +5,9 @@ import type { DefZona } from '../../mundo/zona';
 import { PLANOS4 } from './lista4';
 import type { Plano } from './plano';
 import * as fortin from './a4_fortin';
+import * as picos from './a4_picos';
 
 interface Fila { TEMA: Tema3D; plano: (def: DefZona, semilla: number) => Plano; /** en obra: solo con `__acto4` */ gris?: boolean }
-const G = globalThis as any, T: Record<string, Fila> = { a4_fortin: fortin };
+const G = globalThis as any, T: Record<string, Fila> = { a4_fortin: fortin, a4_picos: picos };
 export { PLANOS4 };
 if (!G.__sinActo4) for (const id in T) if (!T[id].gris || G.__acto4) { TEMAS[id] = T[id].TEMA; PLANOS4[id] = T[id].plano; }

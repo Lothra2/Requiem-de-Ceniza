@@ -87,6 +87,7 @@ espaldas y corres más, saltas más lejos y tus flechas vuelan. De frente, al re
 - **Memorable**: el barco preso en el hielo. Si le izas la vela con el viento justo, **navega por el glaciar** y parte el hielo de la puerta de las Cuevas.
 - **El hilo** (`secreto_hilo.md`): la palabra del acto va aquí, con viento y nieve.
 - Bocas de la Cripta, la Grieta y las Cuevas.
+- **El papá de Kari queda acá** (decidido en los Picos, 2 ene): allá se ve su noche entera en la nieve, sus huellas se van por la salida al Glaciar y se oyen de lejos sus dos notas graves. Es el mismo de `f_glaciar` (`actos.ts`), y quien levante esta tierra llama `trae(d, 'silbato')`.
 
 ### La Cripta del Rey Bárbaro (`a4_barbaro`), Hrodulf, el Rey de Pie
 «Un rey enterrado con su ejército, de pie, mirando a la puerta.»
@@ -268,3 +269,125 @@ de oírse con `m4_grieta`: es la misma seña que sirve contra él en la Grieta).
 
 **Flojo, dicho.** Nadie lo jugó con las manos: los bots dicen que se puede, no que se entienda. El petirrojo mide casi el triple de lo que mide uno de verdad, para que se vea desde arriba, y aun así es chico. La explanada de arriba es la parte con menos adentro. Los cuatro hallazgos todavía no existen en ninguna tierra. El calor no cuesta casi nada en un
 pueblo (la vida vuelve sola). Los vecinos van derecho de un punto a otro: si se mueve un bulto, hay que mirar `SUBEN`. La boca a los Picos pide un arco del catálogo que no está horneado (`umbral_arco|nieve`, sale un aviso en la consola): hoy no se ve nada ahí, y le toca el suyo. Los textos nuevos (34 líneas de vecinos y 10 de lugares) esperan que Rick los lea, y no se le pueden mostrar sin contarle la ley.
+
+## Los Picos (`a4_picos`), en gris y cerrados (2 ene 2027)
+
+**La idea que se recuerda: la cuenta no da.** Siete salieron del Fortín y cada vez que falta uno la nieve dice cómo, hasta que el que juega encuentra una fila con su propia suela, que no viene de ninguna parte (sale de una piedra volteada) y que termina parada en la punta de la cumbre, justo donde hay que pararse para mirar. Ahí no hay
+nadie abajo. El que está donde se acaban esas huellas es él.
+
+**La ficha.**
+- **Qué decide**: por dónde pisa. Cortar derecho por la nieve limpia es más corto y deja un hilo que las manadas siguen. Ir por la pizarra, por la cresta o encima de lo que ya pisó otro es más largo y nadie lo encuentra. Y delante de unas huellas que se acaban: pegarle primero a esa nieve, rodear, o pasar.
+- **Qué le cuesta**: mirar el piso es ir más lento. El que no mira paga con sangre (abajo, los números). En la cresta el viento borra lo que no se leyó a tiempo.
+- **Por qué volvería**: su propio rastro queda en la partida y se ve la próxima vez. Los siete no se hallan en una vuelta, la perra que los guiaba sigue sentada en el hielo, los cuatro del fuego se pueden calentar en vez de matar, y la cumbre muestra el camino entero de todas las veces que subió, con tantas lámparas abajo como dejó prendidas.
+- **Las cinco ideas más obvias de una montaña nevada, ninguna usada**: la ventisca que mata de frío con hogueras para salvarse, el yeti, el puente colgante que se corta, el lago que se quiebra al pisarlo y el ermitaño de la cueva que te da una misión. El tobogán y la cornisa los pedía el encargo: uno sale de seguir a un niño, la otra ya se comió a
+  uno antes de que llegues y se ve el mordisco.
+
+**La gramática de una huella** (se aprende mirando, no sale en ningún texto):
+
+| lo que se ve | lo que quiere decir | dónde se aprende |
+|---|---|---|
+| una fila que se acaba en la nieve | hay alguien abajo | el primero, detrás de la peña de la entrada: se apartó, los pies juntos de cara a la piedra, una mancha amarilla |
+| una fila que se une a las demás con los pasos cortos y abiertos | no llegó: se fue caminando de espaldas | al pie del farallón: la sigues «hacia atrás» y está sentado en la cueva con las siete raciones |
+| dos filas que se vuelven una, más honda | lo va cargando | en la cuesta. Al fuego llegan tres filas y los asientos son cuatro |
+| la honda que de pronto vuelve a ser liviana | ahí lo dejó | al lado de un cuerpo con dos abrigos. El que los puso está de rodillas más allá, sin el suyo, mirando para atrás |
+| una fila que termina en el aire | mirar para abajo | el mordisco de la cornisa, y el montón con una bota |
+| una fila que empieza en un hoyo | alguien se paró, y anda por ahí | los seis hoyos de arriba: los dueños están de espaldas a uno, mirando la salida |
+| muchas vueltas alrededor de lo mismo | no quiso irse | la perra, en la laguna |
+| un montículo que echa vapor | el que espera respira | los cinco bandidos tapados con telas del paso. Los otros montículos no echan nada |
+| pies chicos que casi no hunden | solo se leen con el sol de lado, y se pierden en cada sombra | cruzan la montaña entera y pasan por las tres pistas de `m4_sangre` sin que nadie lo diga |
+| la misma suela que traes, con las dos puntas de hierro adelante | nunca estuviste aquí | sale de la quinta piedra volteada y termina en la cumbre |
+
+**Los siete** (`encuentra(d, n)` da vuelta su plato en el Fortín, y dice una línea de lo que se ve, nada más):
+
+| n | quién | cómo se acaba | dónde |
+|---|---|---|---|
+| 1 | el que se apartó | sale de la nieve: hay que vencerlo | peña de la entrada |
+| 2 | el que fue por agua | debajo de la ventana que la perra le limpió al hielo, con el balde en la mano | la laguna |
+| 3 | el que caminó de espaldas | sentado al lado de la leña sin prender. La yesca la tenía otro | la primera cueva |
+| 4 | el enfermo | con dos abrigos encima | contra la peña, al oeste del fuego |
+| 5 | el que lo cargó | de rodillas, sin abrigo | a veinte pasos del otro |
+| 6 | el que se asomó a contar bandidos | se cayó con el pedazo de cornisa | al pie del farallón de arriba |
+| 7 | el que contaba | sentado al lado del vigía de trescientos inviernos: seis rayas en la piedra y una empezada | el risco |
+
+**Los de abajo** (`ENTIERROS`, 31 en nueve sitios). No se ven ni se pueden señalar. Salen cuando uno pasó a menos de 3,3 celdas y ya se está yendo, o sea por la espalda, o si se queda parado encima 1,9 s. Cualquier golpe o poder tirado a esa nieve (`menteUsa` avisa por `__usa3`, un enganche de una línea en `mente3d.ts`) los deja a tiro 1,8 s: el primer daño
+que reciben vale por tres y quedan aturdidos 1,6 s. Con el ratón, al pasar por encima de donde se acaban las huellas sale una sola palabra, «Nieve», y el clic pega ahí (hace falta: sin nadie a la vista, el que pelea con las manos solo caminaría). Dos sitios son otra cosa:
+- **el fuego de anoche**: cuatro que llegaron de cuatro lados y se acostaron alrededor de las cenizas. Vinieron a calentarse. Si uno se queda quieto en el centro cinco segundos y medio (el verbo del acto), el fuego prende y se sientan. No hay pelea, y se quedan ahí para siempre (`picos3d.paz`).
+- **el Campo Liso**: ni una huella y un cofre en el medio. Tres que gatean por debajo, y se les ve el lomo y el surco que dejan. Sienten los pasos: si te quedas quieto te pierden.
+
+**Las manadas** (`MANADAS`, tres: 5, 5 y 4) no buscan a uno, buscan sus pisadas: andan su vuelta, y si cruzan un rastro fresco lo siguen nodo por nodo (aúllan al encontrarlo). El olfato salta 5,2 celdas sin marca, no más. En la pizarra, en las lajas, en lo pisado y encima de una fila ajena no queda marca: ahí se paran a oler y vuelven a lo suyo.
+
+**La cornisa.** Caminar por ella no hace nada, correr un segundo la raja y se cae con uno (un quinto de la vida, y a empezar la subida de nuevo). Tocarla desde atrás la tira encima de los ocho bandidos de abajo: mueren todos menos el que manda, que queda a un tercio. Su campamento lo dice: pusieron la guardia mirando al camino.
+**El tobogán.** Las huellas de Kari se acaban en la nieve de arriba. No hay nadie abajo: hay un agujero. Doce segundos y 235 celdas por el canto derecho de la montaña hasta la entrada. Queda abierto en la partida.
+**La cumbre.** Uno se para en las dos huellas que ya están ahí, se calla el viento, la vista da la vuelta por detrás, sube y se ve la montaña entera: las filas de los siete acabándose una por una, la de la misma suela, la propia, y abajo el Fortín con las lámparas que dicen `cuenta(d)`. Moverse la corta. Al volver, hay pasos nuevos con esa suela que llegan
+a tres de la espalda y se acaban. (El cuerpo es `estudia`, y vale la ley: pegarle primero.)
+
+**Dos secretos en el código.** Al final de los pies descalzos, al lado de las Minas, si uno se queda quieto aparecen más, uno por uno, hasta lo que él guardaba detrás de la polea. Y el que llega arriba con menos de treinta huellas en nieve limpia (se puede: pizarra, lajas y pisar donde ya pisó otro) ve la montaña sin su línea, el viento de la cresta no
+vuelve a soplar, encuentra algo en las dos huellas y nadie le sale por detrás, porque no supo por dónde iba.
+
+**Kari y su papá, decidido.** El papá se queda en el Glaciar: el juego ya lo tiene ahí (`f_glaciar`, en `actos.ts`: «¿Hijo? ¿Eres tú? Te busqué toda la noche»). Aquí está la noche entera escrita: las botas chicas, las grandes que buscan de lado a lado y se paran a silbar cada tanto, el hueco entre dos piedras donde se sentó el niño y las grandes que le
+pasan a cuatro pasos, el tobogán por donde Kari volvió «por el otro lado», y las grandes que se van solas por la salida al Glaciar. Arriba, cada medio minuto, se oyen desde ese lado las dos notas del silbato una octava más graves. `trae(d, 'silbato')` lo llama quien haga el Glaciar, y desde ahí esto se calla solo (mira si `dio` tiene el silbato).
+**La Vieja**: `trae(d, 'perro')` al calentarla (4,6 s quieto a su lado). Desde ahí va adelante de uno y se para a mirar donde hay alguien abajo, sin ladrar. Es la ayuda del que lee.
+
+| archivo | qué tiene |
+|---|---|
+| `mundo3d/picos_forma.ts` | **todas** las medidas en `a` y `b`, como el Fortín: farallones (`F1`, `F2`), `TIRAS`, `PENAS`, `SITIOS`, `ENTIERROS`, `MANADAS`, las filas de huellas (`filas`, `TUYA`, `PARADOS`) y `celdas` |
+| `mundo3d/guion_picos.ts` | lo que pasa. `__picos4` para probar: `.ya(a, b)`, `.raja(false)`, `.destapa(d)`, `.paz()`, `.despierta()`, `.S` |
+| `mundo3d/picos_gris.ts` | lo que se ve, en gris, y `lineas()` (las filas vistas desde la cumbre) |
+| `mapas/a4_picos.ts` | el plano: lugares, cofres, peleas, rastros |
+
+La partida gana `picos3d` (opcional): el camino en letras (unas 1 200), el tobogán, los del fuego, si ya vio y si llegó limpio.
+
+**Probarlo.**
+```
+npx tsx juego/herramientas/acto3d/picos_plano.mts /tmp/x.json && python3 juego/herramientas/acto3d/picos_lamina.py /tmp/x.json /tmp/x.png      # dos segundos: qué se pisa, distancias, en qué cae el que va derecho, filas que pasan por la roca, y el plano con las sombras de verdad
+turno.sh sim node juego/herramientas/acto3d/picos_bot.mjs <recorre|lee|nomira|fuerza> [semillas] [corta|larga]      # VERBO=1 dice el tiempo y la sangre de cada tramo
+URL=http://127.0.0.1:<puerto>/ turno.sh nav node juego/herramientas/acto3d/picos_mira.cjs /tmp/x.png [pc|movil] 'campo;laguna;cumbre'      # nombre:a,b:js, y cumbre@7 la mirada a los 7 s
+```
+
+**Lo medido.** 28 410 celdas que se pisan, casi el triple del Fortín, de ellas 25 212 de nieve que guarda huellas. 57 filas, 6 271 huellas de anoche. Del Fortín al Glaciar, 256 celdas por lo derecho (56 s corriendo) y 264 sin pasar cerca de nadie. La vuelta entera sin pelear, con los 27 sitios y los ocho cofres, 8 min 38 s. Nada queda a más de 31 celdas de algo que
+mirar, 10 de media. De todas las celdas libres se vuelve a la entrada. 80 enemigos, 31 de ellos abajo.
+
+| bot (la arcanista, tres semillas) | al Glaciar | la vuelta entera | emboscadas | pegó primero | sangre en la vuelta | pociones |
+|---|---|---|---|---|---|---|
+| el que lee | 1:21 a 1:25 | 4:28 a 4:34 | 0 | 8 veces | 0 a 0,3 vidas | 0 |
+| el que no mira el piso | 1:20 a 1:28 | 6:09 a 6:51 | 7 (3 en la corta) | nunca | 5,1 a 9,4 vidas | 6 a 12 |
+| el que entra a la fuerza | 1:19 a 1:35 | | 3 | nunca | 0,8 a 2 en la corta | 1 a 3 |
+
+Nadie murió. En la corta al que no mira le sale en 0,7 a 1,5 vidas y al que lee en 0,2. El templario, con una semilla y pegando por la palabra «Nieve»: cuatro veces primero, cero emboscadas, 0,6 vidas (sin mirar, tres emboscadas y 1,6). Las manadas huelen a uno de una a cinco veces por vuelta y casi siempre lo pierden. Las tres pistas de
+`m4_sangre` caen a media celda de su sitio. En el banco, de 107 a 131 llamadas y de 188 a 274 mil triángulos. Lo más caro es el filo con los ocho bandidos abajo (370 y 936 mil) y la mirada de la cumbre (406 y 682 mil). En modo teléfono, de 101 a 109 llamadas y de 144 a 161 mil, el filo 233 y 478 mil, la cumbre 416 y 680 mil: esa pide aligerarse. Al
+salir queda viva una sola tierra.
+
+### Lo que le toca a quien los vista
+
+**La luz.** El sol a 17 grados (`luzNorte(A, 1)`) es la mitad de la tierra: cada sombra está donde está por la altura de lo que la tira, y las filas se leen porque son sombra adentro de sombra. No agregar luces, no levantar el sol, no poner niebla baja. La garganta de la entrada es la hora azul y se sale de ella caminando (`luz()` mezcla las dos
+horas entre b 121 y 103): ese paso es la primera imagen y va limpio. Los pies descalzos se pierden en la sombra de cada peña y siguen del otro lado. Es así a propósito.
+
+**No tapar el piso.** Todo lo que se ponga encima de la nieve (piedritas, pasto, ramas) compite con las huellas. Donde hay filas, nada. El campo se viste por los bordes, en las peñas y en las paredes.
+
+**La montaña.** Peñas y farallones son terreno (`suelo`): pizarra con repisas de nieve. Piden mallas propias encima: lomos que se reconozcan de lejos (el risco del vigía, la peña de la entrada, las dos que hacen el paso), colmillos de hielo en lo que mira al norte, y que ninguna de las 28 peñas se repita. Los túmulos, con sus piedras de canto y
+una boca que dé miedo en el que abrieron. La polea de las Minas mide veintiún celdas y es de gigantes: madera entera con corteza, hierro batido a golpes del tamaño de una cabeza, la soga con nieve arriba y seca abajo, y que se mueva un poco cuando hay racha.
+
+**La cornisa** tiene que verse pesada y hueca desde arriba (el filo redondo, la sombra azul de abajo, el mordisco con el corte fresco) y desde el campamento tiene que verse que cuelga. Al rajarse, la raya azul corre de punta a punta. Lo que cae entierra de verdad: nada de bloques de juguete.
+
+**Los cuerpos** (hoy, prestados o de gris):
+
+| quién | hoy | qué pide |
+|---|---|---|
+| `escarchado` | zombi | tres siluetas: el que se quedó de pie, el que murió abrazando algo, el que gatea. Salir de la nieve de tres maneras, con la nieve cayéndole de los hombros. No echan aliento nunca |
+| los bandidos de la nieve | bandido | telas blancas encima, cara tapada, raquetas. Ellos sí echan vapor, también acostados bajo la tela |
+| los siete | gris, sin cara | cada uno con lo suyo (está en `DICE` y en la tabla): el cinturón desabrochado, el balde, la leña sin prender, los dos abrigos, de rodillas sin el suyo, el dedo afuera, el cuchillo |
+| el vigía | gris | trescientos años sentado: es casi piedra, con líquen y nieve en el regazo. El explorador a su lado, de ayer |
+| los tres de la puerta | gris | el de pie con el hueco limpio en el pecho, la piedra con runas, la mujer con la carta |
+| la Vieja | `thor`, variante 5 | blanca del hocico, flaca, con el arnés puesto. Echarse en vueltas, sacudirse la escarcha, y pararse a señalar con la cabeza baja y una pata en el aire |
+| el oso | una masa que respira | pardo, dormido, vapor. Da un manotazo y se vuelve a echar: no es un enemigo |
+| `El que vino antes` | `estudia` | la ropa y el arma del que juega, gastadas |
+| el héroe | | la pose del tobogán (sentado, las manos atrás) y la de parado en la cumbre, de espaldas a la cámara |
+
+**Los sonidos** (hoy, de los que había): el paso que cruje y el que no suena (pizarra), la nieve hueca de la cornisa antes de ceder, el aullido del que encontró tu rastro y el otro, más corto, del que lo perdió, lo que gatea por debajo, la soga de la polea, el oso. El silbato grave del papá de Kari, el mismo hueso que el de Kari. Y la nana de la montaña
+(`coro3d.ts`), que acá se empieza a oír en la cresta y en la cumbre se calla.
+
+**No mover sin volver a correr los bots**: `TIRAS`, `PENAS`, `ENTIERROS`, `SITIOS`, `F1`, `F2`. Una fila que pase por la roca la dice `picos_plano.mts`.
+
+**Flojo, dicho.** El guion no se midió por cuadro. En la mirada de la cumbre el sol no tira sombras (el mapa de sombras solo cubre lo de cerca) y la falda de afuera se ve peluda. Nadie lo jugó con las manos: los bots dicen que la ley alcanza para no caer nunca, no que se entienda. Con los héroes que no son la arcanista solo corrí al templario, una vez. Tocar la palabra «Nieve» pide probarse en un teléfono de verdad. Las manadas siguen el rastro de verdad pero caminan con
+paso de siempre, sin bajar la cabeza. Las pistas de `m4_sangre` las muda a su sitio el guion: falta leerlas en la página de verdad, con la misión puesta. El tobogán no tiene pose. Las tres presentaciones (la hora azul, la cumbre, la cornisa) no llevan música ni voz. El arco de las dos salidas a cielo abierto pide `umbral_arco|nieve`, que no está horneado, como en el
+Fortín. Los textos nuevos (21 lugares, siete líneas de los exploradores y tres nombres) esperan que Rick los lea, y no se le pueden mostrar sin contarle la ley.

@@ -258,6 +258,7 @@ function alSaber(j: Juego, M: Mente, g: Grupo, m: Mm, d: number, ve: boolean): b
 }
 /** Usaste un poder: se cuenta, lo oyen los que te buscan, los que esperaban entran y los que te conocen se apartan. */
 export function menteUsa(j: Juego, hb: { id: string; tipo: string; recarga?: number; explota?: number; radio?: number }, tx: number, ty: number) {
+  G.__usa3?.(j, hb, tx, ty); // (a dónde tira el que juega: los que esperan bajo la nieve, mundo3d/guion_picos.ts)
   const M = menteDe(j); if (!M || hb.id === 'ataque' || /buff|aura|pasiva|grito|invocar/.test(hb.tipo)) return; const h = j.heroe, t = j.t; M.usos.push({ id: hb.id, t, tipo: hb.explota || hb.radio ? 'area' : hb.tipo, rec: hb.recarga ?? 0 }); if (M.usos.length > 14) M.usos.shift();
   if (/area|bomba|nova|trampa/.test(hb.tipo) || hb.explota) menteRuido(j, tx, ty, 8);
   for (const g of M.grupos.values()) { if (g.fase === 'va' || g.fase === 'mira' || g.fase === 'rastro') { if (dist(g.guia?.x ?? g.x, g.guia?.y ?? g.y, h.x, h.y) < 13) { g.x = h.x; g.y = h.y; g.vio = t; const L = g.ms.filter((m) => m.mente3?.q === 'busca'); if (L.length && g.guia && !g.guia.muerto) empieza(j, g, g.guia, L); } }

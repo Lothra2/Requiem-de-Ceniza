@@ -65,7 +65,8 @@ export function reiniciarHistoria(d: DatosHeroe) { const h = hist(d); h.eleccion
 const requisitos = (d: DatosHeroe, m: Mision) => (m.requiere ?? []).every((r) => estadoMision(d, r) === 3);
 /** Misión que esta persona puede ofrecer ahora. Las principales van en orden y de a una; las laterales cuando se cumplen sus requisitos. */
 export function ofertaDe(npc: string, d: DatosHeroe): Mision | null {
-  const delActo = MISIONES.filter((m) => m.acto === d.acto);
+  const espera = (m: Mision) => !m.lateral && !!(globalThis as any).__espera3d?.(d, m.id); // (en 3D, la que hoy no se puede seguir: mundo3d/norte_hoy.ts)
+  const delActo = MISIONES.filter((m) => m.acto === d.acto && !espera(m));
   const principales = delActo.filter((m) => !m.lateral);
   const hayPrincipal = principales.some((m) => estadoMision(d, m.id) === 1);
   for (const m of delActo) {

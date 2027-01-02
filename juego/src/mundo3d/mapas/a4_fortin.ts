@@ -8,12 +8,13 @@ import { PISA } from '../rastro3d';
 import { ABIERTA, cel, celdas, celdasDe, CIERRAN, H, pant, PATIO, PUESTOS, S2, SITIOS, sobre, suelo, W, type P2 as Q2 } from '../fortin_forma';
 import { GENTE4, SIETE_PERROS, voz } from '../fortin_puestos'; import { SIN_ELLOS, vecinosQueEsperan } from '../fortin_esperan';
 import { anotaFortin } from '../guion_fortin';
+import { ponCamino } from '../fortin_camino';
 import { luzFortin } from '../fortin_luz';
 import { CAPAS_NORTE } from './norte';
 import { BORDE, PISO, Plano, type P2 } from './plano';
 
 /** Cerrado: solo se entra con `__acto4` puesto antes de abrir la página. */
-export const gris = true;
+export const gris = !(globalThis as any).__norte4; // (cerrada hasta que se abra todo junto: `__norte4` la prueba)
 /** La hora azul, que es la del pueblo. La noche con aurora la trae el guion, cada tanto. */
 export const TEMA: Tema3D = { forma: 'campo', capas: CAPAS_NORTE.map((q, i) => (i === 14 ? 'tablas' : q)) /* (la tabla parda, de los muebles) */, pisos: [[[0, 1]], [[1, 1], [0, 0.72, 1]], [[2, 1], [0, 0.86, 1]], [[3, 1], [0, 0.8, 1]], [[4, 1], [0, 0.55, 1]], [[5, 1.3]], [[4, 1.3]]], sube: 9, hondo: 3, deshace: 2.2, charcos: 0, libro: 'monte', mojado: 0.08, lluvia: false, hierba: false, nieve: { capas: [0], bajo: 2, hielo: [5], viento: 24, placas: 0.26, corre: 0.4, cae: 0.42, posa: 0.95, desde: 0.78, pega: 0.3, /* (solo lo que de verdad mira para arriba: con menos, cada canto de cada tabla del cofre salía blanco) */ destella: 0.5, adentro: 1 }, amb: (A) => luzFortin(A, 0) };
 const N = (es: string, en: string): [string, string] => [es, en];
@@ -34,5 +35,5 @@ export function plano(def: DefZona, semilla: number): Plano {
   // ------------------------------------------------------------------ lo que ya estaba pisado: los siete que salieron, alguien de cuatro patas detrás, uno que se fue de donde no se sale, y unos pies chicos
   const por = (L: Q2[]) => L.map((q) => cel(...q)), R: Caminata[] = Array.from({ length: 7 }, (_, i) => ({ por: por([[-4 + i * 1.7, -7.6], [-2.4 + i * 0.9, -13], [-1.6 + i * 0.5, -28], [-1.7 + i * 0.56, -40], [-1.5 + i * 0.5, -47], [0.4 + i * 0.4, -56], [3.2 + i * 0.42, -68]]), semilla: 20 + i, paso: 0.95 + (i % 3) * 0.06, hondo: 0.5 + (i % 4) * 0.1 }));
   /* por donde se tiraban en trineo los de la casa de los cuatro platos: tres rayas que bajan de la ladera y terminan en ese banco. Nadie las pisa */ for (const [i, an] of [0.3, 0.24, 0.17].entries()) R.push({ forma: PISA.surco, por: por([[57 - i * 1.3, -25 + i * 0.9], [54 - i * 1.1, -17.8 + i * 0.5], [50.6 - i * 0.8, -11.6 + i * 0.2], [46.8 - i * 1.5, -8.6 - i * 0.2]]), an: 0.045, la: 0.13, paso: 0.11, abre: an, hondo: 0.3, semilla: 40 + i });
-  R.push({ por: por([[58, 8], [53, 3], [51, -5], [40, -8.4], [14, -9.4], [5, -14], [3.4, -30], [2.8, -46], [5, -58], [7, -69]]), forma: PISA.pata, an: 0.14, la: 0.16, paso: 0.6, abre: 0.1, hondo: 0.55, semilla: 31 }, { por: por([[ABIERTA.a, ABIERTA.b - 1.6], [-44, -23], [-32, -23.6], [-22, -24.4], [-17, -33], [-8, -40], [-1, -44], [0.6, -54], [4, -68]]), borracho: 0.24, paso: 0.66, hondo: 0.34, semilla: 32 }, { por: por([[-6, -41], [-14, -33], [-21.6, -25], [-36, -24], [-49, -12.6], [-55, -5.4], [-61, 4], [-57, 14], [-60, 21.6]]), forma: PISA.pie, an: 0.07, la: 0.13, paso: 0.46, abre: 0.08, hondo: 0.22, semilla: 33 }, { por: por([[-27.6, 12], [-25, 15], [-12, 16], [-7, 12]]), semilla: 34, paso: 0.8, hondo: 0.5 }); p.extra.rastros = R; return p;
+  R.push({ por: por([[58, 8], [53, 3], [51, -5], [40, -8.4], [14, -9.4], [5, -14], [3.4, -30], [2.8, -46], [5, -58], [7, -69]]), forma: PISA.pata, an: 0.14, la: 0.16, paso: 0.6, abre: 0.1, hondo: 0.55, semilla: 31 }, { por: por([[ABIERTA.a, ABIERTA.b - 1.6], [-44, -23], [-32, -23.6], [-22, -24.4], [-17, -33], [-8, -40], [-1, -44], [0.6, -54], [4, -68]]), borracho: 0.24, paso: 0.66, hondo: 0.34, semilla: 32 }, { por: por([[-6, -41], [-14, -33], [-21.6, -25], [-36, -24], [-49, -12.6], [-55, -5.4], [-61, 4], [-57, 14], [-60, 21.6]]), forma: PISA.pie, an: 0.07, la: 0.13, paso: 0.46, abre: 0.08, hondo: 0.22, semilla: 33 }, { por: por([[-27.6, 12], [-25, 15], [-12, 16], [-7, 12]]), semilla: 34, paso: 0.8, hondo: 0.5 }); p.extra.rastros = R; ponCamino(p); return p;
 }

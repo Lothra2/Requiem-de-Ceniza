@@ -71,6 +71,8 @@ export const SITIOS: Record<string, P2> = {
   sale: [9.4, 131], filo: [8, 110], campo: [0, 86], piedras: [-38, 70], laguna: [50.6, 62.4], vieja: [58.4, 59.4], trineo: [-18, 70], tumba: [-44, 61.4], cueva1: [-34, 31], liso: [18, 27], paso: [-22, 18], fogata: [-4, 0], abrigo: [-38.8, -6.6], mira_atras: [-21, -19], vigia: [50, -8], puesto: [50, -11.4], altar: [4, -32], mujer: [78, -14], parado: [-62, 7],
   minas: [-116, -24], grua: [-106, -20], oso: [-33, -58], bandidos: [-4, -45], caido: [9, -47], filo_cornisa: [-5, -57.6], hueco_kari: [62, -37], pozos: [-36, -70], glaciar: [-82, -60], cabo: [41, -70], pie: [24, 98.6], cumbre: [-10, -129], viaje: [-5, 108], escondido: [61, -17],
 };
+/** La losa de la boca de las Minas: dónde está parada, hacia dónde mira (como el `g` de `en`) y su alto. La soga de la polea termina en su argolla (picos_cosas.ts) y quien la cierra o la abre es bocas_picos.ts. */
+export const LOSA = { a: -117.6, b: -24.6, g: -0.6, al: 7.6 };
 /** Donde la gente pasa todos los días la nieve está revuelta, y ahí tampoco se marca nada: [a, b, radio]. */
 export const PISADO: P3[] = [[-44, 63.4, 4], [-2, -44, 6.4], [-104, -18, 7], [-112, -22, 5]];
 export interface Bulto { q: string; a: number; b: number; an: number; fo: number; al: number; giro?: number }

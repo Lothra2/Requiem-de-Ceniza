@@ -18,12 +18,12 @@ export function cuerpoGente(e: Ent): { id: string; op: any } { const n = e as Np
 G.__gente3d = (j: Juego): boolean => {
   const P = planoDe(j); if (!P || !G.__acto3d || !P.extra.gente) { (j as any).vecinos3d = []; /* (lo que iba diciendo un vecino se quedaba escrito en la tierra siguiente) */ return false; } const L = P.extra.gente as Record<string, Puesto>;
   for (const n of j.npcs) { const q = L[n.npc]; if (!q) { (n as any).g3 = nace({ x: n.x, y: n.y, mira: [1, 1] }); continue; } n.x = q.x; n.y = q.y; (n as any).g3 = nace(q); }
-  (j as any).vecinos3d = [...((P.extra.vecinos ?? []) as Vecino[]), ...((G.__masVecinos3d?.(j, P) ?? []) as Vecino[])].filter((v) => fichaDe(v.id).id).map((v) => { const n = nuevoNpc(v.id, v.x, v.y, 's'); (n as any).vecino = true; (n as any).g3 = nace(v, v.dice); return n; }); return true;
+  (j as any).vecinos3d = [...((P.extra.vecinos ?? []) as Vecino[]), ...((G.__masVecinos3d?.(j, P) ?? []) as Vecino[])].filter((v) => fichaDe(v.id).id).map((v) => { const n = nuevoNpc(v.id, v.x, v.y, 's'); (n as any).vecino = true; (n as any).g3 = nace(v, v.dice); (n as any).charla = !!G.__hablaVecino3d?.(v.id); /* (se le puede hablar de cerca: norte_gente.ts) */ return n; }); return true;
 };
 export const vecinos3d = (j: Juego): Npc[] => ((j as any).vecinos3d as Npc[] | undefined)?.length && planoDe(j)?.extra.vecinos ? (j as any).vecinos3d : [];
 G.__gente3dPaso = (j: Juego, dt: number): boolean => { if (!planoDe(j)?.extra.gente || !G.__acto3d) return false; for (const n of j.npcs) pasa(j, n, dt, false); for (const n of vecinos3d(j)) pasa(j, n, dt, true); return true; };
 function pasa(j: Juego, n: Npc, dt: number, vecino: boolean) {
-  const q = g3(n); if (!q) return; const h = j.heroe, dx = h.x - n.x, dy = h.y - n.y, d = Math.hypot(dx, dy), llama = !vecino && (h.hablar === n || n.hablando), P = q.P; n.t += dt; q.t += dt; q.ve = d < (vecino ? 6 : 9) ? (h as Ent) : null;
+  const q = g3(n); if (!q) return; const h = j.heroe, dx = h.x - n.x, dy = h.y - n.y, d = Math.hypot(dx, dy), llama = (!vecino || (n as any).charla) && (h.hablar === n || n.hablando), P = q.P; n.t += dt; q.t += dt; q.ve = d < (vecino ? 6 : 9) ? (h as Ent) : null;
   if (G.__quietos3?.(j, n, q, dt, d)) return; // (de madrugada de verdad: guion_hora.ts)
   if (llama) { if (q.modo !== 'habla') { q.modo = 'habla'; q.hablaT = 0; q.habla = 'escuchar'; } if (n.hablando) { q.hablaT -= dt; if (q.hablaT <= 0) { const oye = q.habla === 'escuchar'; q.habla = oye ? (R() < 0.45 && tiene(n, 'hablar_2') ? 'hablar_2' : 'hablar') : 'escuchar'; q.hablaT = oye ? rnd(4, 7) : rnd(2, 3.4); } } if (!P.fijo) q.giro = Math.atan2(dx, dy); return; }
   if (q.modo === 'habla') { q.modo = 'mira'; q.t = 0; }

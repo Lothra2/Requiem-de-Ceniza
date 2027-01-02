@@ -6,11 +6,12 @@ import type { Vecino } from '../gente3d';
 import type { Caminata } from '../nieve3d';
 import { cel, celdas, ENTIERROS, filas, GUARDIA, H, hundePena, MANADAS, pant, S2, SITIOS, suelo, topeTobogan, W, type P2 as Q2 } from '../picos_forma';
 import { anotaPicos } from '../guion_picos';
+import { cierraPicos } from '../bocas_picos';
 import { CAPAS_NORTE, luzNorte } from './norte';
 import { BORDE, PISO, Plano, type P2 } from './plano';
 
 /** Cerrado: solo se entra con `__acto4` puesto antes de abrir la página. */
-export const gris = true;
+export const gris = !(globalThis as any).__norte4; // (cerrada hasta que se abra todo junto: `__norte4` la prueba)
 /** El último sol, a 17 grados: cada cosa tira una sombra de tres veces su alto, y una huella se lee desde lejos. En la garganta de la entrada todavía es la hora azul del Fortín (la pone el guion). */
 export const TEMA: Tema3D = { forma: 'campo', capas: CAPAS_NORTE, pisos: [[[0, 1]], [[1, 1], [0, 0.72, 1]], [[2, 1], [0, 0.86, 1]], [[3, 1], [0, 0.8, 1]], [[4, 1], [0, 0.55, 1]], [[5, 1.3]]], sube: 9, hondo: 3, deshace: 2.2, charcos: 0, libro: 'monte', mojado: 0.06, lluvia: false, hierba: false, nieve: { capas: [0], bajo: 2, hielo: [5], viento: 24, placas: 0.3, corre: 0.55, cae: 0.14, posa: 0.95, desde: 0.46, pega: 0.5, destella: 0.6, adentro: 1 }, amb: (A) => luzNorte(A, 1) };
 const N = (es: string, en: string): [string, string] => [es, en];
@@ -37,5 +38,5 @@ export function plano(def: DefZona, semilla: number): Plano {
   p.mec('pi_picos', 'fogata', { id: 'picos' }); p.mec('pi_toca', 'campo', { id: 'nieve' }); p.mec('pi_toca', 'filo_cornisa', { id: 'filo' }); p.mec('pi_toca', 'cabo', { id: 'cabo' });
   { const [x, y] = cel(...SITIOS.vieja), m = hacia(-1, 0.3); p.extra.gente ??= {}; /* (sin esto gente3d.ts no pone a los vecinos: la Vieja no salía) */ p.extra.vecinos = [{ id: 'vieja', x, y, mira: m, v: 5, fijo: true, de: 'vieja' } as Vecino]; if (!(globalThis as any).__picosPrestados) { const [ox, oy] = cel(...SITIOS.oso); (p.extra.vecinos as Vecino[]).push({ id: 'oso', x: ox + 0.8, y: oy - 0.4, mira: hacia(0.25, 1), v: 0, fijo: true, de: 'oso' } as Vecino); } } p.extra.cuerpos = ['estudia'];
   // ------------------------------------------------------------------ lo que la nieve guarda de anoche (la de tu suela la siembra el guion, con tu medida)
-  p.extra.rastros = filas().map((f): Caminata => ({ por: f.L.map((q) => cel(...q)), forma: f.forma, an: f.an, la: f.la, paso: f.paso, abre: f.abre, hondo: f.hondo, alreves: f.alreves, borracho: f.borracho, semilla: f.s })); return p;
+  p.extra.rastros = filas().map((f): Caminata => ({ por: f.L.map((q) => cel(...q)), forma: f.forma, an: f.an, la: f.la, paso: f.paso, abre: f.abre, hondo: f.hondo, alreves: f.alreves, borracho: f.borracho, semilla: f.s })); cierraPicos(p); return p;
 }

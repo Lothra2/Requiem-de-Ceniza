@@ -1966,7 +1966,7 @@ const puebloDe = (acto: number) => PUEBLO_DE[acto] ?? Object.keys(ZONAS).find((k
 /** Se puede seguir: la que está en curso, o la que ya te pueden dar en este acto. */
 const puedeSeguir = (d: DatosHeroe, m: Mision) => { const e = d.misiones[m.id] ?? 0; return !ocultaMision(d, m.id) && (e === 1 || e === 2 || (!e && m.acto === d.acto && (m.requiere ?? []).every((r) => (d.misiones[r] ?? 0) >= 3))); };
 /** La que muestra el HUD: la que elegiste en los encargos (`sigue`, campo opcional de la partida, mundo3d/misiones3d.ts) y, si no, la principal del acto, como siempre. */
-function misionSeguida(d: DatosHeroe): Mision | undefined { return MISIONES.find((q) => q.id === (d as any).sigue && puedeSeguir(d, q)) ?? MISIONES.find((q) => q.acto === d.acto && !q.lateral && (d.misiones[q.id] ?? 0) >= 1 && (d.misiones[q.id] ?? 0) < 3) ?? MISIONES.find((q) => q.acto === d.acto && !q.lateral && !(d.misiones[q.id] ?? 0) && (q.requiere ?? []).every((r) => (d.misiones[r] ?? 0) >= 3)); }
+function misionSeguida(d: DatosHeroe): Mision | undefined { return MISIONES.find((q) => q.id === (d as any).sigue && puedeSeguir(d, q)) ?? MISIONES.find((q) => q.acto === d.acto && !q.lateral && (d.misiones[q.id] ?? 0) >= 1 && (d.misiones[q.id] ?? 0) < 3 && !(window as any).__espera3d?.(d, q.id)) ?? MISIONES.find((q) => q.acto === d.acto && !q.lateral && !(d.misiones[q.id] ?? 0) && !(window as any).__espera3d?.(d, q.id) && (q.requiere ?? []).every((r) => (d.misiones[r] ?? 0) >= 3)) ?? MISIONES.find((q) => q.acto === d.acto && !q.lateral && (d.misiones[q.id] ?? 0) >= 1 && (d.misiones[q.id] ?? 0) < 3); /* (la que hoy no se puede seguir, al final: mundo3d/norte_hoy.ts) */ }
 /** La misión principal en curso del acto, qué hay que hacer y por qué zona seguir para llegar. Sirve al HUD de PC y al táctil. */
 export function rumboMision(j: Juego): { nombre: string; objetivo: string; paso: string | null; vuelve: boolean } | null {
   const d = j.heroe.d, m = misionSeguida(d); if (!m) return null; const e = d.misiones[m.id] ?? 0;
@@ -1975,7 +1975,7 @@ export function rumboMision(j: Juego): { nombre: string; objetivo: string; paso:
   else if (e) { destino = m.objetivo.zona; objetivo = objetivoTxt(m, d); }
   else { destino = puebloDe(m.acto); objetivo = `${T('Habla con', 'Speak with')} ${TT(NPCS[quienDa(m, d)]?.nombre ?? ['', ''])} · ${TT(ZONAS[destino]?.nombre ?? ['', ''])}`; }
   const sig = siguienteZona(j.zona.id, destino);
-  const ce = pasoCerrado(destino) ?? (sig ? pasoCerrado(sig) : null), paso = ce ? TT(ce) : sig ? `${T('Sigue por', 'Head to')}: ${TT(ZONAS[sig].nombre)}` : null;
+  const ce = pasoCerrado(destino) ?? (sig ? pasoCerrado(sig) : null), aca = (window as any).__paso3d?.(j, destino) as [string, string] | null | undefined /* (en 3D, por dónde se sube en un pueblo de varias alturas: mundo3d/norte_hoy.ts) */, paso = ce ? TT(ce) : aca ? TT(aca) : sig ? `${T('Sigue por', 'Head to')}: ${TT(ZONAS[sig].nombre)}` : null;
   return { nombre: TT(m.nombre), objetivo, paso, vuelve };
 }
 /** La misión en curso en el HUD de PC: arriba a la izquierda, con por dónde seguir. `__sinRumbo` la apaga. */
@@ -1994,7 +1994,7 @@ function misionPC(j: Juego) {
 export function objetivoTxt(m: Mision, d: DatosHeroe): string {
   const o = m.objetivo, z = TT(ZONAS[o.zona]?.nombre ?? ['?', '?']);
   const av = avanceDe(d, m);
-  if (o.tipo === 'llegar') return `${T('Llega a', 'Reach')} ${z}`;
+  if (o.tipo === 'llegar') return `${T('Llega a', 'Reach')} ${z}`.replace(/^Llega a El /, 'Llega al ');
   if (o.tipo === 'pistas') return `${T('Investiga', 'Investigate')} ${av} · ${z}`;
   if (o.tipo === 'ritual') return `${T('Altares', 'Altars')} ${av} · ${z}`;
   if (o.tipo === 'purgar') return `${T('Purga', 'Purge')} ${o.n} ${T('en', 'in')} ${Math.round(o.tiempo / 60 * 10) / 10} min · ${z}`;

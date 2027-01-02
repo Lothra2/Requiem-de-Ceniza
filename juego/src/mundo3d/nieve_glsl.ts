@@ -62,7 +62,7 @@ uniform float uNevado;
 export const NEVADA_PIEZA = /* glsl */ `
 #ifdef NIEVA
 #ifdef PIEZA
-  if (uNevada.x > 0.) { float ru = rn3(vW * vec3(1.6, 1.1, 1.6)) * .62 + rn3(vW * vec3(5.3, 3.4, 5.3) + 3.) * .38, ar = smoothstep(uNevada.y - .1, uNevada.y + .14, n.y + (ru - .5) * .55), vi = smoothstep(.4, .8, -dot(n.xz, uRumbo) + (ru - .55) * 1.3) * uNevada.z, ca = smoothstep(.40, .54, max(ar, vi) * uNevada.x + (ru - .5) * .22) * (1. - smoothstep(.04, .25, m.w)) * (1. - clamp(vObj.x * 1.7, 0., 1.));
+  if (uNevada.x > 0.) { float ru = rn3(vW * vec3(1.6, 1.1, 1.6)) * .62 + rn3(vW * vec3(5.3, 3.4, 5.3) + 3.) * .38, ar = smoothstep(uNevada.y - .1, uNevada.y + .14, n.y + (ru - .5) * .55), vi = smoothstep(.4, .8, -dot(n.xz, uRumbo) + (ru - .55) * 1.3) * uNevada.z, ca = smoothstep(.40, .54, max(ar, vi) * uNevada.x + (ru - .5) * .22) * (1. - smoothstep(.04, .25, m.w)) * (1. - clamp(vObj.x * 1.7, 0., 1.)) * (1. - smoothstep(.04, .34, vObj.w));
     if (ca > 0.) { c.rgb = mix(c.rgb, mix(vec3(.66, .735, .83), vec3(.81, .855, .905), smoothstep(.2, .9, n.y)) * (.94 + .1 * ru), ca); vec3 gs = vec3(rn3(vW * 1.5 + 40.) - .5, 0., rn3(vW * 1.5 + 80.) - .5); n = normalize(mix(n, normalize(vec3(n.x * .22, 1., n.z * .22) + gs * .9), ca * .94)); m.x = mix(m.x, .88, ca); m.y *= 1. - ca; m.z = mix(m.z, .4, ca); ao = mix(ao, 1., ca * .9); } }
 #endif
 #ifdef CUERPO

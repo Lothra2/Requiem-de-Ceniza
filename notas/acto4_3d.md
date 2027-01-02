@@ -118,6 +118,29 @@ piernas. Cuando te paras, la montaña vuelve a cantar.
 - **La pelea** (`jefe_hjaldur.ts`, los números no cambian): el último golpe lo sienta. «Hjaldur se sentó otra vez. Esta vez no se levantó.»
 - **Memorable**: el silencio cuando te sientas.
 
+## El motor del frío: cómo se pide y qué hace (2 ene 2027)
+Una tierra es nevada si su tema lleva `nieve` (`temas3d.ts`, `DeNieve`). Con eso los programas del piso, de las piezas y de los cuerpos llevan `#define NIEVA` (`clima.nieva` en `materia.ts`, se pone antes de armar nada): **los de los otros actos salen letra por letra iguales**. La muestra entera es
+`mapas/a4_prueba.ts`: se abre en el banco con `zona=a4_prueba`, y con `__horaN` en 0 (la hora azul), 1 (el último sol rasante) o 2 (la noche con aurora).
+
+| qué | dónde | cómo se pide |
+|---|---|---|
+| **la nieve del piso** | `nieve_glsl.ts` (`NIEVE_SUELO`) | `nieve: { capas: [0], bajo: 2, hielo: [5], viento: 24, placas, corre, destella }`. `capas` son los huecos de pintura que son nieve, `bajo` lo que asoma donde se derrite o la cuesta es muy parada. Trae las placas que talla el viento, el polvo hondo, el brillo de cristal, la sangre que cala y se corre en rosa |
+| **las huellas que se quedan** | `rastro3d.ts` | solas: todo el que pisa marca, en la tierra entera, y siguen ahí al salir y volver mientras dure la visita. Lo caminado de antes: `p.extra.rastros: Caminata[]` (por dónde, qué pie, cada cuánto, cuánto hunde, para atrás, borracho). `M.nieve.rastro.cerca(x, z, r)` las lee, `.barre(x, z, r)` las tapa |
+| **el hielo que se ve por dentro** | `nieve_glsl.ts`, `hielo` | los huecos de `hielo` se pintan en cuentas: hondura, rajas a tramos que bajan, burbujas, escarcha a manchas y reflejo. `adentro` dice cuánta luz guarda |
+| **la nieve en las cosas** | `NEVADA_PIEZA` | `posa`, `desde` (qué inclinación) y `pega` (del lado del viento). Lo que tiene fuego a menos de una celda o está tibio, no. Una pieza se pone tibia con `M.pz.pon(n, 3, 0.4)` |
+| **los hombros y los muertos** | `nieve3d.ts` | sola: al que se queda quieto se le junta y la pierde al moverse. A los muertos los va tapando |
+| **lo que cae y lo que corre** | `Copos`, `Velos` | `cae`, `corre`. En vivo, `M.nieve.cae` y `M.nieve.fuerza` (una ventisca es subir las dos) |
+| **alrededor del fuego** | `derrite()` | sola: piso mojado y el borde en aguanieve |
+| **el aliento** | `respira()` en `nieve3d.ts` | sola, y es un detalle de la historia: leer «El aliento» más arriba y no tocarlo |
+| **la aurora** | `luz.ts`, `Ambiente.aurora` | 0,5 a 0,7 de noche cerrada. Cortinas verdes con cola violeta que pasan por el piso y se ven en el hielo |
+| **la luz** | `luzNorte(A, hora)` en `a4_prueba.ts` | es el punto de partida: la nieve devuelve casi todo, así que el ojo se cierra y lo que dibuja es la sombra azul. `mia` (0,42) baja la luz que lleva uno |
+| **dar calor** | `calor3d.ts` | `M.calor.pon({ id, x, z, r, tarda, pieza: true, mientras, hecho })` o `p.mec('tibio', ...)` en el plano. Queda en la partida (`visto3d`, `tibio:<id>`) |
+
+**Pinturas nuevas** (`suelos_hrimgard.py`): nieve, nieve_sucia (por donde pasa la gente), pizarra, turba_helada, lajas_vel, hielo, roca_pizarra (el farallón, con repisas de nieve y colmillos de hielo), turba_muro, tablas_negras, hielo_cortado, piedra_seca y cuero_foca. Las que usa cada quien se dicen en `capas`.
+**Banderas**: `__sinHuellas`, `__sinNevada`, `__sinCopos`, `__sinAliento`, `__sinAurora`, `__sinCalor`.
+**Medido** en modo teléfono con `ms.cjs`: lo nuevo cuesta un 5 % (220 contra 213 ms en la tarjeta de mentira), y esa tierra pinta más rápido que el Camposanto (281). No suma ninguna textura a ningún programa: la lámina de las huellas es la misma de la arena. Los actos 1 y 2, mirados, iguales.
+**Falta**: el campo de viento con bocas (el Glaciar), el piso de hielo con otro piso abajo (la Grieta) y la escarcha que trepa por el cuerpo (el Trono). Los hace quien levante esas tierras, sobre esto.
+
 ## Los cuerpos
 - **Enemigos**: `escarchado` (tres siluetas: el que se quedó de pie, el que murió abrazando algo, el que gatea bajo la nieve), `gigante_helado` e Ymrak, `espectro`, `caballero_espectral` y Eirik, Hrodulf y su ejército (una sola malla repetida doscientas veces), lobos (ya hay).
 - **Jefe**: Hjaldur, el de su retrato pintado, con escarcha que late en el pecho.

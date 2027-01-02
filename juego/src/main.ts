@@ -724,6 +724,7 @@ function controlar(jj: Juego, dt: number) {
       h.objetivo = null; (h as any).usarDer = false; (h as any).usarId = null; h.recoger = null; h.hablar = null; h.usar = null; (h as any).salida = null; (h as any).portal = false;
       // (los primeros 10 minutos: recién llegado, el umbral de vuelta no se toma: el toque es suelo. `__umbralViejo`)
       const p = pickEncima?.tipo === 'salida' && umbralQuieto(jj) ? null : pickEncima;
+      (h as any).toco3 = [(((h as any).toco3 as [number, string] | undefined)?.[0] ?? 0) + 1, p?.tipo ?? 'piso']; // (qué tocó: a alguien, un cofre o una salida al lado de un banco nunca es para sentarse, sentarse3d.ts)
       // Shift + clic: atacar en el sitio hacia el cursor, sin caminar
       if (E.shift) { h.camino = null; h.destino = null; enSitio(jj, 'izq', mx, my, p?.tipo === 'monstruo' ? p.ref as Monstruo : null, true); }
       else if (p?.tipo === 'monstruo') { h.objetivo = p.ref as Monstruo; mantenerMonstruo = true; }

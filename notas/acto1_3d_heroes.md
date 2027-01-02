@@ -1175,3 +1175,56 @@ Los seis de la sangre y sus cuatro pasivas. `window.__sangreVieja`, antes de car
 - Las láminas de lo que va por el piso se encuadran con los pies arriba: cuatro veces salió la ola fuera de cuadro.
 
 **Lo flojo**: nadie los vio en un iPhone ni con una tarjeta de verdad, y los sonidos no los oyó nadie. El juego no tiene una opción de sangre, así que no hay nada que respetar: si algún día la tiene, va en `KM` y en `moja`. De noche y en pasto alto el rastro del desgarro se sigue peor que en la nieve. Las cuatro pasivas son chicas a propósito: el arrebato solo alarga la mezcla de un golpe con el otro. `piel_curtida` y `maestria_hachas` corren sin errores pero no se miraron con lupa. El que abre los brazos al final del río usa el movimiento de `desatar`: si se mueve antes, no los abre. A los de hueso, de piedra y de madera la sangría y el desgarro no les sacan nada, porque no tienen: se ve el golpe y nada más.
+
+## Sentarse (2 ene 2027)
+
+El verbo del acto 4 es quedarse. El que se queda quieto a menos de un paso mirando un banco se sienta solo (a los 0,75 s), y el que toca un banco va y se sienta. No sale ningún letrero. Con un enemigo que ya lo vio a menos de 15 celdas, no, y si aparece se para. `__deSiempreDePie` lo apaga todo.
+
+**Un toque a otra cosa nunca es para sentarse**: al que toca a alguien, un cofre, algo del piso, una salida o el portal no se lo sienta ni al tocar, ni al llegar, ni cuando termina, aunque quede pegado a un banco y mirándolo. Recién cuando vuelve a andar por andar. `main.ts` deja dicho qué se tocó (`h.toco3`) y `Asientos3D.paso` lo respeta. Con la palanca, o sosteniendo el dedo para andar, nadie tocó un banco. Sentado, a la gente que tiene a mano le habla sin pararse, y todo lo demás lo toma de pie. El que toca el banco camina hasta el frente (antes se quedaba del lado que le tocara, hasta atrás).
+
+**Cada uno a su manera** (`sentarse`, `sentado`, `pararse`, en `cuerpos/sentarse_como.py`):
+
+| Héroe | Cómo | Se sienta, el bucle y se para (s) | KB |
+|---|---|---|---|
+| Arcanista | Se recoge la falda, la espalda derecha, la vara atravesada en las rodillas. Abre la mano y se mira los dedos | 1,35 · 8,0 · 0,5 | 129 |
+| Monje | En el borde, las manos abiertas en los muslos, los ojos cerrados. Respira en cuatro | 1,2 · 8,0 · 0,5 | 95 |
+| Alquimista | Se deja caer, resopla, saca un frasco y lo calienta con las dos manos. Lo agita y lo mira | 1,5 · 7,6 · 0,5 | 86 |
+| Cazadora | Un pie en el banco, el mentón en esa rodilla, el arco a mano. No deja de mirar alrededor | 1,3 · 8,4 · 0,5 | 89 |
+| Templario | La armadura no lo deja: planta la espada y baja agarrado de ella. Las dos manos en el pomo, la cabeza abajo | 1,6 · 8,6 · 0,5 | 105 |
+| Berserker | Hace crujir la tabla. Los codos en las rodillas, el hacha recostada. Mira un fuego aunque no haya | 1,45 · 9,0 · 0,5 | 124 |
+
+**Dónde vive**
+- Los movimientos van sueltos en `juego/acto1/cuerpos/sentarse/<heroe>.bin`. Los `.c3d` publicados no se abren: los clips que ya tenían quedaron byte por byte. Se bajan solo cuando hay un asiento a menos de 24 celdas, y se le suman al cuerpo (`trae` y `suma` en `sentarse3d.ts`). Entran solos en lo de jugar sin internet (1,2 MB los doce archivos). Hay otro juego por héroe para un asiento alto, de alguien mucho más grande (ver `acto4_3d.md`).
+- `sentarse3d.ts` manda: arrimarse (`Pasos`: da los que hagan falta y cada pie queda clavado hasta que le toca), bajar, estar y pararse. `sentarse_que.ts` tiene lo poco que necesitan las armas. `thor_rodilla.ts` trae a Thor, y `sentarse_oye.ts` lo que se oye.
+- **El alto del asiento es un número** en metros: la cadera baja o sube lo que falte y las rodillas se acomodan. Medido de 0,42 a 0,62: la cadera queda a la misma distancia de la tabla en los cuatro altos. Lo que se apoya en el piso (la espada del templario) gira sobre la mano hasta que la punta toca, mida lo que mida.
+- **Salir andando** (`Salida`): la lógica no se entera de nada, el héroe ya va andando. El cuerpo sale detrás y la alcanza, un pie va a donde cae el paso que viene, el otro empuja con la punta clavada y el talón que sube, y a los 0,25 s la marcha de siempre sigue con ese pie recién apoyado.
+- Sentado, lo que arde baja a brasa (`brasa3` en el cuerpo y `brio` en el arma: el brío del templario, la llama, la luz) y vuelve al pararse. La vida vuelve un 1,2 % por segundo si no hay otro calor cerca. La cámara baja en cuatro segundos y se queda (`gracia3d.posa`, 1,68 veces, 1,95 en el teléfono). Si el guion pasea la vista, le cede el lugar y después vuelve a bajar. `__sinArrimo` la deja quieta.
+
+**Poner un asiento nuevo**: `M.asientos.pon({ id, x, z, giro, alto, fondo })` desde el guion de la tierra, o `(M.sientan ??= []).push({...})` si el guion se arma antes que el mundo (así lo hace el Muelle). `x`, `z` es el medio del asiento en celdas, `giro` hacia dónde mira, `alto` en metros, `fondo` del medio al borde de adelante en celdas. `si(j)` dice si se puede ahora y `al(sentado, j)` avisa. Los enseres `banco` que miran a un fuego y los `sah_poyo` se hallan solos (`BUSCA`). Hay en los nueve bancos del Fortín (en el que llena la familia no cabe nadie, y el del perro es paja) y en el décimo, en los cuatro del Refugio que miran a un fuego, en los dos poyos del Oasis entre cojín y cojín, y en uno nuevo del Muelle al lado de la olla (ahí la vista no baja, `cerca: 0`: abajo lo tapaban las matas). En el de Ulfar se sienta al lado de Ulfar, y la Vieja tiene el suyo. Los recuerdos que había en el banco de dos casas pasaron al otro lado del plato.
+
+**Thor** viene al segundo, se sienta al lado, lo mira tres segundos y le apoya la cabeza en la rodilla (la que tenga libre). Suspira. La rodilla se busca en el cuerpo de verdad, así que da lo mismo quién sea y qué tan alto esté. `__sinThorRodilla`.
+
+**Lo que de pie no se oye** (a los catorce segundos, muy bajito, nadie lo explica y no da nada. `__sinOyeSentado`):
+- Refugio: Lys cuenta nueve en voz alta y los catres son once. Se oyen dos respiraciones de más, cada una a su paso, y al rato una sola.
+- Oasis: alguien saca agua del pozo, la cadena, el balde que llega abajo, las gotas. No hay nadie.
+- Muelle: debajo de las tablas contestan el tambor. Dos golpes, y esperan.
+- Fortín: el banco cruje al lado de uno, como cuando alguien más se sienta. Un aire que se suelta, y de la montaña, lejos, la nana.
+
+**Medido**
+- `arma.mjs silla` (sin navegador, el actor de verdad, 16 corridas por alto: ocho rumbos corriendo y ocho caminando): un pie apoyado se corre 1,2 cm o menos al arrimarse, 0,7 al bajar, 0,3 sentado y 1,4 al irse. Andando a los 0,25 s, sin que la lógica espere. Para comparar: echar a andar de pie, en todo el juego, arrastra de 67 a 85 cm en el primer medio segundo.
+- `sentarse.py mide`: con la piel de verdad, los pies se corren 1,6 cm o menos en cada movimiento. El cuerpo entra 2 a 6 cm en la tabla (la carne que apoya).
+- `sentarse_azar.cjs`: 1.320 acciones al azar en los cuatro pueblos y con los seis héroes (sentarse, tocar, irse, zigzag, pegar, que le peguen, un enemigo encima, la bandera). Nadie trabado, nadie sentado en medio de una pelea, y el que quiso andar anduvo a 3,5 celdas por segundo o más contando el arranque. De esas, 207 veces tocó a alguien, un cofre, algo del piso o una salida pegados a un banco (de lejos, al lado o ya sentado): ninguna se confundió.
+- `sentarse_toca.cjs`: lo mismo en el juego entero, con clics de PC y toques de teléfono de verdad, parado a medio paso del banco y mirándolo. Ninguna cosa se confundió y los bancos tocados sientan.
+- En un iPhone cabe (`limites.cjs movil` en el Fortín, el Refugio y el Muelle) y queda una sola tierra viva (`vivos.cjs`). Los cuatro que juegan el Fortín solos (`fortin_bot.mjs`) pasan.
+
+**Herramientas**: `sentarse.py` (`escribe`, `tira`, `mide`), `arma.mjs silla`, `sentarse.cjs` (cualquier héroe en cualquier banco, con su reloj), `sentarse_azar.cjs` y `sentarse_toca.cjs`.
+
+**Lo que costó, para el que siga**
+- La capa no se mete debajo de la tabla si el banco «sube» desde el piso mientras se simula, y la falda si el banco llega desde atrás.
+- Con los codos atrás, las hombreras del templario rompían la capa. La espada va plantada adelante y se inclina hacia él.
+- Un movimiento de un solo cuadro no puede ser bucle: da números que no son y la pantalla se pone negra.
+- El nombre de un sonido que no existe no avisa, se queda mudo (`s_piedra`, `espada_suelo`, `placas`).
+- La lógica no deja a nadie a menos de 0,3 de una celda cerrada: Thor se quedaba caminando en el sitio sin llegar.
+- En `sentarse.cjs` los archivos no llegan mientras corre el reloj de mentira: hay que esperar `S.alista()` antes.
+
+**Lo flojo**: nadie lo vio en un iPhone ni con una tarjeta de verdad, y nadie oyó los sonidos. La ropa larga se esconde hasta 19 cm dentro del asiento, debajo del cuerpo: no se ve, pero está. Al irse corriendo las manos pasan de las rodillas a la carrera en 0,15 s y en el berserker es un latigazo. De espaldas a la cámara el gesto de las manos no se lee, se lee la espalda. Con un arma de dos manos prestada se ve la pose de la suya. `Salida` arreglaría también el que echa a andar de pie, que hoy arrastra un pie: no se tocó porque es de todos.

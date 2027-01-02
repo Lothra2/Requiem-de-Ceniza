@@ -1193,7 +1193,7 @@ es un disco. No se jugó con las manos ni se oyó.
 | `cuerpos/madre_cienaga.py` (taller) | el cuerpo entero. La cara sale de `gente_rostro.py` cinco veces más grande. Cada punto dice de qué es (`parte.w`, once clases, en su cabecera). `$PY madre_cienaga.py ver`, `clips nana tambor_3`, `exportar`; `misma` no la vuelve a esculpir (30 s entera) |
 | `cuerpos/madre_clips.py` | los diecisiete movimientos, dichos por dónde va cada mano (muñeca, dedos, palma). Los segundos son los de la pelea |
 | `madre_viva.ts` | la que la mueve: mira en qué anda `jefe_madre.ts` y recorre el clip **con el reloj del ataque**, así el aviso termina justo cuando pega. Encima va lo que un clip no trae: la cintura que gira despacio hacia uno con la falda clavada, los ojos que llegan antes que la cabeza, las manos plantadas que dan un paso cuando ya no llegan (y se corren si uno se les mete debajo), el pulso de la casa, lo que le duele y la luz que le busca la cara |
-| `madre_glsl.ts` | su materia, sin láminas. También el parche que tiembla, lo que empuja desde adentro, la costura que se abre y la costra que cae de a pedazos |
+| `madre_glsl.ts` | su materia (sin láminas hasta la segunda mano, que trae una). También el parche que tiembla, lo que empuja desde adentro, la costura que se abre y la costra que cae de a pedazos |
 | `madre_poza.ts` | el charco donde se sienta, con el barro que su peso corrió, y todos sus avisos en ese mismo barro. Lo que anda suelto (gotas, terrones, huevos, charcos, lo que escupe, las raíces que se cierran) es un solo dibujo |
 | `barro_vivo_glsl.ts` | **el barro para vestir la sala**, abajo |
 
@@ -1233,7 +1233,47 @@ Lo que subió es la nana, que ahora muerde. Ninguno de sus programas suma lámin
 - **El peso se dibuja afuera del cuerpo**: dos pliegues gordos de barro corrido alrededor y la sombra apretada donde apoya pesan más que cualquier detalle de ella.
 - **Lo que parecía sangre**: el motor mancha a los heridos de rojo. En un cuerpo de barro hay que apagarlo (`uEstados.w`).
 
-**Flojo, dicho.** No se vio en un iPhone ni en un PC con tarjeta, y nadie la jugó con las manos ni la oyó (los sonidos son los de siempre). La sala de alrededor sigue en gris, salvo los pliegues de su pared. La palma no apoya exacto sobre el parche cuando gira la cintura: queda a un dedo. El pelo persigue su sitio con el resorte de siempre y no sabe de sus hombros, así que en los gestos grandes alguna liana los atraviesa. El manto de aguante («¡La carne se cierra!») no tiene gesto propio, solo su letrero. Las raíces del techo, de cerca, se doblan en ángulo.
+**Flojo, dicho.** No se vio en un iPhone ni en un PC con tarjeta, y nadie la jugó con las manos ni la oyó (los sonidos son los de siempre). La sala de alrededor sigue en gris, salvo los pliegues de su pared. La palma no apoya exacto sobre el parche cuando gira la cintura: queda a un dedo. (El pelo que atravesaba los hombros y el aguante sin gesto, arreglados en la segunda mano.)
+
+#### La Madre, segunda mano: la cara, el pelo, las manos y su muerte (2 ene 2027)
+
+Alguien que no sabía nada la miró: de lejos 6,5 y 7,5, de cerca 4,5 y al morir 4. «Una máscara lisa de foto, el pelo un casco, los brazos mangueras, la muerte un modelo sin terminar». El vientre abierto, los avisos, la pelea y los números no se tocaron. `__madrePrimera` (antes de cargar) vuelve a la de la mañana, entera: su cuerpo, su materia y su manera de moverse, y no baja si no se pide.
+
+| archivo | qué tiene |
+|---|---|
+| `cuerpos/madre_piel.py` (taller) | **lo que es demasiado chico para la malla, esculpido aparte** y guardado en una sola lámina gris, `ui/madre_barro.webp` (y a la mitad para el teléfono, `_m`). Ocho casillas de 512: para dónde mira cada punto de la cara (dos), lo hondo, lo seco, la corteza (se repite), ocho hojas y brotes, y seis mechones acostados. `ver` la retrata con luz de costado, en dos minutos y sin navegador |
+| `cuerpos/madre_mano2.py` (taller) | la boca por dentro, el pelo, los brazos con hueso, las manos, la costra y los brotes. Lo llama `madre_cienaga.py` |
+| `madre_glsl.ts` | la materia, que ahora lee esa lámina. Lo que no cambió quedó letra por letra |
+| `madre_viva.ts` | el reloj de su muerte (`CAE`, `LATE`), el gesto del aguante (`manto`), y el pelo que esquiva los brazos (`peina`) |
+
+**La cara** sale de la misma función que la malla, evaluada punto por punto, así que los párpados, los labios y la nariz tienen el relieve de la cabeza de verdad y no el de sus triángulos. Encima van las rajas: pedazos grandes en la frente, chicos donde la piel se mueve, casi ninguna en los labios y las mejillas, unos que llegaron y otros que no, y algún pedazo que ya se le cayó. Por donde lloró no hay rajas ni polvo: es lo único limpio, brilla, y cada tanto baja una gota. Sus tonos son los del barro del cuerpo. En la tercera fase la brasa sale por esas mismas rajas.
+
+**El pelo** son tiras con aire: cada una lleva de tres a quince raicitas con su grueso, su largo y su punta. Las de abajo tupidas, las de encima ralas, unas que se escapan, una que le cruza la sien y diez raíces redondas que terminan en gota. Nacen de la raya del medio y las más largas se meten en el barro. Algo le anda adentro, y uno de los huevos del nido se mueve solo.
+
+**El vientre cerrado** es la piel del pecho: veinticuatro pedazos que encajan sin escalón, del mismo barro, con raíces que bajan de arriba y lo abrazan, como las que se tragan un templo. La luz sale por donde encajan, y se aviva con cada latido. Los pedazos y las raíces caen al pasar a la segunda, igual que antes. Adentro se apoya una sola mano, chica, dos segundos y medio cada ocho.
+
+**La muerte**, con su reloj (`tm`, en segundos): 0,3 grita, 1,1 se mira, 2,7 una mano lo sostiene de abajo y la otra lo tapa, de 3 a 8 lo acuna cada vez más despacio con la cara ladeada y a la vista, 2,6 a 6,9 el barro se aclara desde el piso, desde 2,4 le corre agua, desde 3,3 le brota, y los ojos se le cierran en 6,8. La cámara se queda con ella 7 segundos (`durCaida`, antes 2,8) y ahí la agarra la película. **Los cuatro latidos que le quedan al vientre son los cuatro tambores lejanos de la toma `ultimo`**, y con el último se apaga: si alguien corre esos tiempos en `cierre_acto3.ts`, `LATE` va con ellos.
+
+**Lo que se aprendió.**
+- **La cabeza de la persona del molde no mide lo que el molde** (`KC`, 1,157 en la de Oyá). Todo lo que se dijo en milímetros de cara (pelo, párpados, cejas) estaba corrido un 16 % y se metía adentro del cráneo. Cualquiera que le ponga algo a una cara de `gente_rostro.py` tiene que dividir por ahí.
+- **Una lámina sin coordenadas**: la cara se lee de frente por su sitio en el reposo, y las raíces, el pelo y las hojas por dos números que ya viajaban en cada punto (`mat.y` y `parte.z`). No suma un atributo.
+- **Para dónde mira cada punto se guarda en los ejes de la cabeza** y se endereza con dos flechas que pasan por los mismos huesos (`vEx`, `vEy`): sirve con la quijada abierta.
+- **Lágrimas oscuras en barro tibio son sangre.** Más claras que la cara, lisas y con brillo, son lágrimas.
+- **Los dientes sobran**: a este tamaño de punto eran púas. Una boca es un borde y lo oscuro.
+- **Anillos parejos a lo largo de un mechón cortan la cabeza por adentro**: la mitad de los anillos va en la cabeza, que es donde dobla.
+
+
+**El aguante** («¡La carne se cierra!») ya tiene gesto: se encoge y se tapa el vientre con las dos manos (clip `cierra`), y en el parche el barro entra desde el aro. Si la agarra en medio de un ataque se encoge igual y lo termina. **El pelo contra los brazos**: antes de que el resorte persiga su sitio, cada tramo que queda más cerca de un brazo de lo que mide el brazo se corre para afuera (`peina`, colgado de `Cuerpo.choca`). **El golpe en el tambor** ya no enciende la sala entera: la luz del vientre tiene tope.
+
+**Mientras cae un jefe el mundo va al 22 %** (`main.ts`). Su muerte y el río que entra detrás de ella van a su paso y no al del mundo (`ritmo`, en `madre_viva.ts`), los demás siguen lentos, así que nadie le pega al que mira. Adelanta `S.rio` sin saltearse las marcas del guion (1,4, 2,4 y 3,4): si esas marcas cambian en `guion_vientre.ts`, cambian también ahí.
+
+**Para retratarla o probarla**: `mira` con el sexto campo de siempre. `__madreViva` es ella en la consola (`tm`, `fase`, `cal`, `manto`). En la muerte, `'151,131|muere|0.28,1.1,2.3,3.7,5.2,6.9,9.75,15.6|0.3||152,13,140,146.2,5.0,120.6,40'` da los ocho cuadros. La lámina llega un instante después que ella: en el banco, el primer momento de una tanda la agarra sin el relieve, así que conviene poner uno de más adelante.
+
+**Medido.** 21 983 triángulos y 6 629 en el teléfono (antes 21 898 y 6 674), 74 huesos, 18 movimientos. Pesa 1,44 MB y la lámina 263 KB (95 KB en el teléfono). Su programa pide dos láminas, la de sus huesos y esa, con siete atributos y doce varyings, en modo teléfono. En la página de verdad, despierta: 129 llamadas y 467 mil triángulos en PC. Muerta de un golpe de verdad: la cámara la suelta en 7,1 de su reloj con el río en 7,1, la película arranca sin salto con ella ya abrazada, y el último latido cae en 14,7. Sin errores. En los golpes del tambor queda de un 5 a un 7 % más oscura que la de antes.
+
+**Probado**: las tres fases, el tambor, la puesta, la nana, el aguante, la muerte entera y la primera toma de la película, en el banco, las fases y la muerte también en modo teléfono, y la caída en la página de verdad en PC. `__madrePrimera`, en el banco. Nadie la jugó de punta a punta con el cuerpo nuevo, ni se vio en un iPhone ni con una tarjeta de verdad.
+
+**Flojo, dicho.** El pelo de la coronilla, muy de cerca, se ve en planchas anchas. Con la boca entreabierta el labio todavía tiene algún diente de sierra. El parche cerrado sigue siendo lo más redondo de ella: desde lejos las raíces lo sujetan, y de costado es una bola. Las raíces del techo doblan mejor, pero siguen siendo rectas entre codo y codo. Si la matan sin pasar de fase, se abraza con la costra puesta. Los sonidos son los de siempre.
 
 ### Los de esa noche (2 ene 2027)
 

@@ -1,0 +1,175 @@
+{
+ "id": "cangrejo_tinaja",
+ "talla": 1.0,
+ "alto": 1.45,
+ "peso": 2.4,
+ "nota": "El ermitaño de la cripta, en Yhuantl: lleva una tinaja funeraria (le rompió el asiento y sale por ahí). Mismos huesos y misma pelea que cangrejo_cripta. Camina de lado: caminar y correr ya traen el cuerpo girado.",
+ "cortes": false,
+ "notaCortes": "al morir corre morir_1 entero: le fallan las patas y la tinaja le cae encima (evento cae)",
+ "variantes": [
+  {
+   "n": "grana",
+   "grupos": [1],
+   "peso": 1,
+   "nota": "panza grana con dientes negros, la cara de cal y una venda negra pintada en los ojos"
+  },
+  {
+   "n": "hollin",
+   "grupos": [2],
+   "peso": 1,
+   "nota": "tres fajas de hollín y la cara grana"
+  },
+  {
+   "n": "cal",
+   "grupos": [3],
+   "peso": 1,
+   "nota": "cal, soles grana y lágrimas negras"
+  },
+  {
+   "n": "laca",
+   "grupos": [4],
+   "peso": 0,
+   "nota": "la del Palacio: laca roja, hilo de oro en las rajas",
+   "donde": "a3_hundida2"
+  },
+  {
+   "n": "senora",
+   "grupos": [6],
+   "peso": 0,
+   "nota": "el campeón: la señora del penacho, con las tres velas de cera negra prendidas",
+   "talla": 1.15
+  }
+ ],
+ "cadenas": [
+  {
+   "huesos": ["cuelga_ros_1", "cuelga_ros_2", "cuelga_ros_3"],
+   "rigidez": 2,
+   "peso": 1.0,
+   "viento": 0.15,
+   "freno": 0.1
+  }
+ ],
+ "luces": {},
+ "mira": {
+  "huesos": {
+   "ojo_l": 0.5,
+   "ojo_r": 0.5
+  },
+  "giroMax": 50,
+  "alzaMax": 25
+ },
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.25
+  },
+  "espera": [
+   {
+    "clip": "quieto_2",
+    "mezcla": 0.2,
+    "cada": [8, 18],
+    "nota": "se acomoda la piedra (evento piedra: un golpe sordo)"
+   }
+  ],
+  "esconderse": {
+   "clip": "esconderse",
+   "mezcla": 0.08,
+   "sigue": "escondido",
+   "nota": ".85 s: se mete entero y la piedra cae (cierra)"
+  },
+  "escondido": {
+   "clip": "escondido",
+   "mezcla": 0.1,
+   "nota": "una tinaja más, parada en el piso; cada 4 s se le asoman dos ojos por la boca. También con los nombres dormida y dormir"
+  },
+  "asomar": {
+   "clip": "asomar",
+   "mezcla": 0.05,
+   "nota": "1,05 s: la piedra tiembla, salen las patas y se alza (tiembla, sale, clac). También con el nombre despertar"
+  },
+  "comer": {
+   "clip": "comer",
+   "mezcla": 0.3
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.1,
+   "nota": "castañetea (clac, clac2)"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.08,
+    "nota": "martillo (golpe)"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.08,
+    "nota": "tijera (golpe)"
+   }
+  ],
+  "golpe_piso": {
+   "clip": "golpe_piso",
+   "mezcla": 0.1,
+   "nota": "se alza y se deja caer con la piedra (alza, golpe)"
+  },
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.04
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.04
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.15
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.06,
+    "queda": true
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.06,
+    "queda": true
+   }
+  ],
+  "dormir": {
+   "clip": "escondido",
+   "mezcla": 0.1,
+   "sale": "asomar"
+  }
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "zancada": 1.489,
+   "natural": 2.23,
+   "hasta": 1.6
+  },
+  {
+   "clip": "correr",
+   "zancada": 2.365,
+   "natural": 5.46,
+   "desde": 1.6
+  },
+  {
+   "clip": "rodear_l",
+   "zancada": 1.445,
+   "natural": 2.17,
+   "lado": 1
+  },
+  {
+   "clip": "rodear_r",
+   "zancada": 1.445,
+   "natural": 2.17,
+   "lado": -1
+  }
+ ],
+ "mezclaMarchas": 0.16
+}

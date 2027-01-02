@@ -1,0 +1,254 @@
+{
+ "id": "esqueleto_templo",
+ "talla": 1.0,
+ "alto": 1.72,
+ "peso": 0.95,
+ "cortes": false,
+ "grupos": {
+  "1": "chaleco acolchado",
+  "3": "vincha con los cañones pelados",
+  "4": "rodela de caña",
+  "5": "garrote con dientes de piedra negra",
+  "6": "pierna derecha",
+  "7": "la pierna que le hizo el Templo",
+  "8": "el penacho (campeón)",
+  "9": "la cuerda de la cuenta",
+  "10": "garrote grande",
+  "12": "las raíces de la espalda",
+  "16": "cuentas de piedra verde"
+ },
+ "nota": "Yhuantl: los que bajaron contando y se equivocaron. Los sostienen las raíces del Templo (no llevan brasa). Mismos huesos y movimientos que esqueleto.",
+ "variantes": [
+  {
+   "n": "contador",
+   "grupos": [
+    1,
+    3,
+    5,
+    6,
+    9,
+    16
+   ],
+   "peso": 4
+  },
+  {
+   "n": "escudero",
+   "grupos": [
+    3,
+    4,
+    5,
+    6,
+    12,
+    16
+   ],
+   "peso": 3
+  },
+  {
+   "n": "raigon",
+   "grupos": [
+    1,
+    5,
+    7,
+    12
+   ],
+   "peso": 3
+  },
+  {
+   "n": "primero",
+   "grupos": [
+    3,
+    5,
+    6,
+    9,
+    12
+   ],
+   "peso": 2
+  },
+  {
+   "n": "campeon",
+   "grupos": [
+    1,
+    6,
+    8,
+    10,
+    12,
+    16
+   ],
+   "peso": 0,
+   "talla": 1.16
+  }
+ ],
+ "acciones": {
+  "quieto": {
+   "clip": "quieto",
+   "mezcla": 0.2
+  },
+  "espera": {
+   "clip": "quieto_2",
+   "mezcla": 0.2,
+   "cada": [
+    6,
+    15
+   ],
+   "nota": "castañetea y la cabeza le da casi la vuelta"
+  },
+  "alerta": {
+   "clip": "alerta",
+   "mezcla": 0.06
+  },
+  "surgir": {
+   "clip": "surgir",
+   "mezcla": 0,
+   "nota": "tiembla, la brasa sale del piso, los huesos acuden de los pies a la cabeza (arma: el pecho; craneo: el último) y el tirón que lo pone de pie"
+  },
+  "huesos": {
+   "clip": "huesos",
+   "mezcla": 0,
+   "nota": "el montón, quieto en el piso hasta que alguien pasa"
+  },
+  "atacar": [
+   {
+    "clip": "atacar_1",
+    "mezcla": 0.06,
+    "prob": 3,
+    "nota": "tajo de lado"
+   },
+   {
+    "clip": "atacar_2",
+    "mezcla": 0.06,
+    "prob": 2,
+    "nota": "lo alzan de un hilo y lo dejan caer"
+   }
+  ],
+  "herido": {
+   "frente": {
+    "clip": "herido_f",
+    "mezcla": 0.03
+   },
+   "espalda": {
+    "clip": "herido_b",
+    "mezcla": 0.03
+   }
+  },
+  "aturdido": {
+   "clip": "aturdido",
+   "mezcla": 0.12
+  },
+  "finta": {
+   "clip": "finta",
+   "mezcla": 0.08
+  },
+  "morir": [
+   {
+    "clip": "morir_1",
+    "mezcla": 0.06,
+    "nota": "se cortan los hilos: todo a plomo"
+   },
+   {
+    "clip": "morir_2",
+    "mezcla": 0.06,
+    "nota": "el golpe se lleva el pecho; las piernas quedan paradas un instante"
+   }
+  ]
+ },
+ "marchas": [
+  {
+   "clip": "caminar",
+   "hasta": 3.4,
+   "zancada": 2.497,
+   "natural": 2.4
+  },
+  {
+   "clip": "correr",
+   "desde": 3.4,
+   "zancada": 3.723,
+   "natural": 5.64
+  }
+ ],
+ "mezclaMarchas": 0.14,
+ "cadenas": [
+  {
+   "huesos": [
+    "tela_f_1",
+    "tela_f_2"
+   ],
+   "rigidez": 30,
+   "peso": 1.0,
+   "viento": 0.4,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_a_1",
+    "tela_a_2",
+    "tela_a_3"
+   ],
+   "rigidez": 30,
+   "peso": 1.0,
+   "viento": 0.4,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_b_1",
+    "tela_b_2",
+    "tela_b_3"
+   ],
+   "rigidez": 30,
+   "peso": 1.0,
+   "viento": 0.4,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_m_1",
+    "tela_m_2",
+    "tela_m_3",
+    "tela_m_4"
+   ],
+   "rigidez": 26,
+   "peso": 1.1,
+   "viento": 0.5,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_n_1",
+    "tela_n_2",
+    "tela_n_3",
+    "tela_n_4"
+   ],
+   "rigidez": 26,
+   "peso": 1.1,
+   "viento": 0.5,
+   "freno": 0.45,
+   "fija": true
+  },
+  {
+   "huesos": [
+    "tela_cadena_1",
+    "tela_cadena_2",
+    "tela_cadena_3",
+    "tela_cadena_4"
+   ],
+   "rigidez": 20,
+   "peso": 1.4,
+   "viento": 0.05,
+   "freno": 0.3
+  },
+  {
+   "huesos": [
+    "tela_lapida_1",
+    "tela_lapida_2"
+   ],
+   "rigidez": 40,
+   "peso": 1.6,
+   "viento": 0.02,
+   "freno": 0.4
+  }
+ ]
+}

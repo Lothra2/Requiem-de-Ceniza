@@ -1734,3 +1734,20 @@ ACTO3=1 CASOS=azar AZAR_EN=a3_templo2 PASOS=100
 **Flojo.** Nadie lo jugó con las manos, ni en un iPhone, ni lo oyó. En el Palacio, el que entra a las patadas y no mira el agua nunca puede dar vueltas: dos de ocho partidas de bot pasaron quince minutos sin ver sudar la tercera pared. No está encerrado (todo lo abierto sigue abierto), pero no avanza. En el Palacio el monje queda oscuro en el peor sitio (70). Con las puertas abiertas se puede matar a la Madre antes que a la bruja: se entrega, Oyá dice lo del hielo y enseguida da el encargo de la bruja. Tlalli e Ixel dicen lo suyo de después solo si no tienen otro encargo para dar. Una partida de antes, con el encargo a medias, se probó en las Calles y el Palacio; en el Templo, no. Todos los textos de `muelle_despues.ts` y `ABRE_BOCA` esperan que Rick los lea.
 
 **Para quien abra el acto 4**: al poder pisarse `a4_fortin`, Oyá vuelve sola a «Sube a bordo». Falta sumarle el Fortín a los viajes de quien ya entregó `m3_madre` (como `abreActo3` hace con el Muelle).
+
+## Cada muerto con lo de su pueblo: los prestados del mundo 1, en Yhuantl (2 ene 2027)
+El cangrejo, el esqueleto, su arquero y el zombi salían en Yhuantl con el ataúd de la cruz, el hierro y la mortaja de Santa Oria. El bicho es el mismo (mismos huesos, mismos movimientos, misma pelea): cambió cómo entierra a los suyos cada pueblo y qué estaba haciendo cada uno cuando se murió. Los de Sahrim, en `acto2_3d.md`.
+
+| cuerpo | qué lleva | taller (`cuerpos/`) | pesa (antes) |
+|---|---|---|---|
+| `cangrejo_tinaja` | una tinaja funeraria con la cara del que va adentro, los ojos casi cerrados y los bracitos cruzados. Le rompió el asiento y sale por ahí. Tres pinturas, la de laca con hilo de oro en las rajas (`donde: 'a3_hundida2'`) y la señora del penacho con sus velas (campeón). Él es el cangrejo azul del manglar | `cangrejos_tierra.py tinaja` | 733 KB (738) |
+| `esqueleto_templo` | raíces por las costillas y en las rodillas (a uno le hicieron la pierna), sin brasa. Chaleco acolchado, vincha con los cañones pelados, cuentas verdes, garrote con dientes de piedra negra, y la cuerda de nudos con que llevaban la cuenta. El barro le llega hasta la raya del agua en el cráneo | `osario_tierras.py templo esqueleto` | 737 KB (759) |
+| `arquero_templo` | arco largo de palma negra y las flechas de caña en una calabaza | `osario_tierras.py templo arquero` | 684 KB (689) |
+| `zombi_seda` | gente del río a medio hilar: media cara envuelta, el cabo del que colgaban, y la cola de hebras que barre el piso | `zombi_seda.py` | 772 KB (808) |
+
+- **Escondido es una tinaja más**: con `dormida` se para en el piso, y cada cuatro segundos se le asoman dos ojos por la boca. Los clips del cangrejo se escribieron para un sepulcro que se acuesta: `viste_tinaja` los traduce (52 grados a la espalda y 0 en el piso pasan a ser 17 y parada), no se escribió ninguno de nuevo salvo `escondido`.
+- **Los clips se copian, no se hornean.** El taller lee huesos y movimientos del `.c3d` del mundo 1 y solo hace la malla: un cuerpo entero sale en diez segundos. Sirve para vestir a cualquiera que ya exista.
+- **Lo pintado va por fajas**: cada color es su propia cinta de malla con el borde limpio, y la mugre va encima por punto. Con la pintura mezclada en los puntos, la tinaja parecía acuarela.
+- **Cómo entra**: `DE_LA_TIERRA` en `actores.ts`, una tabla por acto (`a3: { cangrejo_cripta: 'cangrejo_tinaja', ... }`). La usan el que pinta y las precargas (`cuerposDelPlano`), así que en Yhuantl los de Santa Oria ni se bajan. Lo que levanta un héroe es suyo y no cambia. `__prestados` (antes de cargar) vuelve a los de antes. Una variante con `donde` acepta ahora también el nombre de la tierra.
+- **Suenan a lo que son** (`gestos_de.ts`): barro hueco y tiestos la tinaja, madera que cruje los del Templo. Vida, daño, tamaño y a quién ven, los de siempre.
+- **Para mirarlos**: `cuerpos_hoja.cjs` en su tierra, y `osario_tierras.py <tierra> <esqueleto|arquero> hoja` sin navegador.

@@ -1,0 +1,20 @@
+# Encargo: se abre Hrimgard (la primera parte del acto 4, para que Rick la juegue)
+
+Lee primero y nada más: `/tmp/w/acto3d/encargos/comun.md`; en `notas/plan_3d.md` «Qué es AAA para Rick»; en `notas/acto4_3d.md` el principio de cada sección del Fortín y de los Picos, «La llegada» y «Lo que falta» (`grep -n`), no entera; en `notas/acto3_3d.md` «Se abre Yhuantl» (es el camino que repites, paso por paso); y en `notas/acto1_3d.md` «Jugar sin internet». Es un secreto para Rick: las leyes no se nombran en los commits.
+
+El Fortín y los Picos están hechos, vestidos y poblados, pero solo se abren con `__acto4`. Se abren para todos, y el resto del acto sigue cerrado (`gris`).
+
+**Ya está hecho**: la llegada en el barco (`llegada_hielo.ts`), «Otro acto» con el 4 (`elige3d.ts`, `heroeActo4` en `demo.ts`), el letrero del acto y que quien cerró el acto 3 siga en el Fortín (`muestra.ts`). Compruébalo jugando, no lo rehagas.
+
+1. **Quitar el cierre**: `gris` de `mapas/a4_fortin.ts` y `mapas/a4_picos.ts`. `__acto4` queda prendido por omisión y `__sinActo4` (antes de cargar) lo quita, con la partida abriendo en su último sitio de antes.
+2. **Hasta dónde llega hoy.** Todas las bocas que salen del Fortín y de los Picos hacia tierras sin hacer están **cerradas por la historia, y se ve por qué**: cada una con una razón que se mira (nada de un muro invisible), una frase del héroe o del que esté más cerca, en español y en inglés, y el cierre de siempre («El camino que sigue todavía no se abre...», búscalo en `juego_ui.ts`) una sola vez. Con `puede3d`: el día que su mapa exista se abren solas. **Nunca** se cae al juego de pixel por una puerta, tampoco por un viaje, un pergamino, la muerte ni una misión.
+3. **Las misiones** del Fortín se hablan y se aceptan, las que se pueden cumplir hoy se cumplen de punta a punta, y las que siguen en una tierra cerrada llevan hasta la boca que toca y lo dicen. Que ninguna diga algo que hoy no es cierto.
+4. **La tienda, el baúl, la forja y la curandera** con las caras nuevas (Hakon, Vigdis, Sigrun): la altura de su cabeza, su oficio, su cara de cerca y que la ventana no los corte. Los vecinos con cuerpo propio (Halla, Una, Ketil, Asa, Kari, Ulfar, Orm, el marinero) hablan de cerca con su cara viva (`charla_gente.ts`): hoy solo se miraron en el banco.
+5. **La dificultad** de los Picos con `sim.mjs` y `picos_bot.mjs` para los **seis** héroes (`a4_picos` en `nivel3d.ts` está a ojo): que apriete un poco más que la Selva. El berserker es nuevo: su medida ahí no existe.
+6. **Sin internet**: `compartido.mjs` con lo del acto 4 (la tarjeta `pelis/a5`, los sonidos, los cuerpos), cuánto suma la bajada, el mapa grande, el minimapa, los viajes y la música de las dos tierras en su sitio.
+7. **Los primeros cinco minutos**: `primeros4.cjs` juega con clics de verdad la cubierta, el muelle, la puerta que se abre esperando, la calle y hablar con Sigrun. Míralos como alguien que llega por primera vez: qué no se entiende, dónde se queda parado. En la esquina de la calle se vio sangre al lado del héroe: averigua de qué es.
+8. **El texto** de Ulfar y de los vecinos dice lo que hoy es verdad.
+
+**Se aprueba** con una prueba nueva, `hrimgard.cjs pc|movil` (el molde es `yhuantl.cjs`): matar a la Madre, ver la película, llegar en barco, hablar con los ocho, servir un plato, calentarse en un banco, cruzar los Picos hasta la cumbre, chocar con cada boca cerrada, volver por la piedra de viaje, guardar, cerrar y abrir ahí mismo; lo mismo con una partida que ya tenía el acto 3 cerrado y con otra que nunca pasó del 1 (no se entera de nada). `limites.cjs movil` con las dos tierras y los seis héroes de a dos, 100 pasos al azar sin un error, la memoria del teléfono en dos vueltas, `vivos.cjs`. Láminas en `/tmp/w/acto3d/norte_abre/`: seis momentos en PC y seis en iPhone, y las bocas cerradas; seis limpias sin texto en `/tmp/w/miradas/na1/` para alguien que no sabe nada.
+
+Puerto 5380, tu página armada en 4213 con tu propia carpeta. Notas: «Se abre Hrimgard» en `notas/acto4_3d.md` y el renglón del 3D en `CLAUDE.md`.

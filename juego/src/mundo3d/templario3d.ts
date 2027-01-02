@@ -12,8 +12,13 @@ const G = globalThis as any, lim = (x: number, a = 0, b = 1) => (x < a ? a : x >
 /** Hacia qué lado se lleva cada golpe al que lo recibe: 1 a la izquierda de él, -1 a su derecha. */
 const LADO: Record<string, number> = { atacar_1: 0.95, atacar_2: -0.95, atacar_3: 0, rapido_1: 0.9, rapido_2: -0.9, golpe_sagrado: 0.5, celo: 0.8, filo_alba: -1, corte_sello: -1, martillo: 1, golpe_escudo: 0.25 };
 const CAD = new WeakMap<Actor, { i: number; hasta: number; rap: boolean }>(); let ultimo = { t: -9, hasta: -9, lado: 0 };
+/** El embate pega con el escudo por delante y con la hoja detrás: tres tajos distintos que se encadenan, cada uno sale de donde el otro terminó. De arriba en diagonal, el que sube de abajo, y el revés parejo al piso. De qué movimiento sale cada uno, cuánto después de su golpe toca (s: así al tocar ya se le ve casi todo el arco), desde cuándo arranca y para qué lado se lo lleva. */
+const EMBATE: [string, string, number, number, number][] = [['embate_1', 'atacar_1', 0.02, 0.26, 0.95], ['embate_2', 'atacar_2_sigue', 0.08, 0.28, -0.95], ['embate_3', 'filo_alba', 0.05, 0.20, -1]];
+const VEZ = new WeakMap<Actor, { i: number; t: number }>();
+function embateDe(a: Actor, ahora: number, dur: number): string | null { const M = a.c.md.clips as Map<string, any>, V = VEZ.get(a) ?? { i: -1, t: -9 }; V.i = ahora - V.t > 2.5 ? 0 : (V.i + 1) % 3; V.t = ahora + dur; VEZ.set(a, V); const [n, de, mas, an, lado] = EMBATE[G.__embateFijo ?? V.i], k = M.get(de); if (!k) return null; if (!M.has(n)) M.set(n, { ...k, n, ev: { golpe: k.ev.golpe + mas } }); (a as any).desde = Math.max(0, k.ev.golpe - an); ultimo = { t: ahora, hasta: ahora + dur + 0.1, lado }; return n; }
 /** El tajo que sigue: la cadena arranca siempre por el primero, y el que viene pegado al anterior sale de donde el otro quedó (`_sigue`). */
 export function cadenaDe(a: Actor, n: string, dur: number, seguido: boolean, ahora: number): string {
+  if (n === 'golpe_escudo' && G.__fe && !G.__feTercera && !G.__feCalcomania && !G.__fePalida) { const q = embateDe(a, ahora, dur); if (q) return q; }
   if (/^atacar_\d/.test(n) && !G.__cadenaVieja) {
     const C = CAD.get(a) ?? { i: -1, hasta: -9, rap: false }, rap = dur < RAPIDO && a.c.md.clips.has('rapido_1'), sigue = (seguido || ahora - C.hasta < 0.09) && C.rap === rap && C.i >= 0; C.i = sigue ? (C.i + 1) % (rap ? 2 : 3) : 0; C.rap = rap; C.hasta = ahora + dur; CAD.set(a, C);
     n = rap ? `rapido_${C.i + 1}` : `atacar_${C.i + 1}${sigue ? '_sigue' : ''}`; if (!a.c.md.clips.has(n)) n = 'atacar_1';
